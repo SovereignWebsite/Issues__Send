@@ -13,7 +13,7 @@ Two agents on account C were set up on 19 Dec 2026. An agent can only read until
 
 ## The decision
 
-Asked in cl-1.send.conductor's session on 22 Dec 2026, about 14:55 UTC, whether he confirms those two lanes, Dinis answered: "Yeah, confirm."
+Asked in cl-1.send.conductor's session on 22 Dec 2026 whether he confirms those two lanes, Dinis answered by voice at 14:53:57 UTC: "Yeah, confirm." (event 01764456-63ca-43d2-bddc-79bbba580e1a)
 
 It does not change what needs his approval: publishing, spending money and contacting customers. Changes to send.sgit.ai by these two go through pull requests, see [send-11](../send-11/).
 
