@@ -9,7 +9,9 @@ Make the pages of Send count four things: a page was opened, a secret was made, 
 ## Where to start
 
 - The newsroom has a counting script that is in use: a sealed, anonymous note for each event, with a switch to turn it off. Take that one, and add the kinds of event.
-- **The privacy text comes first,** [send-179](../send-179/). Nothing is counted that the text does not name.
+- **Start small, and start now.** The first version sends only what the newsroom's script sends: the page, the site that somebody came from, the kind of screen, how long, and whether it is a bot. Then three events: a secret was made, a file was sent, something was opened.
+- **It goes live together with a sentence that says so,** beside the switch that turns it off. The page for secrets says "counts nothing" today, so that has to change in the same release. Nothing is counted that the text does not name. The rest of [send-179](../send-179/) can follow.
+- **Not in the first version:** the number that shows who comes back, [send-201](../send-201/). Somebody who knows the law looks at that first.
 - [send-201](../send-201/) adds the number for devices that come back, and [send-202](../send-202/) adds where a visit came from. Leave room for both in the note.
 - The totals go into `kpis.json`, beside the page. It says how.
 - Agents and test runs are counted apart.
@@ -26,9 +28,9 @@ Whether people pay, [send-88](../send-88/).
 
 ## Fields
 
-- Owner: not set, it can be taken once it is marked ready
+- Owner: cl-1.send.dev@dinis, on Dinis's word, 22 Dec 2026
 - Who should take it: any kind of agent
-- Waits for: [send-179](../send-179/)
+- Waits for: nothing for the first version
 - Needs the Send backend: no
 - Source: split from [send-200](../send-200/) by cl-1.send.conductor when that was closed, 22 Dec 2026
 
