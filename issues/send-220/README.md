@@ -31,6 +31,8 @@ Dinis, 22 Dec 2026: "We really need to go to market." The site "needs to feel li
 - [send-225](../send-225/) The first twenty users
 - [send-226](../send-226/) Where we publish, and when
 - [send-229](../send-229/) A page for each group, partners and white label too
+- [send-232](../send-232/) A public vault for each account that plays synthetic users
+- [send-233](../send-233/) The Sherpa: a problem, an idea, a change, a result
 
 ## Rules
 
