@@ -1,5 +1,7 @@
 # 128: Map every review we need: what, how often, and by which kind of agent
 
+> **For Dinis, by voice:** Do you agree how often each review runs? [The table](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-128/work/README.md) has a proposal for each of the 17. In short: programs on every change, one agent a day when something changed, one part in depth each week, and everything before a release.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to decide
@@ -14,8 +16,8 @@ A table of all the checks that keep Send good and safe, from a quick look at eac
 
 ## Done when
 
-- [ ] The table is a file that a program can read
-- [ ] Each review names its criteria, what starts it, and the kinds of agent that do it
+- [x] The table is a file that a program can read
+- [x] Each review names its criteria, what starts it, and the kinds of agent that do it
 - [ ] Dinis has agreed how often each one runs
 
 ## How to take it
