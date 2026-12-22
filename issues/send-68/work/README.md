@@ -1,5 +1,7 @@
 # A page to share one secret, with nothing kept
 
+**Replaced on 22 December 2026** by the page that sends pictures, in [send-209](../../send-209/work/README.md). The address of this one leads there. The page itself is in the history of this folder, at commit 43a6ec7.
+
 For issue 68. **A prototype for review, not a security approval.** Do not use a real secret until 173 is done.
 
 **In one line:** you type a secret, you get a link, a QR code or a block of text that carries it encrypted, you say six words another way, and the other person opens it on the same page.
