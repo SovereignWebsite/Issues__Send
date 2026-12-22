@@ -1,6 +1,6 @@
 # Who uses Send
 
-For issue 90. The data is in [users.json](users.json): eight types, and three invented people or agents for each. **Everybody is invented, and all of it is an assumption:** we have no data from real users yet.
+For issue 90. The data is in [users.json](users.json): ten types, with three invented people or agents for each of the first eight, and one for each of the two added for the outreach pages (#229). **Everybody is invented, and all of it is an assumption:** we have no data from real users yet.
 
 | Type | Who | What they want | Way that fits | To test with |
 |---|---|---|---|---|
@@ -12,6 +12,8 @@ For issue 90. The data is in [users.json](users.json): eight types, and three in
 | **Big files and shared folders** `big-and-shared` | Person, sends and receives | Move something too large for other ways, or keep a set of files that several people open. | SG/Send service | Anneli, Kofi, Mirela |
 | **An agent that sends** `agent-that-sends` | Agent, sends | Hand over a file or a secret for the person it works for, and prove what was sent. | SG/Send service | Pip, Juno, Tarn |
 | **An agent that receives** `agent-that-receives` | Agent, receives | Get a secret or a file it needs for its work, use it, and show it to nobody. | This tab | Quill, Fen, Moss |
+| **Runs IT for other companies** `runs-it-for-others` | Person, sends and receives | Give customers what they ask for, under a name they trust. | The SG/Send service | Edda |
+| **Hands over logins to clients** `hands-over-logins` | Person, sends | Give a client the login for something they built, and be done with it. | This tab | Jonna |
 
 The four ways are the ones in [send-62](https://github.com/SovereignWebsite/Issues__Send/tree/dev/issues/send-62). They are the plan. Only the SG/Send service is on the site today, so each type says when it can run.
 
@@ -41,7 +43,7 @@ The method is in [How to run synthetic users](https://newsroom.sgit.ai/articles/
 
 ## How many
 
-- **Start with three of each type.** For the first version that is six people, not all 24.
+- **Start with three of each type.** For the first version that is six people, not everybody on the list.
 - **Add two more of a type when its three disagree:** one succeeds and another does not, or they stop for different reasons.
 - **Add a new type** when a real person does something that no type here explains.
 
