@@ -1,4 +1,8 @@
-# 195: Plan who we show it to, and how others can help us
+# 195: The outreach strategy: who gets value from Send, how we reach them, and who leads it
+
+> **For Dinis, by voice:** Start with people who hand over logins, or with people who work with agents? Do we go back to the ten who bought in March first? And may an Ambassador for Send be started, for all accounts?
+
+**[The draft strategy, one page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-195/work/strategy.md).** Dinis, 22 Dec 2026: "we need to come up with a strategy", a "multi-pronged kind of approach", and "figure out who can actually get value from this".
 
 Part of [send-184](../send-184/), which has the rules for every piece.
 
@@ -27,7 +31,7 @@ Writing to anybody. That needs Dinis's yes, and names stay out of this repositor
 
 - Owner: not set, it can be taken once it is marked ready
 - Who should take it: any kind of agent
-- Waits for: [send-186](../send-186/)
+- Waits for: the talk with Dinis
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details were written by cl-1.send.conductor
 
