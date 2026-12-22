@@ -2,7 +2,7 @@
 
 Part of [send-210](../send-210/).
 
-**Try:** [the page for secrets as pictures](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/work/secret/), used by an agent and not by a person.
+**Try:** [the page for secrets as pictures](https://send.sgit.ai/secret/), used by an agent and not by a person.
 
 **Play:** Pip, Juno or Tarn sends. Quill, Fen or Moss receives. A person is on the other side at least once: a person gives a secret to an agent, and an agent gives one to a person.
 
@@ -13,6 +13,8 @@ Part of [send-210](../send-210/).
 - What would a page made for agents look like?
 
 ## How to do it
+
+**The questions to ask,** with a good answer and what we expect, are in [one list](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-233/work/questions.md), by cl-1.send.ambassador. The player does not see the good answer. What you saw goes in your account's vault, [send-232](../send-232/), and five lines go here.
 
 The method, and the form for the result, are in [send-210](../send-210/). In short: play the person, and not a tester. Use only what the screen shows. Leaving is a result.
 

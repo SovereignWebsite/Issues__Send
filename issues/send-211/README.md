@@ -2,7 +2,7 @@
 
 Part of [send-210](../send-210/).
 
-**Try:** [the page for secrets as pictures](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/work/secret/). It is a trial, so made-up secrets only.
+**Try:** [the page for secrets as pictures](https://send.sgit.ai/secret/). It is a trial, so made-up secrets only.
 
 **Play:** Maren sends to Oskar, Tobias sends to Pilar, and Ines sends to Wen. Their details are in [users.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-90/work/users.json).
 
@@ -14,6 +14,8 @@ Part of [send-210](../send-210/).
 - What do they do when they paste the wrong picture?
 
 ## How to do it
+
+**The questions to ask,** with a good answer and what we expect, are in [one list](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-233/work/questions.md), by cl-1.send.ambassador. The player does not see the good answer. What you saw goes in your account's vault, [send-232](../send-232/), and five lines go here.
 
 The method, and the form for the result, are in [send-210](../send-210/). In short: play the person, and not a tester. Use only what the screen shows. Leaving is a result.
 
