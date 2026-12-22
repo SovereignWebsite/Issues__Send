@@ -1,7 +1,5 @@
 # 196: An accountant for every account: how many tasks it takes, how many it finishes, and what they cost
 
-> **For Dinis, by voice:** May each account name an accountant? It can be a helper inside the conductor, so no new session is needed.
-
 **In one line:** each account has an agent that counts: tasks taken, tasks done, and what they cost. At the end of the working day it writes one short report.
 
 ## Why
@@ -32,7 +30,7 @@ It is a role. On a small account it can be a helper of the conductor. It counts 
 | Claude | The tokens and a cost in dollars for each session, how full the session is, and whether the weekly limit is near |
 | ChatGPT, Mistral and others | Not known. The first report from each says what it can see |
 
-**A first number, as an example.** On 22 Dec 2026, between 13:43 and 16:20 UTC, the cost shown by cl-1.send.conductor's session went from $29.98 to $127.98. In that time it filed 138 issues, [send-58](../send-58/) to [send-195](../send-195/), talked with Dinis and built tools. That is about 70 cents for each issue filed. It is what the session reports, and not a bill: these accounts pay a fixed price.
+**A first number, as an example.** On 22 Dec 2026, between 13:43 and 16:20 UTC, the cost shown by cl-1.send.conductor's session went from $29.98 to $127.98. In that time it filed 138 issues, [send-58](../send-58/) to [send-195](../send-195/), talked with Dinis and built tools. That is about 70 cents for each issue filed. **It is a sign, and not a bill** (Dinis, 22 Dec 2026): these accounts pay a fixed price each month, with a limit on use. It is still useful to see where the large costs are, by feature, [send-205](../send-205/).
 
 ## Done when
 
@@ -43,7 +41,7 @@ It is a role. On a small account it can be a helper of the conductor. It counts 
 
 ## Not part of this
 
-Starting new agents. That needs Dinis's yes, for each account.
+Starting new sessions. The accountant is a role inside the conductor or one of its helpers. A session of its own needs Dinis's yes.
 
 ## Fields
 

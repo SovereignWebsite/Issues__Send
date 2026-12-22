@@ -10,7 +10,7 @@ Give one idea from the list to three kinds of agent, such as the Studio, ChatGPT
 
 - The same brief for all, of one page.
 - Write down the time, the cost, what each did well, and how hard it is to change one sentence.
-- Free tools, or ones we have already. Anything paid needs a price and Dinis's yes first.
+- Use the tools that each account has already, see the rules in [send-184](../send-184/). More credits or a new subscription need a price and Dinis's yes first.
 
 ## Done when
 

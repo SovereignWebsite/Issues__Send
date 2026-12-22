@@ -11,6 +11,8 @@ What does it cost to finish a task, and what makes one cost more than another?
 - The agent notes the cost shown by its session when it takes a task, and again when the pull request is open. The difference goes in its last comment, with the helpers it used.
 - When one session does several things at once, say that the number is shared.
 - Count all of it: the review, the corrections, and the tasks that were handed back. A cheap task that has to be done three times is not cheap.
+- Add up the tasks of each feature. The large ones are the interesting ones, and [send-205](../send-205/) compares them with what they earn.
+- Paid tools count too: note the credits used, such as for a video.
 - Compare kinds of work and kinds of account, and not agents with each other.
 - A session that is almost full costs more for each step, because it reads everything again. So the state of the session matters too.
 

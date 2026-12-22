@@ -26,7 +26,7 @@ From Dinis, by voice, 22 Dec 2026: introduce "the platform", "the brand", "the w
 3. **Small files in the issue's folder, large files in the vault.** No file over 500 KB goes into git.
 4. **Keep what made it,** so that the next one is a small change: the code, the text, the pictures and the prompts.
 5. **Made-up names and secrets only.** Pictures or video made by an AI model are labelled as that.
-6. **No paid tool without a price and Dinis's yes.**
+6. **Use the tools that your account has already.** Dinis, 22 Dec 2026: "they should leverage what's available". We have [Higgsfield](https://github.com/SovereignWebsite/Site__Platform__Higgsfield) for pictures and video, [OpenRouter](https://github.com/SovereignWebsite/Site__Platform__OpenRouter) for many models, [ElevenLabs](https://github.com/SovereignWebsite/Site__Platform__ElevenLabs) for voices, and [ACE Music](https://github.com/SovereignWebsite/Site__Agent__Acemusic) for music. Not every account has all of them: ask your maestro. Stay inside what is paid for, and write down what you used. **More credits or a new subscription still need a price and Dinis's yes.** Check that the licence of the tool lets us publish what it makes.
 7. **Nothing is posted, and nobody is written to, without Dinis's yes.**
 
 ## Tasks
