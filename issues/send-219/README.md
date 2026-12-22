@@ -18,6 +18,7 @@ Dinis wants to "keep a very healthy speed of the CI pipeline", for what goes liv
 
 - **The tests in the browser: 46 to 49 of about 70 seconds.** They install a browser each time, and then go through the pages one after the other.
 - **The same commit is tested twice:** on its branch, and again before it goes live. That second time came with [send-207](../send-207/), on purpose. It took a release from 48 to 120 seconds.
+- **Every version rewrites every page.** The built site is kept in the repository beside its source, so v0.1.6 changes 148 files, and most of them only for the version number. It is 489 KB. That is inside the limit of [send-218](../send-218/), but it comes back with each release.
 
 ## What to do
 
@@ -25,6 +26,7 @@ Dinis wants to "keep a very healthy speed of the CI pipeline", for what goes liv
 2. When exactly this commit has already passed, do not test it again. **The rule of [send-207](../send-207/) stays: nothing goes live without a pass.**
 3. Print the time of every run, and fail when it is over the limit.
 4. Add the check of [send-218](../send-218/) to both repositories.
+5. Build the site in the pipeline, and do not keep the result in the repository. Or write the version in one place only.
 
 ## Done when
 

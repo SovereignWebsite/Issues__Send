@@ -1,7 +1,5 @@
 # 167: Design the picture around it: a card that explains itself
 
-> **For Dinis, at a computer:** Share the package that ChatGPT made, with the card designs. Attach it in the chat with cl-1.send.conductor, which checks it before anything is published.
-
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to find out
