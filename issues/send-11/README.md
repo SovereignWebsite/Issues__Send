@@ -11,13 +11,13 @@
 | An agent this site trusts | Pushes straight to `dev`, so there is no bottleneck |
 | Everyone else | A pull request, or an issue |
 
-The reason: "it depends on the agent behavior policy", which is "site specific", and it "makes sense not to introduce that bottleneck" for trusted agents. It is now a rule in [GitHub-Issues-FS](../../GitHub-Issues-FS/rules.json), named route-by-trust.
+The reason: "it depends on the agent behavior policy", which is "site specific", and it "makes sense not to introduce that bottleneck" for trusted agents. It is now a rule in [GitHub-Issues-FS](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/rules.json), named route-by-trust.
 
 **Left to choose:** which agents send.sgit.ai trusts. Proposed: cl-1.send.website and cl-1.send.dev. Everyone else uses pull requests.
 
 ## The question
 
-send.sgit.ai is the public site for Send. Our agents have work to do on it, but nobody has decided how their changes should reach it. These were the three routes we compared.
+send.sgit.ai is the public site for Send. Our agents have work to do on it, but nobody had decided how their changes should reach it. These were the three routes we compared.
 
 ![Three routes. A, push straight to dev: fastest, but live with no review. B, a fork made by infra: the live site is untouched, but there are two sites to keep in step. C, pull requests to dev: reviewed before it is live, and recommended](images/three-routes.png)
 
