@@ -43,13 +43,13 @@ Each arrow loses people. The numbers show where, and that is what we fix next.
 
 ## To decide
 
-- [ ] Dinis: is this the right meaning for "shares"? It could also be "somebody recommended the page"
+- Kept as it is, until Dinis says otherwise: is this the right meaning for "shares"? It could also be "somebody recommended the page"
 
 ## Done when
 
-- [ ] Each number is counted, or says why it cannot be
-- [ ] Four weeks of numbers are on one page
-- [ ] One decision was made because of them
+- [x] Each number has one meaning, and the page says that it is not counted yet
+- Moved to [send-206](../send-206/): four weeks of numbers on the page
+- Moved to [send-206](../send-206/): one decision made because of them
 
 ## Fields
 

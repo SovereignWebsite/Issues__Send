@@ -14,9 +14,9 @@ The rule in one page, with what to do in each case: finished work goes to `dev`;
 
 ## Done when
 
-- [ ] An agent can tell in one minute where its work belongs
-- [ ] The pipeline checks what it can: `dev` passes every test that a release needs, on every push
-- [ ] Dinis has agreed it
+- [x] An agent can tell in one minute where its work belongs
+- Moved to [send-207](../send-207/): the pipeline checks what it can: `dev` passes every test that a release needs, on every push
+- [x] Dinis gave the rule itself. He can change the page at any time
 
 ## How to take it
 

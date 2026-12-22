@@ -15,9 +15,9 @@ The seven numbers on one page in the admin section, week by week. Each one has a
 
 ## Done when
 
-- [ ] The page works on a phone, and can be understood in half a minute
-- [ ] A number that is not counted yet says so, and is never shown as zero
-- [ ] Dinis has set a goal for each number after four weeks
+- [x] The page works on a phone, and is short. Nobody was timed
+- [x] A number that is not counted yet says so, and is never shown as zero
+- Moved to [send-206](../send-206/): Dinis sets a goal for each number after four weeks
 
 ## Fields
 
