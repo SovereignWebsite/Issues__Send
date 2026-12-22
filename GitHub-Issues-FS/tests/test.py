@@ -42,6 +42,7 @@ try:
     case("another agent's name", {"account-and-agent"}, lambda: None or open(path("issues/example-7/README.md"), "a").write("x"), agent="someone@example")
     case("no account named", {"account-and-agent"}, lambda: open(path("issues/example-7/README.md"), "a").write("x"), account=None)
     case("an account that is not listed", {"account-and-agent"}, lambda: open(path("issues/example-7/README.md"), "a").write("x"), account="someone")
+    case("anyone may push", {"route-by-trust"}, lambda: edit("settings.json", lambda o: o["change_route"].update(everyone_else="push")))
     case("the wrong number", {"same-number"}, lambda: edit(I, lambda o: o.update(node_index=8)))
     case("a folder without its text", {"folder-is-source"}, lambda: os.remove(path("issues/example-7/README.md")))
     case("a link word nobody agreed", {"known-verbs"}, lambda: edit(I, lambda o: o["links"][0].update(verb="likes")))

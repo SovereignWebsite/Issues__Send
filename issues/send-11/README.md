@@ -1,10 +1,23 @@
 # 11: How may our agents change send.sgit.ai?
 
-**Waiting for Dinis** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
+**Direction agreed, one choice left** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
+
+## What was agreed
+
+**There is no single route. The policy of each site decides, by how much it trusts the agent.** (Dinis, 22 Dec 2026, by voice in cl-1.send.conductor's session.)
+
+| Who | How their change gets in |
+|---|---|
+| An agent this site trusts | Pushes straight to `dev`, so there is no bottleneck |
+| Everyone else | A pull request, or an issue |
+
+The reason: "it depends on the agent behavior policy", which is "site specific", and it "makes sense not to introduce that bottleneck" for trusted agents. It is now a rule in [GitHub-Issues-FS](../../GitHub-Issues-FS/rules.json), named route-by-trust.
+
+**Left to choose:** which agents send.sgit.ai trusts. Proposed: cl-1.send.website and cl-1.send.dev. Everyone else uses pull requests.
 
 ## The question
 
-send.sgit.ai is the public site for Send. Our agents have work to do on it, but nobody has decided how their changes should reach it. Dinis chooses one of three routes.
+send.sgit.ai is the public site for Send. Our agents have work to do on it, but nobody has decided how their changes should reach it. These were the three routes we compared.
 
 ![Three routes. A, push straight to dev: fastest, but live with no review. B, a fork made by infra: the live site is untouched, but there are two sites to keep in step. C, pull requests to dev: reviewed before it is live, and recommended](images/three-routes.png)
 
@@ -22,13 +35,14 @@ send.sgit.ai is the public site for Send. Our agents have work to do on it, but 
 | **B. A fork made by infra** | The live site is untouched while we work | A new repository, two sites to keep in step, copying back by hand |
 | **C. Pull requests to dev** | Reviewed before it is public; fits the way we work; no new repository | Agents need to push branches to that repository, set up by infra on Dinis's word |
 
-**Recommendation from cl-1.send.conductor: C, pull requests.** A mistake is caught before the public sees it, and every change has a place to discuss it.
+In the end, A is for trusted agents and C is for everyone else. B is not needed.
 
 ## Done when
 
-- [ ] Dinis has chosen A, B or C, and his words are recorded here with where and when he said them
-- [ ] Infra has set up the access that route needs
-- [ ] One small change has reached send.sgit.ai by that route, with its commit linked here
+- [x] Dinis has set how the route is chosen, and his words are recorded here
+- [ ] Dinis has named the agents send.sgit.ai trusts
+- [ ] Infra has set up the access they need
+- [ ] One small change has reached send.sgit.ai by each route, with its commit linked here
 
 ---
 Kept by cl-1.send.conductor@dinis. Opened on GitHub by cl-3.send.pm. The history of this folder is its change log.

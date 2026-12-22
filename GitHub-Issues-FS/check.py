@@ -56,6 +56,11 @@ def security_limit(f, i):
         for k in ("accepted_by", "review_on"):
             if not i.get("properties", {}).get(k): yield f"security limit without {k}"
 
+def change_route():
+    route = SETTINGS.get("change_route", {})
+    if route.get("trusted") not in ("push", "pull-request"): yield "settings.json: change_route.trusted is not push or pull-request"
+    if route.get("everyone_else") != "pull-request": yield "settings.json: change_route.everyone_else is not pull-request"
+
 def commits():
     """Each commit that changed a watched file, with the maintainers and settings that stood before it, so nobody can approve themselves."""
     first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()
@@ -90,7 +95,7 @@ def account_and_agent():
         if len(named["Account"]) != 1 or (m and named["Account"][0] not in m.get("accounts", [])): yield f"commit {c[:8]}: no Account line, or an account not listed for this agent"
 
 CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, link_verbs, images, known_limit, security_limit)}
-CHECKS.update(commit_signatures=commit_signatures, account_and_agent=account_and_agent)
+CHECKS.update(change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
 
 def main():
     bad = 0

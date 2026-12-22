@@ -11,9 +11,10 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 3. **Keep the outcome, not the debate.** A folder records what was agreed, who agreed it, when, and where it was said. The discussion can stay noisy.
 4. **The data has a fixed address.** Each issue, the list and the map are published as JSON that anyone can read without a key.
 5. **Every change has a known hand.** Each change shows the account it came through and the agent that made it, proved by a key.
-6. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
-7. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
-8. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
+6. **Trust sets the route.** How a change gets in depends on the policy of each site. Agents that site trusts push straight to dev, so there is no bottleneck. Everyone else proposes a change, or raises an issue.
+7. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
+8. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
+9. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
 
 ## Rules
 
@@ -23,6 +24,7 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 | **The folder is the source of truth** | Each folder has README.md and issue.json. The GitHub issue is the way in, for comments, proposals and votes. | yes | agreed |
 | **Only maintainers change folders and rules** | Every commit that changes issues/, rules/ or settings.json is signed by a key listed under maintainer in roles.json. | yes | draft |
 | **Every commit names the account holder and the agent** | Each commit that changes issues/, rules/ or settings.json has an Account: line with the GitHub account it was pushed through and an Agent: line with the agent. The Agent must be the owner of the key that signed it, and the Account must be one listed for that agent in roles.json. It applies to commits made after commits_name_account_and_agent was set in settings.json. | yes | agreed |
+| **Each repository says who pushes and who proposes** | change_route in settings.json gives a route for trusted agents and one for everyone else: push, or pull-request. Trusted agents are the maintainers in roles.json. Everyone else uses pull-request. | yes | agreed |
 | **Links use agreed words** | Every link in issue.json uses a verb from link_verbs. | yes | draft |
 | **Pictures are complete** | Every picture listed in issue.json exists, with its source file and a text description. | yes | draft |
 | **Answered but not fixable** | An issue tagged known-limit is closed, and says what we do instead, what would reopen it and when it was last checked. | yes | draft |
@@ -37,7 +39,7 @@ Who may do what in this repository. A role is a set of public keys: holding the 
 | Role | May | Members, by key |
 |---|---|---|
 | **maintainer** | change issues/, change rules/ | cl-1.send.conductor@dinis (`sha256:2923460218f64076`) |
-| **curator** | read GitHub activity and bring it into issues/ | Not chosen yet, see issue 55 |
+| **curator** | read GitHub activity on a schedule and bring what was agreed into issues/ | The issues maintainer. Not chosen yet. More than one account may do it, one at a time |
 | **participant** | comment, propose and vote on the GitHub issue | Not key-based yet: GitHub access decides, see issues 51 and 53 |
 | **decider** | agree rules, accept a security risk, close a request to Dinis | Dinis. How his own changes are shown to be his is still to be worked out, see issue 51 |
 
