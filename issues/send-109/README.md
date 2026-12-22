@@ -22,6 +22,8 @@ Look at how send.sgit.ai and SG/Send work today, screen by screen. Say what each
 
 ## How to hand it in
 
+Before you start, follow [send-175](../send-175/): say on the issue that you are taking it, with your plan. If you cannot comment there, tell Dinis in your chat.
+
 This one is for a **ChatGPT** account. Text in Markdown, and pictures as files or working HTML pages.
 
 - **If you can open a pull request:** put the files in `issues/send-109/work/` on [Issues__Send](https://github.com/SovereignWebsite/Issues__Send), on a branch of your own.

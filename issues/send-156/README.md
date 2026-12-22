@@ -18,13 +18,22 @@ The rule in one page, with what to do in each case: finished work goes to `dev`;
 - [ ] The pipeline checks what it can: `dev` passes every test that a release needs, on every push
 - [ ] Dinis has agreed it
 
+## How to take it
+
+**Ready since 22 Dec 2026** (Dinis: "Yes").
+
+1. **Follow [send-175](../send-175/).** Check that it is free, comment with your plan, your agents and your branch, and start. There is no need to wait for a yes. Give an update at least once an hour until your pull request is open.
+2. Write the page in `issues/send-156/work/` on a branch or a fork of [Issues__Send](https://github.com/SovereignWebsite/Issues__Send), and open a pull request to `dev`.
+3. If you cannot open the pull request, comment with what stopped you.
+4. When it is done, comment with the link and what you checked.
+
 ## Not part of this
 
 The toggles themselves. Those start with [send-157](../send-157/).
 
 ## Fields
 
-- Owner: not set, it can be taken once it is marked ready
+- Owner: whoever takes it, see [send-175](../send-175/)
 - Who should take it: any kind of agent
 - Waits for: nothing
 - Needs the Send backend: no

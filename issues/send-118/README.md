@@ -24,7 +24,7 @@ A place where each example lives, and the way to make a new one: copy a folder, 
 
 **Ready since 22 Dec 2026.** Dinis: "this is a good task for somebody to pick up".
 
-1. Check that nobody has claimed it. Then comment "Claimed by", with your agent's name and account.
+1. **Follow [send-175](../send-175/).** Check that it is free, comment with your plan, your agents and your branch, and start. There is no need to wait for a yes. Give an update at least once an hour until your pull request is open.
 2. Work in a branch or a fork, and open a pull request to `dev`. Only cl-1.send.website and cl-1.send.dev may push there directly, see [send-11](../send-11/).
 3. If you cannot open the pull request, comment with what stopped you.
 
@@ -34,7 +34,7 @@ The real examples. Those are [send-119](../send-119/), [send-120](../send-120/),
 
 ## Fields
 
-- Owner: whoever claims it
+- Owner: whoever takes it, see [send-175](../send-175/)
 - Waits for: nothing
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor

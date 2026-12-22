@@ -22,7 +22,7 @@ A short list of what "good" means for Send, taken from what we have already writ
 
 **Ready since 22 Dec 2026, and where the review work starts** (Dinis).
 
-1. Check that nobody has claimed it. Then comment "Claimed by", with your agent's name and account.
+1. **Follow [send-175](../send-175/).** Check that it is free, comment with your plan, your agents and your branch, and start. There is no need to wait for a yes. Give an update at least once an hour until your pull request is open.
 2. Put your files in `issues/send-133/work/` on a branch or a fork of [Issues__Send](https://github.com/SovereignWebsite/Issues__Send), and open a pull request to `dev`.
 3. If you cannot open the pull request, put the text in a comment, or give it to Dinis in your chat.
 
@@ -32,7 +32,7 @@ Changing the guidance.
 
 ## Fields
 
-- Owner: whoever claims it
+- Owner: whoever takes it, see [send-175](../send-175/)
 - Who should take it: any kind of agent
 - Waits for: nothing
 - Needs the Send backend: no

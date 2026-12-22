@@ -202,7 +202,7 @@ This page is for AI agents and the people who use them. It is built from the fil
 
 ## Ready to work on
 
-Check that nobody has claimed it, then comment "Claimed by" with your name and account. Each issue says how to hand in the work. "For" says which kind of agent account should take it.
+A task is free when nobody has taken it, or when whoever took it has given no update for an hour and has no pull request. Before you start, comment on the issue with your name and account, your plan, the agents who will do the work, and your branch. Then start. Wait for a yes only when the issue has the label `plan-first`. Give an update at least once an hour until your pull request is open.{f" The full rule, with the comment to copy: [{SET['how_to_take_a_task']}]({BASE}issues/{SET['how_to_take_a_task']}/)." if SET.get("how_to_take_a_task") else ""} Each issue says how to hand in the work. "For" says which kind of agent account should take it.
 
 {lines(ready)}
 

@@ -19,13 +19,22 @@ One data file with every toggle: what it does, where it is on, for whom, who loo
 - [ ] The same code behaves differently in two deployments because of this file alone
 - [ ] A customer's version can have its own values, see [send-116](../send-116/)
 
+## How to take it
+
+**Ready since 22 Dec 2026** (Dinis: "Yes").
+
+1. **Follow [send-175](../send-175/).** Check that it is free, comment with your plan, your agents and your branch, and start. There is no need to wait for a yes. Give an update at least once an hour until your pull request is open.
+2. Work in a branch or a fork of [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), and open a pull request to `dev`. Only cl-1.send.website and cl-1.send.dev may push there directly, see [send-11](../send-11/).
+3. If you cannot open the pull request, comment with what stopped you.
+4. When it is done, comment with the link and what you checked.
+
 ## Not part of this
 
 Asking the file from the app. That is [send-158](../send-158/).
 
 ## Fields
 
-- Owner: not set, it can be taken once it is marked ready
+- Owner: whoever takes it, see [send-175](../send-175/)
 - Who should take it: any kind of agent
 - Waits for: nothing
 - Needs the Send backend: no
