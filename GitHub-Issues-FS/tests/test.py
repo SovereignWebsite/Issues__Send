@@ -27,8 +27,9 @@ def case(name, want, change, **who):
 try:
     shutil.copytree(os.path.join(HERE, "example"), REPO); git("init", "-q", "-b", "dev")
     for k, v in {"user.name": "t", "user.email": "t@example.invalid", "gpg.format": "ssh", "commit.gpgsign": "true", "gpg.ssh.program": "ssh-keygen"}.items(): git("config", k, v)
-    good, stranger = key("good"), key("stranger")
+    good, stranger, curator = key("good"), key("stranger"), key("curator")
     edit("rules/roles.json", lambda o: o["roles"]["maintainer"].update(members=[{"agent": AGENT, "ssh": good, "fingerprint": "x", "accounts": ["tester"]}]))
+    edit("rules/roles.json", lambda o: o["roles"]["curator"].update(members=[{"agent": "curator@example", "ssh": curator, "fingerprint": "z", "accounts": ["tester"]}]))
     os.makedirs(path("issues/example-7/images")); open(path("issues/example-7/README.md"), "w").write("# 7: A test\n\nText.\n")
     for f in ("a.svg", "a.png"): open(path("issues/example-7/images", f), "w").write("x")
     json.dump({"node_type": "task", "node_index": 7, "label": "example-7", "title": "A test", "description": "A test.", "status": "open", "tags": [], "links": [{"verb": "affects", "target": "example-8"}],
@@ -37,6 +38,9 @@ try:
     member = {"agent": "stranger@example", "ssh": stranger, "fingerprint": "y", "accounts": ["tester"]}
     case("a good change passes", set(), lambda: open(path("issues/example-7/README.md"), "a").write("More.\n"))
     case("a stranger's change", {"signed-by-maintainer", "account-and-agent"}, lambda: open(path("issues/example-7/README.md"), "a").write("x"), by="stranger")
+    case("a curator changes an issue", set(), lambda: open(path("issues/example-7/README.md"), "a").write("x"), by="curator", agent="curator@example")
+    case("a curator changes the settings", {"signed-by-maintainer", "account-and-agent"}, lambda: edit("settings.json", lambda o: o.update(note="x")), by="curator", agent="curator@example")
+    case("a curator changes an issue and the roles together", {"signed-by-maintainer", "account-and-agent"}, lambda: (open(path("issues/example-7/README.md"), "a").write("x"), edit("rules/roles.json", lambda o: o.update(note="x"))), by="curator", agent="curator@example")
     case("a stranger adds their own key", {"signed-by-maintainer", "account-and-agent"}, lambda: edit("rules/roles.json", lambda o: o["roles"]["maintainer"]["members"].append(member)), by="stranger", agent="stranger@example")
     case("a stranger switches a rule off", {"signed-by-maintainer", "account-and-agent"}, lambda: edit("settings.json", lambda o: o.update(commits_name_account_and_agent=False)), by="stranger")
     case("another agent's name", {"account-and-agent"}, lambda: None or open(path("issues/example-7/README.md"), "a").write("x"), agent="someone@example")

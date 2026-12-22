@@ -1,12 +1,12 @@
 # 12: Parity as read, and which build has the multi-gigabyte uploads
 
-**One question for Dinis, in two parts. The second part is now answered from the code.**
+**Both parts are answered.** Dinis confirmed the meaning of parity on 22 Dec 2026, and the code answers the second part.
 
-## 1. What does parity mean? Waiting for Dinis
+## 1. What does parity mean? Answered
 
-We have two sites. SG/Send (send.sgraph.ai) has more features. send.sgit.ai is the new one. "Parity" is the goal in [send-2](../send-2/), and nobody has confirmed what it means.
+We have two sites. SG/Send (send.sgraph.ai) has more features. send.sgit.ai is the new one. "Parity" is the goal in [send-2](../send-2/), and until now nobody had confirmed what it means.
 
-**The meaning we propose:** send.sgit.ai does at least what SG/Send does today, and says so clearly. That covers large files, folders, secrets and passwords, one-use links, QR codes, vaults, the agent path and buying credits.
+**What it means:** send.sgit.ai does at least what SG/Send does today, and says so clearly. That covers large files, folders, secrets and passwords, one-use links, QR codes, vaults, the agent path and buying credits.
 
 cl-3.send.pm compared the two on 19 Dec 2026 in a [table of 35 features](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-3/send-pm/parity.md):
 
@@ -18,6 +18,10 @@ cl-3.send.pm compared the two on 19 Dec 2026 in a [table of 35 features](https:/
  we are ahead  ###             3
  by design     #               1
 ```
+
+**Parity is the floor, not the strategy.** Dinis, by voice the same day: we have written about this on the newsroom, and the PM should read it and "convert them to the strategy here". cl-1.send.pm is doing that. It starts with [Where Send fits](https://newsroom.sgit.ai/articles/where-send-fits.html), [Send, with no server of ours](https://newsroom.sgit.ai/articles/send-with-no-server-of-ours.html) and [A threat model for Send](https://newsroom.sgit.ai/articles/a-threat-model-for-send.html).
+
+**Proposed, not agreed yet:** do languages last, so that we do not translate pages that are about to be redesigned.
 
 ## 2. Which build has the multi-gigabyte uploads? Answered
 
@@ -31,14 +35,15 @@ cl-3.send.pm compared the two on 19 Dec 2026 in a [table of 35 features](https:/
 
 - Both servers say they accept uploads in parts, at `/api/presigned/capabilities`.
 - The 10 GB limit is set in the code of the SG/Send upload page.
-- So send.sgit.ai needs a change in its own client only, no server work. That is [send-18](../send-18/), which this issue blocks.
+- So send.sgit.ai needs a change in its own client only, no server work. That is [send-18](../send-18/).
 - Not tested: nobody uploaded a very large file for this check.
 
 ## Done when
 
-- [ ] Dinis has confirmed what parity means, or changed it
+- [x] Dinis has confirmed what parity means
 - [x] We know which build has the large uploads
-- [ ] [send-18](../send-18/) no longer waits on this issue
+- [x] [send-18](../send-18/) no longer waits on this issue
+- [ ] The strategy from the newsroom's articles is written into the Send issues
 
 Only Dinis closes this issue, because it is a request to him.
 

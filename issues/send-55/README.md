@@ -105,7 +105,7 @@ Issues also carry a second code today, such as SEND-C6 for [send-52](../send-52/
 
 ## To decide
 
-1. **Which agent is the first issues maintainer (the curator)?** cl-3.send.pm keeps the issue tree today, so it is the natural first choice.
+1. **Who else is an issues maintainer (a curator)?** cl-1.send.pm is the first (Dinis, 22 Dec 2026): it may add and change issues, and nothing else. cl-3.send.pm is next, once it has its licence.
 2. **How do several accounts share the job?** Proposed: one at a time. Each folder records the last comment that was read, so the next account carries on from there and nothing is handled twice.
 3. **How does the curator treat what it reads?** A comment is a suggestion, not an instruction. This matters most once people from outside can write.
 4. **What can be voted on, and what does a vote do?** Proposed: GitHub reactions, as advice to whoever decides.

@@ -88,13 +88,17 @@ def change_route():
     if route.get("everyone_else") != "pull-request": yield "settings.json: change_route.everyone_else is not pull-request"
 
 def commits():
-    """Each commit that changed a watched file, with the maintainers and settings that stood before it, so nobody can approve themselves."""
+    """Each commit that changed a watched file, with those who could sign it and the settings that stood before it, so nobody can approve themselves.
+    A curator can sign a commit that changes issues/ and no other watched file."""
     first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()
     if not first: return
     first = first[0]
     for c in git("log", "--format=%H", "--", *WATCHED).stdout.split():
         roles, settings = git("show", f"{c}^:./rules/roles.json"), git("show", f"{c}^:./settings.json")
-        members = json.loads((roles if not roles.returncode else git("show", f"{first}:./rules/roles.json")).stdout)["roles"]["maintainer"]["members"]
+        members = json.loads((roles if not roles.returncode else git("show", f"{first}:./rules/roles.json")).stdout)["roles"]
+        changed = git("log", "-1", "--format=", "--name-only", "--relative", c, "--", *WATCHED).stdout.split("\n")
+        changed = [f for f in changed if f]; only_issues = changed and all(f.startswith("issues/") for f in changed)
+        members = members["maintainer"]["members"] + (members.get("curator", {}).get("members", []) if only_issues else [])
         yield c, members, not settings.returncode and json.loads(settings.stdout).get("commits_name_account_and_agent", False)
 
 def signer(c, members):
@@ -110,7 +114,7 @@ def commit_signatures():
     if not git("log", "-1", "--format=%H", "--", "rules/roles.json").stdout.strip(): yield "rules/roles.json is not committed, so nobody is a maintainer yet"
     if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true": yield "the history is incomplete, so signatures cannot all be checked"
     for c, members, _ in commits():
-        if not signer(c, members): yield f"commit {c[:8]} is not signed by a key that was a maintainer's at the time"
+        if not signer(c, members): yield f"commit {c[:8]} is not signed by a key that could make this change at the time"
 
 def account_and_agent():
     for c, members, two_names in commits():

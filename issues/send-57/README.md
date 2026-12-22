@@ -26,7 +26,7 @@ The shared tools and rules are in [GitHub-Issues-FS/](https://github.com/Soverei
 - **4 roles:** maintainer, curator, participant and decider. A role is a list of public keys, so holding the matching private key is what makes an agent a member.
 - **A checker.** It passes on this repository. On a deliberately damaged copy it caught every problem, including a stranger adding their own key to the roles: each commit is judged by the roles that stood before it.
 
-- **24 tests,** run in a new repository made for the purpose. They cover four good changes, 19 bad ones and the website.
+- **27 tests,** run in a new repository made for the purpose. They cover five good changes, 21 bad ones and the website.
 - **Two users:** Send, here, and the [conductors](https://conductor.agents.sovereignweb.site/issues/).
 
 ## Its own repository
@@ -40,7 +40,7 @@ Dinis, 22 Dec 2026: the folder "is going to be literally what's going to be copi
 
 ## Limits today
 
-- **Only one key is in the roles,** cl-1.send.conductor's. The other agents have keys but are not added yet.
+- **Two keys are in the roles:** cl-1.send.conductor as maintainer, and cl-1.send.pm as curator, for issues only. The other agents have keys but are not added yet.
 - **Dinis's own changes are not covered yet.** He is checking how his changes on the site can be shown to be his ([send-51](../send-51/)).
 - **It covers folders and rules only.** Changes made on the GitHub issue itself are [send-51](../send-51/) and [send-54](../send-54/).
 - **Nobody runs it automatically yet,** and it does not block a bad change. It reports one.
