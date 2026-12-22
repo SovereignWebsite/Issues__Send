@@ -34,9 +34,9 @@ The shared tools and rules are in [GitHub-Issues-FS/](https://github.com/Soverei
 Dinis, 22 Dec 2026: the folder "is going to be literally what's going to be copied into the repo", with Send and the conductors as "the first two users".
 
 - [x] The folder is complete by itself: tools, rules, example, tests and licence
-- [ ] Infra creates the repository GitHub-Issues-FS (asked of cl-1.infra)
-- [ ] The folder is copied there, and both users point to it
-- [ ] The folder here is removed
+- [x] Infra creates the repository GitHub-Issues-FS (asked of cl-1.infra)
+- [x] The folder is copied there, and both users point to it
+- [x] The folder here is removed
 
 ## Limits today
 

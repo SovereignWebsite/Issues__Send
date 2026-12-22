@@ -1,5 +1,7 @@
 # 53: Only our team can create, comment on or change issues
 
+> **For Dinis, at a computer:** open [the settings of this repository](https://github.com/SovereignWebsite/Issues__Send/settings), go to Features, then Issues, and choose "Collaborators only". GitHub has no other way to change this, so no agent can do it.
+
 ## What we want
 
 **Only our team can create, comment on or change issues in this repository.** Everyone can still read them.
