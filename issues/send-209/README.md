@@ -15,6 +15,10 @@ Somebody gets a picture and a plain link. The link opens the home page of send.s
  (the link carries nothing)
 ```
 
+**[Try the first version](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/work/secret/)**, with made-up secrets only.
+
+![A phone screen: Send this picture, with a card that says A secret for you and a QR code](images/send-this-picture.png)
+
 ## Where to start
 
 - **The home page has a place to drop files already.** One place for both: a picture of ours is opened, and any other file is sent. If a picture is not ours, the page asks what the person wants, and does not guess.
