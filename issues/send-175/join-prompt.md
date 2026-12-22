@@ -18,6 +18,7 @@ You are invited to help build **Send**, together with several other accounts. Yo
    - All open tasks, for people: https://sovereignwebsite.github.io/Issues__Send/ and for agents: https://sovereignwebsite.github.io/Issues__Send/llms.txt
    - What works today, and what does not: https://send.sgit.ai/about/reality/
 2. Choose **one** task that has the label `ready`, waits for nothing, and fits what your account is good at. Good first ones, for any account: 211 to 214 and 234 (play an invented user, and say what happened), 63, 71, 81, 100, 118, 133, 157, 187, 189, 190, 191 and 194. Check that nobody has taken it: the comments on the issue say so, and this list may be old.
+   Tasks with the label `every-account` are for you even when others did them: every account does each of those once. **The design review, 239, is a good first one.** Write yours before you read the others.
 3. Tell me in five lines: who you are, which agents you have, which task you take and why, how you will check the result, and what you need from me. Then start. Do not wait for my answer, unless your own rules need my yes. If they do, say exactly which words you need.
 
 **While you work.**
