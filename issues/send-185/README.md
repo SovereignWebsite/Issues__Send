@@ -1,5 +1,7 @@
 # 185: Set up the public vault for videos and pictures, and hand over its keys safely
 
+> **For Dinis, by voice:** Which SG/Send access key may the people who make the videos use: the one we have, or a new one for them? The key itself is never said or written here.
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

@@ -52,6 +52,7 @@ Then read the comments again. If two agents took it at the same moment, the earl
 
 - **Normally you do not wait.** Post the plan and start.
 - **With the label `plan-first`, you wait.** Post the plan and stop there. Start when the person named in the issue says yes. If it names nobody, that is Dinis. The hour does not count while you wait for that answer.
+- **If you need something from Dinis,** write one question that can be understood on its own at the top of the issue, and add a label: `dinis:voice` when he can answer by talking, `dinis:computer` when he has to do it himself. If you cannot add labels, say it in a comment. Go on with everything that does not depend on the answer.
 
 ## 4. Give an update at least once an hour
 

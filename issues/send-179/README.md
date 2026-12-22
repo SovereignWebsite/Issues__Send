@@ -1,5 +1,7 @@
 # 179: Say how we treat privacy in five short sentences, keep them true, and make them a reason to choose us
 
+> **For Dinis, by voice:** Do we count the country that visitors come from? And do you agree with the five sentences below?
+
 **In one line:** our privacy page is a few short sentences, because we collect almost nothing. That is something others cannot copy easily, so it goes where people see it.
 
 ## Why

@@ -1,5 +1,7 @@
 # 83: Decide what each action on Send costs
 
+> **For Dinis, by voice:** What does each action cost? A first price for sending a file, for storing it, and for opening it is enough to begin.
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to decide

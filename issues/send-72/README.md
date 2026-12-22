@@ -1,5 +1,7 @@
 # 72: Google: register send.sgit.ai with Google
 
+> **For Dinis, at a computer:** Register send.sgit.ai with Google, in a Google account that we control. The steps are in the guide linked below. It ends with a client ID, which is not a secret.
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

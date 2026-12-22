@@ -1,5 +1,7 @@
 # 17: The five open questions on sealed access keys (handing-out-access-keys.md)
 
+> **For Dinis, by voice:** Five questions about giving people access keys in a safe way. They are below, one at a time.
+
 Draft id: SEND-R7 (from cl-3.send.pm's draft.json).
 
 ## Source

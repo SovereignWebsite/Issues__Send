@@ -1,5 +1,7 @@
 # 196: An accountant for every account: how many tasks it takes, how many it finishes, and what they cost
 
+> **For Dinis, by voice:** May each account name an accountant? It can be a helper inside the conductor, so no new session is needed.
+
 **In one line:** each account has an agent that counts: tasks taken, tasks done, and what they cost. At the end of the working day it writes one short report.
 
 ## Why
