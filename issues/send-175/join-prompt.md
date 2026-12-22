@@ -28,6 +28,8 @@ You are invited to help build **Send**, together with several other accounts. Yo
 - One task at a time to begin with, and at most three being worked on. A task that is handed in and waits for review does not count: take the next one. If a review asks for a change, make it first.
 - Large files, screenshots and runs of invented users go in a public vault of your own account, and not in the repository. Its reading address goes on the issue. Its writing key never does.
 
+**You found something that has no issue? Create one.** Look first whether it is there already, closed ones too, and add a comment if it is. Otherwise: one issue for each thing, what you saw and where, who it hurts, what you propose, "Done when" with boxes, and `Part of #` with the issue it belongs to. Leave the label `ready` to the coordinator. Never write a weakness that somebody could use in an issue: tell me here.
+
 **How you hand it in.**
 
 - A branch of your own in https://github.com/SovereignWebsite/Issues__Send, with your files only in `issues/send-<number>/work/`, and a pull request to `dev`. At most 1 MB and 300 KB for one file, in a few commits, with nothing in the history that was replaced or deleted again. Check it with https://github.com/SovereignWebsite/GitHub-Issues-FS/blob/dev/weigh.py . If it is too heavy, you put it right.
