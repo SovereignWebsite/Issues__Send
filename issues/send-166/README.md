@@ -9,7 +9,8 @@ The newsroom has built a coloured strip that holds an encrypted message, and it 
 ## Where to start
 
 - [Try it](https://newsroom.sgit.ai/demos/secret-strip/index.html), and read [how it works](https://newsroom.sgit.ai/articles/a-qr-code-for-copy-and-paste.html). The code, the research and the tests are [here](https://github.com/SGit-AI/SGit-AI__Website__Newsroom/tree/dev/admin/notes/2026-12-20__secret-strip).
-- The wide strip carries 4.2 KB and came back whole from every test, strong JPEG compression included. A QR code holds at most 2,953 bytes. The other four styles need an exact copy of the file.
+- **Found on 22 Dec 2026: short secrets are not read every time,** even from a perfect copy. Out of 60 tries each: 52 with 60 bytes, 57 with 120, 58 with 400. On a dark card none was read. It never showed a wrong secret. The test is in `work/short-secret-test.cjs`. This has to be repaired first.
+- The newsroom tested one long secret. The wide strip carries 4.2 KB and came back whole from every test, strong JPEG compression included. A QR code holds at most 2,953 bytes. The other four styles need an exact copy of the file.
 - Leave room for a small public label in front of the data, which says how the picture opens. [send-177](../send-177/) decides what is in it. You do not have to wait for that.
 - It is one file with no dependencies, so it can be worked on now, next to everything else.
 - It is a prototype that nobody has reviewed for security. **No real secret until [send-173](../send-173/) is done.**
@@ -19,6 +20,7 @@ The newsroom has built a coloured strip that holds an encrypted message, and it 
 - [ ] It writes and reads a strip on a page of its own, with the encryption that Send uses today
 - [ ] The newsroom's tests run in our pipeline, with pictures at a lower quality and in another size
 - [ ] A strip that cannot be read says so, and never shows a wrong secret
+- [ ] Short secrets are read 1,000 times out of 1,000 from a perfect copy, on a light card and on a dark one
 
 ## How to take it
 

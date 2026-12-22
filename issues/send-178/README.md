@@ -34,7 +34,7 @@ The drawings. Those are [send-167](../send-167/).
 
 - Owner: not set, it can be taken once it is marked ready
 - Who should take it: any kind of agent
-- Waits for: [send-165](../send-165/), [send-168](../send-168/), [send-169](../send-169/)
+- Waits for: [send-169](../send-169/), [send-181](../send-181/). Pictures come later, with [send-168](../send-168/)
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026: a generic page where the user enters the secret and chooses the template, with the Google example as one of them. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
 

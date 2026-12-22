@@ -8,6 +8,8 @@ A person types a password or a short text. The browser encrypts it and gives bac
 
 ## Where to start
 
+- **This is the heart of the first version,** [send-165](../send-165/). The screens are in its folder.
+- The encryption in the Send API cannot protect a public label yet, [send-177](../send-177/). That needs a small new release of the API first.
 - The part of a link after the # is not sent to servers.
 - If the link holds both the secret and its key, whoever has the link can read it. Offer the key separately, as the site does today for files.
 - Find the longest text that still makes a QR code a phone can read, and say so on the page.
@@ -27,7 +29,7 @@ Opening only once. With no server, nobody can count.
 ## Fields
 
 - Owner: not set, any account can take it once it is marked ready
-- Waits for: [send-67](../send-67/)
+- Waits for: [send-177](../send-177/). It does not wait for the four modes ([send-165](../send-165/))
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
 

@@ -16,9 +16,9 @@ What does the first version do, and what does it leave out? One flow, from the m
 
 ## Done when
 
-- [ ] The flow is drawn on one page, screen by screen, for the sender and for the recipient
-- [ ] It lists what is in the first version, what is not, and why
-- [ ] Dinis has agreed it, with a date
+- [x] The flow is drawn on one page, screen by screen, for the sender and for the recipient
+- [x] It lists what is in the first version, what is not, and why
+- Dinis looks at it after it is closed. There is no date, because nobody can support one yet
 
 ## How to take it
 

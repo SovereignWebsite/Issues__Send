@@ -20,6 +20,8 @@ _From our article The image is the invitation, CC BY 4.0._
 
 **This one goes first.** Dinis, 22 Dec 2026: "we try to get that live as soon as we can. Because that's the first use case that adds lots of value."
 
+**The first version is a link and a QR code, and pictures come next on the same page** ([send-165](../send-165/)). [See the screens](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-165/work/flow.html).
+
 ## Three ways to open it
 
 | | Simple, no passphrase | Simple, with a passphrase | **The better way, which we promote** |
@@ -36,8 +38,8 @@ The picture says which of the three it is, [send-177](../send-177/).
 | | The strip | The cards |
 |---|---|---|
 | Made by | The newsroom, 20 Dec 2026 | ChatGPT, 21 Dec 2026 |
-| What is good | It carries 4.2 KB of real data, and survives a chat app squeezing it | 23 designs that tell a person what to do |
-| What is missing | It says nothing to the person | The data is only a sample, with no encryption |
+| What is good | It carries 4.2 KB of real data, and survived our tests of squeezing it | 23 designs that tell a person what to do |
+| What is missing | It says nothing to the person. Short secrets are not read every time, and never on a dark card ([send-166](../send-166/)) | The data is only a sample, with no encryption |
 | See it | [Try it](https://newsroom.sgit.ai/demos/secret-strip/index.html) | [The article](https://newsroom.sgit.ai/articles/the-image-is-the-invitation.html) |
 
 **One product needs both,** and joining them is [send-168](../send-168/).
@@ -48,14 +50,14 @@ The picture says which of the three it is, [send-177](../send-177/).
 - [send-166](../send-166/) Bring in the picture engine: a strip that carries real, encrypted data
 - [send-167](../send-167/) Design the picture around it: a card that explains itself **ChatGPT**
 - [send-168](../send-168/) Join the two: the beautiful card on top, the strip that works underneath (after [send-166](../send-166/), [send-167](../send-167/), [send-177](../send-177/))
-- [send-169](../send-169/) The simple way: a picture that opens on its own, or with a passphrase (after [send-166](../send-166/), [send-68](../send-68/), [send-177](../send-177/))
+- [send-169](../send-169/) The simple way: a picture that opens on its own, or with a passphrase (after [send-68](../send-68/), [send-177](../send-177/))
 - [send-170](../send-170/) The better way, and the one we push: a picture that only one person can open (after [send-166](../send-166/), [send-29](../send-29/), [send-177](../send-177/))
 - [send-171](../send-171/) Let a company put its own pictures on it (after [send-168](../send-168/))
 - [send-172](../send-172/) Find other ways to send a secret without keeping anything, and try the best two
-- [send-173](../send-173/) Check that it is safe before anyone uses it for something real (after [send-166](../send-166/))
+- [send-173](../send-173/) Check that it is safe before anyone uses it for something real (after [send-178](../send-178/))
 - [send-174](../send-174/) Plan how we bring it to people, and who we start with (after [send-165](../send-165/))
 - [send-177](../send-177/) Decide what the picture says about itself: its type, how it opens, its colours and a checksum
-- [send-178](../send-178/) The page for everyone: type a secret, choose a template, send it (after [send-165](../send-165/), [send-168](../send-168/), [send-169](../send-169/))
+- [send-178](../send-178/) The page for everyone: type a secret, choose a template, send it (after [send-169](../send-169/), [send-181](../send-181/))
 - [send-180](../send-180/) Make the page easy to find for people who search for a way to share a password (after [send-165](../send-165/))
 - [send-181](../send-181/) Give a secret an end date, and refuse to open it after that (after [send-177](../send-177/), [send-169](../send-169/))
 
