@@ -25,8 +25,9 @@ def each(test):
     return run
 
 def folder_number(f, i):
-    if not re.fullmatch(r"[1-9][0-9]*", f): yield "the folder name is not an issue number"; return
-    if [i.get("node_index"), i.get("properties", {}).get("github", {}).get("number")] != [int(f)] * 2: yield "issue.json has another number"
+    m = re.fullmatch(re.escape(RULES["folder_prefix"]) + r"-([1-9][0-9]*)", f)
+    if not m: yield "the folder name is not the prefix and an issue number"; return
+    if [i.get("node_index"), i.get("properties", {}).get("github", {}).get("number")] != [int(m[1])] * 2: yield "issue.json has another number"
 
 def required_files(f, i):
     for name in ("README.md", "issue.json"):
@@ -53,21 +54,38 @@ def security_limit(f, i):
         for k in ("accepted_by", "review_on"):
             if not i.get("properties", {}).get(k): yield f"security limit without {k}"
 
-def commit_signatures():
-    """Each commit is judged by the roles that stood before it, so nobody can add their own key and approve themselves."""
-    if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true": yield "the history is incomplete, so signatures cannot all be checked"
-    first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()
+def commits():
+    """Each commit that changed issues/ or rules/, with the maintainers and rules that stood before it, so nobody can approve themselves."""
+    first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()[0]
     for c in git("log", "--format=%H", "--", "issues", "rules").stdout.split():
-        before = git("show", f"{c}^:rules/roles.json")
-        if before.returncode: before = git("show", f"{first[0]}:rules/roles.json")
-        with tempfile.NamedTemporaryFile("w", suffix=".signers") as t:
-            for m in json.loads(before.stdout)["roles"]["maintainer"]["members"]: t.write(f"{m['agent']} {m['ssh']}\n")
-            t.flush()
-            v = git("-c", "gpg.ssh.program=ssh-keygen", "-c", f"gpg.ssh.allowedSignersFile={t.name}", "verify-commit", c)
-        if v.returncode: yield f"commit {c[:8]} is not signed by a key that was a maintainer's at the time"
+        roles, rules = git("show", f"{c}^:rules/roles.json"), git("show", f"{c}^:rules/rules.json")
+        members = json.loads((roles if not roles.returncode else git("show", f"{first}:rules/roles.json")).stdout)["roles"]["maintainer"]["members"]
+        yield c, members, [r["id"] for r in json.loads(rules.stdout)["rules"]] if not rules.returncode else []
+
+def signer(c, members):
+    """The agent whose key signed the commit, or None."""
+    with tempfile.NamedTemporaryFile("w", suffix=".signers") as t:
+        for m in members: t.write(f"{m['agent']} {m['ssh']}\n")
+        t.flush()
+        v = git("-c", "gpg.ssh.program=ssh-keygen", "-c", f"gpg.ssh.allowedSignersFile={t.name}", "verify-commit", c)
+    found = re.search(r'Good "git" signature for (\S+) with', v.stderr)
+    return next((m for m in members if found and m["agent"] == found[1]), None) if not v.returncode else None
+
+def commit_signatures():
+    if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true": yield "the history is incomplete, so signatures cannot all be checked"
+    for c, members, _ in commits():
+        if not signer(c, members): yield f"commit {c[:8]} is not signed by a key that was a maintainer's at the time"
+
+def account_and_agent():
+    for c, members, rules in commits():
+        if "account-and-agent" not in rules: continue
+        named = {k: git("log", "-1", f"--format=%(trailers:key={k},valueonly)", c).stdout.split() for k in ("Agent", "Account")}
+        m = signer(c, members)
+        if not m or named["Agent"] != [m["agent"]]: yield f"commit {c[:8]}: the Agent line does not match the key that signed it"
+        if len(named["Account"]) != 1 or (m and named["Account"][0] not in m.get("accounts", [])): yield f"commit {c[:8]}: no Account line, or an account not listed for this agent"
 
 CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, link_verbs, images, known_limit, security_limit)}
-CHECKS["commit_signatures"] = commit_signatures
+CHECKS.update(commit_signatures=commit_signatures, account_and_agent=account_and_agent)
 
 def main():
     bad = 0
