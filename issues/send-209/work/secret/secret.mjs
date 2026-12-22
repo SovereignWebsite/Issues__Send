@@ -95,7 +95,22 @@ KINDS.forEach((k, i) => {
     label.append(input, ` ${k.name}`)
     $('kinds').append(label)
 })
-const drawKind = () => say('kind-now', kindNow().name.toLowerCase().replace('qr', 'QR'))
+// Load the drawings only for a sender. The existing lake remains available offline
+// if the optional module cannot be fetched.
+let artwork, loadingArt
+function drawKind() {
+    const wide = kindNow().shape === 'wide'
+    say('kind-now', kindNow().name.toLowerCase().replace('qr', 'QR'))
+    show($('art-picker'), wide && !!artwork)
+    if (!wide || artwork || loadingArt) return
+    loadingArt = import('./artwork.mjs').then(({ mountPicker }) => {
+        artwork = mountPicker($('art-picker'))
+        show($('art-picker'), kindNow().shape === 'wide')
+    }).catch(() => {
+        $('art-picker').replaceChildren()
+        loadingArt = null
+    })
+}
 function drawTemplate() {
     say('secret-label', template().field); say('template-hint', template().hint); show($('template-hint'), !!template().hint)
 }
@@ -156,7 +171,7 @@ async function make(event) {
 async function drawPicture(sealed, locked) {
     const { endsAt } = inspect(sealed), kind = kindNow(), canvas = $('card')
     const until = `Open it before ${utc(endsAt)}`
-    await drawCard(canvas, { title: template().title, address: PAGE.replace(/^https?:\/\//, '').replace(/\/$/, ''), until, locked, bytes: sealed, kind })
+    await drawCard(canvas, { artwork: kind.shape === 'wide' && artwork?.(), title: template().title, address: PAGE.replace(/^https?:\/\//, '').replace(/\/$/, ''), until, locked, bytes: sealed, kind })
     const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'))
     let same = false
     try { const p = await loadPicture(blob), back = await readPicture(p); p.close(); same = back.length === sealed.length && back.every((b, i) => b === sealed[i]) } catch { /* not the same */ }
