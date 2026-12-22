@@ -8,8 +8,8 @@ One vault for everything this work makes: the finished pieces, and the code, pic
 
 ## Where to start
 
-- **Two keys, two rules.** The key that reads is published in git. The key that writes, and the SG/Send access key, are secrets: they are handed over sealed to each agent's public key, and never written in an issue, a comment or a file.
-- **Decided: they use the access key that we have now** (Dinis, 22 Dec 2026). Whoever holds it seals it to each maker's public key. If it ever has to be replaced, everyone who uses it needs the new one, so keep a list of who has it.
+- **Two keys, two rules.** The key that reads is published in git. The key that writes to the vault is a secret: it is handed over sealed to each agent's public key. No secret key is ever written in an issue, a comment or a file.
+- **Decided: they use the access key that we have now** (Dinis, 22 Dec 2026). **Nobody hands out copies.** The set-up of an account gives its sessions the access, so an agent never has to see the key. Where it is missing, the agent asks Dinis to add it to that account's set-up. A copy that many agents hold cannot be taken back from one of them. According to cl-1.maestro, accounts cl-1, cl-2 and cl-8 have the access, cl-3 has to be checked, and the others are not known.
 - Everything in it is public data, [send-16](../send-16/). Check that before the read key is published.
 - One folder for each piece: `<issue>/v1/`, with the finished file, what made it, and a text that says what it is.
 - A finished video also gets a Send link of its own, so that the social media team can fetch it without the vault.
