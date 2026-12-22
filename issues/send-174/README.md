@@ -17,7 +17,7 @@ Something this easy to try should spread by itself: each picture that someone se
 
 - [ ] One group is chosen, with a reason, and the words we would use for them
 - [ ] The page they land on is written, as a mock-up
-- [ ] It says what we count in the first month, without tracking anyone, and what would make us change course
+- [ ] It says what we count in the first month, without knowing who anybody is, and what would make us change course
 
 ## Not part of this
 

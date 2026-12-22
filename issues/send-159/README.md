@@ -16,7 +16,7 @@ Switch a feature on for a few people before everyone gets it. We have no account
 
 - [ ] A person can switch on a new feature with a link, and off again, on a phone
 - [ ] What a person chose stays with the mode they are in
-- [ ] We can tell whether people with the feature finish more often, without tracking anyone. See [send-103](../send-103/)
+- [ ] We can tell whether people with the feature finish more often, without knowing who anybody is. See [send-103](../send-103/)
 
 ## Not part of this
 

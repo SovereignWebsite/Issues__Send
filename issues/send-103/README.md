@@ -4,7 +4,7 @@ Part of [send-89](../send-89/), which explains the idea.
 
 ## What to find out
 
-A tab with how many people come to this page, where they come from and where they go next, without tracking anyone.
+A tab with how many people come to this page, where they come from and where they go next, without knowing who anybody is.
 
 ## Where to start
 

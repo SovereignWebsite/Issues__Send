@@ -20,7 +20,7 @@ People who need to share a password search for a way to do it. This makes sure t
 - [ ] Ten questions that people really ask are listed, with where we found them
 - [ ] Three pages are drafted, each with the tool on it
 - [ ] The technical basics pass: title, description, preview picture, speed, a site map
-- [ ] It says how we will know that it works, without tracking anyone
+- [ ] It says how we will know that it works, without knowing who anybody is
 
 ## Not part of this
 

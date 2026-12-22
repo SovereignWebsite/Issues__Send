@@ -9,12 +9,12 @@ The idea to test: people use Send for free, get value, go below zero, and then c
 ## Where to start
 
 - The newsroom runs the same experiment, with seven hypotheses and a review date. Read what it found first.
-- We do not track people. The newsroom sends two sealed notes per page with no cookies, and that may be enough here.
+- We do not know who people are, [send-200](../send-200/). The newsroom sends two sealed notes per page with no cookies, and that may be enough here.
 - The more users, the sooner we know. So the first number to watch is how many people send something.
 
 ## Done when
 
-- [ ] The numbers to count are listed, each with how it is counted without tracking a person
+- [ ] The numbers to count are listed, each with how it is counted without knowing who the person is
 - [ ] There is a result that would mean yes, one that would mean no, and a date to look
 - [ ] Dinis has agreed them
 

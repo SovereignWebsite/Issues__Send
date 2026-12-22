@@ -1,26 +1,49 @@
-# 201: Count people who come back, without knowing who they are
+# 201: See if people come back over months, with a random number on their own device
 
-> **For Dinis, by voice:** May the person's own browser remember that it has been here? It would tell us only "new" or "came back", and nothing about who.
+**Decided by Dinis, 22 Dec 2026, by voice:** we want to see whether people come back, over months. We know a device, and not who the person is.
 
 Part of [send-200](../send-200/).
 
-## What to find out
+## What to do
 
-Repeated visits need some kind of memory, and we promise not to track anyone. This finds a way that is honest.
+The first time that somebody comes, their browser makes a random number and keeps it. Each visit sends that number, sealed, with the rest of the note. So we can see that the same browser came back in March, and what it did then.
 
-## Where to start
+```
+ THEIR BROWSER                                  WE RECEIVE, SEALED
+ makes a random number once, e.g. 7f3a...  -->  7f3a: visit, 22 Dec, from LinkedIn
+ keeps it on that device                   -->  7f3a: made a secret, 22 Dec
+                                           -->  7f3a: visit, 4 March
+ no name, no email, no address                  we never learn who 7f3a is
+```
 
-- **Proposed:** the browser keeps one small note of its own: the month of the last visit. Our page reads it there, and sends one word: *new*, *this month* or *earlier*. No number that follows a person, and nothing that joins two visits.
-- **This would change something that we said.** The [threat model](https://newsroom.sgit.ai/articles/a-threat-model-for-send.html) says that we store nothing on the device for statistics. So the text changes first, with a switch to turn it off. Somebody who knows the law has to look at it.
-- In "This tab", where we promise that nothing is kept, we do not do it. Those visits are "not known".
-- The other way is to count without memory, by what people do: a second secret sent in the same visit.
-- A person with two devices looks like two people. Say that next to the number.
+## What we do not collect
+
+- No internet address, name, email or account. The host of the page and the server that takes the note see an address, as every server does, and we do not keep it with the number.
+- No fingerprint of the device. If the number is deleted, the person is new to us, and that is fine.
+- Nothing about what is inside a secret or a file.
+
+## Rules
+
+- **The sender and the recipient are never joined.** What somebody opens is not linked to who made it.
+- **The number is never joined with a payment, a Google account or a key.** Each of those knows a person.
+- **One number for each site, for our own use only.** No other company gets it.
+- Proposed: a new number after 12 months, and the notes older than that become totals.
+- Proposed: in "This tab" there is no number, because that way promises to keep nothing.
+- A person can see the number, delete it, and switch it off. Do Not Track and Global Privacy Control switch it off too, as on the newsroom.
+- It is a little unreliable, by design: a second device or a cleaned browser counts as a new visitor.
+
+## What we have to say honestly
+
+- **We can no longer say "no tracking".** A number that lasts for months follows a device. We can say what is true and still unusual: we do not know who you are, we do not keep your address, and nobody else gets anything. [send-179](../send-179/) has the new sentences.
+- **We may have to ask first.** The law treats a number like this as a cookie, wherever it is kept. The United Kingdom allows statistics without asking, if people are told and can say no, but [not for following users](https://marketinglaw.osborneclarke.com/advertising-regulation/new-exceptions-explained-in-ico-final-guidance-on-storage-and-access-technologies-could-online-advertising-be-next/). Whether this number fits is not clear, and other countries have their own rules. **Somebody who knows the law answers this before it goes live.**
 
 ## Done when
 
-- [ ] Dinis has chosen the way
-- [ ] What is stored and what is sent are both shown to the person, in one sentence each
-- [ ] A test proves that two visits by one person cannot be joined from what we receive
+- [ ] We can see how many devices came back after a week, a month and three months, and what they did
+- [ ] The person can see the number, delete it and switch it off, and a test proves each one
+- [ ] A test proves that a note never holds an address, a name, or anything from inside a secret
+- [ ] The privacy text says it, and somebody who knows the law has said that it is enough
+- [ ] Somebody from outside has reviewed it, and we publish what they found
 
 ## Fields
 

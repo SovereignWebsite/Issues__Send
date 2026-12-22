@@ -29,15 +29,15 @@ So the short text cannot be the same everywhere. **"We record nothing" is true f
 ## A first text, for the pages
 
 > 1. Your secret never leaves your browser, except in the picture or link that you send. We cannot read it.
-> 2. No cookies, no advertising, no tracking.
-> 3. We count visits, and not people: the page, the site or post that you came from, and what kind of thing was sent. Never what is in it. *(only once we do)*
+> 2. We do not know who you are. No advertising, and nothing goes to other companies.
+> 3. To see if people come back, your browser keeps a random number, which you can delete or switch off. With it we count the page, the site or post that you came from, and what kind of thing was sent. Never what is in it, and never your internet address. *(only once we do)*
 > 4. The site is on GitHub, which sees your internet address, as every host does.
 > 5. The code is open. Look for yourself.
 
 ## To decide
 
 - [ ] **Do we count the country?** From the time zone of the browser, it is a guess, and no address is needed. From the address it is better, but something of ours has to see the address first
-- [ ] **Do we count people who come back?** It needs a small note in their own browser, [send-201](../send-201/)
+- **Decided: we see whether a device comes back, over months,** with a random number that it keeps (Dinis, 22 Dec 2026), [send-201](../send-201/). So we do not say "no tracking" any more. What we say is still far less than others collect
 - **Decided: we count where visits come from** (Dinis, 22 Dec 2026), and it is named in the text. How, and what is cut away, is [send-202](../send-202/)
 - **All the numbers** and what each one means are in [send-200](../send-200/). One sealed note for each secret made, with the mode and the template, also shows how many switch the passphrase off
 - [ ] Dinis agrees the text
@@ -46,7 +46,8 @@ So the short text cannot be the same everywhere. **"We record nothing" is true f
 
 - [ ] The text is on the first page itself, and at `/privacy/`
 - [ ] Each sentence links to a way to check it
-- [ ] A test fails when a page sets a cookie, loads something from another company, or sends something that the text does not name
+- [ ] A test fails when a page keeps something, loads something from another company, or sends something that the text does not name
+- [ ] Somebody from outside has reviewed it, and we publish what they found
 - [ ] The service for large files has its own text, which is just as short and also true
 - [ ] Somebody who knows the law has said what else must be there. A short text does not remove that duty
 
@@ -57,7 +58,7 @@ So the short text cannot be the same everywhere. **"We record nothing" is true f
 - Waits for: nothing
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The findings, the first text and "Done when" are by cl-1.send.conductor
-- Related: [send-88](../send-88/) and [send-103](../send-103/) (counting without tracking), [send-164](../send-164/) (secrets as pictures), [send-62](../send-62/) (the four modes)
+- Related: [send-88](../send-88/) and [send-103](../send-103/) (counting), [send-164](../send-164/) (secrets as pictures), [send-62](../send-62/) (the four modes)
 
 ## Never public
 

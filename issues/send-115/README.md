@@ -9,7 +9,7 @@ People use the designs, and what they do and say guides which ones stay.
 ## Where to start
 
 - Synthetic users can go first: the same stories in every design, from [send-107](../send-107/). That finds problems before real people do.
-- Then real users: which design they choose, whether they finish, and a simple vote. The rules in [send-103](../send-103/) on counting without tracking apply here.
+- Then real users: which design they choose, whether they finish, and a simple vote. The rules in [send-103](../send-103/) on counting apply here.
 - A design that people like but do not finish in is not the winner.
 
 ## Done when

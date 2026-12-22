@@ -1,6 +1,6 @@
 # 200: The numbers that tell us if Send is working: visits, people who come back, things sent, shares and mentions
 
-**In one line:** seven numbers that tell us if Send is working, each with one meaning, and none of them about a person.
+**In one line:** seven numbers that tell us if Send is working, each with one meaning. They are about devices and visits, and never say who somebody is.
 
 ## The numbers
 
@@ -9,14 +9,14 @@ From Dinis, by voice, 22 Dec 2026: visitors, files sent, secrets sent, repeated 
 | Number | What it means | How we can count it | Today |
 |---|---|---|---|
 | **Visits** | A page was opened | A sealed note from the page | Not counted |
-| **Repeated visits** | Somebody came back | [send-201](../send-201/) | Not counted |
+| **Repeated visits** | The same device came back, over months | A random number on their device, [send-201](../send-201/) | Not counted |
 | **Secrets sent** | A picture, link or code was made and taken away | A sealed note with the kind, and never the content | Not counted |
 | **Files sent** | A file was sent to its end | The service sees its own. For files in a person's Drive, a sealed note | The service only |
 | **Shares** | Something sent was opened by the person who got it | A sealed note when our page opens it | Not counted |
 | **Referrals** | Where a visit came from | [send-202](../send-202/) | Not counted |
 | **Mentions** | Somebody wrote about Send in public | [send-203](../send-203/) | Nobody looks |
 
-**Visits are not people.** Without following anybody, we know how often a page was opened, and not by how many. We say "visits", so that the number is honest.
+**A device is not a person.** We know how often a page was opened and which devices came back, and not who they are. One person with a phone and a computer counts as two.
 
 ```
  SEES US ------> TRIES IT ------> THE OTHER PERSON OPENS IT ------> COMES BACK ------> PAYS
@@ -30,13 +30,13 @@ Each arrow loses people. The numbers show where, and that is what we fix next.
 ## Rules
 
 - **The page sends nothing that our privacy text does not name,** [send-179](../send-179/). A new number changes the text first.
-- **Nothing that points at a person:** no name, no address, no number that follows somebody.
+- **Nothing that says who somebody is:** no name, no email, no internet address. The random number of [send-201](../send-201/) says that a device came back, and is never joined with anything that knows a person.
 - Agents and test runs are counted apart from people.
 - The numbers are public, as everything else is.
 
 ## Tasks
 
-- [send-201](../send-201/) Count people who come back, without knowing who they are
+- [send-201](../send-201/) See if people come back over months, with a random number on their own device
 - [send-202](../send-202/) See which site and which post brings people to us
 - [send-203](../send-203/) Find who mentions Send, once a week
 - [send-204](../send-204/) One page with the numbers, each with a goal
