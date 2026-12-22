@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Build the website for this repository from its files. Nothing on the site is written by hand.
+"""Build the website for a folder of issues from its files. Nothing on the site is written by hand.
 
-Use: pip install markdown==3.10 && python3 site/build.py <output folder> [address of the site]
+Use: pip install markdown==3.10 && python3 build.py <folder> <output folder> [address of the site]
 """
 import html, json, os, re, shutil, sys
 import markdown
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "_site")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
+if os.path.commonpath([ROOT, OUT]) == OUT: sys.exit("the output folder would replace the issues")
 read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
 load = lambda *p: json.loads(read(*p))
 e = lambda s: html.escape(str(s), quote=True)
 SET, SNAP = load("settings.json"), load("data", "github-issues.json")
-BASE = (sys.argv[2] if len(sys.argv) > 2 else SET["site"]).rstrip("/") + "/"
+BASE = (sys.argv[3] if len(sys.argv) > 3 else SET["site"]).rstrip("/") + "/"
 PREFIX, NAME, GH = SET["prefix"], SET["name"], "https://github.com/" + SET["repository"]
 FILES, LOG = f"{GH}/blob/{SET['branch']}/{SET['path']}", f"{GH}/commits/{SET['branch']}/{SET['path']}"
 name = lambda n: f"{PREFIX}-{n}"
@@ -108,7 +109,7 @@ def graph():
     return f'<p class="key">{"".join(f"<span class=v-{v}>{VERBS[v][0].lower()}</span>" for v in used)}</p><div class="scroll" tabindex="0" role="region" aria-label="Map">{"".join(s)}</svg></div>'
 
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
-for f in ("style.css", "share.jpg"): shutil.copy(os.path.join(ROOT, "site", f), OUT)
+shutil.copy(os.path.join(HERE, "style.css"), OUT); shutil.copy(os.path.join(ROOT, "share.jpg"), OUT)
 opened = [n for n in ISSUES if ISSUES[n]["state"] == "open" and n not in WAIT]; closed = [n for n in ISSUES if ISSUES[n]["state"] == "closed"]
 page("index.html", "All issues", f'''<h1>{e(NAME)}</h1>
 <p class="lede">{e(SET["intro"])} An issue with its own page here has the full story. The others open on GitHub.</p>
@@ -123,7 +124,7 @@ for k, t in TYPES:
 rest = sorted(n for n in ISSUES if not any(k in ISSUES[n]["labels"] for k, _ in TYPES))
 page("types/index.html", "By type", f'<h1>By type</h1><p class="lede">An issue can be in more than one list. {" &middot; ".join(f"<a href=#{slug(k)}>{t}</a>" for k, t in TYPES)} &middot; <a href="#none">No type yet</a></p>{"".join(parts)}<h2 id="none">No type yet <span class="n">{len(rest)}</span></h2>{rows(rest, "../")}', f"{NAME} grouped by type: {', '.join(t.lower() for _, t in TYPES)}.", "../")
 page("map/index.html", "Map", f'<h1>Map</h1><p class="lede">How the issues with a full page connect to the others. Each line is a link recorded in the issue’s data.</p>{graph()}', f"{NAME}: a map of the links between them.", "../")
-page("rules/index.html", "Rules", md(read("rules", "README.md")).replace('href="rules.json"', f'href="{FILES}rules/rules.json"').replace('href="roles.json"', f'href="{FILES}rules/roles.json"'), "The rules for how issues work here, and the keys of the agents who may change them.", "../")
+page("rules/index.html", "Rules", md(read("rules", "README.md")).replace('href="roles.json"', f'href="{FILES}rules/roles.json"'), "The rules for how issues work here, and the keys of the agents who may change them.", "../")
 for n, i in FULL.items():
     d = f"issues/{name(n)}"; shutil.copytree(os.path.join(ROOT, d), os.path.join(OUT, d), ignore=shutil.ignore_patterns("README.md"))
     body = re.sub(r"<h1>\d+: ", f'<p class="crumb"><a href="../../">All issues</a> / {name(n)}</p><h1>', md(read(d, "README.md")), count=1)
@@ -142,5 +143,5 @@ write("issues.json", {"v": 1, "name": NAME, "about": "Every issue here. Where so
       "repository": SET["repository"], "github_read_at": SNAP["read_at"], "graph": BASE + "graph.json", "rules": BASE + "rules.json", "issues": [entry(n) for n in sorted(set(ISSUES) | set(FULL))]})
 write("graph.json", {"v": 1, "nodes": [{"id": name(n), "title": title(n), "types": types(n)} for n in sorted(set(FULL) | {int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]})],
       "edges": [{"from": name(n), "verb": l["verb"], "to": l["target"]} for n in sorted(FULL) for l in FULL[n]["links"]]})
-for f in ("rules", "roles"): shutil.copy(os.path.join(ROOT, "rules", f + ".json"), OUT)
+shutil.copy(os.path.join(HERE, "rules.json"), OUT); shutil.copy(os.path.join(ROOT, "rules", "roles.json"), OUT)
 print(f"built {len(FULL)} issue pages and {len(ISSUES)} issues into {OUT}")

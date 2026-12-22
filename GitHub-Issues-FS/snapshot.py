@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
-"""Read the list of GitHub issues into data/github-issues.json, with the gh command."""
-import datetime, json, os, subprocess
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+"""Read the list of GitHub issues into data/github-issues.json, with the gh command.
+
+Use: python3 snapshot.py [folder]
+"""
+import datetime, json, os, subprocess, sys
+ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 repo = json.load(open(os.path.join(ROOT, "settings.json")))["repository"]
 issues, page = [], 1
 while True:

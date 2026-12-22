@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Check issues/ against rules.json and roles.json. Same files in, same answer out: no network, no judgement.
+"""Check a folder of issues against the rules. Same files in, same answer out: no network, no judgement.
 
-Use: python3 rules/check.py        (exit code 0 when every checked rule passes)
+Use: python3 check.py [folder]        (the folder holds settings.json, rules/roles.json and issues/; exit code 0 when every checked rule passes)
 """
 import json, os, re, subprocess, sys, tempfile
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
+WATCHED = ("issues", "rules", "settings.json")
 load = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding="utf-8"))
-RULES, SETTINGS = load("rules", "rules.json"), load("settings.json")
+RULES, SETTINGS = json.load(open(os.path.join(HERE, "rules.json"), encoding="utf-8")), load("settings.json")
 exists = lambda *p: os.path.isfile(os.path.join(ROOT, *p))
 git = lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
 
@@ -55,12 +57,14 @@ def security_limit(f, i):
             if not i.get("properties", {}).get(k): yield f"security limit without {k}"
 
 def commits():
-    """Each commit that changed issues/ or rules/, with the maintainers and rules that stood before it, so nobody can approve themselves."""
-    first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()[0]
-    for c in git("log", "--format=%H", "--", "issues", "rules").stdout.split():
-        roles, rules = git("show", f"{c}^:./rules/roles.json"), git("show", f"{c}^:./rules/rules.json")
+    """Each commit that changed a watched file, with the maintainers and settings that stood before it, so nobody can approve themselves."""
+    first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()
+    if not first: return
+    first = first[0]
+    for c in git("log", "--format=%H", "--", *WATCHED).stdout.split():
+        roles, settings = git("show", f"{c}^:./rules/roles.json"), git("show", f"{c}^:./settings.json")
         members = json.loads((roles if not roles.returncode else git("show", f"{first}:./rules/roles.json")).stdout)["roles"]["maintainer"]["members"]
-        yield c, members, [r["id"] for r in json.loads(rules.stdout)["rules"]] if not rules.returncode else []
+        yield c, members, not settings.returncode and json.loads(settings.stdout).get("commits_name_account_and_agent", False)
 
 def signer(c, members):
     """The agent whose key signed the commit, or None."""
@@ -72,13 +76,14 @@ def signer(c, members):
     return next((m for m in members if found and m["agent"] == found[1]), None) if not v.returncode else None
 
 def commit_signatures():
+    if not git("log", "-1", "--format=%H", "--", "rules/roles.json").stdout.strip(): yield "rules/roles.json is not committed, so nobody is a maintainer yet"
     if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true": yield "the history is incomplete, so signatures cannot all be checked"
     for c, members, _ in commits():
         if not signer(c, members): yield f"commit {c[:8]} is not signed by a key that was a maintainer's at the time"
 
 def account_and_agent():
-    for c, members, rules in commits():
-        if "account-and-agent" not in rules: continue
+    for c, members, two_names in commits():
+        if not two_names: continue
         named = {k: git("log", "-1", f"--format=%(trailers:key={k},valueonly)", c).stdout.split() for k in ("Agent", "Account")}
         m = signer(c, members)
         if not m or named["Agent"] != [m["agent"]]: yield f"commit {c[:8]}: the Agent line does not match the key that signed it"

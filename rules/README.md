@@ -1,8 +1,8 @@
 # GitHub-Issues-FS: how issues work here
 
-_Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.py. Change those, not this page._
+_Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/rules.json) and this repository's [roles.json](roles.json). Change those, not this page._
 
-**Status: draft.** The operating model for issues, as data. Part of the same family as Issues-FS and Email-FS: the content lives as files, and a service such as GitHub is a way in. Nothing here is specific to one project: another repository copies this set-up and changes only settings.json and rules/roles.json.
+**Status: draft.** The operating model for issues, as data. Part of the same family as Issues-FS and Email-FS: the content lives as files, and a service such as GitHub is a way in. Nothing here is specific to one project: each repository that uses it has its own settings.json and rules/roles.json.
 
 ## Principles
 
@@ -21,8 +21,8 @@ _Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.p
 |---|---|---|---|
 | **One number, two sides** | A folder in issues/ is named with the prefix from settings.json and the number of its GitHub issue, such as send-52. issue.json gives the same number twice: node_index and properties.github.number. | yes | agreed |
 | **The folder is the source of truth** | Each folder has README.md and issue.json. The GitHub issue is the way in, for comments, proposals and votes. | yes | agreed |
-| **Only maintainers change folders and rules** | Every commit that changes issues/ or rules/ is signed by a key listed under maintainer in roles.json. | yes | draft |
-| **Every commit names the account holder and the agent** | Each commit that changes issues/ or rules/ has an Account: line with the GitHub account it was pushed through and an Agent: line with the agent. The Agent must be the owner of the key that signed it, and the Account must be one listed for that agent in roles.json. It applies to commits made after this rule was added. | yes | agreed |
+| **Only maintainers change folders and rules** | Every commit that changes issues/, rules/ or settings.json is signed by a key listed under maintainer in roles.json. | yes | draft |
+| **Every commit names the account holder and the agent** | Each commit that changes issues/, rules/ or settings.json has an Account: line with the GitHub account it was pushed through and an Agent: line with the agent. The Agent must be the owner of the key that signed it, and the Account must be one listed for that agent in roles.json. It applies to commits made after commits_name_account_and_agent was set in settings.json. | yes | agreed |
 | **Links use agreed words** | Every link in issue.json uses a verb from link_verbs. | yes | draft |
 | **Pictures are complete** | Every picture listed in issue.json exists, with its source file and a text description. | yes | draft |
 | **Answered but not fixable** | An issue tagged known-limit is closed, and says what we do instead, what would reopen it and when it was last checked. | yes | draft |
@@ -43,4 +43,4 @@ Who may do what in this repository. A role is a set of public keys: holding the 
 
 ## Check it
 
-`python3 rules/check.py` checks every issue folder and every commit that changed one. It uses only the files here, so it gives the same answer to everyone.
+[check.py](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/check.py) checks every issue folder, and every commit that changed one. It uses only files, so it gives the same answer to everyone.
