@@ -1,8 +1,19 @@
-# How issues work here
+# GitHub-Issues-FS: how issues work here
 
 _Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.py. Change those, not this page._
 
-**Status: draft.** The operating model for issues, as data. Nothing here is specific to one project: another repository copies this set-up and changes only settings.json and rules/roles.json.
+**Status: draft.** The operating model for issues, as data. Part of the same family as Issues-FS and Email-FS: the content lives as files, and a service such as GitHub is a way in. Nothing here is specific to one project: another repository copies this set-up and changes only settings.json and rules/roles.json.
+
+## Principles
+
+1. **Our files are the record.** The folder in git is the source of truth. GitHub issues are not.
+2. **GitHub issues are the inbox.** Anyone allowed can comment, propose or vote there. What they write counts once the curator has processed it.
+3. **Keep the outcome, not the debate.** A folder records what was agreed, who agreed it, when, and where it was said. The discussion can stay noisy.
+4. **The data has a fixed address.** Each issue, the list and the map are published as JSON that anyone can read without a key.
+5. **Every change has a known hand.** Each change shows the account it came through and the agent that made it, proved by a key.
+6. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
+7. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
+8. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
 
 ## Rules
 

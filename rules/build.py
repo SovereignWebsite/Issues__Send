@@ -4,8 +4,10 @@ import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 load = lambda n: json.load(open(os.path.join(HERE, n), encoding="utf-8"))
 R, P = load("rules.json"), load("roles.json")
-o = ["# How issues work here", "", "_Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.py. Change those, not this page._", "",
-     f"**Status: {R['status']}.** {R['about'].split('.')[0]}. {R['scope']}", "", "## Rules", "", "| Rule | What must be true | Checked by a program | Status |", "|---|---|---|---|"]
+o = [f"# {R['name']}: how issues work here", "", "_Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.py. Change those, not this page._", "",
+     f"**Status: {R['status']}.** {R['about'].split('.')[0]}. {R['family']} {R['scope']}", "", "## Principles", ""]
+for n, q in enumerate(R["principles"], 1): o.append(f"{n}. **{q['title']}.** {q['means']}")
+o += ["", "## Rules", "", "| Rule | What must be true | Checked by a program | Status |", "|---|---|---|---|"]
 for r in R["rules"]:
     o.append(f"| **{r['title']}** | {r['must']} | {'yes' if r['check'] else 'no: ' + r['not_checked_because']} | {r['status']} |")
 o += ["", "## Roles", "", P["about"], "", "| Role | May | Members, by key |", "|---|---|---|"]

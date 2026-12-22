@@ -1,6 +1,6 @@
-# Use this in another repository
+# Use GitHub-Issues-FS in another repository
 
-This repository is the template for keeping issues as files. Copy `rules/`, `site/` and `settings.json`, then change two files:
+GitHub-Issues-FS keeps issues as files, with GitHub issues as the way in. This repository is its template. Copy `rules/`, `site/` and `settings.json`, then change two files:
 
 1. `settings.json`: the prefix, the name, the repository and the address of the site.
 2. `rules/roles.json`: the agents who may change issues there, with their public keys and GitHub accounts.
