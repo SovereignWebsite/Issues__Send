@@ -17,6 +17,7 @@ Dinis wants to "keep a very healthy speed of the CI pipeline", for what goes liv
 ## Where the time goes on send.sgit.ai
 
 - **The tests in the browser: 46 to 49 of about 70 seconds.** They install a browser each time, and then go through the pages one after the other.
+- **Installing the browser can hang.** On 22 Dec one of seven machines needed seven minutes for it, so v0.1.6 took nine minutes to go live. It passed at once when it was run again. This is the best reason to keep the browser ready between runs, or to use a machine that has it already.
 - **The same commit is tested twice:** on its branch, and again before it goes live. That second time came with [send-207](../send-207/), on purpose. It took a release from 48 to 120 seconds.
 - **Every version rewrites every page.** The built site is kept in the repository beside its source, so v0.1.6 changes 148 files, and most of them only for the version number. It is 489 KB. That is inside the limit of [send-218](../send-218/), but it comes back with each release.
 

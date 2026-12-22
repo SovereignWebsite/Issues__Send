@@ -12,7 +12,13 @@ One picture that a person understands and a program can read. The card has the p
 - Test it where people will use it: WhatsApp, Signal, Telegram, Slack, Teams, email and a screenshot. Each one treats pictures in its own way, and our research says which ones squeeze them.
 - The picture can show a short fingerprint, so that two people can compare it by eye or by voice.
 
+## First
+
+The page is live at [send.sgit.ai/secret](https://send.sgit.ai/secret/) with one drawing, a lake in the evening. The six drawings of [send-167](../send-167/) are in the trial version, and go to the live site with the next version. They load only for the person who sends.
+
 ## Done when
+
+- [ ] The six drawings can be chosen on send.sgit.ai
 
 - [ ] A table shows which apps bring the picture through whole, tested on real phones
 - [ ] A card made on a phone opens on a computer, and the other way round

@@ -16,9 +16,9 @@ A picture arrives with no message. The person has to know three things from it a
 
 ## Done when
 
-- [ ] Six designs are chosen and finished, for a phone and for a computer, each with space for the strip
-- [ ] People who get a card with no explanation can say what it is and what to do. Synthetic users first, then five real people
-- [ ] Each design has a version that says nothing about what is inside
+- [x] Six designs are chosen and finished, for a phone and for a computer, each with space for the strip
+- Tested in [send-211](../send-211/): people who get a card with no explanation can say what it is and what to do. Synthetic users first, then five real people
+- [x] Each design has a version that says nothing about what is inside
 
 ## Not part of this
 

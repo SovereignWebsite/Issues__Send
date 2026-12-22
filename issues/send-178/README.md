@@ -24,9 +24,9 @@ One page that anyone can use at once: **type the secret, choose a picture, send 
 
 ## Done when
 
-- [ ] A person who has never seen the page sends a secret in under a minute, on a phone
-- [ ] The plain template and the Gmail template work, and a third can be added without changing code
-- [ ] The secret never leaves the browser except inside the picture, and a test proves it
+- A person who has never seen the page sends a secret in under a minute, on a phone: this is tested in [send-211](../send-211/)
+- [x] The plain template and the Gmail template work, and a third can be added without changing code
+- [x] The secret never leaves the browser except inside the picture, and a test proves it
 
 ## Not part of this
 

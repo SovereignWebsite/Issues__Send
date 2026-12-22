@@ -32,11 +32,11 @@ Somebody gets a picture and a plain link. The link opens the home page of send.s
 
 ## Done when
 
-- [ ] A picture that was dropped, pasted or chosen opens, on a phone and on a computer
-- [ ] Both kinds work: a card with a strip, and a QR code
-- [ ] A picture that is not ours, or that is damaged, says what to do next
-- [ ] Sending a file from the home page works as before
-- [ ] A test proves that the picture is in no request
+- [x] A picture that was dropped, pasted or chosen opens, on a phone and on a computer
+- [x] Both kinds work: a card with a strip, and a QR code
+- [x] A picture that is not ours, or that is damaged, says what to do next
+- [x] Sending a file from the home page works as before
+- [x] A test proves that the picture is in no request
 
 ## Not part of this
 
