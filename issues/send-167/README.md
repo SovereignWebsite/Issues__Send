@@ -13,6 +13,7 @@ A picture arrives with no message. The person has to know three things from it a
 - ChatGPT made this once, from an article of ours: [The image is the invitation](https://newsroom.sgit.ai/articles/the-image-is-the-invitation.html). It has 23 designs, such as butterflies, Saturn, a double helix, blossoms and landscapes, each in several moods.
 - Its data is only a sample: there is no encryption and no error correction. The largest size breaks when a chat app squeezes it. So take the design, not the data.
 - The complete package is not published. Dinis has it, and has to share it with whoever takes this.
+- **The numbers for the strip,** from [#166](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-166/work/README.md): at least 45% of the width of the card, and about a quarter as high as it is wide. A flatter one has to be at least 60% wide. It brings its own light border, and the card around it may have any colour, dark too. Its own four colours can be chosen: one dark, one light, and all clearly different. Nothing may cover, cut, round, turn or fade it.
 - Hidden by default: a card should not say that it holds a password for a named service.
 
 ## Done when

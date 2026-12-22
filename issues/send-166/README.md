@@ -17,10 +17,10 @@ The newsroom has built a coloured strip that holds an encrypted message, and it 
 
 ## Done when
 
-- [ ] It writes and reads a strip on a page of its own, with the encryption that Send uses today
-- [ ] The newsroom's tests run in our pipeline, with pictures at a lower quality and in another size
-- [ ] A strip that cannot be read says so, and never shows a wrong secret
-- [ ] Short secrets are read 1,000 times out of 1,000 from a perfect copy, on a light card and on a dark one
+- Moved to [send-209](../send-209/): it writes and reads a strip on a page, with the encryption that Send uses today
+- Moved to [send-209](../send-209/): the tests run in our pipeline, with pictures at a lower quality and in another size
+- [x] A strip that cannot be read says so, and never shows a wrong secret
+- [x] Short secrets are read 1,000 times out of 1,000 from a perfect copy, on a light card and on a dark one
 
 ## How to take it
 
