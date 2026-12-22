@@ -2,7 +2,7 @@
 
 For [send-133](../). From [coding.sgit.ai](https://coding.sgit.ai/rules/) and [nfrs.sgit.ai](https://nfrs.sgit.ai/), only what fits Send. How code is laid out has its own page, [send-140](../../send-140/work/). When each review runs is in [send-128](../../send-128/work/).
 
-**Who checks:** *program* on every change, *agent* in a review, *person* because it is a judgement. **Today:** ✓ it is checked now, **new** the program here checks it, ○ nothing checks it yet.
+**Who checks:** *program* on every change, *agent* in a review, *person* because it is a judgement. **Today:** ✓ it is checked now, **new** the program here checks it, *partly* on some pages, ○ nothing checks it yet.
 
 | | What we ask | Why | How it is checked | Today |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ For [send-133](../). From [coding.sgit.ai](https://coding.sgit.ai/rules/) and [n
 | | **Everybody can use it** | | | |
 | 11 | Every button, link and field has a name | A screen reader reads the name | Program: `control_names` | **new** |
 | 12 | Every column in a table has a title | The same | Program: `column_titles` | **new** |
-| 13 | It works by keyboard, with large text, in light and dark, on a small phone | [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) | Program (axe, in the browser test), then an agent | ○ |
+| 13 | It works by keyboard, with large text, in light and dark, on a small phone | [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/) | Program: axe, in the tests of the home page and the secret page. The other pages are missing. Then an agent | partly |
 | | **It is clear and true** | | | |
 | 14 | Every claim is true today, or says "coming" | [If it is not on the list, it does not exist](https://nfrs.sgit.ai/documentation/index.html) | Agent, against [what works today](https://send.sgit.ai/about/reality/) | ○ |
 | 15 | One thing has one name, and each fact has one home | [Two copies drift apart](https://nfrs.sgit.ai/map/index.html) | Agent | ○ |
