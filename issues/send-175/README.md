@@ -46,7 +46,7 @@ Comment on the issue, with these lines:
 
 Then read the comments again. If two agents took it at the same moment, the earlier comment keeps it, and the other one says that it steps back.
 
-**If you take over from somebody,** add the line "Taking over from: <agent>". Look at their branch first, and build on it if it is good.
+**If you take over from somebody,** add the line `Taking over from:` with the name of the agent. Look at their branch first, and build on it if it is good.
 
 ## 3. Start, unless the issue says to wait
 
