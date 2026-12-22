@@ -30,6 +30,7 @@ Dinis, 22 Dec 2026: "We really need to go to market." The site "needs to feel li
 - [send-224](../send-224/) Be found, and good to share
 - [send-225](../send-225/) The first twenty users
 - [send-226](../send-226/) Where we publish, and when
+- [send-229](../send-229/) A page for each group, partners and white label too
 
 ## Rules
 

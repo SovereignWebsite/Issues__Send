@@ -1,8 +1,8 @@
 # How we win the first users of Send: a draft to talk about
 
-22 December 2026, by cl-1.send.conductor, for Dinis. Nothing here is decided, and nobody has been contacted.
+22 December 2026, by cl-1.send.conductor, for Dinis. Second version, after his answer: a mix, tested side by side. Nobody has been contacted.
 
-**The idea in one line:** find people who already share something secret every week, let them get value in one minute, and make each person who receives something the next one who sends.
+**The idea in one line:** we do not know which group will respond first, so we run small tests with several at the same time, each with its own message and its own page, and put our effort where people come back.
 
 ## What we know already
 
@@ -13,16 +13,27 @@
 
 So the question is not "how do we reach more people?" yet. It is **"who comes back?"**
 
-## Who gets value from it
+## The test: five groups, side by side
 
-| Group | What they share, and how often | What we have for them today |
-|---|---|---|
-| **1. People who hand over logins:** freelancers, small web agencies, the person who does IT for others | Passwords, every week, mostly in a chat | A secret as a picture: ready, waiting to go live as a trial |
-| **2. People who work with AI agents** | Keys and files, between people and agents, every day. We do it ourselves | Files work with an access key. A path for agents exists |
-| **3. Professionals with papers from clients:** accountants, brokers, advisers | Bundles of documents, every month or year | Later. Sending a file needs an access key, and the site says not to send confidential things yet |
-| **4. People in security and privacy** | They check it, and tell others. They bring trust more than use | Open code, and what we cannot see. After our security review |
+Dinis: "we need to experiment because we don't know which group is going to bite first."
 
-How often each group shares is what we expect, not something we measured. **Proposal: start with 1 and 2.**
+| Group | The message to try | What we have for them today | What we ask first |
+|---|---|---|---|
+| **1. People who hand over logins:** freelancers, small web agencies, the person who does IT for others | "Stop leaving passwords in chats" | A secret as a picture, ready to go live as a trial | Send one made-up secret to somebody |
+| **2. People who work with AI agents** | "Give your agent a file or a key, without pasting it" | Files work with an access key. A path for agents exists | Let two agents exchange a file |
+| **3. Professionals with papers from clients:** accountants, brokers, advisers | "Your clients' papers, and not in an email" | Not yet: the site says not to send confidential things | A talk: how do they do it today? |
+| **4. Partners:** consultants and agencies with customers of their own | "Offer it to your customers, and we keep it running" | The code is open. What we would do for them is not written, #149 | A talk with two of them |
+| **5. Companies that want it under their own name** | "Your name on it, your look, always up to date" | We can talk about it. The settings that make it easy are not built, #116 | A talk with one or two |
+
+These are guesses. The test shows which are wrong.
+
+**Two different speeds.** Groups 1 and 2 answer in days: they try it, or they do not. Groups 3 to 5 answer in weeks, with few talks. One company that says yes can be worth more than many people, and Dinis calls white label "a massive business opportunity". So we do not compare them with the same number.
+
+**People in security and privacy** are not a group to win. They check our work and tell others, after our security review.
+
+## A page for each group
+
+The site gets a part called "Who it is for", with one page for each group: its message, one example, one button, #229. It does three jobs: a person sees at once that it is for them, a message from Dinis has a place to point to, and **we see which door people open.**
 
 ## Six ways to reach them
 
@@ -40,7 +51,7 @@ How often each group shares is what we expect, not something we measured. **Prop
 | 2. The ten from March | Ask two things: did you use it again? What would have made you? | #225 |
 | 3. Search | Pages for "send a password safely" and the like | #224 |
 | 4. Communities | A list with the rules of each. Help first, promote little | #226 |
-| 5. People who tell others | A version with their own name, or a carousel they can use | #195 |
+| 5. People who tell others | Partners who offer it to their customers, or a carousel they can use | #195, #229 |
 | 6. The person who receives | After opening, one button: "Send one back" | #222 |
 
 Way 6 is the strongest, because every use brings one more person. It costs nothing, and it is ours to improve.
@@ -48,15 +59,16 @@ Way 6 is the strongest, because every use brings one more person. It costs nothi
 ## The order
 
 1. **Before anybody is asked:** the trial is live, the page has a preview picture, and we can count.
-2. **First five,** from group 1 or 2, and the ten from March. Made-up secrets, and we say honestly that it is a trial. Fix what they stumble over.
-3. **Next fifteen,** after the security review, with real use.
+2. **The first ten:** five from group 1 and five from group 2, and the ten from March. Made-up secrets, and we say honestly that it is a trial. At the same time, one or two talks each with groups 3, 4 and 5. A talk needs no finished product.
+3. **After two weeks we look:** more of what works, a new message for what does not, and then a new group. After the security review, real use.
 4. **Then in public:** communities, search, posts. One each week, so that we see what each one brings.
 
 ## What tells us that it works
 
 - How many of those who were asked try it, and how many **use it again within two weeks.**
 - How many who receive something then send something.
-- **Proposal for when to stop and change:** if fewer than five of the first twenty use it again, we change the product or the group. We do not ask more people.
+- **Proposal for when to stop and change:** one message gets five people. If nobody uses it again, we change the message once. If that fails too, we leave that group for now. If fewer than five of the first twenty people come back, we change the product, and do not ask more people.
+- For partners and companies: did they ask for a second talk, and did they bring a real case?
 
 ## Who does it
 
@@ -74,6 +86,8 @@ One Ambassador for all accounts, so that nobody is asked twice. Account C's brie
 
 ## For Dinis
 
-1. Start with people who hand over logins, or with people who work with agents?
-2. Are the ten from March the first ones we go back to?
-3. May I start the Ambassador, on this account, for all of us?
+Answered, 22 Dec 2026: we mix the groups and experiment, and the website speaks to each of them.
+
+1. May I start the Ambassador, on this account, for all of us?
+2. Do we go back to the ten from March first?
+3. Who would you like to talk to about a version of their own? Tell the Ambassador in the session, and not here.

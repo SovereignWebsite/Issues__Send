@@ -1,8 +1,10 @@
 # 195: The outreach strategy: who gets value from Send, how we reach them, and who leads it
 
-> **For Dinis, by voice:** Start with people who hand over logins, or with people who work with agents? Do we go back to the ten who bought in March first? And may an Ambassador for Send be started, for all accounts?
+> **For Dinis, by voice:** May an Ambassador for Send be started, on account A, for all accounts? And do we go back to the ten who bought in March first?
 
 **[The draft strategy, one page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-195/work/strategy.md).** Dinis, 22 Dec 2026: "we need to come up with a strategy", a "multi-pronged kind of approach", and "figure out who can actually get value from this".
+
+**Decided by Dinis, 22 Dec 2026:** a mix. We test five groups side by side, because "we don't know which group is going to bite first", and the website has a page for each, [send-229](../send-229/).
 
 Part of [send-184](../send-184/), which has the rules for every piece.
 
