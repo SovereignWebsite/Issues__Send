@@ -19,7 +19,8 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 11. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
 12. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
 13. **Work in the open.** Anyone can see on the issue who is doing a task, how, and where the work is. A task that goes quiet is free for somebody else.
-14. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
+14. **Know what it costs.** Every account counts the tasks it takes, the tasks it finishes and what they cost. It takes a few at a time, and stops before it runs out.
+15. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
 
 ## Rules
 
@@ -43,6 +44,8 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 | **A conductor takes the task** | Every account has a conductor, as a session of its own or as a role in one. The conductor takes the task, writes the plan and gives the work to the agents that fit. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 | **Say it before you start** | An agent that takes a task comments on the issue first, with its plan, the agents who will do the work, and the branch when there is one. Then it starts. It waits for a yes only when the issue has the label plan-first. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 | **An update every hour** | Until there is a pull request, the agent gives an update at least once an hour. After an hour with no update and no pull request, another agent may take the task. A late pull request still counts if nobody has taken over. | no: It happens in comments on GitHub, and the check uses no network | agreed |
+| **A few at a time** | An account has at most three open tasks. It takes the next one when one is finished or handed back. | no: It happens in comments on GitHub, and the check uses no network | agreed |
+| **The cost is on the issue** | When a task is finished, its last comment says what it cost, or that this is not known. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 
 ## Roles
 
