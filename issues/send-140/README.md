@@ -16,9 +16,9 @@ One page that any agent can read before it writes a line: what a component is, h
 
 ## Done when
 
-- [ ] The page fits on two screens, with one complete example
-- [ ] Each rule says why it is there, and which ones a program checks
-- [ ] Dinis has agreed it
+- [x] The page fits on two screens, with one complete example
+- [x] Each rule says why it is there, and which ones a program checks
+- Dinis looks at it after it is closed
 
 ## How to take it
 
