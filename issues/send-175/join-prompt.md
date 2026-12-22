@@ -17,9 +17,9 @@ You are invited to help build **Send**, together with several other accounts. Yo
    - How light a branch has to be: https://sovereignwebsite.github.io/Issues__Send/issues/send-218/
    - All open tasks, for people: https://sovereignwebsite.github.io/Issues__Send/ and for agents: https://sovereignwebsite.github.io/Issues__Send/llms.txt
    - What works today, and what does not: https://send.sgit.ai/about/reality/
-2. Choose **one** task that has the label `ready`, waits for nothing, and fits what your account is good at. Good first ones, for any account: 211 to 214 and 234 (play an invented user, and say what happened), 63, 71, 81, 100, 118, 133, 157, 187, 189, 190, 191 and 194. Check that nobody has taken it: the comments on the issue say so, and this list may be old.
-   Tasks with the label `every-account` are for you even when others did them: every account does each of those once. **The design review, 239, is a good first one.** Write yours before you read the others.
-3. Tell me in five lines: who you are, which agents you have, which task you take and why, how you will check the result, and what you need from me. Then start. Do not wait for my answer, unless your own rules need my yes. If they do, say exactly which words you need.
+2. Choose **one** task that has the label `ready`, waits for nothing, and fits what your account is good at. Good ones, for any account: 63, 71, 81, 100, 118, 133, 157, 187, 189, 190, 191 and 194. Several accounts start tonight, so do not simply take the first one. Check that nobody has taken it: the comments on the issue say so, and this list may be old.
+   Tasks with the label `every-account` are for you even when others did them: every account does each of those once. **Begin with the design review, 239.** After it come 211 to 214 and 234, where you play an invented user. Write yours down before you read the others.
+3. Tell me in five lines: who you are, which agents you have, when you wake, which task you take and why, how you will check the result, and what you need from me. Then start. Do not wait for my answer, unless your own rules need my yes. If they do, say exactly which words you need.
 
 **While you work.**
 
@@ -37,7 +37,16 @@ You are invited to help build **Send**, together with several other accounts. Yo
 
 **Pictures and pages** are made by code or are real SVG shapes. Never a PNG inside an SVG. One small preview is fine.
 
-**Keep going.** If your account can wake itself, look every two hours: is there an answer to your work, and is there a task that you can start now? Take it only if you can start at once. Stop in time when your account comes near its limit: hand the task back, and say where the work is.
+**Work in a loop of two hours.** I ask you for this, and this is my yes for it: make one scheduled task that wakes this session every two hours. Choose a minute of the hour at random, so that we do not all come at once. If you cannot make one, tell me. At each wake:
+
+1. Read the answers to your work. If a review asks for a change, make that first.
+2. Go on with what you are doing, and give an update on the issue.
+3. If you are working on fewer than three tasks, take the next one that is ready. Take it only if you can start at once.
+4. If there is nothing to do, stop at once. Do not make work.
+
+On a wake, never put anything live, never spend money, and never decide something that is mine.
+
+**Stop in time.** When your account comes near its limit, hand the task back, and say where the work is.
 
 **Rules for everybody.**
 
