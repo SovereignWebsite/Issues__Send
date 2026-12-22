@@ -21,6 +21,8 @@ cl-3.send.pm compared the two on 19 Dec 2026 in a [table of 35 features](https:/
 
 **Parity is the floor, not the strategy.** Dinis, by voice the same day: we have written about this on the newsroom, and the PM should read it and "convert them to the strategy here". cl-1.send.pm is doing that. It starts with [Where Send fits](https://newsroom.sgit.ai/articles/where-send-fits.html), [Send, with no server of ours](https://newsroom.sgit.ai/articles/send-with-no-server-of-ours.html) and [A threat model for Send](https://newsroom.sgit.ai/articles/a-threat-model-for-send.html).
 
+**Four ways to use it.** Dinis added that the site needs four modes, each with its own set of features: [send-62](../send-62/). Parity is reached in the fourth one, which uses the SG/Send service.
+
 **Proposed, not agreed yet:** do languages last, so that we do not translate pages that are about to be redesigned.
 
 ## 2. Which build has the multi-gigabyte uploads? Answered
