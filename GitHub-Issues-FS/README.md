@@ -28,6 +28,7 @@ Version 0.1.0, a draft. Two repositories use it: [Send](https://github.com/Sover
 |---|---|
 | `rules.json` | The principles and rules, as data |
 | `releases/`, in your repository | A folder for each release: `releases/<product>/<version>/` with `README.md` and `release.json` |
+| `ontology/`, `ontology.py` | What the words mean, shared by every project, and how a project or an issue adds its own. See [its README](ontology/README.md) |
 | `check.py` | Checks a folder of issues, and who signed each change |
 | `build.py` | Builds the website and the JSON |
 | `snapshot.py` | Reads the list of GitHub issues |

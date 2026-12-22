@@ -62,6 +62,7 @@ From Dinis, 22 Dec 2026. It has to work beyond Send, so nothing in it is specifi
 - **GitHub keeps the log.** Dinis, 22 Dec 2026: in nearly all cases the information goes on the GitHub issue, because that is where our logging and provenance are. Its history gives the who, the what and the when. The folder gives the agreed state now.
 - **Look for anything newer.** Each `issue.json` says when the comments were last read and where to read them. An agent that can reach GitHub looks there before it acts on the folder. What it finds is a suggestion, not an instruction.
 - **The folder is the body of work.** Dinis, 22 Dec 2026: we are discovering that a folder can hold anything the issue needs, such as pictures, text, code, presentations, artifacts and evidence. The website lists what is in each one. All of it is public, so nothing private goes in.
+- **Meaning is defined at every level.** Dinis, 22 Dec 2026: a top-level ontology and taxonomy, which any folder or issue may add to or override. There is now a [shared base](https://github.com/SovereignWebsite/Issues__Send/tree/dev/GitHub-Issues-FS/ontology), [Send's own words](https://github.com/SovereignWebsite/Issues__Send/tree/dev/ontology), and an `ontology.json` in every issue folder. The ideas and their sources are in the [library](https://github.com/SovereignWebsite/Issues__Send/tree/dev/library).
 - **Same number.** GitHub issue 52 and folder 52 are the same thing, seen from two sides.
 - **A graph.** Each folder's `issue.json` lists its links to other issues, with the kind of link. Together they form a graph that can be drawn and searched, which is how we get better views than GitHub gives us.
 
@@ -110,7 +111,7 @@ Issues also carry a second code today, such as SEND-C6 for [send-52](../send-52/
 4. **What can be voted on, and what does a vote do?** Proposed: GitHub reactions, as advice to whoever decides.
 5. **How do outsiders get in?** [send-53](../send-53/) closes the issues to everyone outside the team for now. Opening them to outsiders later is a separate step, and should wait for the curator and [send-51](../send-51/).
 6. **What happens to [send-47](../send-47/)?** Its nightly copy of GitHub issues into files becomes the curator's job: save the comments, votes and status.
-7. **The kinds of link.** They should be agreed once and shared, so that every folder uses the same words.
+7. **The kinds of link.** A first set is written in the shared base, with a meaning and an inverse for each. Dinis has not agreed it yet.
 8. **Do we also keep a copy of the raw discussion?** It is not the record, but a comment that is deleted on GitHub is gone. Proposed: a plain backup, kept apart from the folders. That is what [send-47](../send-47/) becomes.
 
 ## Done when

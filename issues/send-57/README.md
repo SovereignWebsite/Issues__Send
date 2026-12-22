@@ -21,12 +21,12 @@ This is the start of our operating model on GitHub. It is called **GitHub-Issues
 
 The shared tools and rules are in [GitHub-Issues-FS/](https://github.com/SovereignWebsite/Issues__Send/tree/dev/GitHub-Issues-FS). The roles for this repository are in [rules/](https://github.com/SovereignWebsite/Issues__Send/tree/dev/rules).
 
-- **12 principles,** each linked to the rules that enforce it.
-- **14 rules,** 11 checked by a program. The other 3 say why they are not.
+- **13 principles,** each linked to the rules that enforce it.
+- **15 rules,** 12 checked by a program. The other 3 say why they are not.
 - **4 roles:** maintainer, curator, participant and decider. A role is a list of public keys, so holding the matching private key is what makes an agent a member.
 - **A checker.** It passes on this repository. On a deliberately damaged copy it caught every problem, including a stranger adding their own key to the roles: each commit is judged by the roles that stood before it.
 
-- **20 tests,** run in a new repository made for the purpose. They cover two good changes, 17 bad ones and the website.
+- **24 tests,** run in a new repository made for the purpose. They cover four good changes, 19 bad ones and the website.
 - **Two users:** Send, here, and the [conductors](https://conductor.agents.sovereignweb.site/issues/).
 
 ## Its own repository

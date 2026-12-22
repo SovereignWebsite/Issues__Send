@@ -7,6 +7,8 @@ import html, json, os, re, shutil, sys
 import markdown
 from urllib.parse import quote
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ontology
 ROOT, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 if os.path.commonpath([ROOT, OUT]) == OUT: sys.exit("the output folder would replace the issues")
 read = lambda *p: open(os.path.join(ROOT, *p), encoding="utf-8").read()
@@ -26,6 +28,10 @@ clean = lambda t: re.sub(r"^\[[^\]]+\]\s*", "", t)
 title = lambda n: FULL[n]["title"] if n in FULL else clean(ISSUES[n]["title"]) if n in ISSUES else f"issue {n}"
 VERBS = {"part-of": ("Part of", "Includes"), "blocks": ("Blocks", "Blocked by"), "blocked-by": ("Blocked by", "Blocks"), "affects": ("Affects", "Affected by"),
          "worked-around-by": ("Worked around by", "Works around"), "closed-following": ("Closed following", "Used to close"), "found-in": ("Found in", "Turned up")}
+ONTO = os.path.isdir(os.path.join(ROOT, "ontology"))
+word = lambda v: v.replace("-", " ").capitalize()
+if ONTO:
+    for v, m in ontology.verbs(ontology.resolve(os.path.join(ROOT, "ontology"))[0]).items(): VERBS.setdefault(v, (word(v), word(m[3])))
 TYPES = SET["types"]
 slug = lambda t: t.replace(":", "-")
 WAIT = [n for n, i in FULL.items() if i["properties"].get("waiting_for")]
@@ -100,6 +106,18 @@ def newer(n):
     c = FULL[n]["properties"].get("github_comments", {})
     return f"{c['api']}?since={c['read_at'][:-1]}:00Z" if c.get("api") and c.get("read_at") else None
 
+def meaning(n):
+    """What the issue is about, from its ontology.json: concepts with their meaning, and links we read in the text."""
+    own = ontology.load(os.path.join(ROOT, "issues", name(n), "ontology.json"))
+    if not (ONTO and own): return ""
+    words, about, read_in = ontology.resolve(os.path.join(ROOT, "issues", name(n)))[0]["concepts"], "", ""
+    for l in own.get("links", []):
+        if l["target"] in words: about += f'<li><strong>{e(word(l["verb"]))} {e(l["target"])}.</strong> {e(words[l["target"]]["description"])}</li>'
+        else: read_in += f'<li>{e(word(l["verb"]))} <a href="../{e(l["target"])}/">{e(l["target"])}</a>: {e(l["why"])}</li>'
+    lacks = own.get("place", {}).get("missing", [])
+    return ("<h2>What it is about</h2>" + (f"<ul>{about}</ul>" if about else "") + (f"<h3>Links we read in the text</h3><ul>{read_in}</ul>" if read_in else "")
+            + (f"<p><strong>Still missing:</strong> {e(', '.join(m.replace('-', ' ') for m in lacks))}.</p>" if lacks else ""))
+
 def contents(n):
     top = os.path.join(ROOT, "issues", name(n)); found = []
     for d, _, fs in os.walk(top): found += [os.path.relpath(os.path.join(d, f), top).replace(os.sep, "/") for f in fs if not f.startswith(".")]
@@ -142,6 +160,7 @@ for n, i in FULL.items():
     body = re.sub(r"<h1>\d+: ", f'<p class="crumb"><a href="../../">All issues</a> / {name(n)}</p><h1>', md(read(d, "README.md")), count=1)
     page(f"{d}/index.html", i["title"], f'''<article>{body}</article>
 <section class="side"><h2>How it connects</h2>{connections(n)}
+{meaning(n)}
 <h2>In this folder</h2><ul>{"".join(f'<li><a href="{e(quote(f))}">{e(f)}</a></li>' for f in contents(n))}</ul>
 <h2>Take part</h2><p><a href="{GH}/issues/{n}">Comment, propose or vote on GitHub</a><br><a href="{LOG}issues/{name(n)}">Every change to this page</a><br><a href="issue.json">This issue as data</a></p>{f'<p>GitHub comments last read {e(c["read_at"].replace("T", " ").replace("Z", " UTC"))}. <a href="{e(newer(n))}">Anything newer?</a></p>' if newer(n) and (c := i["properties"]["github_comments"]) else ""}</section>''', i["description"], "../../", "issue.json")
 
@@ -166,6 +185,8 @@ write("issues.json", {"v": 1, "name": NAME, "about": "Every issue here. Where so
       "repository": SET["repository"], "github_read_at": SNAP["read_at"], "graph": BASE + "graph.json", "rules": BASE + "rules.json", "issues": [entry(n) for n in sorted(set(ISSUES) | set(FULL))]})
 write("graph.json", {"v": 1, "nodes": [{"id": name(n), "title": title(n), "types": types(n)} for n in sorted(set(FULL) | {int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]})],
       "edges": [{"from": name(n), "verb": l["verb"], "to": l["target"]} for n in sorted(FULL) for l in FULL[n]["links"]]})
+if ONTO:
+    for level, d in (("base", ontology.BASE), ("project", os.path.join(ROOT, "ontology"))): shutil.copytree(d, os.path.join(OUT, "ontology", level), ignore=shutil.ignore_patterns("README.md"))
 if RELEASES: write("releases.json", {"v": 1, "releases": [{**r, "page": f'{BASE}releases/{r["product"]}/{r["version"]}/'} for r in RELEASES]})
 shutil.copy(os.path.join(HERE, "rules.json"), OUT); shutil.copy(os.path.join(ROOT, "rules", "roles.json"), OUT)
 print(f"built {len(FULL)} issue pages and {len(ISSUES)} issues into {OUT}")

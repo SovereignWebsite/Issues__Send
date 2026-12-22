@@ -47,6 +47,14 @@ try:
     case("a folder without its text", {"folder-is-source"}, lambda: os.remove(path("issues/example-7/README.md")))
     case("no record of when comments were read", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].pop("read_at")))
     case("the comments of another issue", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].update(api="https://api.github.com/repos/a/b/issues/7/comments")))
+    def words(**own):
+        os.makedirs(path("ontology")); json.dump({"v": 1, "level": "project", "extends": "base", "concepts": {"thing": {"description": "A thing.", "node_type": "system", "source": "test"}}}, open(path("ontology/ontology.json"), "w"))
+        edit(I, lambda o: o.update(links=[])); json.dump({"v": 1, "level": "issue", "issue": "example-7", "extends": "../../ontology", "place": {}, "links": [], **own}, open(path("issues/example-7/ontology.json"), "w"))
+    new = lambda **more: {"thing": {"description": "Another thing.", "node_type": "system", "source": "test", **more}}
+    case("an issue that adds no words", set(), words)
+    case("an issue that replaces a word, with a reason", set(), lambda: words(concepts=new(superseded={"description": "A thing.", "by": "tester", "why": "a test"})))
+    case("an issue that replaces a word silently", {"words-are-defined"}, lambda: words(concepts=new()))
+    case("a link to something nobody defined", {"words-are-defined"}, lambda: words(links=[{"verb": "uses", "target": "nothing"}]))
     def release(**change):
         os.makedirs(path("releases/app/v0.2.0")); open(path("releases/app/v0.2.0/README.md"), "w").write("# app v0.2.0\n")
         json.dump({"product": "app", "version": "v0.2.0", "description": "A test.", "status": "preparing", "issues": ["example-7"], **change}, open(path("releases/app/v0.2.0/release.json"), "w"))

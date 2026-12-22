@@ -5,8 +5,10 @@ Use: python3 check.py [folder]        (the folder holds settings.json, rules/rol
 """
 import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import ontology
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-WATCHED = ("issues", "releases", "rules", "settings.json")
+WATCHED = ("issues", "ontology", "releases", "rules", "settings.json")
 load = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding="utf-8"))
 RULES, SETTINGS = json.load(open(os.path.join(HERE, "rules.json"), encoding="utf-8")), load("settings.json")
 exists = lambda *p: os.path.isfile(os.path.join(ROOT, *p))
@@ -41,6 +43,7 @@ def comments_read(f, i):
     if got.get("api") != f"https://api.github.com/repos/{SETTINGS['repository']}/issues/{f.rsplit('-', 1)[-1]}/comments": yield "github_comments.api is not the address of this issue's comments"
 
 def link_verbs(f, i):
+    if os.path.isdir(os.path.join(ROOT, "ontology")): return     # words-are-defined checks them, with their meaning
     for link in i.get("links", []):
         if link.get("verb") not in RULES["link_verbs"]: yield f"unknown link verb {link.get('verb')!r}"
 
@@ -118,7 +121,7 @@ def account_and_agent():
         if len(named["Account"]) != 1 or (m and named["Account"][0] not in m.get("accounts", [])): yield f"commit {c[:8]}: no Account line, or an account not listed for this agent"
 
 CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, comments_read, link_verbs, images, known_limit, security_limit)}
-CHECKS.update(releases=releases, change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
+CHECKS.update(ontology=lambda: ontology.check(ROOT), releases=releases, change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
 
 def main():
     bad = 0
