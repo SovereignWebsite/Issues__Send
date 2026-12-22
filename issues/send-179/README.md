@@ -30,14 +30,16 @@ So the short text cannot be the same everywhere. **"We record nothing" is true f
 
 > 1. Your secret never leaves your browser, except in the picture or link that you send. We cannot read it.
 > 2. No cookies, no advertising, no tracking.
-> 3. We count visits to pages, and not people. *(only once we do)*
+> 3. We count visits, and not people: the page, the site or post that you came from, and what kind of thing was sent. Never what is in it. *(only once we do)*
 > 4. The site is on GitHub, which sees your internet address, as every host does.
 > 5. The code is open. Look for yourself.
 
 ## To decide
 
 - [ ] **Do we count the country?** From the time zone of the browser, it is a guess, and no address is needed. From the address it is better, but something of ours has to see the address first
-- [ ] **What else do we count?** Dinis wants to know how people use it, such as how many switch the passphrase off. Proposed: one sealed note for each secret made, with the mode and the template, and nothing about the person
+- [ ] **Do we count people who come back?** It needs a small note in their own browser, [send-201](../send-201/)
+- **Decided: we count where visits come from** (Dinis, 22 Dec 2026), and it is named in the text. How, and what is cut away, is [send-202](../send-202/)
+- **All the numbers** and what each one means are in [send-200](../send-200/). One sealed note for each secret made, with the mode and the template, also shows how many switch the passphrase off
 - [ ] Dinis agrees the text
 
 ## Done when
