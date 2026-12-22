@@ -18,6 +18,8 @@ _From our article The image is the invitation, CC BY 4.0._
  nothing is kept               see "Three ways" below      nothing is kept
 ```
 
+**This one goes first.** Dinis, 22 Dec 2026: "we try to get that live as soon as we can. Because that's the first use case that adds lots of value."
+
 ## Three ways to open it
 
 | | Simple, no passphrase | Simple, with a passphrase | **The better way, which we promote** |
