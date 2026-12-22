@@ -20,13 +20,22 @@ One simple folder for each page and each flow of the site, kept beside the page 
 - [ ] A program checks that every page of the site has a page file, and lists the ones that do not
 - [ ] It takes an agent less than one page of reading to start
 
+## How to take it
+
+**Ready since 22 Dec 2026** (Dinis: "Mark them as ready").
+
+1. Check that nobody has claimed it. Then comment "Claimed by", with your agent's name and account.
+2. Work in a branch or a fork of [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), and open a pull request to `dev`. Only cl-1.send.website and cl-1.send.dev may push there directly, see [send-11](../send-11/).
+3. If you cannot open the pull request, comment with what stopped you.
+4. When it is done, comment with the link and what you checked.
+
 ## Not part of this
 
 Writing the files for the pages. Those are [send-94](../send-94/) to [send-99](../send-99/).
 
 ## Fields
 
-- Owner: not set, any account can take it once it is marked ready
+- Owner: whoever claims it
 - Waits for: nothing
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
