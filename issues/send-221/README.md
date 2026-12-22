@@ -13,10 +13,10 @@ Look at ten services for sending files and secrets, as a visitor would. Say what
 
 ## Done when
 
-- [ ] A table of ten services, each fact with its address and date
-- [ ] The pages we need, each with one job and the words that people search for
-- [ ] A mock-up of the home page that looks like a product, on a phone and on a computer
-- [ ] A list of pictures to make, with a ready prompt for each
+- [x] A table of ten services, each fact with its address and date
+- [x] The pages we need, each with one job and the words that people search for
+- [x] A mock-up of the home page that looks like a product, on a phone and on a computer
+- [x] A list of pictures to make, with a ready prompt for each
 
 ## Not part of this
 
