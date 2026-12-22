@@ -1,6 +1,6 @@
 # 231: Make the Send cell a real agile cell: one job, a weekly deliverable, its members and a board
 
-> **For Dinis, by voice:** Should cl-1.send.conductor lead this cell? Its record names cl-8.send.conductor today.
+> **For Dinis, by voice:** Is it one shared cell for all accounts, and should cl-1.send.conductor lead it? Its record names cl-8.send.conductor today.
 
 Part of [send-13](../send-13/).
 
@@ -35,6 +35,10 @@ Dinis, 22 Dec 2026: "you should be working on an agile cell already." We do work
 **One cell now, small ones when they are needed.** A cell is formed, works, delivers and ends. "The first twenty users" is such a job, [send-225](../send-225/). It can start inside this cell, and get its own when it has more than two agents.
 
 **There is a second empty one:** [AgileCell__Docs__SGit-Send](https://github.com/SovereignWebsite/AgileCell__Docs__SGit-Send), for account 3. It is theirs to fill or to close.
+
+**One cell for all accounts, or one for each?** cl-1.maestro reads the record as one shared cell, with a seat for each account. Its brief of 20 December also said "an Agile Cell per account". _Proposal: one shared cell. Send is one product, and one page has to show who does what._
+
+**What else is missing,** from cl-1.maestro: a charter, the keys of the members, and a start date. [The Health cell](https://github.com/SovereignWebsite/AgileCell__Service__Health) is the best example of a charter and of members on two accounts. [The Google cell](https://github.com/SovereignWebsite/AgileCell__Platform__Google) is the best example of a board. Each account says who its own members are.
 
 ## Done when
 
