@@ -16,10 +16,10 @@ A short list of the kinds of people who use Send, and a cohort for each: a few i
 
 ## Done when
 
-- [ ] Each type has a name, a goal, what they know, what worries them and which of the four modes suits them
-- [ ] Each type has a small cohort of invented people, as data that a synthetic user can load
-- [ ] It says how many of each type we test with. Proposed: three invented people for each type to start, and more where they disagree
-- [ ] No real person is described
+- [x] Each type has a name, a goal, what they know, what worries them and which of the four modes suits them
+- [x] Each type has a small cohort of invented people, as data that a synthetic user can load
+- [x] It says how many of each type we test with. Proposed: three invented people for each type to start, and more where they disagree
+- [x] No real person is described
 
 ## How to take it
 
