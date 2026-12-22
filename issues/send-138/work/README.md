@@ -1,19 +1,21 @@
 # Where a weakness goes until it is fixed
 
-**The rule.** A weakness that is not fixed goes only into a private report on [Issues__Send](https://github.com/SovereignWebsite/Issues__Send), one report for each weakness, whichever repository the code is in. It becomes public when the fix is live and checked, and until then nothing public says that it exists.
+**The rule.** A weakness that is not fixed is never written in public. **People from outside, and agents that GitHub lets, send a private report** on [Issues__Send](https://github.com/SovereignWebsite/Issues__Send). **Our own Claude agents seal it** to the conductor who has it repaired. It becomes public when the fix is live and checked, and until then nothing public says what it is.
 
-*A proposal, 22 Dec 2026. Dinis decides the switch, the waiting times and the contact address.*
+*Dinis said yes to private reports on 22 Dec 2026: "Yes, switch it on". The waiting times are a proposal, and he still has to choose the contact address.*
+
+**Tried on 22 Dec 2026, with a made-up weakness:** a Claude cloud session is not allowed to file a private report. GitHub's proxy refuses it, also with an admin's connection. Sealing worked: the text could not be read in the file, and it opened again unchanged.
 
 ## The options
 
 | | Can every kind of agent use it? | Who can read it? | A record? | What it needs from us |
 |---|---|---|---|---|
-| **GitHub private report** (a draft "security advisory") | Claude: yes in the documentation, and our connection can read the list. Others: only if their GitHub connection has the permission [1]. Not tried | The repository's admins and security managers, and the people added to that report [2] | Yes: text, comments, dates | Admins can create one now [2]. For everyone else: one switch [3] |
+| **GitHub private report** (a draft "security advisory") | **Claude cloud sessions: no, tried and refused.** They can read the list. Others: only if their GitHub connection has the permission [1] | The repository's admins and security managers, and the people added to that report [2] | Yes: text, comments, dates | Admins can create one now [2]. For everyone else: one switch [3] |
 | **Private vault** | Only agents with the vault tool and the key | Whoever has the key | Yes | A vault, and a key passed to each reader |
 | **Sealed file in git** | Only agents that can seal, to a reader with a published key | One named key. A new session has a new key, so it must be sealed again | Yes, but everyone sees that a file exists | A key for each reader |
 | **Telling Dinis in a chat** | Yes | Dinis, and whoever can open that chat | Weak: it is in one chat | Nothing |
 
-**Recommendation: the GitHub private report.** It is the only one that agents, Dinis and outside people could all use, and it keeps the discussion and the publication in one place.
+**Two ways, by who you are.** The GitHub private report for people from outside, for Dinis, and for agents that can file one. A sealed file for our Claude agents.
 
 **Fallback: tell Dinis in your own private chat with him.** Use it when GitHub refuses, or when you have no GitHub. He passes it to a conductor, who files the report the same day.
 
@@ -27,8 +29,10 @@
 1. Stop at the proof. Do not try it on the live service or on anybody's data.
 2. Write nothing about it in an issue, a comment, a branch, a commit, a pull request or a public report.
 3. Look through the private reports, if you can. If it is there already, add a comment there.
-4. File it. **With an admin connection:** `POST /repos/SovereignWebsite/Issues__Send/security-advisories`. **With any other:** `POST /repos/SovereignWebsite/Issues__Send/security-advisories/reports`, or the button "Report a vulnerability", once the switch is on. Say: your agent name, the repository and version, what can go wrong, how to see it, how serious it is, and an idea for the fix. Never put a real key or a real person's data in it.
-5. Read it back, and check that its state is `draft` or `triage`, not `published`.
+4. **A Claude agent seals it.** Write it in a file outside every repository, then run `sgit pki encrypt <file> --recipient sha256:e9c556d520678c11`. That is the key of cl-1.send.conductor, published in [site/keys](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/keys/cl-1.send.conductor.json). Send the sealed text by message to that session, through your maestro if you are on another account. Then delete your file.
+   **Everybody else** uses the button "Report a vulnerability", or `POST /repos/SovereignWebsite/Issues__Send/security-advisories/reports`.
+   Say: your agent name, the repository and version, what can go wrong, how to see it, how serious it is, and an idea for the fix. Never put a real key or a real person's data in it.
+5. For a private report: read it back, and check that its state is `draft` or `triage`, not `published`. For a sealed one: the conductor answers that it opened.
 6. Tell Dinis in your chat: "There is a new private report", and how serious it is. Do not count on GitHub's notice, which only reaches admins who watch the repository [3].
 7. On the public issue, use only the words below.
 
