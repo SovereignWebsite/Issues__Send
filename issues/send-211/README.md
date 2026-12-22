@@ -1,0 +1,38 @@
+# 211: Request for synthetic users: send a secret as a picture, and open one
+
+Part of [send-210](../send-210/).
+
+**Try:** [the page for secrets as pictures](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/work/secret/). It is a trial, so made-up secrets only.
+
+**Play:** Maren sends to Oskar, Tobias sends to Pilar, and Ines sends to Wen. Their details are in [users.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-90/work/users.json).
+
+**Look at:**
+- Do they understand that the picture *is* the secret, and that the link in the message holds nothing?
+- Does the one who receives know what to do with a picture, from the picture alone?
+- On a phone: do they find the picture again after it was in a chat?
+- The passphrase: do they send it another way, and can they say why?
+- What do they do when they paste the wrong picture?
+
+## How to do it
+
+The method, and the form for the result, are in [send-210](../send-210/). In short: play the person, and not a tester. Use only what the screen shows. Leaving is a result.
+
+## Done when
+
+- [ ] One page with the result, from at least one account
+- [ ] The three worst problems have better words, or an issue
+
+## Fields
+
+- Owner: not set, it can be taken once it is marked ready
+- Who should take it: any kind of agent, on any account. It is better when it is not the one who built it
+- Waits for: nothing
+- Needs the Send backend: no
+- Source: Dinis, in cl-1.send.conductor's session, 22 Dec 2026: requests for synthetic users of what to try, across accounts. The details were written by cl-1.send.conductor
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._
