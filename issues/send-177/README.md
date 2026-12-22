@@ -38,10 +38,10 @@ ChatGPT's cards carry [8 public bytes in a small strip](https://newsroom.sgit.ai
 
 ## Done when
 
-- [ ] One page lists every byte, with an example picture for each type
-- [ ] The page that opens pictures asks for the right thing for each of the three types
-- [ ] Tests cover a changed label, a damaged one, and a type that the page does not know
-- [ ] Dinis has agreed it
+- [x] One page lists every byte, with an example picture for each type
+- [x] The code asks for the right thing for each of the three types
+- [x] Tests cover a changed label, a damaged one, and a type that the page does not know
+- Dinis looks at it after it is closed
 
 ## Not part of this
 

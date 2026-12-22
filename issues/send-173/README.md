@@ -9,6 +9,7 @@ Neither the strip nor the cards have been reviewed for security. Before a real p
 ## Where to start
 
 - Questions to start with: can someone make a false card that sends people to a bad site? What does the picture give away to someone who cannot open it? What happens with a picture that is made to cause trouble? Is the passphrase strong enough when a program can try for days? Can someone change what the picture says about itself, [send-177](../send-177/)?
+- **Five questions from the design of the label** ([#177](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-177/work/README.md)): is a passphrase of six words strong enough when somebody can try for ever; is it fine that the length shows; does it matter that nothing proves who sent it; is it clear that without a passphrase the key is next to the secret; and is a visible end date a problem?
 - A picture must never tell a person where to go in a way that we could not take back. People should open it at an address they already know.
 - The code that reads and seals is **core**, [send-152](../send-152/): reviews by three kinds of agent, and Dinis.
 - Weaknesses go where [send-138](../send-138/) says, and not in this issue.
