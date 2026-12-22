@@ -2,13 +2,13 @@
 
 _Generated from [rules.json](rules.json) and [roles.json](roles.json) by build.py. Change those, not this page._
 
-**Status: draft.** The operating model for issues, as data. Nothing here is specific to Send, so another repository can copy this folder and change only roles.json and folder_prefix.
+**Status: draft.** The operating model for issues, as data. Nothing here is specific to one project: another repository copies this set-up and changes only settings.json and rules/roles.json.
 
 ## Rules
 
 | Rule | What must be true | Checked by a program | Status |
 |---|---|---|---|
-| **One number, two sides** | A folder in issues/ is named with folder_prefix and the number of its GitHub issue, such as send-52. issue.json gives the same number twice: node_index and properties.github.number. | yes | agreed |
+| **One number, two sides** | A folder in issues/ is named with the prefix from settings.json and the number of its GitHub issue, such as send-52. issue.json gives the same number twice: node_index and properties.github.number. | yes | agreed |
 | **The folder is the source of truth** | Each folder has README.md and issue.json. The GitHub issue is the way in, for comments, proposals and votes. | yes | agreed |
 | **Only maintainers change folders and rules** | Every commit that changes issues/ or rules/ is signed by a key listed under maintainer in roles.json. | yes | draft |
 | **Every commit names the account holder and the agent** | Each commit that changes issues/ or rules/ has an Account: line with the GitHub account it was pushed through and an Agent: line with the agent. The Agent must be the owner of the key that signed it, and the Account must be one listed for that agent in roles.json. It applies to commits made after this rule was added. | yes | agreed |

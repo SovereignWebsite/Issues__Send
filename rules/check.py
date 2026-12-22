@@ -6,7 +6,7 @@ Use: python3 rules/check.py        (exit code 0 when every checked rule passes)
 import json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 load = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding="utf-8"))
-RULES, ROLES = load("rules", "rules.json"), load("rules", "roles.json")
+RULES, SETTINGS = load("rules", "rules.json"), load("settings.json")
 exists = lambda *p: os.path.isfile(os.path.join(ROOT, *p))
 git = lambda *a: subprocess.run(["git", "-C", ROOT, *a], capture_output=True, text=True)
 
@@ -25,7 +25,7 @@ def each(test):
     return run
 
 def folder_number(f, i):
-    m = re.fullmatch(re.escape(RULES["folder_prefix"]) + r"-([1-9][0-9]*)", f)
+    m = re.fullmatch(re.escape(SETTINGS["prefix"]) + r"-([1-9][0-9]*)", f)
     if not m: yield "the folder name is not the prefix and an issue number"; return
     if [i.get("node_index"), i.get("properties", {}).get("github", {}).get("number")] != [int(m[1])] * 2: yield "issue.json has another number"
 
@@ -58,8 +58,8 @@ def commits():
     """Each commit that changed issues/ or rules/, with the maintainers and rules that stood before it, so nobody can approve themselves."""
     first = git("log", "--reverse", "--format=%H", "--", "rules/roles.json").stdout.split()[0]
     for c in git("log", "--format=%H", "--", "issues", "rules").stdout.split():
-        roles, rules = git("show", f"{c}^:rules/roles.json"), git("show", f"{c}^:rules/rules.json")
-        members = json.loads((roles if not roles.returncode else git("show", f"{first}:rules/roles.json")).stdout)["roles"]["maintainer"]["members"]
+        roles, rules = git("show", f"{c}^:./rules/roles.json"), git("show", f"{c}^:./rules/rules.json")
+        members = json.loads((roles if not roles.returncode else git("show", f"{first}:./rules/roles.json")).stdout)["roles"]["maintainer"]["members"]
         yield c, members, [r["id"] for r in json.loads(rules.stdout)["rules"]] if not rules.returncode else []
 
 def signer(c, members):
