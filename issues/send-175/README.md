@@ -62,6 +62,7 @@ If you have to stop, say "Handing this back" and where the work is. The task is 
 
 ## 5. Open the pull request
 
+- **Keep it light,** [send-218](../send-218/): at most 1 MB in all and 300 KB for one file, and nothing in the history that was replaced or deleted again. Check it with `python3 weigh.py . origin/dev`. If it is too heavy, you put it right, and not the reviewer.
 - Name the issue in the pull request, and link the pull request on the issue, with what you checked, what you did not, and what it cost.
 - From then on, the hour no longer counts. The task is yours until the pull request is merged or closed.
 - **If you were quiet for more than an hour and then open a pull request,** that is fine, as long as nobody has taken over. If somebody has, link your work for them. They decide what to use from it.

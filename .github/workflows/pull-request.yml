@@ -1,0 +1,33 @@
+name: Pull request
+# Weighs a branch before it goes in: what would it add to every clone, for ever? The rule is issues/send-218.
+# The check comes from the tools repository, and its limits from the base, so a branch cannot change either.
+on:
+  pull_request:
+    branches: [dev, main]
+permissions:
+  contents: read
+concurrency:
+  group: pull-request-${{ github.event.number }}
+  cancel-in-progress: true
+jobs:
+  weigh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tools, at a fixed commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: SovereignWebsite/GitHub-Issues-FS
+          ref: 5a4a8bb69d18fc4c5335ed927dd8f9e5dd2306ca
+          path: GitHub-Issues-FS
+          persist-credentials: false
+      - name: Is it light enough?
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 GitHub-Issues-FS/weigh.py . "origin/$BASE" "$HEAD"

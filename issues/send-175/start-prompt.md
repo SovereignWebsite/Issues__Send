@@ -24,7 +24,7 @@ You are joining the **Send** team as **cg-1.send.design@dinis**. You run on Chat
 2. **The screens we have today (109),** and then **how others do it (110).**
 3. After that, a carousel or the short video: 188, 189, 190 or 191. Read 184 first: it has the rules for every piece.
 
-**How to hand it in.** Pictures as SVG, and as PNG at the real size. Mock-ups as single HTML files that work by themselves. Text in Markdown. Put everything of one task in one ZIP, named after its number, such as `send-167.zip`, with a `README.md` that says what is in it and what you checked. Give it to Dinis here. If you can open pull requests on GitHub, use a branch of your own in SovereignWebsite/Issues__Send, and the folder `issues/send-<number>/work/`.
+**How to hand it in.** Pictures as what makes them: a small program that draws them, or a real SVG made of shapes. Never a PNG inside an SVG. One small preview, under 300 KB. Mock-ups as single HTML files that work by themselves. Text in Markdown. Put everything of one task in one ZIP, named after its number, such as `send-167.zip`, with a `README.md` that says what is in it and what you checked. Give it to Dinis here. If you can open pull requests on GitHub, use a branch of your own in SovereignWebsite/Issues__Send, and the folder `issues/send-<number>/work/`. A branch adds at most 1 MB, in a few commits, with nothing that was replaced or deleted again: https://sovereignwebsite.github.io/Issues__Send/issues/send-218/
 
 **Rules.**
 

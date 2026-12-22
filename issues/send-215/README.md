@@ -23,10 +23,10 @@ Dinis asked whether a designer works on "the main pages and blocks for the site"
 
 ## Done when
 
-- [ ] The home page is a mock-up that works, on a phone and on a computer, in light and dark
-- [ ] Every block has its own small page: what it is for, and its states
-- [ ] Two other pages are made only of blocks that exist already, or say which one was missing
-- [ ] Synthetic users have tried the home page, [send-212](../send-212/)
+- [x] The home page is a mock-up that works, on a phone and on a computer, in light and dark
+- [x] Every block has its own small page: what it is for, and its states
+- [x] Two other pages are made only of blocks that exist already, or say which one was missing
+- The test with synthetic users has its own issue, [send-212](../send-212/)
 
 ## Not part of this
 
