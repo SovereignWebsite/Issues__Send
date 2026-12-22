@@ -11,7 +11,7 @@ A place where each example lives, and the way to make a new one: copy a folder, 
 - **Where, for now:** a folder `examples/` in [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), published at `send.sgit.ai/examples/<name>/`. Dinis left the word open: example, template or white label.
 - **Later** the examples may move to a repository of their own, and each to its own domain. So nothing in an example may depend on where it is published.
 - Include one tiny example, to prove that it works.
-- A test should fail when a brand name is written in a page and not in the settings.
+- A test should fail when a brand name is written in a page and not in the settings. Brand name means everything that says whose site it is: the name, the legal name, the logo, the colours, the address of the site and the contact details.
 
 ## Done when
 

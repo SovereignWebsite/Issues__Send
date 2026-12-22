@@ -22,7 +22,7 @@ ChatGPT's cards carry [8 public bytes in a small strip](https://newsroom.sgit.ai
  | mark | version | HOW IT    | design | colours | size |  | the secret, and what kind |
  |      |         | OPENS new |        |         |      |  | of secret it is           |
  +------+---------+-----------+--------+---------+------+  +---------------------------+
- and a checksum over all of it
+ and a checksum over all of it. Also public: until when it can be opened
 ```
 
 **What is new is how it opens.** Neither of the two has it.
@@ -31,6 +31,7 @@ ChatGPT's cards carry [8 public bytes in a small strip](https://newsroom.sgit.ai
 
 - **What kind of secret it is belongs inside.** The outside says only how to open it, unless the sender chooses to show more. ChatGPT's cards warn about this too, and offer a card that says nothing.
 - **A checksum finds damage. It does not prove who made the picture,** and it does not show that nobody changed it. The encryption has to do that, and it has to cover the label too. So nobody can change "passphrase" into "open" without the picture failing to open.
+- The label also has the end date, [send-181](../send-181/), and room for things that only a server can enforce.
 - The label needs error correction like the rest. ChatGPT's strip has none.
 - Leave room for types we do not know yet, and for new versions. An old page that meets a new type says so, and does not guess.
 - The same label can go in front of a secret in a link, a QR code or a block of text, [send-68](../send-68/).

@@ -9,6 +9,7 @@ One button that clears every key, record and setting that Send has kept in this 
 ## Where to start
 
 - The keyring page can already export. Offer that first, because a lost vault key cannot be brought back.
+- On 22 Dec 2026 the site kept these in the browser: `send.sgit.ai.api-base`, `send.sgit.ai.endpoint` and the colour theme (`sgit.send.ui.theme`, or the name in `data-key`), and the keyring that the Send API keeps in the same storage. The test proves that each one is gone.
 - Look for every place that writes to storage in `website/assets/app/` and in the pinned Send API.
 
 ## Done when

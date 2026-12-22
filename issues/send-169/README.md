@@ -30,9 +30,9 @@ For someone who has no key. The sender chooses one of two modes, and the page sa
 - [ ] A wrong passphrase gives a clear message, and never a wrong secret
 - [ ] The page never shows the picture and the passphrase in a way that both get copied together
 
-## To decide
+## Decided
 
-- [ ] Which mode is chosen when the page opens? Proposed: with a passphrase
+- **The passphrase is on when the page opens, and the sender can switch it off** (Dinis, 22 Dec 2026). How many people switch it off tells us how they want to use it. How we count that without tracking anyone is [send-179](../send-179/).
 
 ## Not part of this
 

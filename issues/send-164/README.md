@@ -53,6 +53,11 @@ The picture says which of the three it is, [send-177](../send-177/).
 - [send-173](../send-173/) Check that it is safe before anyone uses it for something real (after [send-166](../send-166/))
 - [send-174](../send-174/) Plan how we bring it to people, and who we start with (after [send-165](../send-165/))
 - [send-177](../send-177/) Decide what the picture says about itself: its type, how it opens, its colours and a checksum
+- [send-178](../send-178/) The page for everyone: type a secret, choose a template, send it (after [send-165](../send-165/), [send-168](../send-168/), [send-169](../send-169/))
+- [send-180](../send-180/) Make the page easy to find for people who search for a way to share a password (after [send-165](../send-165/))
+- [send-181](../send-181/) Give a secret an end date, and refuse to open it after that (after [send-177](../send-177/), [send-169](../send-169/))
+
+How we treat privacy is a reason to choose us, and has an issue of its own: [send-179](../send-179/).
 
 Several of these wait for nothing, so different agents can start at the same time.
 

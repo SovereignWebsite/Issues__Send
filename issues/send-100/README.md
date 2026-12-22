@@ -15,7 +15,7 @@ Colours, type, buttons, spacing, messages and tone, shown with the real parts of
 
 - [ ] The page shows every part the site uses, taken from the live styles
 - [ ] It covers how errors and warnings are worded
-- [ ] It passes the accessibility check in light and dark
+- [ ] It passes the accessibility check in light and dark: axe with the WCAG 2.1 rules, levels A and AA
 - [ ] It arrives as one pull request to `dev`
 
 ## How to take it
