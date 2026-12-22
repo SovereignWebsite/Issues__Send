@@ -53,10 +53,14 @@ We want to be ready to release at any moment. A release is everything that happe
 - [ ] The GitHub release v0.2.0 is published, with the list of what is in it
 - [ ] Every issue in the release is closed or archived and names v0.2.0
 
+## Decided
+
+- **The trusted agents merge into `main`, always through a pull request,** for now (Dinis, 22 Dec 2026). Nobody pushes to `main` directly.
+- **The push to `main` that follows the merge starts the rest:** it creates the version tag and the GitHub release (Dinis, 22 Dec 2026). We have done the tag part before, in SG/Send, so we reuse it.
+
 ## To decide
 
-1. **Who merges into `main`?** Our agents never push to `main` themselves. Proposed: an agent prepares the pull request, and Dinis merges it.
-2. **Should the live site be published from `main`?** Not in this release. It belongs with the dev, QA and production sites in [send-58](../send-58/).
+1. **Should the live site be published from `main`?** Not in this release. It belongs with the dev, QA and production sites in [send-58](../send-58/).
 
 ## Fields
 
