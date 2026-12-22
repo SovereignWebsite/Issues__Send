@@ -40,12 +40,30 @@ From Dinis, by voice, 22 Dec 2026: code that is "easy to read, easy to maintain,
 - [send-142](../send-142/) Design the APIs between the layers, so that each layer can be replaced (after [send-140](../send-140/))
 - [send-143](../send-143/) Make the first component: the box where a file is dropped (after [send-140](../send-140/), [send-141](../send-141/))
 - [send-150](../send-150/) Lay out the code as an API: one folder for the latest, one for each version (after [send-140](../send-140/))
+- [send-152](../send-152/) Decide which code is locked down and which can change freely (after [send-140](../send-140/))
+- [send-153](../send-153/) Give mature components a version of their own (after [send-150](../send-150/), [send-152](../send-152/), [send-143](../send-143/))
+- [send-154](../send-154/) Make the levels real: a check that stops a change without the right sign-offs (after [send-152](../send-152/))
 - [send-144](../send-144/) Use the same release on several sites: Send, the examples, and one more (after [send-143](../send-143/), [send-142](../send-142/), [send-150](../send-150/))
 - [send-151](../send-151/) Let any website send a file or a secret, with one line of HTML (after [send-144](../send-144/))
 - [send-145](../send-145/) Let a customer replace or add a component, without touching our code (after [send-144](../send-144/))
 - [send-146](../send-146/) Show how a customer's private repository stays up to date with ours (after [send-145](../send-145/))
 - [send-147](../send-147/) A page that shows every component, with examples to try (after [send-143](../send-143/))
 - [send-148](../send-148/) Make the code easy to read and change, and prove it (after [send-143](../send-143/))
+
+## Not all code is the same
+
+Some code we want "to do it once, do it right, and very rarely change". Other code should change every day. So each part has a level, and the level decides who has to sign off a change. The names are a proposal, in [send-152](../send-152/).
+
+```
+ LOCKED DOWN                                                       FREE TO CHANGE
+ core              components            blocks               custom
+ encryption,       mature parts, each    screens, steps,      one customer's
+ keys, uploads     with its own version  text, layout         own parts
+ reviewed by       reviewed by one       tests and a          the customer
+ many, and Dinis   other kind of agent   quick look           decides
+```
+
+Mature components get a version of their own, [send-153](../send-153/), so that a change to the site does not touch them.
 
 ## Who uses it
 
