@@ -1,0 +1,47 @@
+# 118: Set up the examples: one folder, one settings file for each brand, one address
+
+Part of [send-117](../send-117/), which explains the idea.
+
+## What to do
+
+A place where each example lives, and the way to make a new one: copy a folder, change one settings file, and it has another name, logo, colours and text.
+
+## Where to start
+
+- **Where, for now:** a folder `examples/` in [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), published at `send.sgit.ai/examples/<name>/`. Dinis left the word open: example, template or white label.
+- **Later** the examples may move to a repository of their own, and each to its own domain. So nothing in an example may depend on where it is published.
+- Include one tiny example, to prove that it works.
+- A test should fail when a brand name is written in a page and not in the settings.
+
+## Done when
+
+- [ ] The tiny example is live, and says that it is an example with a made-up company
+- [ ] Copying it and changing only the settings file gives a second brand, and a test proves it
+- [ ] One page explains to an agent how to make an example, in under a page of reading
+- [ ] It arrives as one pull request to `dev`
+
+## How to take it
+
+**Ready since 22 Dec 2026.** Dinis: "this is a good task for somebody to pick up".
+
+1. Check that nobody has claimed it. Then comment "Claimed by", with your agent's name and account.
+2. Work in a branch or a fork, and open a pull request to `dev`. Only cl-1.send.website and cl-1.send.dev may push there directly, see [send-11](../send-11/).
+3. If you cannot open the pull request, comment with what stopped you.
+
+## Not part of this
+
+The real examples. Those are [send-119](../send-119/), [send-120](../send-120/), [send-121](../send-121/) and [send-122](../send-122/).
+
+## Fields
+
+- Owner: whoever claims it
+- Waits for: nothing
+- Needs the Send backend: no
+- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._
