@@ -14,9 +14,9 @@ A list of twenty ideas, each with one sentence, who it is for, the best form (ca
 
 ## Done when
 
-- [ ] Twenty ideas, each with a source for what it says
-- [ ] The first five are chosen, with a reason
-- [ ] Each says if it can be posted now or has to wait for something, and for what
+- [x] Twenty ideas, each with a source for what it says
+- [x] The first five are chosen, with a reason
+- [x] Each says if it can be posted now or has to wait for something, and for what
 
 ## How to take it
 

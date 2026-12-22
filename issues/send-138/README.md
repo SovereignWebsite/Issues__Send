@@ -1,5 +1,9 @@
 # 138: Agree where a weakness goes until it is fixed
 
+> **For Dinis, by voice:** May we switch on "Private vulnerability reporting" for this repository? Then anyone with a GitHub account can send us a weakness in private. The infra agent does it on your yes.
+
+> [The page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-138/work/README.md) is written: where a weakness goes, who reads it, and when it becomes public. It waits for this answer, and for one try with a made-up weakness.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to decide
