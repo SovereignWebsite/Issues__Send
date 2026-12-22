@@ -15,17 +15,19 @@ _From our article The image is the invitation, CC BY 4.0._
  types the secret       -->    a picture: a butterfly, --> drops the picture on the page
  it is encrypted there         a planet, a landscape       reads the secret
                                with the data in it
- nothing is kept               useless to anyone else      nothing is kept
+ nothing is kept               see "Three ways" below      nothing is kept
 ```
 
-## Two ways
+## Three ways to open it
 
-| | The simple way | **The better way, which we promote** |
-|---|---|---|
-| The recipient needs | Nothing | A key, made in their browser once |
-| What travels | A picture, and a code by another road | One picture |
-| If someone else gets the picture | They still need the code | It is useless to them |
-| Task | [send-169](../send-169/) | [send-170](../send-170/) |
+| | Simple, no passphrase | Simple, with a passphrase | **The better way, which we promote** |
+|---|---|---|---|
+| The recipient needs | Nothing | The passphrase | A key, made in their browser once |
+| What travels | A picture | A picture, and the passphrase by another road | One picture |
+| If someone else gets the picture | **They can read it** | They still need the passphrase | It is useless to them |
+| Task | [send-169](../send-169/) | [send-169](../send-169/) | [send-170](../send-170/) |
+
+The picture says which of the three it is, [send-177](../send-177/).
 
 ## What we have already, in two halves
 
@@ -43,13 +45,14 @@ _From our article The image is the invitation, CC BY 4.0._
 - [send-165](../send-165/) Choose the smallest version of secret sharing that we can put in front of people
 - [send-166](../send-166/) Bring in the picture engine: a strip that carries real, encrypted data
 - [send-167](../send-167/) Design the picture around it: a card that explains itself **ChatGPT**
-- [send-168](../send-168/) Join the two: the beautiful card on top, the strip that works underneath (after [send-166](../send-166/), [send-167](../send-167/))
-- [send-169](../send-169/) The simple way: a picture, and a code that travels separately (after [send-166](../send-166/), [send-68](../send-68/))
-- [send-170](../send-170/) The better way, and the one we push: a picture that only one person can open (after [send-166](../send-166/), [send-29](../send-29/))
+- [send-168](../send-168/) Join the two: the beautiful card on top, the strip that works underneath (after [send-166](../send-166/), [send-167](../send-167/), [send-177](../send-177/))
+- [send-169](../send-169/) The simple way: a picture that opens on its own, or with a passphrase (after [send-166](../send-166/), [send-68](../send-68/), [send-177](../send-177/))
+- [send-170](../send-170/) The better way, and the one we push: a picture that only one person can open (after [send-166](../send-166/), [send-29](../send-29/), [send-177](../send-177/))
 - [send-171](../send-171/) Let a company put its own pictures on it (after [send-168](../send-168/))
 - [send-172](../send-172/) Find other ways to send a secret without keeping anything, and try the best two
 - [send-173](../send-173/) Check that it is safe before anyone uses it for something real (after [send-166](../send-166/))
 - [send-174](../send-174/) Plan how we bring it to people, and who we start with (after [send-165](../send-165/))
+- [send-177](../send-177/) Decide what the picture says about itself: its type, how it opens, its colours and a checksum
 
 Several of these wait for nothing, so different agents can start at the same time.
 

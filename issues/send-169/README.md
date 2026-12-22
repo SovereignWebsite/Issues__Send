@@ -1,22 +1,38 @@
-# 169: The simple way: a picture, and a code that travels separately
+# 169: The simple way: a picture that opens on its own, or with a passphrase
 
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do
 
-For someone who has no key: the sender gets a picture and a short code. The picture goes one way, and the code another, such as by phone. Neither is any use alone.
+For someone who has no key. The sender chooses one of two modes, and the page says in one sentence what each one means.
+
+| | Without a passphrase | With a passphrase |
+|---|---|---|
+| The recipient | Drops the picture on the page and reads it | Drops the picture, and types the passphrase |
+| Who can read it | **Anyone who has the picture** | Only someone who has both |
+| What the sender does | Sends the picture | Sends the picture, and says the passphrase another way: "by the way, you also need this" |
+| Good for | A place that only the right people can see | Everything else |
 
 ## Where to start
 
-- Never put the code in the picture or in the same chat. The page has to make the right way the easy way.
-- A short code can be guessed by a program that tries many. Say how long it has to be, and show it as words that can be said aloud.
+- **Without a passphrase, the key travels inside the picture.** It hides the secret from a glance, and from nothing else. Say so where the sender chooses, in plain words.
+- **With a passphrase, a program can try as many as it likes** on a copy of the picture, with nobody to stop it. So the page suggests a passphrase of random words, and makes each try slow. A person can type their own, and the page says when it is too weak.
+- Never put the passphrase in the picture or in the same chat. The page has to make the right way the easy way.
+- The picture says which mode it is, so the page knows whether to ask. That is [send-177](../send-177/).
+- The newsroom's prototype makes a random key and shows it next to the picture. That is a third way to do it. Say whether we still need it.
 - Offer the better way at the end: "next time, ask them for their key".
 
 ## Done when
 
+- [ ] Both modes work, and the sender can say what the difference is after using the page once
 - [ ] Two people who have never seen Send can do it on the phone with each other
-- [ ] The code is strong enough, with the sum written down
-- [ ] The page never shows the picture and the code in a way that both get copied together
+- [ ] The suggested passphrase is strong enough, with the sum written down
+- [ ] A wrong passphrase gives a clear message, and never a wrong secret
+- [ ] The page never shows the picture and the passphrase in a way that both get copied together
+
+## To decide
+
+- [ ] Which mode is chosen when the page opens? Proposed: with a passphrase
 
 ## Not part of this
 
@@ -26,9 +42,9 @@ Public keys. That is [send-170](../send-170/).
 
 - Owner: not set, it can be taken once it is marked ready
 - Who should take it: any kind of agent
-- Waits for: [send-166](../send-166/), [send-68](../send-68/)
+- Waits for: [send-166](../send-166/), [send-68](../send-68/), [send-177](../send-177/)
 - Needs the Send backend: no
-- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
+- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026, the two modes included. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
 
 ## Never public
 

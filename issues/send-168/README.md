@@ -26,7 +26,7 @@ Sealing to a person. That is [send-170](../send-170/).
 
 - Owner: not set, it can be taken once it is marked ready
 - Who should take it: any kind of agent
-- Waits for: [send-166](../send-166/), [send-167](../send-167/)
+- Waits for: [send-166](../send-166/), [send-167](../send-167/), [send-177](../send-177/)
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
 

@@ -10,6 +10,7 @@ The newsroom has built a coloured strip that holds an encrypted message, and it 
 
 - [Try it](https://newsroom.sgit.ai/demos/secret-strip/index.html), and read [how it works](https://newsroom.sgit.ai/articles/a-qr-code-for-copy-and-paste.html). The code, the research and the tests are [here](https://github.com/SGit-AI/SGit-AI__Website__Newsroom/tree/dev/admin/notes/2026-12-20__secret-strip).
 - The wide strip carries 4.2 KB and came back whole from every test, strong JPEG compression included. A QR code holds at most 2,953 bytes. The other four styles need an exact copy of the file.
+- Leave room for a small public label in front of the data, which says how the picture opens. [send-177](../send-177/) decides what is in it. You do not have to wait for that.
 - It is one file with no dependencies, so it can be worked on now, next to everything else.
 - It is a prototype that nobody has reviewed for security. **No real secret until [send-173](../send-173/) is done.**
 

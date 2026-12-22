@@ -11,6 +11,7 @@ What does the first version do, and what does it leave out? One flow, from the m
 - Everything it needs runs in the browser: no server, no account, nothing stored. So it costs us almost nothing, whether ten people use it or a million.
 - The parts exist as tasks: nothing kept, [send-67](../send-67/); the secret in a link or a QR code, [send-68](../send-68/); the product page, [send-66](../send-66/).
 - A likely first cut: text and QR code first, and pictures as soon as [send-168](../send-168/) is ready. Say whether that is right.
+- A picture can open on its own, with a passphrase, or for one person only, see [send-169](../send-169/) and [send-170](../send-170/). Say which of the three the first version has.
 - Look at the [comparison of secret tools](https://newsroom.sgit.ai/articles/where-send-fits.html). Most of them keep the secret on their server.
 
 ## Done when
