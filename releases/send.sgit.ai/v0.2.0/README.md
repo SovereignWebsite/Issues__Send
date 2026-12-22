@@ -24,7 +24,7 @@ All five are dated 20 Oct 2026. Nothing has been added since then.
 
 ## Issues
 
-Every issue closed before the release goes into it. Today that is one: [send-52](../../../issues/send-52/), a known limit about how we work. The list is checked again just before the merge.
+Every issue closed before the release goes into it. Today there are two, both about how we work: [send-13](../../../issues/send-13/), where our issues live, and [send-52](../../../issues/send-52/), a known limit. The list is checked again just before the merge.
 
 ## Still to do
 
