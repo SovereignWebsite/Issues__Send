@@ -28,7 +28,8 @@ TYPES = SET["types"]
 slug = lambda t: t.replace(":", "-")
 WAIT = [n for n, i in FULL.items() if i["properties"].get("waiting_for")]
 
-def page(path, heading, body, about, up):
+def page(path, heading, body, about, up, data="issues.json"):
+    alt = f'<link rel="alternate" type="application/json" href="{up if data == "issues.json" else ""}{data}">\n'
     nav = "".join(f'<a href="{up}{h}"{" aria-current=page" if path == h + "index.html" or (h == "" and path == "index.html") else ""}>{t}</a>'
                   for h, t in (("", "All issues"), ("types/", "By type"), ("map/", "Map"), ("rules/", "Rules")))
     url = BASE + re.sub(r"index\.html$", "", path)
@@ -45,7 +46,7 @@ def page(path, heading, body, about, up):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(full)}</title>
 {meta}<link rel="canonical" href="{e(url)}">
-<link rel="stylesheet" href="{up}style.css">
+{alt}<link rel="stylesheet" href="{up}style.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -53,7 +54,7 @@ def page(path, heading, body, about, up):
 <main id="main">
 {body}
 </main>
-<footer>Built from the files in <a href="{GH}">this repository</a>. List of issues read from GitHub at {e(SNAP["read_at"].replace("T", " ").replace("Z", " UTC"))}.</footer>
+<footer>Built from the files in <a href="{GH}">this repository</a>. <a href="{up}issues.json">All of this as data</a>. List of issues read from GitHub at {e(SNAP["read_at"].replace("T", " ").replace("Z", " UTC"))}.</footer>
 </body>
 </html>
 ''')
@@ -127,5 +128,18 @@ for n, i in FULL.items():
     body = re.sub(r"<h1>\d+: ", f'<p class="crumb"><a href="../../">All issues</a> / {name(n)}</p><h1>', md(read(d, "README.md")), count=1)
     page(f"{d}/index.html", i["title"], f'''<article>{body}</article>
 <section class="side"><h2>How it connects</h2>{connections(n)}
-<h2>Take part</h2><p><a href="{GH}/issues/{n}">Comment, propose or vote on GitHub</a><br><a href="{LOG}issues/{name(n)}">Every change to this page</a><br><a href="issue.json">This issue as data</a></p></section>''', i["description"], "../../")
+<h2>Take part</h2><p><a href="{GH}/issues/{n}">Comment, propose or vote on GitHub</a><br><a href="{LOG}issues/{name(n)}">Every change to this page</a><br><a href="issue.json">This issue as data</a></p></section>''', i["description"], "../../", "issue.json")
+
+# The same facts as data, at fixed addresses, for agents and tools: no key and no GitHub limits.
+types = lambda n: [k for k, _ in TYPES if k in ISSUES.get(n, {}).get("labels", [])]
+def entry(n):
+    page_url = f"{BASE}issues/{name(n)}/" if n in FULL else None
+    return {"id": name(n), "number": n, "title": title(n), "status": FULL[n]["status"] if n in FULL else ISSUES[n]["state"], "waiting_for": FULL[n]["properties"].get("waiting_for") if n in FULL else None,
+            "types": types(n), "labels": ISSUES.get(n, {}).get("labels", []), "page": page_url, "data": page_url and page_url + "issue.json", "source": "folder" if n in FULL else "github list", "discuss": f"{GH}/issues/{n}"}
+write = lambda f, o: open(os.path.join(OUT, f), "w", encoding="utf-8").write(json.dumps(o, indent=1, ensure_ascii=False) + "\n")
+write("issues.json", {"v": 1, "name": NAME, "about": "Every issue here. Where source is folder, the file at data is the reference for that issue. The others are copied from GitHub's list and have no folder yet.",
+      "repository": SET["repository"], "github_read_at": SNAP["read_at"], "graph": BASE + "graph.json", "rules": BASE + "rules.json", "issues": [entry(n) for n in sorted(set(ISSUES) | set(FULL))]})
+write("graph.json", {"v": 1, "nodes": [{"id": name(n), "title": title(n), "types": types(n)} for n in sorted(set(FULL) | {int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]})],
+      "edges": [{"from": name(n), "verb": l["verb"], "to": l["target"]} for n in sorted(FULL) for l in FULL[n]["links"]]})
+for f in ("rules", "roles"): shutil.copy(os.path.join(ROOT, "rules", f + ".json"), OUT)
 print(f"built {len(FULL)} issue pages and {len(ISSUES)} issues into {OUT}")

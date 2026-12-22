@@ -8,4 +8,6 @@ Each folder is named `send-` and the number of its GitHub issue. The folder is t
 | `issue.json` | The same facts as data, with links to other issues, based on the Issues-FS format |
 | `images/` | Pictures, each with its source file |
 
+On the website, each folder's `issue.json` has a fixed address, and that file is the reference for the issue. Anyone can read it without a key. `issues.json` lists every issue and `graph.json` holds all the links.
+
 This is a trial, starting with [send-11](send-11/) and [send-52](send-52/). The idea and the open decisions are in [#55](https://github.com/SovereignWebsite/Issues__Send/issues/55).
