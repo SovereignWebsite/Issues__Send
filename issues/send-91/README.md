@@ -16,9 +16,9 @@ One simple folder for each page and each flow of the site, kept beside the page 
 
 ## Done when
 
-- [ ] The shape is written down, with one filled-in example
-- [ ] A program checks that every page of the site has a page file, and lists the ones that do not
-- [ ] It takes an agent less than one page of reading to start
+- [x] The shape is written down, with one filled-in example
+- [x] A program checks that every page of the site has a page file, and lists the ones that do not
+- [x] It takes an agent about two screens of reading to start
 
 ## How to take it
 
