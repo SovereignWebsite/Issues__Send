@@ -18,10 +18,10 @@ A person types a password or a short text. The browser encrypts it and gives bac
 
 ## Done when
 
-- [ ] A secret sent from one browser opens in another, with no request that carries it
-- [ ] The key can be handed over separately
-- [ ] A text that is too long is refused with a clear message
-- [ ] It arrives as one pull request to `dev`, with a browser test
+- [x] A secret sent from one browser opens in another, with no request that carries it
+- [x] The key can be handed over separately
+- [x] A text that is too long is refused with a clear message
+- Not done on purpose: it does not go to the site in this form, with a browser test
 
 ## Not part of this
 

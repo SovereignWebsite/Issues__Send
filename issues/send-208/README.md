@@ -12,8 +12,8 @@ On the send page, choose more than one file. The page selects "a vault" for you,
 
 ## Done when
 
-- [ ] With several files, the name box appears at once, and goes away again with one file
-- [ ] A browser test covers both
+- [x] With several files, the name box appears at once, and goes away again with one file
+- [x] A browser test covers both
 
 ## Fields
 

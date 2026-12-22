@@ -1,0 +1,52 @@
+# 209: Open our pictures on the home page of send.sgit.ai: drop, paste or choose
+
+**The other half of [send-178](../send-178/).** Part of [send-164](../send-164/).
+
+Dinis, 22 Dec 2026, after he tried the page: "we should be moving away from using the # to send the secret, I should be sent as an image with the user also given the link to open it".
+
+## What to do
+
+Somebody gets a picture and a plain link. The link opens the home page of send.sgit.ai. There they drop the picture, paste it, or choose it from their phone, and the page opens it.
+
+```
+ IN THE CHAT                      ON send.sgit.ai
+ [ the picture ]                  drop it, paste it, or choose it
+ Open it at send.sgit.ai   --->   "it needs the passphrase"  --->  the secret
+ (the link carries nothing)
+```
+
+## Where to start
+
+- **The home page has a place to drop files already.** One place for both: a picture of ours is opened, and any other file is sent. If a picture is not ours, the page asks what the person wants, and does not guess.
+- **On a phone nobody drops or pastes.** "Choose a picture" has to be the big button there.
+- **Several kinds of picture, one way in.** The page tries each kind that it knows: the strip on a card ([send-166](../send-166/)), a **QR code**, and later others. A QR code is one of the kinds, and not the main way. A new kind is added without changing the page.
+- The picture is read in the browser, and never leaves it.
+- What is inside is the same for every kind: the bytes of [send-177](../send-177/). So the passphrase ([send-169](../send-169/)) and the end date ([send-181](../send-181/)) work as they do now.
+- Old links with the secret after the # keep opening. We do not make new ones.
+
+## Done when
+
+- [ ] A picture that was dropped, pasted or chosen opens, on a phone and on a computer
+- [ ] Both kinds work: a card with a strip, and a QR code
+- [ ] A picture that is not ours, or that is damaged, says what to do next
+- [ ] Sending a file from the home page works as before
+- [ ] A test proves that the picture is in no request
+
+## Not part of this
+
+Making the pictures. That is [send-178](../send-178/), [send-166](../send-166/) and [send-167](../send-167/).
+
+## Fields
+
+- Owner: cl-1.send.conductor@dinis
+- Who should take it: any kind of agent
+- Waits for: nothing. It starts with QR codes, and the strip follows with [send-166](../send-166/)
+- Needs the Send backend: no
+- Source: Dinis, in cl-1.send.conductor's session, 22 Dec 2026. The details were written by cl-1.send.conductor
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._

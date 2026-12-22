@@ -20,7 +20,7 @@ _From our article The image is the invitation, CC BY 4.0._
 
 **This one goes first.** Dinis, 22 Dec 2026: "we try to get that live as soon as we can. Because that's the first use case that adds lots of value."
 
-**The first version is a link and a QR code, and pictures come next on the same page** ([send-165](../send-165/)). [See the screens](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-165/work/flow.html).
+**The secret travels as a picture, with a plain link to the page that opens it.** Dinis, 22 Dec 2026, after he tried the page: "we should be moving away from using the # to send the secret, I should be sent as an image with the user also given the link to open it". So the first version sends pictures, and a QR code is one kind of picture. [An early version](https://sovereignwebsite.github.io/Issues__Send/issues/send-68/work/secret/) that still uses a link can be tried, with made-up secrets only.
 
 ## Three ways to open it
 
@@ -58,6 +58,7 @@ The picture says which of the three it is, [send-177](../send-177/).
 - [send-174](../send-174/) Plan how we bring it to people, and who we start with (after [send-165](../send-165/))
 - [send-177](../send-177/) Decide what the picture says about itself: its type, how it opens, its colours and a checksum
 - [send-178](../send-178/) The page for everyone: type a secret, choose a template, send it (after [send-169](../send-169/), [send-181](../send-181/))
+- [send-209](../send-209/) Open our pictures on the home page of send.sgit.ai: drop, paste or choose
 - [send-180](../send-180/) Make the page easy to find for people who search for a way to share a password (after [send-165](../send-165/))
 - [send-181](../send-181/) Give a secret an end date, and refuse to open it after that (after [send-177](../send-177/), [send-169](../send-169/))
 

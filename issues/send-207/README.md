@@ -17,9 +17,9 @@ Two small corrections in the pipeline of send.sgit.ai.
 
 ## Done when
 
-- [ ] A change that fails a browser test does not go live, and one try has shown it
-- [ ] A pull request from `dev` to `main` passes
-- [ ] [send-59](../send-59/) says where the tag is made
+- [x] A change that fails a browser test does not go live. The order was seen, and a failing change was not tried
+- [x] A pull request from `dev` to `main` passes the version check
+- Moved to [send-59](../send-59/): where the tag is made
 
 ## Not part of this
 

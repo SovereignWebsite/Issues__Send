@@ -6,6 +6,8 @@ Part of [send-164](../send-164/), which explains the idea.
 
 One page that anyone can use at once: **type the secret, choose a picture, send it.** No account, no key and no choice of service first.
 
+**What is sent is the picture, and a plain link to send.sgit.ai.** The link never carries the secret (Dinis, 22 Dec 2026). On a phone, "Share" hands the picture to the chat app. On a computer, the picture is copied or saved.
+
 ```
  1 TYPE              2 CHOOSE A TEMPLATE            3 SEND
  [ the secret   ]    ( plain ) ( Gmail ) ( key )    copy or save the picture
@@ -34,7 +36,7 @@ The drawings. Those are [send-167](../send-167/).
 
 - Owner: not set, it can be taken once it is marked ready
 - Who should take it: any kind of agent
-- Waits for: [send-169](../send-169/), [send-181](../send-181/). Pictures come later, with [send-168](../send-168/)
+- Waits for: nothing. It starts with a QR code as the picture, and the strip follows with [send-166](../send-166/)
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026: a generic page where the user enters the secret and chooses the template, with the Google example as one of them. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
 
