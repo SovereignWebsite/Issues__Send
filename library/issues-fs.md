@@ -9,8 +9,8 @@ The ideas behind these issue folders come from Issues-FS. This page says what ea
 - **An ontology** says which types and links exist. **A taxonomy** says which type sits under which.
 - **Meaning comes from links.** A label on its own says very little.
 - **It is fractal.** There is one shared vocabulary at the top, and any folder below can add to it or change it.
-- **The override idea is Dinis's and it is clear. The code for it is not built in Issues-FS.** If we want folder overrides to work, we have to write that part.
-- **Our repository has none of this yet.** We have a list of seven link words and three types in use, with no written meanings.
+- **The override idea is Dinis's and it is clear. The code for it is not built in Issues-FS.** We wrote that part ourselves.
+- **Our repository now does this, as a draft.** There are three levels: a [shared base](../GitHub-Issues-FS/ontology/README.md), [Send's words](../ontology/README.md), and an `ontology.json` in every issue. A program looks each word up and reports any that is defined nowhere.
 
 ## What Issues-FS is
 
@@ -71,7 +71,7 @@ So every link has a name in both directions, a meaning, and the types it may joi
 
 **Avoid `relates-to`.** Issues-FS ships it, but its [manual guide](https://github.com/the-cyber-boardroom/sgraph-ai__app__send/blob/dev/library/dependencies/issues-fs/v0.2.32__llm-brief__gitgraph-manual-issues-workflow.md) calls it deprecated. The [graph rules](https://graphs.sgit.ai/v1/grammar/index.html) ban it, quoting Dinis: "two things always relate to each other. The more granular the edge, the better the query you can write."
 
-**Us today.** `rules.json` has seven link words (`link_verbs`), and the check fails on any other. They have no meanings, no allowed types, and only `blocks` and `blocked-by` are a pair. Our types (`task`, `epic`, `decision`) are not defined anywhere.
+**Us today.** Done. Types, links and things (we call them concepts) are defined in [ontology.json](../GitHub-Issues-FS/ontology/ontology.json), each with a meaning. A link has an inverse and the types it may join. Types also have a parent (`is_a`), and `relates-to` is refused. Send adds its own words in [its folder](../ontology/ontology.json).
 
 ### Taxonomy: which type sits under which
 
@@ -81,7 +81,7 @@ So every link has a name in both directions, a meaning, and the types it may joi
 
 A taxonomy as data does exist on graphs.sgit.ai, where [each level of a book](https://graphs.sgit.ai/v1/altitudes/data/altitudes.json) has its own `root` and `classes`, each with a `parent` and `members`. It carries a useful warning: "A taxonomy of one is not a taxonomy." It says so rather than inventing extra classes.
 
-**Us today.** We chose flat folders, one per issue, so the tree lives in `part-of` links. `types` in `settings.json` gives four headings for the website, with no parents.
+**Us today.** Done, in a different shape. `is_a` gives the tree of types. Where an issue belongs is given by axes, each asking one question, such as "Is it the thing we make, or how we work?" ([taxonomy.json](../GitHub-Issues-FS/ontology/taxonomy.json)). The values of an axis are a flat list, with no parents. Issue folders are flat too, so the tree of issues lives in `part-of` links. We follow the warning above: an issue too thin to classify is marked `thin` and not padded.
 
 ### Meaning through links
 
@@ -89,7 +89,7 @@ A taxonomy as data does exist on graphs.sgit.ai, where [each level of a book](ht
 
 It follows that the system reports and does not reject. It never "rejects a node for lacking type conformity". The answer to a poor link is "enrichment, not enforcement": add the missing link.
 
-**Us today.** Links are in each `issue.json`, and the map is built from them. But a type or a word does not link to its meaning, because the meanings are not written.
+**Us today.** Partly done. Types, links and concepts lead to a written meaning, and each issue page shows what the issue is about. Links in `issue.json` are facts from GitHub. Links in `ontology.json` are our reading, and one to another issue must give a reason and a quote. We do not work out a confidence, and the check fails where the sources would only report.
 
 ### Fractal: every folder can define its own
 
@@ -100,27 +100,22 @@ Dinis, 10 Feb 2026: "Every level -- repo, folder, issue -- can define its own on
 Dinis, 23 Aug 2026: "It's like what we did with issues FS, where we are overriding. We allow, you know, a lexicon to be created, but we allow that dynamic flow of each group overriding when needed specific things" ([brief 20](https://graphs.sgit.ai/v2/briefs/20__founder-memo__the-universe-first.md)).
 
 ```
- TOP: the shared vocabulary
-   task, epic, decision     part-of, blocks
-        |
-        |   nothing is copied down;
-        |   a missing word is looked up here
-        v
- issues/send-11/            issues/send-52/
-   its own config:            no config:
-   + adds "test-run"          uses the top one
-   ~ changes "task"
-        |
-        v
- a folder inside send-11
-   can do the same again
+ BASE, for any project          task, blocks, checker
+        ^
+        | extends
+ SEND, this project             transfer, public-key
+        ^
+        | extends
+ issues/send-51/                adds: watcher, ledger, badge
+        ^
+        | extends
+ issues/send-54/                replaces: checker
 
- Looking up a word: this folder, then the one above,
- then the top. The first one found is used.
- Found nowhere: report it.
+ Looking up a word: this folder, then each one above.
+ The first one found is used. Found nowhere: report it.
 ```
 
-The names in the picture are examples, not real settings.
+This is how it stands here today. Issues-FS draws the same shape with a shared vocabulary, a project, an epic and a task.
 
 **What the sources say about how it works:**
 
@@ -147,7 +142,22 @@ The closest working example is the lexicon on graphs.sgit.ai. It has a top scope
 
 **What stays the same at every level.** "The grammar survives every zoom and the ontology does not have to" ([graphs.sgit.ai](https://graphs.sgit.ai/llms.txt)). The words can differ from folder to folder. How words are defined cannot, and that is what one check can test everywhere.
 
-**Us today.** Not done. There is one list for everything, and no folder can add to it.
+**Us today.** Done. The program is [ontology.py](../GitHub-Issues-FS/ontology.py), and the format is in [its README](../GitHub-Issues-FS/ontology/README.md).
+
+- Each folder names the level above it with `extends`, and every chain must reach the base.
+- The nearest definition wins. A replacement keeps the old meaning under `superseded`, with who and why.
+- An issue can extend another issue. [send-54](../issues/send-54/) extends [send-51](../issues/send-51/) and replaces `checker`, because it uses that word for a second program. It is the only replacement so far.
+- [send-50](../issues/send-50/) and [send-58](../issues/send-58/) add words of their own.
+
+We answered the three open questions above ourselves. These answers are ours, not a source's:
+
+| Question | Our answer |
+|---|---|
+| Removing a word | A folder leaves it unused. It cannot remove it |
+| Replacing in whole or in part | Whole. An axis can only be added to, and a link word cannot be replaced |
+| Who reviews | Nobody beforehand. It is a signed change by a maintainer. A change to the base is proposed to Dinis |
+
+We also use one `ontology.json` in a folder, not `config/node-types.json` and `config/link-types.json`, because most issues need only a few lines.
 
 ### Statuses and workflow
 
@@ -168,13 +178,13 @@ A status can also be an issue in its own right. Dinis, 8 Feb 2026: "you can crea
 
 **Rules are different from words.** For decisions and policies, "a lower level may narrow the level above it. It may never widen it" ([Approve at altitude](https://newsroom.sgit.ai/articles/approve-at-altitude.html)). *Our reading:* a folder may add words freely, but may only make a rule stricter, never looser. No source says this about issue folders.
 
-**Us today.** Three statuses for every type: `open`, `waiting`, `closed`. No list of them is written, and nothing checks them.
+**Us today.** Partly done. Each type of issue lists its own statuses with their meanings, and the check compares them. The names are still only `open`, `waiting` and `closed`, and an epic or a release cannot be `waiting`. A type can bring its own, as the check-in card in [send-50](../issues/send-50/) does. No moves between statuses are written. A folder cannot loosen a rule: the rules in `rules.json` hold everywhere.
 
 ### Roles
 
 **What it means.** Each role creates some types of issue and receives others. Work moves between roles as issues, such as a Handoff ([role guide](https://github.com/the-cyber-boardroom/sgraph-ai__app__send/blob/dev/team/humans/dinis_cruz/briefs/06/10/_to-librarian/docs-to-import/v0_4_0__issues-fs__role-ecosystem-guide.md), ten roles). The [librarian](https://github.com/DinisCruz/notebooklm__infographics-and-slides/blob/main/by-date/2026/Feb/05/v0_4_0__issues-fs__librarian-role/v0_4_0__issues-fs__librarian-role.md) looks after the shared vocabulary and the links.
 
-**Us today.** Our roles are about who may do what: maintainer, participant, curator, decider. They are not tied to types of issue.
+**Us today.** Our roles are about who may do what: maintainer, participant, curator, decider. The ontology defines account, agent and role as things an issue can speak of, but nothing says which role creates or receives which type of issue.
 
 ## Taken, changed, not done
 
@@ -182,27 +192,38 @@ A status can also be an issue in its own right. Dinis, 8 Feb 2026: "you can crea
 |---|---|---|
 | A folder for each issue, with `issue.json` and `README.md` | Taken | Same file names |
 | `node_type`, `label`, `status`, `links` and the other fields | Taken | No `node_id` |
-| Rules and words kept as data | Taken | `rules.json` |
+| Rules and words kept as data | Taken | `rules.json` and the `ontology/` folders |
 | Folders inside folders | Changed | Flat, with `part-of` links instead |
 | Number for each type (`Task-42`) | Changed | The GitHub number (`send-52`) |
-| Unknown words are reported, not refused | Changed | An unknown link word fails the check |
-| `relates-to` | Left out | Not in our list |
-| A definition for each type | Not done | |
-| A meaning, an inverse and allowed types for each link | Not done | One pair only |
-| Statuses for each type | Not done | One set for all |
-| A taxonomy | Not done | Headings only |
-| A folder adding or changing words | Not done | Lookup not built in Issues-FS either |
+| Unknown words are reported, not refused | Changed | A word defined nowhere fails the check. Defining it in the folder is enough to pass |
+| `relates-to` | Left out | The check refuses it |
+| A definition for each type | Taken | With a parent type, `is_a` |
+| A meaning, an inverse and allowed types for each link | Taken | Same field names as Issues-FS |
+| Statuses for each type | Taken | The names are mostly the same for all types |
+| A taxonomy | Changed | Axes that each ask one question |
+| A folder adding or changing words | Taken | We built the lookup, which Issues-FS has only designed |
+| `config/` with two files in each folder | Changed | One `ontology.json` |
+| The inverse link written on the other issue too | Changed | Written once, and the program works out the other side |
 | Moves allowed between statuses | Not done | Designed, not in the Issues-FS files |
+| How sure we are of a meaning, worked out from the links | Not done | Designed, not in the Issues-FS code we read |
+| Roles tied to the types they create and receive | Not done | |
 
 ## Where our rules and the sources pull apart
 
-1. **`known-verbs` refuses any word outside one list.** The sources let a folder define its own. *Our reading:* accept a word that is defined in the folder or above it, and report one that is defined nowhere. The check stays strict about how a word is defined.
-2. **"The set-up is copied" into each repository.** The sources would have each repository link up to a shared top level, so that its words can still be compared.
-3. **Links are written on one side.** The Issues-FS guide says to write the inverse on the other issue too. *Our reading:* with an inverse defined for each word, a program can work out the other side.
+**Closed on 22 Dec 2026:**
+
+- `known-verbs` refused any link word outside one list. It now accepts any that the ontology defines. The new rule `words-are-defined` checks types, statuses, links, concepts and places in the same way.
+
+**Still open:**
+
+1. **We fail, they report.** The sources never reject a node for an unknown type. Our check fails until the word is defined. The way out is easy, so *our reading* is that this is a fair price for words that always have a meaning.
+2. **Two of our link words are their own inverse:** `overlaps` and `contradicts`. The graph rules ask for a distinct inverse, and [graphs.sgit.ai](https://graphs.sgit.ai/llms.txt) says its grammar "bans self-inverse edges". Either give each a second name, or write down why these two are different.
+3. **A link word cannot be replaced in a folder.** The sources let a folder define its own links and override defaults. Ours can add a new one but not change one, because a link is read from both ends.
+4. **Words stop at the repository.** Each repository can extend the base. Its issues cannot yet link to an issue or a word in another repository. The sources link across.
 
 ## Keeping this page current
 
-- **Who.** The issues maintainer. Until one is named (see [send-55](../issues/send-55/)), whoever changes `rules.json`, the types or the links.
+- **Who.** The issues maintainer. Until one is named (see [send-55](../issues/send-55/)), whoever changes `rules.json` or an `ontology/` folder.
 - **When.** In the same change as any change to the types, links, statuses or folder overrides. Also when Dinis writes or says something new about these ideas.
 - **How to add a source.**
   1. Read it in full and check that it is public.

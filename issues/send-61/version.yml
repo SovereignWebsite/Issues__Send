@@ -1,0 +1,50 @@
+# Raises the version and makes releases. Goes in .github/workflows/version.yml
+#   push to dev      v0.1.4 -> v0.1.5   a tag
+#   merge to main    v0.1.5 -> v0.2.0   a tag and a GitHub release
+# The tag is the version. No commit is made, so agents never have to pull a commit from CI
+# and nothing unsigned is added. The first version is v0.1.0.
+name: version
+on:
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+# One number at a time, for both branches. queue: max keeps every waiting push;
+# without it GitHub cancels all but the newest, and those pushes get no version.
+concurrency:
+  group: version
+  queue: max
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Raise the version, and release on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch -q --tags origin
+          if [ "$BRANCH" = main ]; then shape='^v[0-9]+\.[0-9]+\.0$'; else shape='^v[0-9]+\.[0-9]+\.[0-9]+$'; fi
+          # A run started again finds its own tag and carries on from there.
+          new=$(git tag --points-at "$GITHUB_SHA" | grep -E "$shape" | sort -V | tail -1 || true)
+          if [ -z "$new" ]; then
+            last=$(git tag -l | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+            if [ -z "$last" ]; then new=v0.1.0
+            else
+              IFS=. read -r a b c <<< "${last#v}"
+              if [ "$BRANCH" = main ]; then new="v$a.$((b + 1)).0"; else new="v$a.$b.$((c + 1))"; fi
+            fi
+            git tag "$new" "$GITHUB_SHA"
+            git push -q origin "refs/tags/$new"
+          fi
+          echo "Version: $new" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$BRANCH" = main ] && ! gh release view "$new" >/dev/null 2>&1; then
+            gh release create "$new" --verify-tag --latest --title "$new" --generate-notes
+          fi

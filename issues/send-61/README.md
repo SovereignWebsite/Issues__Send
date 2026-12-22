@@ -18,10 +18,19 @@ A merge into `main` raises the second number, the major version. That part is [s
 
 Checked 22 Dec 2026: Issues__Send has no version file, no tags and no workflow. Many pushes went to `dev` that day, and none left a version behind.
 
+## The fix, drafted
+
+**[version.yml](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-61/version.yml) is in this issue's folder.** It follows the newsroom's workflow, which already raises the third number on `dev`, and the second number plus a GitHub release on `main`. How our repositories do it is in the [library](https://github.com/SovereignWebsite/Issues__Send/blob/dev/library/versions-and-releases.md).
+
+- **The tag is the version.** CI makes no commit, so agents never have to pull after a push, and nothing unsigned gets in.
+- **Every push gets a number,** also when several agents push at once: they wait in line.
+- **Tested** on a local repository, with a stand-in for the release command. It has not run on GitHub.
+- **Next:** infra adds it, together with the website build, on Dinis's yes in its session.
+
 ## Notes for the fix
 
 - **The pipeline raises the number, not the agent.** Several agents push to `dev`, so numbers raised by hand would clash.
-- **Reuse what we have.** [SG/Send](https://github.com/the-cyber-boardroom/SGraph-AI__App__Send/blob/dev/.github/workflows/ci-pipeline__dev.yml) already raises the version this way on each push to `dev`. The librarian is writing up how.
+- **Reuse what we have.** [SG/Send](https://github.com/the-cyber-boardroom/SGraph-AI__App__Send/blob/dev/.github/workflows/ci-pipeline__dev.yml) already raises the version this way on each push to `dev`.
 - **Signed commits.** Our check accepts only commits signed by a maintainer in `issues/`, `releases/`, `rules/` and `settings.json`. The version must live outside those, or only in a tag.
 
 ## Done when

@@ -56,7 +56,7 @@ We want to be ready to release at any moment. A release is everything that happe
 ## Decided
 
 - **The trusted agents merge into `main`, always through a pull request,** for now (Dinis, 22 Dec 2026). Nobody pushes to `main` directly.
-- **The push to `main` that follows the merge starts the rest:** it creates the version tag and the GitHub release (Dinis, 22 Dec 2026). We have done the tag part before, in SG/Send, so we reuse it.
+- **The push to `main` that follows the merge starts the rest:** it creates the version tag and the GitHub release (Dinis, 22 Dec 2026). We have done this before: the [newsroom's workflow](https://github.com/SGit-AI/SGit-AI__Website__Newsroom/blob/dev/.github/workflows/deploy-pages.yml) raises the major version on `main`, tags it and creates the release. We copy that. The details are in the [library](https://github.com/SovereignWebsite/Issues__Send/blob/dev/library/versions-and-releases.md).
 
 ## To decide
 
