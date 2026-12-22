@@ -42,8 +42,9 @@ We want to be ready to release at any moment. A release is everything that happe
 5. **Open the pull request from `dev` to `main`.** Its description lists what ships and links to this issue.
 6. **Before merging, double check** that the major version went up, from v0.1.x to v0.2.0, and that all checks pass.
 7. **Merge it.** Keep the commits, do not squash them, so that `main` and `dev` share one history.
-8. **Publish the GitHub release** for the tag v0.2.0, with the same list. Claude cloud sessions are refused when they create releases (tested 22 Dec 2026), so this needs a person or a workflow in the repository.
+8. **Publish the GitHub release** for the tag v0.2.0, with the same list. Claude cloud sessions are refused when they create releases (tested 22 Dec 2026), so a workflow does it when `main` is merged. Dinis agreed on 22 Dec 2026 that infra creates and looks after it. It runs only for a release, not on every push.
 9. **Close or archive the issues in the release,** and write the version on each.
+10. **Complete the release folder,** [releases/send.sgit.ai/v0.2.0](https://github.com/SovereignWebsite/Issues__Send/tree/dev/releases/send.sgit.ai/v0.2.0): the commit, the pull request and the GitHub release. The folder already says what ships, and it is the record.
 
 ## Done when
 

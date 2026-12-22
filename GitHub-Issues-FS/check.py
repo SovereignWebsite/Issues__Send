@@ -6,7 +6,7 @@ Use: python3 check.py [folder]        (the folder holds settings.json, rules/rol
 import json, os, re, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
-WATCHED = ("issues", "rules", "settings.json")
+WATCHED = ("issues", "releases", "rules", "settings.json")
 load = lambda *p: json.load(open(os.path.join(ROOT, *p), encoding="utf-8"))
 RULES, SETTINGS = json.load(open(os.path.join(HERE, "rules.json"), encoding="utf-8")), load("settings.json")
 exists = lambda *p: os.path.isfile(os.path.join(ROOT, *p))
@@ -61,6 +61,24 @@ def security_limit(f, i):
         for k in ("accepted_by", "review_on"):
             if not i.get("properties", {}).get(k): yield f"security limit without {k}"
 
+def releases():
+    base = os.path.join(ROOT, "releases")
+    for d, _, files in sorted(os.walk(base)):
+        at = os.path.relpath(d, ROOT)
+        if len(at.split(os.sep)) != 3: continue
+        for f in ("README.md", "release.json"):
+            if f not in files: yield f"{at}: {f} is missing"
+        if "release.json" not in files: continue
+        r = load(at, "release.json"); product, version = at.split(os.sep)[1:]
+        if [r.get("product"), r.get("version")] != [product, version]: yield f"{at}: release.json names another release"
+        if not re.fullmatch(r"v\d+\.\d+\.\d+", version): yield f"{at}: the version is not vX.Y.Z"
+        if r.get("status") not in ("preparing", "ready", "released"): yield f"{at}: status is not preparing, ready or released"
+        for n in r.get("issues", []):
+            if not exists("issues", n, "issue.json"): yield f"{at}: {n} has no folder"
+        if r.get("status") == "released":
+            for k in ("released_at", "commit", "github_release"):
+                if not r.get(k): yield f"{at}: released without {k}"
+
 def change_route():
     route = SETTINGS.get("change_route", {})
     if route.get("trusted") not in ("push", "pull-request"): yield "settings.json: change_route.trusted is not push or pull-request"
@@ -100,7 +118,7 @@ def account_and_agent():
         if len(named["Account"]) != 1 or (m and named["Account"][0] not in m.get("accounts", [])): yield f"commit {c[:8]}: no Account line, or an account not listed for this agent"
 
 CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, comments_read, link_verbs, images, known_limit, security_limit)}
-CHECKS.update(change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
+CHECKS.update(releases=releases, change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
 
 def main():
     bad = 0

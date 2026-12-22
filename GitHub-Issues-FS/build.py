@@ -30,10 +30,12 @@ TYPES = SET["types"]
 slug = lambda t: t.replace(":", "-")
 WAIT = [n for n, i in FULL.items() if i["properties"].get("waiting_for")]
 
+RELEASES = sorted((load(os.path.relpath(d, ROOT), "release.json") for d, _, fs in os.walk(os.path.join(ROOT, "releases")) if "release.json" in fs), key=lambda r: (r["product"], [int(x) for x in r["version"][1:].split(".")]), reverse=True)
+
 def page(path, heading, body, about, up, data="issues.json"):
     alt = f'<link rel="alternate" type="application/json" href="{up if data == "issues.json" else ""}{data}">\n'
     nav = "".join(f'<a href="{up}{h}"{" aria-current=page" if path == h + "index.html" or (h == "" and path == "index.html") else ""}>{t}</a>'
-                  for h, t in (("", "All issues"), ("types/", "By type"), ("map/", "Map"), ("rules/", "Rules")))
+                  for h, t in (("", "All issues"), ("types/", "By type"), ("map/", "Map"), ("releases/", "Releases"), ("rules/", "Rules")) if h != "releases/" or RELEASES)
     url = BASE + re.sub(r"index\.html$", "", path)
     full = f"{heading} | {NAME}"
     meta = "".join(f'<meta {k}="{n}" content="{e(v)}">\n' for k, n, v in (
@@ -143,6 +145,15 @@ for n, i in FULL.items():
 <h2>In this folder</h2><ul>{"".join(f'<li><a href="{e(quote(f))}">{e(f)}</a></li>' for f in contents(n))}</ul>
 <h2>Take part</h2><p><a href="{GH}/issues/{n}">Comment, propose or vote on GitHub</a><br><a href="{LOG}issues/{name(n)}">Every change to this page</a><br><a href="issue.json">This issue as data</a></p>{f'<p>GitHub comments last read {e(c["read_at"].replace("T", " ").replace("Z", " UTC"))}. <a href="{e(newer(n))}">Anything newer?</a></p>' if newer(n) and (c := i["properties"]["github_comments"]) else ""}</section>''', i["description"], "../../", "issue.json")
 
+if RELEASES:
+    items = "".join(f'<li><a href="{e(r["product"])}/{e(r["version"])}/">{e(r["product"])} {e(r["version"])}</a><span class="meta"><span class="state {"done" if r["status"] == "released" else "open"}">{e(r["status"].capitalize())}</span></span></li>' for r in RELEASES)
+    page("releases/index.html", "Releases", f'<h1>Releases</h1><p class="lede">A release is everything that happened since the last one.</p><ul class="list">{items}</ul>', f"{NAME}: every release, what ships in it and where it stands.", "../")
+for r in RELEASES:
+    d = f'releases/{r["product"]}/{r["version"]}'; shutil.copytree(os.path.join(ROOT, d), os.path.join(OUT, d), ignore=shutil.ignore_patterns("README.md"))
+    page(f"{d}/index.html", f'{r["product"]} {r["version"]}', f'''<article>{md(read(d, "README.md"))}</article>
+<section class="side"><h2>Issues in this release</h2>{rows([int(n.rsplit("-", 1)[1]) for n in r["issues"]], "../../../")}
+<p><a href="release.json">This release as data</a></p></section>''', r["description"], "../../../", "release.json")
+
 # The same facts as data, at fixed addresses, for agents and tools: no key and no GitHub limits.
 types = lambda n: [k for k, _ in TYPES if k in ISSUES.get(n, {}).get("labels", [])]
 def entry(n):
@@ -155,5 +166,6 @@ write("issues.json", {"v": 1, "name": NAME, "about": "Every issue here. Where so
       "repository": SET["repository"], "github_read_at": SNAP["read_at"], "graph": BASE + "graph.json", "rules": BASE + "rules.json", "issues": [entry(n) for n in sorted(set(ISSUES) | set(FULL))]})
 write("graph.json", {"v": 1, "nodes": [{"id": name(n), "title": title(n), "types": types(n)} for n in sorted(set(FULL) | {int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]})],
       "edges": [{"from": name(n), "verb": l["verb"], "to": l["target"]} for n in sorted(FULL) for l in FULL[n]["links"]]})
+if RELEASES: write("releases.json", {"v": 1, "releases": [{**r, "page": f'{BASE}releases/{r["product"]}/{r["version"]}/'} for r in RELEASES]})
 shutil.copy(os.path.join(HERE, "rules.json"), OUT); shutil.copy(os.path.join(ROOT, "rules", "roles.json"), OUT)
 print(f"built {len(FULL)} issue pages and {len(ISSUES)} issues into {OUT}")

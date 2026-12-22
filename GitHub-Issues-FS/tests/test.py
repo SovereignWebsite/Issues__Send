@@ -47,6 +47,12 @@ try:
     case("a folder without its text", {"folder-is-source"}, lambda: os.remove(path("issues/example-7/README.md")))
     case("no record of when comments were read", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].pop("read_at")))
     case("the comments of another issue", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].update(api="https://api.github.com/repos/a/b/issues/7/comments")))
+    def release(**change):
+        os.makedirs(path("releases/app/v0.2.0")); open(path("releases/app/v0.2.0/README.md"), "w").write("# app v0.2.0\n")
+        json.dump({"product": "app", "version": "v0.2.0", "description": "A test.", "status": "preparing", "issues": ["example-7"], **change}, open(path("releases/app/v0.2.0/release.json"), "w"))
+    case("a release being prepared", set(), release)
+    case("a release with an unknown issue", {"release-has-a-folder"}, lambda: release(issues=["example-9"]))
+    case("released, but nothing to show for it", {"release-has-a-folder"}, lambda: release(status="released"))
     case("a link word nobody agreed", {"known-verbs"}, lambda: edit(I, lambda o: o["links"][0].update(verb="likes")))
     case("a picture that is not there", {"pictures-described"}, lambda: os.remove(path("issues/example-7/images/a.png")))
     case("a known limit left open and unexplained", {"known-limit"}, lambda: edit(I, lambda o: o.update(tags=["known-limit"])))

@@ -26,7 +26,7 @@ Our other repositories have not been checked yet.
 
 1. One version file in each repository, shown on its site.
 2. A workflow raises the number and tags it when something lands on `dev`. With many agents pushing to the same branch, a number raised by hand would clash.
-3. A merge into `main` raises the major version and publishes the GitHub release.
+3. A merge into `main` raises the major version, and a workflow looked after by infra publishes the GitHub release (Dinis, 22 Dec 2026).
 4. GitHub-Issues-FS holds the rule, so every repository that uses it gets the same check.
 
 ## To decide

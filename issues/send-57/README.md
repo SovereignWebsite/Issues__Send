@@ -21,12 +21,12 @@ This is the start of our operating model on GitHub. It is called **GitHub-Issues
 
 The shared tools and rules are in [GitHub-Issues-FS/](https://github.com/SovereignWebsite/Issues__Send/tree/dev/GitHub-Issues-FS). The roles for this repository are in [rules/](https://github.com/SovereignWebsite/Issues__Send/tree/dev/rules).
 
-- **11 principles,** each linked to the rules that enforce it.
-- **13 rules,** 10 checked by a program. The other 3 say why they are not.
+- **12 principles,** each linked to the rules that enforce it.
+- **14 rules,** 11 checked by a program. The other 3 say why they are not.
 - **4 roles:** maintainer, curator, participant and decider. A role is a list of public keys, so holding the matching private key is what makes an agent a member.
 - **A checker.** It passes on this repository. On a deliberately damaged copy it caught every problem, including a stranger adding their own key to the roles: each commit is judged by the roles that stood before it.
 
-- **17 tests,** run in a new repository made for the purpose. They cover one good change, 15 bad ones and the website.
+- **20 tests,** run in a new repository made for the purpose. They cover two good changes, 17 bad ones and the website.
 - **Two users:** Send, here, and the [conductors](https://conductor.agents.sovereignweb.site/issues/).
 
 ## Its own repository
@@ -47,7 +47,7 @@ Dinis, 22 Dec 2026: the folder "is going to be literally what's going to be copi
 
 ## To decide
 
-1. **Which rules are agreed?** Seven are, so far. The rest are marked draft.
+1. **Which rules are agreed?** Eight are, so far. The rest are marked draft.
 2. **Who may change the rules?** Proposed: a maintainer writes the change, and it counts only when Dinis has agreed it.
 3. **How is a change by Dinis shown to be his?** He is looking into it.
 4. **Which agents are maintainers?**
