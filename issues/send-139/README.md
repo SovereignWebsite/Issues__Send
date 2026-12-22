@@ -67,12 +67,11 @@ Mature components get a version of their own, [send-153](../send-153/), so that 
 
 ## Who uses it
 
-send.sgit.ai itself, every example in [send-117](../send-117/), every customer's version, and any other website that wants people to send a file or a secret there. All of them load the same code from `/api/`. Each one names a version, or uses `latest`.
+send.sgit.ai itself, every example in [send-117](../send-117/), every customer's version, and any other website that wants people to send a file or a secret there. All of them load the same code from `/api/`. Each one names an exact version, such as v0.5.105, or uses `latest` (Dinis, 22 Dec 2026).
 
 ## To decide
 
-1. **Can a site name one exact version, such as v0.5.105?** The folder v0.5 changes until v0.6 starts. Proposed: yes, with a full copy of each version that someone names, because a site that handles secrets should know exactly what it runs.
-2. **Which address?** The encryption is at api.send.sgit.ai today. Proposed: keep that host, and put `latest` and the version folders there, so that there is one place.
+1. **Which address?** The encryption is at api.send.sgit.ai today. Proposed: keep that host, and put `latest` and the version folders there, so that there is one place.
 
 ## One rule that no customer can change
 

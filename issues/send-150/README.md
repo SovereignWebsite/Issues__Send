@@ -20,13 +20,15 @@ All the code and components that a page uses live under `/api/`. `latest` always
  v0.2 is locked, and work goes on in v0.3
 ```
 
-- A site chooses: name a version and nothing changes under it, or use `latest` and always have the newest.
+- **A site has two choices** (Dinis, 22 Dec 2026): name one exact version, such as v0.2.105, and nothing changes under it; or use `latest` and always have the newest. A version that ends in .0 is where a major version starts.
+- So every exact version needs an address that stays, with a full copy. Proposed: `/api/v0/v0.2/v0.2.105/`, inside the folder of its major version.
 - A program keeps `latest` and the open version the same, and refuses any change to a locked one. Nobody copies by hand.
 - The [encryption API](https://api.send.sgit.ai/docs/versioning/) already publishes full copies that are never edited. Its addresses, such as `/v0.1.1/`, must keep working.
 
 ## Done when
 
 - [ ] The folders exist, with today's code in `latest` and in the open version
+- [ ] A site can name an exact version, and still gets the same files after ten more versions
 - [ ] A check fails when the two differ, or when a locked folder changes
 - [ ] Starting the next major version is one command, and a test shows that the first copy is the same
 - [ ] A page explains to a developer which one to use, and why
