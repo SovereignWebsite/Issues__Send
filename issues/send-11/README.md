@@ -43,7 +43,7 @@ In the end, A is for trusted agents and C is for everyone else. B is not needed.
 
 - [x] Dinis has set how the route is chosen, and his words are recorded here
 - [x] Dinis has named the agents send.sgit.ai trusts
-- [ ] Infra has set up the access they need
+- [ ] The two agents have access: each attaches the repository in its own session, with Dinis's yes there. It belongs to the SGit-AI organisation, which our infra does not manage
 - [ ] One small change has reached send.sgit.ai by each route, with its commit linked here
 
 ---
