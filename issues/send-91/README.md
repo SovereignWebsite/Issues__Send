@@ -1,0 +1,39 @@
+# 91: Agree what every page and every flow has written down about it
+
+Part of [send-89](../send-89/), which explains the idea.
+
+## What to decide
+
+One simple folder for each page and each flow of the site, kept beside the page in the repository. We call it a page file. It holds the user stories, the navigation, the thinking, the mock-ups and what is still open.
+
+## Where to start
+
+- **Reuse what secrets.sgit.ai has.** Its [stories](https://github.com/SGit-AI/SGit-AI__Website__Secrets/blob/dev/review/intent/stories.json) are data: `as_a`, `i_want`, rules, and examples that name the screen. Its [flows](https://github.com/SGit-AI/SGit-AI__Website__Secrets/blob/dev/review/intent/flows.json) and its [screens](https://github.com/SGit-AI/SGit-AI__Website__Secrets/blob/dev/mockups/screens.json), with the paths between them, are data too. Add what is missing: how the person feels and what they expect.
+- A story reads: as a [type], I want to [do this], so that [reason]. I feel [this], and I expect [that].
+- Text and data in files, pictures beside them, the same way our issues work.
+- Keep it in [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), so that a change to a page and to its file can be one pull request.
+- Do not publish anything there that a visitor should not see. The repository is public.
+
+## Done when
+
+- [ ] The shape is written down, with one filled-in example
+- [ ] A program checks that every page of the site has a page file, and lists the ones that do not
+- [ ] It takes an agent less than one page of reading to start
+
+## Not part of this
+
+Writing the files for the pages. Those are [send-94](../send-94/) to [send-99](../send-99/).
+
+## Fields
+
+- Owner: not set, any account can take it once it is marked ready
+- Waits for: nothing
+- Needs the Send backend: no
+- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._

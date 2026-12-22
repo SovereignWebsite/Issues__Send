@@ -10,6 +10,7 @@ What the browser keeps in the other mode is kept here in a hidden folder of the 
 
 - The same pattern as My Knee Score, in [Site__Template__Health-Check](https://github.com/SovereignWebsite/Site__Template__Health-Check).
 - It holds keys, so decide whether it is encrypted before it is stored, and what opens it. Write the choice on this issue before building.
+- We designed this once: the [keyring on secrets.sgit.ai](https://secrets.sgit.ai/keyring/) is an encrypted file opened by a passkey, with a recovery code. It covers two devices writing at the same time. That app was not built, but the format is written down, and it has a [page where you can try the passkey part](https://secrets.sgit.ai/learn/passkeys/).
 - Two devices can write at the same time. Say what happens then.
 
 ## Done when

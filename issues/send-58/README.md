@@ -18,6 +18,8 @@
                           work freely           synthetic users      see
 ```
 
+**We have a brief for this already,** written for another site: [Four environments for My Knee Score](https://newsroom.sgit.ai/articles/four-environments-for-my-knee-score.html).
+
 ## Why it helps
 
 - **Trusted agents keep their speed.** They push to dev without a customer seeing half-finished work.
