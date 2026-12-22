@@ -83,7 +83,9 @@ Its own app was not built, so take the way of working, not the product. Other pi
 
 ## Everything here is public
 
-The site has no server and no login, so designer mode hides things from view, not from anyone who looks. That is fine for stories and mock-ups. Keys, private numbers and unfixed weaknesses never go in it.
+**That is the point, not a side effect** (Dinis, 22 Dec 2026). It is simple and fast to serve, it is open source anyway, and this repository is our example: we want companies to buy customised versions of Send, and to reuse parts of how we work. See [send-116](../send-116/).
+
+It also means that designer mode hides things from view, not from anyone who looks, because the site has no server and no login. Keys, private numbers and unfixed weaknesses never go in it.
 
 ## Done when
 
