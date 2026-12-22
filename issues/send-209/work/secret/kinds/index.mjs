@@ -1,32 +1,37 @@
 /* kinds/index.mjs: the kinds of code that a picture can carry. To add one, write a module and add it to KINDS.
  *
- * A kind is an object with a name and two functions:
+ * A kind is an object:
  *
- *   id     a short name for us, such as 'qr'
- *   draw(ctx, bytes, box)    draws the bytes on a 2D canvas, inside box = { x, y, width, height }, on a white ground.
+ *   id, name   a short name for us, such as 'qr', and the words on the button of the sender
+ *   shape      'wide' or 'square': which of the two cards it is drawn on, see card.mjs
+ *   draw(ctx, bytes, box)    draws the bytes on a 2D canvas, inside box = { x, y, width, height }.
  *                            It throws when the bytes do not fit. It may be async
- *   read(picture)            gives the bytes back as a Uint8Array, or null when this picture has no code of this kind.
+ *   read(picture, { quick }) gives a list of Uint8Arrays: every code of this kind that it can read, or an empty list.
  *                            It may be async. picture = { width, height, pixels(longest) }, and pixels(longest) gives
- *                            an ImageData whose longest side is at most `longest`. It is never made larger
- *                            It throws { code: 'EDAMAGED' } when there is a code that it cannot read,
- *                            and { code: 'EFOREIGN' } when there is a code that is not ours
+ *                            a new ImageData whose longest side is at most `longest`. It is never made larger
+ *                            quick: another kind was read already, so do not look in the largest size for a second code
+ *                            When it reads none, it can throw an error with a code from PROBLEMS below
  *
  * The bytes are those of label.mjs, for every kind. So the passphrase, the end date and the checksum work the same.
- * All the kinds are tried when a picture is opened. The first in the list is the one that new pictures use.
- *
- * The colour strip goes here (issue 166):   import strip from './strip.mjs'   and then   KINDS = [strip, qr]
+ * All the kinds are tried when a picture is opened. The first in the list is chosen when the sender chooses nothing.
  */
+import strip from './strip.mjs'
 import qr from './qr.mjs'
 
-export const KINDS = [qr]
+export const KINDS = [strip, qr]
 
-/** The bytes in a picture, or an error with a code: EDAMAGED, EFOREIGN or ENONE. */
+/** The first of these that a kind reports is what we tell the person:
+ *  made by a newer page, several codes at once, there but not readable, a code that is not ours, and it took too long to look. */
+const PROBLEMS = ['ENEWER', 'EMORE', 'EDAMAGED', 'EFOREIGN', 'ESLOW']
+
+/** The bytes in a picture, or an error with a code: one of PROBLEMS, ENONE, or ETWO when it holds two different secrets. */
 export async function readPicture(picture, kinds = KINDS) {
-    const found = new Set()
+    const read = [], codes = new Set()
     for (const kind of kinds) {
-        try { const bytes = await kind.read(picture); if (bytes) return bytes }
-        catch (e) { found.add(e.code) }
+        try { read.push(...await kind.read(picture, { quick: read.length > 0 })) } catch (e) { codes.add(e.code) }
     }
-    const code = ['EDAMAGED', 'EFOREIGN'].find(c => found.has(c)) ?? 'ENONE'
+    const same = b => b.length === read[0].length && b.every((v, i) => v === read[0][i])
+    if (read.length && read.every(same)) return read[0]
+    const code = read.length ? 'ETWO' : PROBLEMS.find(c => codes.has(c)) ?? 'ENONE'
     throw Object.assign(new Error('No secret was read from this picture.'), { code })
 }

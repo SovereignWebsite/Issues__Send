@@ -34,6 +34,9 @@ function when(date) {
     const year = date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }
     return `${f({ weekday: 'long' })} ${f({ day: 'numeric', month: 'long', ...year })}, ${f({ hour: '2-digit', minute: '2-digit' })}`
 }
+/** For the card: always UTC, in our own words. Browsers name times and time zones differently, and the card has to be the same. */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const utc = d => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} at ${[d.getUTCHours(), d.getUTCMinutes()].map(n => String(n).padStart(2, '0')).join(':')} UTC`
 /** The sealed text out of a link, or out of a block with our words around it. It starts at the last "s.". */
 function find(input) {
     const s = input.trim().replace(/[.,;:!?)>\]"']+$/, '')
@@ -84,6 +87,15 @@ TEMPLATES.forEach((t, i) => {
     label.append(input, ` ${t.name}`)
     $('templates').append(label)
 })
+/** The first kind in the list is chosen, and the sender can take another one. */
+const kindNow = () => KINDS.find(k => k.id === document.querySelector('input[name=kind]:checked').value)
+KINDS.forEach((k, i) => {
+    const label = document.createElement('label'), input = document.createElement('input')
+    Object.assign(input, { type: 'radio', name: 'kind', value: k.id, checked: i === 0, autocomplete: 'off' })
+    label.append(input, ` ${k.name}`)
+    $('kinds').append(label)
+})
+const drawKind = () => say('kind-now', kindNow().name.toLowerCase().replace('qr', 'QR'))
 function drawTemplate() {
     say('secret-label', template().field); say('template-hint', template().hint); show($('template-hint'), !!template().hint)
 }
@@ -92,11 +104,12 @@ function drawCount() {
     say('count', `${n} of ${LIMIT}`)
     if (n <= LIMIT) right('secret', 'secret-error')
 }
+const WHOLE = 'The picture is the whole secret, and it stays in chats, photo libraries and their backups.'
 function drawLock() {
     const on = $('lock').checked
     say('lock-state', on ? 'ON' : 'OFF'); show($('lock-on'), on)
     $('lock-off').replaceChildren(); show($('lock-off'), !on)
-    if (!on) { const b = document.createElement('strong'); b.textContent = 'Anyone who has the picture can read this.'; $('lock-off').append(b, ' Use it only where the right people alone can see it.') }
+    if (!on) { const b = document.createElement('strong'); b.textContent = 'Anyone who has the picture can read this.'; $('lock-off').append(b, ` ${WHOLE}`) }
 }
 function drawWords() {
     const own = tidy($('words').value), different = new Set(own.toLowerCase().split(' ')).size
@@ -114,8 +127,9 @@ function start(options) {
     clear()
     for (const input of document.querySelectorAll('input[name=template]')) input.checked = input.value === '0'
     for (const input of document.querySelectorAll('input[name=days]')) input.checked = input.value === '7'
-    $('lock').checked = true
-    drawTemplate(); drawCount(); drawLock(); suggest(); go('make', options)
+    for (const input of document.querySelectorAll('input[name=kind]')) input.checked = input.value === KINDS[0].id
+    document.querySelector('.kind').open = false; $('lock').checked = true
+    drawKind(); drawTemplate(); drawCount(); drawLock(); suggest(); go('make', options)
 }
 
 async function make(event) {
@@ -140,15 +154,15 @@ async function make(event) {
 }
 /** The picture as a file. It is read back first, the way the recipient will, so that we never give a picture that does not open. */
 async function drawPicture(sealed, locked) {
-    const { endsAt } = inspect(sealed), kind = KINDS[0], canvas = $('card')
-    const until = `Open it before ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(endsAt)}`
+    const { endsAt } = inspect(sealed), kind = kindNow(), canvas = $('card')
+    const until = `Open it before ${utc(endsAt)}`
     await drawCard(canvas, { title: template().title, address: PAGE.replace(/^https?:\/\//, '').replace(/\/$/, ''), until, locked, bytes: sealed, kind })
     const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'))
     let same = false
-    try { const p = await loadPicture(blob), back = await kind.read(p); p.close(); same = back.length === sealed.length && back.every((b, i) => b === sealed[i]) } catch { /* not the same */ }
+    try { const p = await loadPicture(blob), back = await readPicture(p); p.close(); same = back.length === sealed.length && back.every((b, i) => b === sealed[i]) } catch { /* not the same */ }
     if (!same) throw { code: 'ECHECK' }
 
-    canvas.setAttribute('aria-label', `The picture to send: ${template().title}. ${until}. It says where to open it, and has a code at the bottom.`)
+    canvas.setAttribute('aria-label', `The picture to send: ${template().title}. ${until}. It says where to open it, and has a ${kind.id === 'qr' ? 'QR code' : kind.name.toLowerCase()} at the bottom.`)
     $('message').value = locked
         ? `I sent you a secret as a picture. Save the picture, then open it here: ${PAGE}\nIt asks for a passphrase. I will tell you that another way.`
         : `I sent you a secret as a picture. Save the picture, then open it here: ${PAGE}\nPlease do not pass the picture on.`
@@ -195,6 +209,10 @@ const PROBLEMS = {
     ESMALL: ['This picture is very small, so we could not read it.', 'Open it large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.'],
     EFOREIGN: ['This picture has a QR code, but it is not one of ours.', 'Look for the picture that says "Open it at", and choose that one.'],
     EDAMAGED: ['There is a code in this picture, but we could not read it.', 'A part may be missing, or the picture may be too small. Open the picture large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.'],
+    ENEWER: ['This picture was made with a newer version of our page.', 'Load this page again, and choose the picture once more. If that does not help, ask the sender for a new one.'],
+    ETWO: ['There are two different secrets in this picture.', 'Choose the one picture that was sent to you, not a screenshot with more in it. If you are not sure which one that is, ask the sender.'],
+    EMORE: ['There is more than one code in this picture.', 'Choose the one picture that was sent to you, not a screenshot with more in it. If you are not sure which one that is, ask the sender.'],
+    ESLOW: ['It took too long to look for a secret in this picture.', 'Take a screenshot of only the card that says "Open it at", and choose the screenshot.'],
     EBROKEN: ['This picture is not complete.', 'Save it from the chat again. If that does not help, ask the sender to send it again.'],
     EKIND: ['Our page cannot read this kind of picture.', 'Take a screenshot of it, and choose the screenshot. A PNG or a JPEG works.'],
     ENOTPICTURE: ['This file is not a picture.', 'Choose the picture that you got. It says "Open it at".'],
@@ -228,7 +246,7 @@ async function take(files) {
     await new Promise(ok => setTimeout(ok, 30))                 // so that the line above is on the screen
     let bytes, code, picture
     try { picture = await loadPicture(files[0]); bytes = await readPicture(picture) } catch (e) { code = e.code ?? 'EBROKEN' }
-    if (picture && code !== 'EFOREIGN' && code && Math.max(picture.width, picture.height) < 500) code = 'ESMALL'
+    if (picture && ['ENONE', 'EDAMAGED'].includes(code) && Math.max(picture.width, picture.height) < 500) code = 'ESMALL'
     picture?.close()
     if (mine !== round) return
     if (code) return problem(code)
@@ -331,6 +349,7 @@ $('paste-form').addEventListener('submit', e => {
     receive($('pasted').value)
 })
 $('templates').addEventListener('change', drawTemplate)
+$('kinds').addEventListener('change', drawKind)
 $('secret').addEventListener('input', drawCount)
 $('words').addEventListener('input', drawWords)
 $('lock').addEventListener('change', drawLock)
@@ -352,7 +371,7 @@ on('back-link', () => { say('say-words', ''); go('send') })
 on('lock-it', () => { $('message').value = ''; held.file = null; $('card').width = $('card').height = 0; $('lock').checked = true; drawLock(); go('make') })
 for (const [id, kept] of [
     ['told', 'This page kept nothing, and the words are gone from it. If you copied or saved the picture, it may still be on this device. Without the words it does not open.'],
-    ['open-done', 'This page kept nothing. If you copied or saved the picture, it may still be on this device, and it opens with no passphrase. On a shared computer, delete the file, copy some other text now, and sign out of your chat.'],
+    ['open-done', `This page kept nothing. ${WHOLE} On a shared computer, delete the file, copy some other text now, and sign out of your chat.`],
 ]) on(id, () => { clear(); say('done-kept', kept); go('done') })
 for (const id of ['again', 'to-make']) on(id, () => start())
 on('copy-secret', () => { if (!held.shown) reveal(true); copy(held.text, 'read-status', 'Copied. It stays on your clipboard until you copy something else.', $('read-text')) })
