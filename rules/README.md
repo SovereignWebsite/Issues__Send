@@ -11,7 +11,7 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 3. **GitHub keeps the log.** In nearly all cases, what people and agents say, propose and decide goes on the GitHub issue first. Its history gives the who, the what and the when. The folder gives the agreed state now.
 4. **The folder is the body of work.** A folder can hold anything the issue needs: pictures, text, code, presentations, artifacts and evidence. What it holds is published with the issue, so nothing private goes in.
 5. **Meaning is defined at every level.** A shared base says what types, links and words mean. A project adds its own, and so can a single issue. The nearest definition is used, and a replaced one stays visible with the reason.
-6. **Always ready to release.** A release is everything that happened since the last one. It is a merge into main, it raises the major version, and it closes or archives the issues in it.
+6. **Always ready to release.** What is on dev can always go to main, and what is on main can always go live. Work that is not ready stays on a feature branch, or behind a toggle. A release is everything that happened since the last one. It is a merge into main, it raises the major version, and it closes or archives the issues in it.
 7. **Keep the outcome, not the debate.** A folder records what was agreed, who agreed it, when, and where it was said. The discussion can stay noisy.
 8. **The data has a fixed address.** Each issue, the list and the map are published as JSON that anyone can read without a key.
 9. **Every change has a known hand.** Each change shows the account it came through and the agent that made it, proved by a key.

@@ -52,7 +52,7 @@ From Dinis, by voice, 22 Dec 2026: code that is "easy to read, easy to maintain,
 
 ## Not all code is the same
 
-Some code we want "to do it once, do it right, and very rarely change". Other code should change every day. So each part has a level, and the level decides who has to sign off a change. The names are a proposal, in [send-152](../send-152/).
+Some code we want "to do it once, do it right, and very rarely change". Other code should change every day. So each part has a level, and the level decides who has to sign off a change. Dinis agreed the four levels on 22 Dec 2026, see [send-152](../send-152/). A page is a stack of blocks.
 
 ```
  LOCKED DOWN                                                       FREE TO CHANGE

@@ -8,7 +8,7 @@ Every part of the code belongs to a level. The level says how often it should ch
 
 ## Where to start
 
-- A first proposal, with names to agree:
+- **The four levels and their names are agreed** (Dinis, 22 Dec 2026: "I think that's perfect"):
 
 | Level | What is in it | Changes | Before a change goes live |
 |---|---|---|---|
@@ -18,14 +18,25 @@ Every part of the code belongs to a level. The level says how often it should ch
 | **custom** | What belongs to one customer | Whenever the customer wants | The customer's own yes, and the tests |
 
 - Dinis named the two ends: the encryption must be reviewed "ridiculously", and code for a customer should be easy to change. He also named the main file upload: "do it once, do it right, and very rarely change".
-- A block may use core. Core never depends on a block.
+- **A page is a stack of blocks.** Dinis: even the main homepage "is just a combination of blocks". A block uses components, and components use core. It never goes the other way:
+
+```
+ HOMEPAGE
+   block: title and what Send does
+   block: send a file        uses the file box (component), encryption (core)
+   block: how to hand it over    uses the QR code (component)
+   block: what happens next
+
+ ANOTHER PAGE, OR A CUSTOMER'S: the same parts, other blocks, another order
+```
+
 - The reviews themselves are planned in [send-128](../send-128/) and [send-130](../send-130/). Use the same words.
 
 ## Done when
 
 - [ ] Every file of today's site and of the encryption API has a level, in one list that a program can read
 - [ ] Each level says who reviews, who signs off, and which tests must pass
-- [ ] Dinis has agreed the levels and their names
+- [ ] The sign-offs for each level have been tried on one real change
 
 ## Not part of this
 
