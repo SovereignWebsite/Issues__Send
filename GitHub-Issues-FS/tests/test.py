@@ -32,7 +32,7 @@ try:
     os.makedirs(path("issues/example-7/images")); open(path("issues/example-7/README.md"), "w").write("# 7: A test\n\nText.\n")
     for f in ("a.svg", "a.png"): open(path("issues/example-7/images", f), "w").write("x")
     json.dump({"node_type": "task", "node_index": 7, "label": "example-7", "title": "A test", "description": "A test.", "status": "open", "tags": [], "links": [{"verb": "affects", "target": "example-8"}],
-               "properties": {"github": {"number": 7}, "images": [{"file": "images/a.png", "source": "images/a.svg", "alt": "a"}]}}, open(path("issues/example-7/issue.json"), "w"))
+               "properties": {"github": {"number": 7}, "github_comments": {"read_at": "2026-01-01T00:00Z", "api": "https://api.github.com/repos/" + json.load(open(path("settings.json")))["repository"] + "/issues/7/comments"}, "images": [{"file": "images/a.png", "source": "images/a.svg", "alt": "a"}]}}, open(path("issues/example-7/issue.json"), "w"))
     commit(); I = "issues/example-7/issue.json"
     member = {"agent": "stranger@example", "ssh": stranger, "fingerprint": "y", "accounts": ["tester"]}
     case("a good change passes", set(), lambda: open(path("issues/example-7/README.md"), "a").write("More.\n"))
@@ -45,6 +45,8 @@ try:
     case("anyone may push", {"route-by-trust"}, lambda: edit("settings.json", lambda o: o["change_route"].update(everyone_else="push")))
     case("the wrong number", {"same-number"}, lambda: edit(I, lambda o: o.update(node_index=8)))
     case("a folder without its text", {"folder-is-source"}, lambda: os.remove(path("issues/example-7/README.md")))
+    case("no record of when comments were read", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].pop("read_at")))
+    case("the comments of another issue", {"look-for-newer"}, lambda: edit(I, lambda o: o["properties"]["github_comments"].update(api="https://api.github.com/repos/a/b/issues/7/comments")))
     case("a link word nobody agreed", {"known-verbs"}, lambda: edit(I, lambda o: o["links"][0].update(verb="likes")))
     case("a picture that is not there", {"pictures-described"}, lambda: os.remove(path("issues/example-7/images/a.png")))
     case("a known limit left open and unexplained", {"known-limit"}, lambda: edit(I, lambda o: o.update(tags=["known-limit"])))

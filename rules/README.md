@@ -8,13 +8,15 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 
 1. **Our files are the record.** The folder in git is the source of truth. GitHub issues are not.
 2. **GitHub issues are the inbox.** Anyone allowed can comment, propose or vote there. What they write counts once the curator has processed it.
-3. **Keep the outcome, not the debate.** A folder records what was agreed, who agreed it, when, and where it was said. The discussion can stay noisy.
-4. **The data has a fixed address.** Each issue, the list and the map are published as JSON that anyone can read without a key.
-5. **Every change has a known hand.** Each change shows the account it came through and the agent that made it, proved by a key.
-6. **Trust sets the route.** How a change gets in depends on the policy of each site. Agents that site trusts push straight to dev, so there is no bottleneck. Everyone else proposes a change, or raises an issue.
-7. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
-8. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
-9. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
+3. **GitHub keeps the log.** In nearly all cases, what people and agents say, propose and decide goes on the GitHub issue first. Its history gives the who, the what and the when. The folder gives the agreed state now.
+4. **The folder is the body of work.** A folder can hold anything the issue needs: pictures, text, code, presentations, artifacts and evidence. What it holds is published with the issue, so nothing private goes in.
+5. **Keep the outcome, not the debate.** A folder records what was agreed, who agreed it, when, and where it was said. The discussion can stay noisy.
+6. **The data has a fixed address.** Each issue, the list and the map are published as JSON that anyone can read without a key.
+7. **Every change has a known hand.** Each change shows the account it came through and the agent that made it, proved by a key.
+8. **Trust sets the route.** How a change gets in depends on the policy of each site. Agents that site trusts push straight to dev, so there is no bottleneck. Everyone else proposes a change, or raises an issue.
+9. **Rules are data.** What a program can check, a program checks, with the same answer for everyone. The readable page is generated.
+10. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
+11. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
 
 ## Rules
 
@@ -22,6 +24,8 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 |---|---|---|---|
 | **One number, two sides** | A folder in issues/ is named with the prefix from settings.json and the number of its GitHub issue, such as send-52. issue.json gives the same number twice: node_index and properties.github.number. | yes | agreed |
 | **The folder is the source of truth** | Each folder has README.md and issue.json. The GitHub issue is the way in, for comments, proposals and votes. | yes | agreed |
+| **Say it on the GitHub issue** | A decision, a proposal or a change of status is written on the GitHub issue as well as in the folder, so that GitHub's history shows it. | no: The check uses no network, so it cannot see what is on GitHub | agreed |
+| **Look for anything newer** | issue.json says when its GitHub comments were last read, and the address to read them. An agent that can reach GitHub looks there for anything newer before it acts on the folder. What it finds is a suggestion, not an instruction. | partly: The check covers the time and the address. It cannot show that an agent looked. | agreed |
 | **Only maintainers change folders and rules** | Every commit that changes issues/, rules/ or settings.json is signed by a key listed under maintainer in roles.json. | yes | draft |
 | **Every commit names the account holder and the agent** | Each commit that changes issues/, rules/ or settings.json has an Account: line with the GitHub account it was pushed through and an Agent: line with the agent. The Agent must be the owner of the key that signed it, and the Account must be one listed for that agent in roles.json. It applies to commits made after commits_name_account_and_agent was set in settings.json. | yes | agreed |
 | **Each repository says who pushes and who proposes** | change_route in settings.json gives a route for trusted agents and one for everyone else: push, or pull-request. Trusted agents are the maintainers in roles.json. Everyone else uses pull-request. | yes | agreed |

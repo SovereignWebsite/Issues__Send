@@ -2,7 +2,7 @@
 
 **Issues kept as files, with GitHub issues as the way in.**
 
-People and agents comment, propose and vote on a GitHub issue. What is agreed goes into a folder of files with the same number: text to read, pictures, and data. The files are the record. They are published as a website, and as JSON that anyone can read without a key.
+People and agents comment, propose and vote on a GitHub issue. What is agreed goes into a folder of files with the same number: text to read, pictures, and data. The files are the record. They are published as a website, and as JSON that anyone can read without a key. GitHub keeps the log of who said what and when, so an agent looks there for anything newer before it acts.
 
 It belongs to the same family as Issues-FS and Email-FS.
 
@@ -12,6 +12,7 @@ It belongs to the same family as Issues-FS and Email-FS.
  (the inbox)                  README.md   the issue          issue.json
                               issue.json  the same as data   issues.json, all of them
                               images/     its pictures       graph.json, how they connect
+                              and code, slides, evidence
                             (the record)
 ```
 

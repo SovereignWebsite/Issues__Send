@@ -35,6 +35,11 @@ def required_files(f, i):
     for name in ("README.md", "issue.json"):
         if not exists("issues", f, name): yield f"{name} is missing"
 
+def comments_read(f, i):
+    p = i.get("properties", {}); got = p.get("github_comments", {})
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\dZ", str(got.get("read_at"))): yield "github_comments.read_at is not a time such as 2026-01-01T00:00Z"
+    if got.get("api") != f"https://api.github.com/repos/{SETTINGS['repository']}/issues/{f.rsplit('-', 1)[-1]}/comments": yield "github_comments.api is not the address of this issue's comments"
+
 def link_verbs(f, i):
     for link in i.get("links", []):
         if link.get("verb") not in RULES["link_verbs"]: yield f"unknown link verb {link.get('verb')!r}"
@@ -94,7 +99,7 @@ def account_and_agent():
         if not m or named["Agent"] != [m["agent"]]: yield f"commit {c[:8]}: the Agent line does not match the key that signed it"
         if len(named["Account"]) != 1 or (m and named["Account"][0] not in m.get("accounts", [])): yield f"commit {c[:8]}: no Account line, or an account not listed for this agent"
 
-CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, link_verbs, images, known_limit, security_limit)}
+CHECKS = {f.__name__: each(f) for f in (folder_number, required_files, comments_read, link_verbs, images, known_limit, security_limit)}
 CHECKS.update(change_route=change_route, commit_signatures=commit_signatures, account_and_agent=account_and_agent)
 
 def main():
