@@ -106,7 +106,7 @@ describe('the page', { concurrency: 6 }, () => {
     test('the link and the passphrase are never on one screen, or in one copy', async () => {
         const { page } = await visitor(), { link, words } = await makeLink(page)
         assert.ok(!(await body(page)).includes(words))
-        await page.click('#copy-link'); await page.getByText('Link copied.').waitFor()
+        await page.click('#copy-link'); await page.getByText('Link copied. They also need the passphrase.').waitFor()
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), link)
         await page.click('#copy-block'); await page.getByText('Block of text copied.').waitFor()
         const block = await page.evaluate(() => navigator.clipboard.readText())
@@ -148,7 +148,7 @@ describe('the page', { concurrency: 6 }, () => {
         const v = await visitor(), { page } = v, { link, words } = await makeLink(page)
         await page.goto('about:blank'); await openLink(page, link, words.replace(/\w+$/, 'nothing'))
         await page.waitForSelector('#ask-error:not([hidden])')
-        assert.match(await page.innerText('#ask-error'), /^It did not open\. Check each word/)
+        assert.match(await page.innerText('#ask-error'), /^It did not open\. Check each word, and the order, with the sender/)
         assert.equal(await page.textContent('#read-text'), ''); assert.ok(await page.isHidden('#read'))
         assert.equal(await page.innerText('#ask-button'), 'Try again'); assert.equal(await page.evaluate(() => document.activeElement.id), 'phrase')
         await page.fill('#phrase', `  ${words.replace(' ', '   ')} `); await page.click('#ask-button'); await on(page, 'read')
@@ -249,7 +249,7 @@ describe('the page', { concurrency: 6 }, () => {
         test(`every screen, ${colorScheme}, ${width} px: says Trial, no sideways scroll, axe clean`, async () => {
             const { page } = await visitor({ colorScheme, viewport: { width, height: 844 } }), axe = process.env.AXE && await readFile(path.join(process.env.AXE, 'axe.min.js'), 'utf8')
             const look = async name => {
-                assert.match(await page.innerText('header'), /Trial: do not use a real secret/)
+                assert.match(await page.innerText('header'), /^(4|5|C|W|paste)/.test(name) ? /Trial version/ : /Trial: do not use a real secret/)
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ' scrolls sideways')
                 if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `${colorScheme}-${width}-${name}.png`), fullPage: true })
                 if (!axe) return
@@ -270,6 +270,71 @@ describe('the page', { concurrency: 6 }, () => {
             await fresh(forge(link, b => { b[0] = 0x13 })); await on(page, 'unknown'); await look('W4-unknown')
             await fresh(base); await page.click('#have-one'); await look('paste')
         })
+    // ---------- what the first-time users found (issue 68, the test of 22 December) ----------
+    test('1: the suggested words open with a capital, commas or hyphens; one try is enough to type', async () => {
+        const v = await visitor(), { page } = v, { link, words } = await makeLink(page), W = words.split(' ')
+        await page.click('#to-say'); await page.click('#told')
+        for (const typed of [words[0].toUpperCase() + words.slice(1), words.toUpperCase(), W.join(', '), W.join('-'), W.map(w => w[0].toUpperCase() + w.slice(1)).join(' - ') + '.']) {
+            await page.goto('about:blank'); await openLink(page, link, typed); await on(page, 'read'); assert.equal(await page.textContent('#read-text'), 'tulip-ladder-42', typed)
+        }
+        await clean(v, words, W.join('-'), 'tulip-ladder-42')
+    })
+    test('1: a self-made passphrase opens as typed, and only so', async () => {
+        const { page } = await visitor(), own = 'Blue-Kettle, 42 Ünder THE stairs!'
+        await page.goto(base); await page.fill('#secret', 'made-up'); await page.fill('#words', own); await page.click('#make-button'); await on(page, 'send'); const link = await page.inputValue('#link')
+        await page.click('#to-say'); assert.equal(await page.textContent('#say-words'), own); await page.click('#told')
+        for (const wrong of [own.toLowerCase(), 'blue kettle 42 ünder the stairs', '-, !']) {
+            await page.goto('about:blank'); await openLink(page, link, wrong); await page.waitForSelector('#ask-error:not([hidden])')
+            assert.match(await page.innerText('#ask-error'), /did not open/, wrong); assert.equal(await page.textContent('#read-text'), '')
+        }
+        await page.fill('#phrase', own); await page.click('#ask-button'); await on(page, 'read'); assert.equal(await page.textContent('#read-text'), 'made-up')
+    })
+    test('1: two wrong tries never show a secret, and the button shows that it works', async () => {
+        const { page } = await visitor(), { link, words } = await makeLink(page); await page.click('#to-say'); await page.click('#told'); await page.goto('about:blank'); await page.goto(link); await on(page, 'ask')
+        await page.evaluate(() => { window.saw = []; const b = document.getElementById('ask-button'); new MutationObserver(() => window.saw.push(`${b.textContent} ${b.disabled}`)).observe(b, { attributes: true, childList: true }) })
+        for (const wrong of ['Maple, Otter', words.replace(/\w+$/, 'Nothing')]) {
+            await page.fill('#phrase', wrong); await page.click('#ask-button'); await page.waitForFunction(() => document.getElementById('ask-button').textContent === 'Try again' && !document.getElementById('ask-button').disabled)
+            assert.equal(await page.textContent('#read-text'), ''); assert.ok(await page.isHidden('#read')); assert.ok(await page.isVisible('#ask-error'))
+        }
+        assert.ok((await page.evaluate(() => window.saw)).includes('Opening true'))
+    })
+    test('2: the last screen says what may still be on the device', async () => {
+        const { page } = await visitor(); await makeLink(page, { off: true }); await page.click('#copy-link'); await page.click('#open-done')
+        assert.match(await page.innerText('#done'), /may still be on this device, and it opens with no passphrase\. On a shared computer, copy some other text/); assert.doesNotMatch(await page.innerText('#done'), /words/)
+        await makeLink(page); await page.click('#to-say'); await page.click('#told'); assert.match(await page.innerText('#done'), /the words are gone from it.*may still be on this device/)
+    })
+    for (const [width, height] of [[390, 844], [1280, 720]]) test(`3: after copying, the next step is in view without scrolling, ${width} x ${height}`, async () => {
+        const { page } = await visitor({ viewport: { width, height } }); await makeLink(page); await page.click('#copy-link'); await page.getByText('They also need the passphrase').waitFor()
+        assert.equal(await page.evaluate(() => scrollY), 0)
+        const b = await page.locator('#to-say').boundingBox(); assert.ok(b.y >= 0 && b.y + b.height <= height, JSON.stringify(b))
+    })
+    test('4: a reload warns first while the words are only here, and not before or after', async () => {
+        const { page } = await visitor(), asked = []; let answer = 'dismiss'
+        page.on('dialog', d => { asked.push(d.type()); return d[answer]() })
+        await page.goto(base); await page.click('#made-up'); await page.reload(); assert.deepEqual(asked, [])
+        const { words } = await makeLink(page); assert.match(await page.innerText('#send'), /Keep this tab open/)
+        await page.evaluate(() => { location.reload() }); await page.waitForTimeout(300); assert.deepEqual(asked, ['beforeunload'])
+        await page.click('#to-say'); assert.equal(await page.textContent('#say-words'), words, 'staying keeps the words')
+        await page.evaluate(() => { location.reload() }); await page.waitForTimeout(300); assert.equal(asked.length, 2)
+        await page.click('#told'); await page.reload(); await on(page, 'make'); assert.equal(asked.length, 2)
+        assert.match(await page.innerText('#make'), /They do not open an earlier one/)
+        await makeLink(page); answer = 'accept'; await page.reload(); await on(page, 'make'); assert.equal(asked.length, 3)
+    })
+    test('5, 7, 8 and 9: the reason, who is asking, the badge and the end date', async () => {
+        const at = Date.UTC(2026, 11, 22, 14, 0), { page } = await visitor({ at }), { link, words } = await makeLink(page); await page.click('#to-say')
+        assert.match(await page.innerText('#say'), /Anyone who sees both can read your secret/); assert.match(await page.innerText('header'), /do not use a real secret/); await page.click('#told')
+        await page.goto('about:blank'); await page.goto(link); await on(page, 'ask'); assert.match(await page.innerText('#ask'), /free, with no account[\s\S]*Call the person[\s\S]*Our page opens this link until/)
+        assert.match(await page.innerText('header'), /Trial version/); assert.doesNotMatch(await page.innerText('header'), /real secret/)
+        await page.fill('#phrase', words); await page.click('#ask-button'); await on(page, 'read'); assert.match(await page.innerText('#read-until'), /Our page opens this link until Tuesday 29 December, 14:00, for anyone who also has the passphrase/)
+        await page.clock.setFixedTime(at + 8 * DAY); await page.goto('about:blank'); await page.goto(link); await on(page, 'ended'); assert.equal(await page.innerText('#ended h1'), 'This link is past its end date')
+    })
+    test('6: a cut link says whom to ask, a second try says it is still cut, the whole one opens', async () => {
+        const { page } = await visitor(), { link } = await makeLink(page, { off: true }), cut = link.slice(0, -9), message = () => page.innerText('#paste-damaged')
+        await page.goto('about:blank'); await page.goto(cut); await on(page, 'paste'); assert.match(await page.innerText('#paste'), /A part of it was lost[\s\S]*You did nothing wrong\. Ask the person who sent it/)
+        await page.fill('#pasted', cut); await page.click('#paste-form button'); assert.match(await message(), /^This is still not the whole link/)
+        await page.click('#to-make'); await page.click('#have-one'); assert.ok(await page.isHidden('#paste-damaged')); await page.fill('#pasted', cut); await page.click('#paste-form button'); assert.match(await message(), /^A part of it was lost/)
+        await page.fill('#pasted', link); await page.click('#paste-form button'); await on(page, 'ask')
+    })
     test('inside another page it shows nothing but a message', async () => {
         const { context, page } = await visitor(); await context.route('**/frame.html', r => r.fulfill({ contentType: 'text/html', body: '<iframe src="/secret/"></iframe>' }))
         await page.goto(new URL('/frame.html', base).href); const f = page.frameLocator('iframe'); await f.locator('#framed h1').waitFor(); assert.ok(await f.locator('#make').isHidden())

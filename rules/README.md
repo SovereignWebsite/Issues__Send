@@ -1,6 +1,6 @@
 # GitHub-Issues-FS: how issues work here
 
-_Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/rules.json) and this repository's [roles.json](roles.json). Change those, not this page._
+_Generated from the shared [rules.json](https://github.com/SovereignWebsite/GitHub-Issues-FS/blob/dev/rules.json) and this repository's [roles.json](roles.json). Change those, not this page._
 
 **Status: draft.** The operating model for issues, as data. Part of the same family as Issues-FS and Email-FS: the content lives as files, and a service such as GitHub is a way in. Nothing here is specific to one project: each repository that uses it has its own settings.json and rules/roles.json.
 
@@ -61,4 +61,4 @@ Who may do what in this repository. A role is a set of public keys: holding the 
 
 ## Check it
 
-[check.py](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/check.py) checks every issue folder, and every commit that changed one. It uses only files, so it gives the same answer to everyone.
+[check.py](https://github.com/SovereignWebsite/GitHub-Issues-FS/blob/dev/check.py) checks every issue folder, and every commit that changed one. It uses only files, so it gives the same answer to everyone.

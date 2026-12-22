@@ -11,7 +11,7 @@ import { TEMPLATES } from './templates.mjs'
 const LIMIT = 240                                       // bytes of UTF-8. Measured with QR codes, see README.md
 const WORD_COUNT = 6, DAY = 86400000
 const PAGE = location.origin + location.pathname
-const SCREENS = ['make', 'send', 'say', 'done', 'ask', 'read', 'ended', 'unknown', 'paste']
+const SENDER = ['make', 'send', 'say', 'done'], SCREENS = [...SENDER, 'ask', 'read', 'ended', 'unknown', 'paste']
 const $ = id => document.getElementById(id)
 const show = (el, on) => { el.hidden = !on }
 const say = (id, text) => { $(id).textContent = text; if ($(id).classList.contains('msg')) show($(id), !!text) }
@@ -37,6 +37,10 @@ function find(input) {
     const s = input.trim().replace(/[.,;:!?)>\]"']+$/, '')
     return fromText(s.slice(Math.max(0, s.lastIndexOf('s.'))))
 }
+/** The words the way we suggest them: small letters, one space between. For a phone that adds a capital, or typed commas. */
+const plain = typed => tidy(typed.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' '))
+/** The browser asks before it leaves, as long as the only copy of the words is here. */
+const warn = e => { e.preventDefault(); e.returnValue = '' }
 async function copy(text, status, done, field) {
     try { await navigator.clipboard.writeText(text); say(status, done) }
     catch { getSelection().selectAllChildren(field); if (field.select) { field.focus(); field.select() } say(status, 'Your browser did not let us copy. It is selected now, so you can copy it yourself.') }
@@ -45,14 +49,15 @@ async function copy(text, status, done, field) {
 // ---------- screens ----------
 function go(name, { focus = true } = {}) {
     for (const s of SCREENS) show($(s), s === name)
+    say('trial', SENDER.includes(name) ? 'Trial: do not use a real secret' : 'Trial version')
     document.title = `${$(name).querySelector('h1').textContent}, send.sgit.ai`
     if (focus) { scrollTo(0, 0); $(name).querySelector('h1').focus() }
 }
 /** Empties everything that could hold a secret, a passphrase or a link. */
 function clear() {
-    held = {}; round++
+    held = {}; round++; removeEventListener('beforeunload', warn)
     for (const id of ['secret', 'words', 'link', 'block', 'phrase', 'pasted']) $(id).value = ''
-    for (const id of ['qr', 'say-words', 'read-text', 'read-label', 'steps', 'send-status', 'read-status']) $(id).replaceChildren()
+    for (const id of ['qr', 'say-words', 'read-text', 'read-label', 'steps', 'send-status', 'block-status', 'read-status', 'done-kept', 'paste-damaged']) $(id).replaceChildren()
     for (const id of ['secret-error', 'words-error', 'words-note', 'make-error', 'ask-error', 'paste-error']) say(id, '')
     for (const id of ['secret', 'words', 'phrase', 'pasted']) $(id).removeAttribute('aria-invalid')
     for (const id of ['block-box', 'read-steps', 'paste-damaged']) show($(id), false)
@@ -122,7 +127,7 @@ async function make(event) {
         const sealed = await seal({ text, template: template().id, opens: locked ? 'passphrase' : 'open', passphrase: locked ? words : undefined, endsAt: new Date(Date.now() + days * DAY) })
         if (mine !== round) return
         drawLink(sealed, locked)
-        if (locked) { held.words = words; $('secret').value = ''; $('words').value = '' }      // not needed any more
+        if (locked) { held.words = words; addEventListener('beforeunload', warn); $('secret').value = ''; $('words').value = '' }      // not needed any more
         go('send')
     } catch (e) { if (mine === round) say('make-error', e.code ? e.message : 'It did not work in this browser. Nothing was made.') }
     finally { if (mine === round) busy($('make-button'), false) }
@@ -135,10 +140,10 @@ function drawLink(sealed, locked) {
         locked ? 'You also need a passphrase. Ask the sender for it.' : 'Anyone who has this text can read it.',
         `1. Go to ${PAGE}`, '2. Choose "I have a link or a block of text".', '3. Paste all of this text.', '', toText(sealed)].join('\n')
     $('qr').replaceChildren(drawQr(link))
-    say('send-until', `Our page opens it until ${when(inspect(sealed).endsAt)}, your time.`)
+    say('send-until', `Our page opens this link until ${when(inspect(sealed).endsAt)}, your time.`)
     say('send-title', locked ? 'Send this in any chat' : 'Send this link')
-    say('send-status', ''); show($('block-box'), false)
-    show($('send-step'), locked); show($('to-say'), locked); show($('send-open'), !locked); show($('open-more'), !locked)
+    say('send-status', ''); say('block-status', ''); show($('block-box'), false)
+    show($('send-step'), locked); show($('next'), locked); show($('send-open'), !locked); show($('open-more'), !locked)
 }
 /** Always black on white, in both themes: some cameras do not read a light code on a dark ground. */
 function drawQr(link) {
@@ -157,15 +162,17 @@ const UNKNOWN = {
     ESERVER: 'It has a limit on how often it opens, and this page cannot count. Nothing was opened.',
     ECONTENT: 'It holds something that this page cannot show.',
 }
-function drawPaste(damaged) {
-    say('paste-title', damaged ? 'This link is not complete' : 'Open a secret'); show($('paste-damaged'), damaged)
-    say('paste-help', damaged ? 'Copy the whole link again, or ask for the block of text.' : 'Paste the link or the block of text that you got. It stays in your browser.')
+function drawPaste(damaged, again) {
+    say('paste-title', damaged ? 'This link is not complete' : 'Open a secret'); 
+    say('paste-damaged', !damaged ? '' : again ? 'This is still not the whole link. Nothing was opened.' : 'A part of it was lost on the way. Nothing was opened.')
+    say('paste-help', damaged ? 'You did nothing wrong. Ask the person who sent it to send the whole link again. Then paste it here.' : 'Paste the link or the block of text that you got. It stays in your browser.')
     go('paste')
 }
 function refuse(e) {
+    const again = !$('paste').hidden && !$('paste-damaged').hidden
     clear()
     if (e.code === 'EENDED') { say('ended-on', when(e.endsAt)); return go('ended') }
-    if (e.code === 'EDAMAGED' || e.code === 'EMARK') return drawPaste(true)
+    if (e.code === 'EDAMAGED' || e.code === 'EMARK') return drawPaste(true, again)
     say('unknown-why', UNKNOWN[e.code] ?? 'It was made with another version of Send. Nothing was opened.')
     go('unknown')
 }
@@ -180,7 +187,7 @@ function receive(input) {
     clear()
     held = { sealed, opens: label.opens, endsAt: label.endsAt }
     const locked = label.opens === 'passphrase'
-    say('ask-until', label.endsAt ? `Our page opens it until ${when(label.endsAt)}, your time.` : '')
+    say('ask-until', label.endsAt ? `Our page opens this link until ${when(label.endsAt)}, your time.` : '')
     show($('ask-words'), locked); show($('ask-open'), !locked)
     say('ask-button', locked ? 'Open' : 'Show the secret')
     go('ask')
@@ -191,14 +198,20 @@ async function openIt(event) {
     const locked = held.opens === 'passphrase', mine = round
     if (locked && !tidy($('phrase').value)) return wrong('phrase', 'ask-error', 'Type the passphrase. The sender has it.')
     right('phrase', 'ask-error'); busy($('ask-button'), true, 'Opening')
+    // Exactly as typed first, so that a passphrase the sender made up keeps its full strength. We never say which one worked.
+    const sealed = held.sealed, typed = $('phrase').value, tries = locked ? [...new Set([tidy(typed), plain(typed)])].filter(Boolean) : [undefined]
     let got, error
-    try { got = await open(held.sealed, { passphrase: locked ? $('phrase').value : undefined }) } catch (e) { error = e }
-    if (mine !== round) return
+    for (const passphrase of tries) {
+        error = undefined
+        try { got = await open(sealed, { passphrase }) } catch (e) { error = e }
+        if (mine !== round) return
+        if (error?.code !== 'EOPEN') break
+    }
     busy($('ask-button'), false)
     if (error?.code === 'EOPEN') {
         if (!locked) return say('ask-error', 'It did not open. The link was changed on the way. Ask for a new one.')
         say('ask-button', 'Try again')
-        return wrong('phrase', 'ask-error', 'It did not open. Check each word with the sender. If the words are right, the link was changed on the way. Ask for a new one.')
+        return wrong('phrase', 'ask-error', 'It did not open. Check each word, and the order, with the sender. If the sender made up their own passphrase, capitals and signs count too. If all of it is right, ask for a new link.')
     }
     if (error) return refuse(error)
     $('phrase').value = ''
@@ -214,7 +227,7 @@ function drawSecret({ template: id, endsAt }, locked) {
         return li
     }))
     show($('read-steps'), t.steps.length > 0)
-    say('read-until', `Save it where you keep passwords. The link still works${endsAt ? ` until ${when(endsAt)}` : ''} for anyone who ${locked ? 'also has the passphrase' : 'has it'}.`)
+    say('read-until', `Save it where you keep passwords. Our page opens this link${endsAt ? ` until ${when(endsAt)},` : ''} for anyone who ${locked ? 'also has the passphrase' : 'has it'}.`)
     go('read')
 }
 function reveal(on) { say('read-text', on ? held.text : 'Hidden'); say('hide', on ? 'Hide' : 'Show') ; held.shown = on }
@@ -235,12 +248,15 @@ const on = (id, f) => $(id).addEventListener('click', f)
 on('made-up', () => { $('secret').value = `${word()}-${word()}-${10 + randomBelow(90)}`; drawCount() })
 on('other-words', suggest)
 on('have-one', () => { clear(); drawPaste(false) })
-on('copy-link', () => copy($('link').value, 'send-status', 'Link copied.', $('link')))
-on('copy-block', () => { show($('block-box'), true); copy($('block').value, 'send-status', 'Block of text copied.', $('block')) })
+on('copy-link', () => copy($('link').value, 'send-status', held.words ? 'Link copied. They also need the passphrase.' : 'Link copied.', $('link')))
+on('copy-block', () => { show($('block-box'), true); copy($('block').value, 'block-status', 'Block of text copied.', $('block')) })
 on('to-say', () => { say('say-words', held.words); go('say') })
 on('back-link', () => { say('say-words', ''); go('send') })
 on('lock-it', () => { $('link').value = $('block').value = ''; $('qr').replaceChildren(); $('lock').checked = true; drawLock(); go('make') })
-for (const id of ['told', 'open-done']) on(id, () => { clear(); go('done') })
+for (const [id, kept] of [
+    ['told', 'This page kept nothing, and the words are gone from it. If you copied the link, it may still be on this device. Without the words it does not open.'],
+    ['open-done', 'This page kept nothing. If you copied the link, it may still be on this device, and it opens with no passphrase. On a shared computer, copy some other text now, and sign out of your chat.'],
+]) on(id, () => { clear(); say('done-kept', kept); go('done') })
 for (const id of ['again', 'to-make']) on(id, () => start())
 on('copy-secret', () => { if (!held.shown) reveal(true); copy(held.text, 'read-status', 'Copied. It stays on your clipboard until you copy something else.', $('read-text')) })
 on('hide', () => reveal(!held.shown))

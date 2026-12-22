@@ -11,11 +11,11 @@ cd work/68 && python3 -m http.server 8068 --bind 127.0.0.1      then open http:/
 cd tests && AXE=/path/to/node_modules/axe-core node --test page.test.mjs
 ```
 
-The tests need Playwright with Chromium and take about 10 seconds. Without `AXE` the accessibility check is left out. `SHOTS=/a/folder` saves a picture of every screen.
+The tests need Playwright with Chromium and take under 30 seconds. Without `AXE` the accessibility check is left out. `SHOTS=/a/folder` saves a picture of every screen.
 
 ## What works
 
-All 22 browser tests pass, and so do the 18 tests of the label.
+All 31 browser tests pass, and so do the 18 tests of the label.
 
 - **Both ends:** plain or Gmail, passphrase on or off, 1, 7 or 30 days, and every screen of 165 except the pictures.
 - **Nothing sent, nothing kept:** the tests read every request at the server, and watch cookies, storage, IndexedDB and the cache. The page's policy also refuses requests from code.
@@ -41,6 +41,8 @@ We read the code back from pictures of the page at 390 px, with the jsQR library
 
 - **"Open the link again"**, not "Load the page again". The page has taken the link out of the address bar, so loading it again would show an empty form.
 - Added: a "Done" screen, "Back to the link", "I have a link or a block of text", and a line that the sender wrote the text in the box, not us.
+- **After the test with invented first-time users:** the next step sits right under "Copy the link", the browser asks before the words are lost, a cut link says whom to ask, and the last screen says what may still be on the device. People who only receive see "Trial version".
+- **The passphrase is tried as typed. If that fails, once more** in small letters with single spaces, so a capital, a comma or a hyphen does no harm. This is in the page (`plain`, `openIt`), not in the label. A self-made passphrase with capitals opens only as typed.
 - The QR code is always black on white, with the standard border of 4. The site draws light on dark at night.
 
 ## What has to change to move it
@@ -79,7 +81,8 @@ We read the code back from pictures of the page at 390 px, with the jsQR library
 ## Not done
 
 - No real phone, chat app, screen reader, Firefox or Safari
-- No test with people, so "under a minute" is not known
+- A phone may close or reload the tab without asking first. Then the words are lost. The page says so, but cannot stop it
+- No test with real people, so "under a minute" is not known
 - No pictures, no key for one person, nothing on the server
 - The text at the bottom is ours, not the agreed one of 179
 - No security review (173)
