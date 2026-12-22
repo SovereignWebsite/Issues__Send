@@ -104,37 +104,36 @@ def contents(n):
     if "index.html" in found: sys.exit(f"{name(n)}: index.html is the name of the built page; give the file another name")
     return sorted(f for f in found if f != "README.md")
 
-def graph():
-    if not any(i["links"] for i in FULL.values()): return "<p>No links yet.</p>"
-    srcs = sorted(FULL); tgts = sorted({int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]} - set(srcs))
-    H = max(len(tgts) * 44, len(srcs) * 120) + 40; ys = {n: 40 + (k + .5) * (H - 60) / len(srcs) for k, n in enumerate(srcs)}; yt = {n: 40 + k * 44 for k, n in enumerate(tgts)}
-    s = [f'<svg viewBox="0 0 1000 {H}" role="group" aria-label="Map of the links between issues; the same links are listed on each issue page">']
-    for n in srcs:
+def tree():
+    kids, top = {}, []
+    for n, i in FULL.items():
+        up = [int(l["target"].rsplit("-", 1)[1]) for l in i["links"] if l["verb"] == "part-of"]
+        (kids.setdefault(up[0], []) if up and up[0] in FULL else top).append(n)
+    def branch(n):
+        links = {}
         for l in FULL[n]["links"]:
-            m = int(l["target"].rsplit("-", 1)[1])
-            if m in yt: s.append(f'<path class="v-{l["verb"]}" d="M330 {ys[n]:.0f}C480 {ys[n]:.0f} 480 {yt[m]} 610 {yt[m]}"/>')
-    short = lambda t, k: t if len(t) <= k else t[:k - 1].rstrip() + "…"
-    for n in srcs: s.append(f'<a href="../issues/{name(n)}/"><rect x="10" y="{ys[n]-32:.0f}" width="320" height="64" rx="10"/><text x="26" y="{ys[n]-6:.0f}" class="b">{name(n)}</text><text x="26" y="{ys[n]+16:.0f}">{e(short(title(n), 40))}</text></a>')
-    for m in tgts: s.append(f'<a href="{GH}/issues/{m}"><rect x="610" y="{yt[m]-17}" width="380" height="34" rx="8"/><text x="624" y="{yt[m]+5}"><tspan class="b">{name(m)}</tspan> {e(short(title(m), 38))}</text></a>')
-    used = sorted({l["verb"] for i in FULL.values() for l in i["links"]})
-    return f'<p class="key">{"".join(f"<span class=v-{v}>{VERBS[v][0].lower()}</span>" for v in used)}</p><div class="scroll" tabindex="0" role="region" aria-label="Map">{"".join(s)}</svg></div>'
+            if l["verb"] != "part-of": links.setdefault(VERBS[l["verb"]][0], []).append(int(l["target"].rsplit("-", 1)[1]))
+        also = "".join(f'<span class="also">{e(v)} {", ".join(f"""<a href="../issues/{name(m)}/" title="{e(title(m))}">{name(m)}</a>""" if m in FULL else name(m) for m in sorted(ms))}</span>' for v, ms in links.items())
+        inner = "".join(branch(k) for k in sorted(kids.get(n, [])))
+        kind, text = state(n)
+        return f'<li><a href="../issues/{name(n)}/"><span class="id">{name(n)}</span> {e(title(n))}</a> <span class="state {kind}">{e(text)}</span>{also}{f"<ul>{inner}</ul>" if inner else ""}</li>'
+    return f'<ul class="tree">{"".join(branch(n) for n in sorted(top))}</ul>'
 
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
 shutil.copy(os.path.join(HERE, "style.css"), OUT); shutil.copy(os.path.join(ROOT, "share.jpg"), OUT)
 opened = [n for n in ISSUES if ISSUES[n]["state"] == "open" and n not in WAIT]; closed = [n for n in ISSUES if ISSUES[n]["state"] == "closed"]
 page("index.html", "All issues", f'''<h1>{e(NAME)}</h1>
-<p class="lede">{e(SET["intro"])} An issue with its own page here has the full story. The others open on GitHub.</p>
+<p class="lede">{e(SET["intro"])}</p>
 <h2>Waiting for a decision</h2>{rows(sorted(WAIT), "")}
-<h2>With a full page</h2>{rows(sorted(set(FULL) - set(WAIT)), "")}
-<h2>Open <span class="n">{len(opened)}</span></h2>{rows([n for n in sorted(opened, reverse=True) if n not in FULL], "")}
-<h2>Closed <span class="n">{len(closed)}</span></h2>{rows(sorted(closed, reverse=True), "")}''', f"{SET['intro']} The issues with a page have the full story.", "")
+<h2>Open <span class="n">{len(opened)}</span></h2>{rows(sorted(opened, reverse=True), "")}
+<h2>Closed <span class="n">{len(closed)}</span></h2>{rows(sorted(closed, reverse=True), "")}''', f"{SET['intro']} Each one has its own page.", "")
 parts = []
 for k, t in TYPES:
     ns = sorted((n for n in ISSUES if k in ISSUES[n]["labels"]), reverse=True)
     parts.append(f'<h2 id="{slug(k)}">{t} <span class="n">{len(ns)}</span></h2>{rows(ns, "../")}')
 rest = sorted(n for n in ISSUES if not any(k in ISSUES[n]["labels"] for k, _ in TYPES))
 page("types/index.html", "By type", f'<h1>By type</h1><p class="lede">An issue can be in more than one list. {" &middot; ".join(f"<a href=#{slug(k)}>{t}</a>" for k, t in TYPES)} &middot; <a href="#none">No type yet</a></p>{"".join(parts)}<h2 id="none">No type yet <span class="n">{len(rest)}</span></h2>{rows(rest, "../")}', f"{NAME} grouped by type: {', '.join(t.lower() for _, t in TYPES)}.", "../")
-page("map/index.html", "Map", f'<h1>Map</h1><p class="lede">How the issues with a full page connect to the others. Each line is a link recorded in the issue’s data.</p>{graph()}', f"{NAME}: a map of the links between them.", "../")
+page("map/index.html", "Map", f'<h1>Map</h1><p class="lede">Each issue sits under the one it is part of. Its other links are listed below it.</p>{tree()}', f"{NAME}: a map of the links between them.", "../")
 page("rules/index.html", "Rules", md(read("rules", "README.md")).replace('href="roles.json"', f'href="{FILES}rules/roles.json"'), "The rules for how issues work here, and the keys of the agents who may change them.", "../")
 for n, i in FULL.items():
     d = f"issues/{name(n)}"; shutil.copytree(os.path.join(ROOT, d), os.path.join(OUT, d), ignore=shutil.ignore_patterns("README.md"))

@@ -1,6 +1,6 @@
 # 11: How may our agents change send.sgit.ai?
 
-**Direction agreed, one choice left** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
+**Decided, access still to be set up** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
 
 ## What was agreed
 
@@ -13,7 +13,9 @@
 
 The reason: "it depends on the agent behavior policy", which is "site specific", and it "makes sense not to introduce that bottleneck" for trusted agents. It is now a rule in [GitHub-Issues-FS](https://github.com/SovereignWebsite/Issues__Send/blob/dev/GitHub-Issues-FS/rules.json), named route-by-trust.
 
-**Left to choose:** which agents send.sgit.ai trusts. Proposed: cl-1.send.website and cl-1.send.dev. Everyone else uses pull requests.
+**The agents send.sgit.ai trusts:** cl-1.send.website and cl-1.send.dev (Dinis, 22 Dec 2026). Everyone else uses pull requests.
+
+**Later:** as the site matures there will be a dev site, a QA site and a production site, with a couple more repositories. That is [send-58](../send-58/), for one of the next releases. Until then, a push to `dev` is public at once.
 
 ## The question
 
@@ -40,7 +42,7 @@ In the end, A is for trusted agents and C is for everyone else. B is not needed.
 ## Done when
 
 - [x] Dinis has set how the route is chosen, and his words are recorded here
-- [ ] Dinis has named the agents send.sgit.ai trusts
+- [x] Dinis has named the agents send.sgit.ai trusts
 - [ ] Infra has set up the access they need
 - [ ] One small change has reached send.sgit.ai by each route, with its commit linked here
 

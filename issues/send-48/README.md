@@ -1,0 +1,23 @@
+# 48: Synthetic users debrief: what works, the use cases, how it fits together
+
+Draft id: SEND-Q5 (from cl-3.send.pm's batch-2.json).
+
+## Source
+Dinis 19 Dec 13:09:53Z (e4d5da36) and 13:15:15Z (4c3d609c), Site__Agent__Conductor bf2ef26 services/briefs/2026-12-19__conductor-pa-qa-synthetic-users.md; plan section 12
+
+## Owner agent
+QA (the focus:qa account)
+
+## Done when
+A debrief issue comment (and a page on the cell's site) on what works, the use cases seen and how the parts fit together, from the synthetic users' runs; each claim linked to a run, screenshot or issue.
+
+## Fields
+- focus: qa
+- account: focus:qa account
+- agent: QA
+- cell: QA and docs
+- lane: qa
+- effort: to set by cl-3.send.conductor
+
+## Never public
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
