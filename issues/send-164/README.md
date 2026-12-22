@@ -1,0 +1,85 @@
+# 164: Share a secret as a picture, with nothing kept: the first thing we take to market
+
+## The idea
+
+**You type a password, and you get a beautiful picture. You send the picture in any chat. The other person drops it on our page and reads the password.** Nothing is stored, by us or by anyone.
+
+From Dinis, by voice, 22 Dec 2026: this is a workflow to "go to market, very quickly" with. It belongs to a group of uses that "require no state", no server and no back end, "because that's what allows us to scale".
+
+![Cards made by ChatGPT, each a picture that says what it is and how to open it](images/the-image-is-the-invitation.jpg)
+
+_From our article The image is the invitation, CC BY 4.0._
+
+```
+ SENDER, in a browser          ANY CHAT OR EMAIL           RECIPIENT, in a browser
+ types the secret       -->    a picture: a butterfly, --> drops the picture on the page
+ it is encrypted there         a planet, a landscape       reads the secret
+                               with the data in it
+ nothing is kept               useless to anyone else      nothing is kept
+```
+
+## Two ways
+
+| | The simple way | **The better way, which we promote** |
+|---|---|---|
+| The recipient needs | Nothing | A key, made in their browser once |
+| What travels | A picture, and a code by another road | One picture |
+| If someone else gets the picture | They still need the code | It is useless to them |
+| Task | [send-169](../send-169/) | [send-170](../send-170/) |
+
+## What we have already, in two halves
+
+| | The strip | The cards |
+|---|---|---|
+| Made by | The newsroom, 20 Dec 2026 | ChatGPT, 21 Dec 2026 |
+| What is good | It carries 4.2 KB of real data, and survives a chat app squeezing it | 23 designs that tell a person what to do |
+| What is missing | It says nothing to the person | The data is only a sample, with no encryption |
+| See it | [Try it](https://newsroom.sgit.ai/demos/secret-strip/index.html) | [The article](https://newsroom.sgit.ai/articles/the-image-is-the-invitation.html) |
+
+**One product needs both,** and joining them is [send-168](../send-168/).
+
+## Small tasks
+
+- [send-165](../send-165/) Choose the smallest version of secret sharing that we can put in front of people
+- [send-166](../send-166/) Bring in the picture engine: a strip that carries real, encrypted data
+- [send-167](../send-167/) Design the picture around it: a card that explains itself **ChatGPT**
+- [send-168](../send-168/) Join the two: the beautiful card on top, the strip that works underneath (after [send-166](../send-166/), [send-167](../send-167/))
+- [send-169](../send-169/) The simple way: a picture, and a code that travels separately (after [send-166](../send-166/), [send-68](../send-68/))
+- [send-170](../send-170/) The better way, and the one we push: a picture that only one person can open (after [send-166](../send-166/), [send-29](../send-29/))
+- [send-171](../send-171/) Let a company put its own pictures on it (after [send-168](../send-168/))
+- [send-172](../send-172/) Find other ways to send a secret without keeping anything, and try the best two
+- [send-173](../send-173/) Check that it is safe before anyone uses it for something real (after [send-166](../send-166/))
+- [send-174](../send-174/) Plan how we bring it to people, and who we start with (after [send-165](../send-165/))
+
+Several of these wait for nothing, so different agents can start at the same time.
+
+## Who it is for
+
+People who need nothing kept are a group of their own among our users, see [send-90](../send-90/): someone who shares a password once, on any computer, and never comes back. Many of them will come, and each one costs us almost nothing.
+
+## Not for real secrets yet
+
+Both halves are prototypes that nobody has reviewed for security. That is [send-173](../send-173/), and it comes before launch.
+
+## Done when
+
+- [ ] Two people who do not know Send share a password with a picture, on their phones, in under two minutes
+- [ ] The better way works, and most people who come back use it
+- [ ] The security review is done, and every finding has an answer
+- [ ] It is public, and we know after a month whether people come back and tell others
+
+## Fields
+
+- Owner: not set
+- Account: any
+- Platform: every one we connect
+- Needs the Send backend: no
+- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026
+- Related: [send-19](../send-19/), [send-27](../send-27/), [send-29](../send-29/), [send-31](../send-31/), [send-62](../send-62/), [send-67](../send-67/), [send-68](../send-68/), [send-82](../send-82/), [send-90](../send-90/), [send-116](../send-116/)
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._

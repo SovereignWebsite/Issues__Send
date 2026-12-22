@@ -52,15 +52,15 @@ From Dinis, by voice, 22 Dec 2026: code that is "easy to read, easy to maintain,
 
 ## Not all code is the same
 
-Some code we want "to do it once, do it right, and very rarely change". Other code should change every day. So each part has a level, and the level decides who has to sign off a change. Dinis agreed the four levels on 22 Dec 2026, see [send-152](../send-152/). A page is a stack of blocks.
+Some code we want "to do it once, do it right, and very rarely change". Other code should change every day. So each part has a level, and the level decides who has to sign off a change. Dinis agreed the five levels on 22 Dec 2026, see [send-152](../send-152/). A page is a stack of blocks.
 
 ```
- LOCKED DOWN                                                       FREE TO CHANGE
- core              components            blocks               custom
- encryption,       mature parts, each    screens, steps,      one customer's
- keys, uploads     with its own version  text, layout         own parts
- reviewed by       reviewed by one       tests and a          the customer
- many, and Dinis   other kind of agent   quick look           decides
+ LOCKED DOWN                                                         FREE TO CHANGE
+ core            components           blocks          pages           custom
+ encryption,     mature parts, each   screens,        which blocks    one customer's
+ keys, uploads   with its version     steps, text     go where        own parts
+ many reviews,   one review by        tests, and a    tests           the customer
+ and Dinis       another agent        quick look                      decides
 ```
 
 Mature components get a version of their own, [send-153](../send-153/), so that a change to the site does not touch them.

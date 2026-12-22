@@ -8,13 +8,14 @@ Every part of the code belongs to a level. The level says how often it should ch
 
 ## Where to start
 
-- **The four levels and their names are agreed** (Dinis, 22 Dec 2026: "I think that's perfect"):
+- **Five levels, agreed with Dinis on 22 Dec 2026.** He called the first four "perfect", and added pages:
 
 | Level | What is in it | Changes | Before a change goes live |
 |---|---|---|---|
 | **core** | Encryption, keys, opening a file, the large file upload | Rarely, for a bug | Reviews by three different kinds of agent, all tests, and Dinis |
 | **components** | Mature parts that several sites use, such as the file box, the QR code and the meter | Now and then | One review by another kind of agent, and the tests of every site that uses it |
 | **blocks** | Screens, steps, text and layout of our own sites | Often | The tests, and a quick look |
+| **pages** | Which blocks go where, with the page's user story, navigation and mock-ups | Very often | The tests. The lightest of all |
 | **custom** | What belongs to one customer | Whenever the customer wants | The customer's own yes, and the tests |
 
 - Dinis named the two ends: the encryption must be reviewed "ridiculously", and code for a customer should be easy to change. He also named the main file upload: "do it once, do it right, and very rarely change".

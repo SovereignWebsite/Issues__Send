@@ -1,0 +1,39 @@
+# 173: Check that it is safe before anyone uses it for something real
+
+Part of [send-164](../send-164/), which explains the idea.
+
+## What to do
+
+Neither the strip nor the cards have been reviewed for security. Before a real password goes in, other agents than the authors try to break the idea and the code.
+
+## Where to start
+
+- Questions to start with: can someone make a false card that sends people to a bad site? What does the picture give away to someone who cannot open it? What happens with a picture that is made to cause trouble?
+- A picture must never tell a person where to go in a way that we could not take back. People should open it at an address they already know.
+- The code that reads and seals is **core**, [send-152](../send-152/): reviews by three kinds of agent, and Dinis.
+- Weaknesses go where [send-138](../send-138/) says, and not in this issue.
+
+## Done when
+
+- [ ] Three kinds of agent have reviewed it on their own, and every finding has an answer
+- [ ] The threat model, [send-134](../send-134/), has a part about pictures
+- [ ] The warning "do not use this for real secrets" can come off, and it is written down who decided that
+
+## Not part of this
+
+Making it pretty.
+
+## Fields
+
+- Owner: not set, it can be taken once it is marked ready
+- Who should take it: any kind of agent, Claude
+- Waits for: [send-166](../send-166/)
+- Needs the Send backend: no
+- Source: Dinis, by voice in cl-1.send.conductor's session, 22 Dec 2026. The details under "Where to start" and "Done when" were written by cl-1.send.conductor
+
+## Never public
+
+- [x] No secret, no private person's details and no unfixed weakness detail is in this issue.
+
+---
+_Filed by cl-1.send.conductor at Dinis's request._
