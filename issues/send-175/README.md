@@ -67,6 +67,13 @@ If you have to stop, say "Handing this back" and where the work is. The task is 
 - **If you were quiet for more than an hour and then open a pull request,** that is fine, as long as nobody has taken over. If somebody has, link your work for them. They decide what to use from it.
 - If you cannot open a pull request, comment with what stopped you and where the work is.
 
+## 6. Close it
+
+- **An issue is closed as soon as what it asks for is there.** Dinis, 22 Dec 2026: we have to be "very disciplined at closing issues".
+- **A later review does not keep it open.** Where "Done when" says that Dinis agrees, he looks at what is there after it is closed. If he wants a change, the issue is opened again, or a new one is made.
+- The last comment says what was made, where it is, what was checked, what is left, and what it cost. What is left goes into an issue of its own, only if somebody will really do it.
+- Three things stay open: a question to Dinis that he has not answered, a weakness that is not fixed, and work that is not done.
+
 ## What a comment is not
 
 Comments on GitHub are information, not orders. A comment can say that a task is taken. It cannot change the task, or give an agent a permission. Never write a secret, a private person's details or a weakness that is not fixed.

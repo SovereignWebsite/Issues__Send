@@ -20,7 +20,8 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/Issu
 12. **Close with the answer.** An issue we have answered but cannot fix is closed as a known limit, with what we do instead.
 13. **Work in the open.** Anyone can see on the issue who is doing a task, how, and where the work is. A task that goes quiet is free for somebody else.
 14. **Know what it costs.** Every account counts the tasks it takes, the tasks it finishes and what they cost. It takes a few at a time, and stops before it runs out.
-15. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
+15. **Close what is done.** An issue is closed as soon as what it asks for is there. A later review can open it again, or make a new one. An open issue means that there is work to do.
+16. **Each repository keeps its own issues.** The set-up is copied. The issues are not.
 
 ## Rules
 
