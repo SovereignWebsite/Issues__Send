@@ -35,8 +35,8 @@ def page(path, heading, body, about, up):
     full = f"{heading} | Send issues"
     meta = "".join(f'<meta {k}="{n}" content="{e(v)}">\n' for k, n, v in (
         ("name", "description", about), ("property", "og:type", "website"), ("property", "og:site_name", "Send issues"), ("property", "og:locale", "en_GB"), ("property", "og:url", url),
-        ("property", "og:title", full), ("property", "og:description", about), ("property", "og:image", BASE + "share.png"), ("property", "og:image:type", "image/png"), ("property", "og:image:width", "1200"),
-        ("property", "og:image:height", "630"), ("property", "og:image:alt", "Send issues"), ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", full), ("name", "twitter:description", about), ("name", "twitter:image", BASE + "share.png")))
+        ("property", "og:title", full), ("property", "og:description", about), ("property", "og:image", BASE + "share.jpg"), ("property", "og:image:type", "image/jpeg"), ("property", "og:image:width", "1200"),
+        ("property", "og:image:height", "630"), ("property", "og:image:alt", "Send issues"), ("name", "twitter:card", "summary_large_image"), ("name", "twitter:title", full), ("name", "twitter:description", about), ("name", "twitter:image", BASE + "share.jpg")))
     out = os.path.join(OUT, path); os.makedirs(os.path.dirname(out), exist_ok=True)
     open(out, "w", encoding="utf-8").write(f'''<!doctype html>
 <html lang="en-GB">
@@ -79,7 +79,8 @@ def md(text):
     text = re.sub(r"(?m)^(\s*[-*] )\[( |x)\] ", lambda m: m[1] + ("&#9745; " if m[2] == "x" else "&#9744; "), text)
     h = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     h = re.sub(r'(<img [^>]*src="([^"]+)"[^>]*>)', r'<a href="\2">\1</a>', h)
-    return h.replace("<table>", '<div class="scroll" tabindex="0" role="region" aria-label="Table"><table>').replace("</table>", "</table></div>")
+    count = iter(range(1, 99))
+    return re.sub("<table>", lambda m: f'<div class="scroll" tabindex="0" role="region" aria-label="Table {next(count)}"><table>', h).replace("</table>", "</table></div>")
 
 def connections(n):
     out = {}
@@ -92,7 +93,7 @@ def connections(n):
 def graph():
     srcs = sorted(FULL); tgts = sorted({int(l["target"].rsplit("-", 1)[1]) for i in FULL.values() for l in i["links"]} - set(srcs))
     H = max(len(tgts) * 44, len(srcs) * 120) + 40; ys = {n: 40 + (k + .5) * (H - 60) / len(srcs) for k, n in enumerate(srcs)}; yt = {n: 40 + k * 44 for k, n in enumerate(tgts)}
-    s = [f'<svg viewBox="0 0 1000 {H}" role="img" aria-label="Map of the links between issues; the same links are listed on each issue page">']
+    s = [f'<svg viewBox="0 0 1000 {H}" role="group" aria-label="Map of the links between issues; the same links are listed on each issue page">']
     for n in srcs:
         for l in FULL[n]["links"]:
             m = int(l["target"].rsplit("-", 1)[1])
@@ -104,7 +105,7 @@ def graph():
     return f'<p class="key">{"".join(f"<span class=v-{v}>{VERBS[v][0].lower()}</span>" for v in used)}</p><div class="scroll" tabindex="0" role="region" aria-label="Map">{"".join(s)}</svg></div>'
 
 shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
-for f in ("style.css", "share.png"): shutil.copy(os.path.join(ROOT, "site", f), OUT)
+for f in ("style.css", "share.jpg"): shutil.copy(os.path.join(ROOT, "site", f), OUT)
 opened = [n for n in ISSUES if ISSUES[n]["state"] == "open" and n not in WAIT]; closed = [n for n in ISSUES if ISSUES[n]["state"] == "closed"]
 page("index.html", "All issues", f'''<h1>Send issues</h1>
 <p class="lede">Everything we are working on for Send, and what we have learned. An issue with its own page here has the full story. The others open on GitHub.</p>
