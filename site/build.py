@@ -80,6 +80,7 @@ def md(text):
     text = re.sub(r"(?m)^(\s*[-*] )\[( |x)\] ", lambda m: m[1] + ("&#9745; " if m[2] == "x" else "&#9744; "), text)
     h = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     h = re.sub(r'(<img [^>]*src="([^"]+)"[^>]*>)', r'<a href="\2">\1</a>', h)
+    h = h.replace("<pre>", '<pre tabindex="0">')
     count = iter(range(1, 99))
     return re.sub("<table>", lambda m: f'<div class="scroll" tabindex="0" role="region" aria-label="Table {next(count)}"><table>', h).replace("</table>", "</table></div>")
 
