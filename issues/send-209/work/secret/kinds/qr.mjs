@@ -5,7 +5,8 @@ import { toText, fromText } from '../label.mjs'
 import '../vendor/jsqr/1.4.0/jsQR.js'                    // sets self.jsQR
 
 const QUIET = 4                                          // the white border that readers expect, in modules
-const SIZES = [1600, 1000, 4096, 700, 500]                    // the longest side, in pixels. The usual ones first
+const SIZES = [1600, 1000, 4096, 700, 500]              // the longest side, in pixels. The usual ones first
+const MOST = 4                                           // codes to look for in one picture
 const fail = code => { throw Object.assign(new Error('This QR code was not read.'), { code }) }
 
 /** Always black on white, on whole pixels. More error correction (Q) when the squares stay large enough. */
@@ -20,18 +21,35 @@ function draw(ctx, bytes, box) {
     for (let r = 0; r < code.size; r++) for (let c = 0; c < code.size; c++) if (code.dark(r, c)) ctx.fillRect(x + (c + QUIET) * cell, y + (r + QUIET) * cell, cell, cell)
 }
 
-function read(picture) {
-    let tried = 0
+/** What was read is painted over, and then we look again: at the same size, and at the smaller ones. */
+function read(picture, { quick } = {}) {
+    const found = [], covered = []
+    let tried = 0, problem
     for (const size of SIZES) {
+        if ((quick || found.length) && size > 1600) continue            // the largest size is slow, and only for what the others miss
         const image = picture.pixels(size), longest = Math.max(image.width, image.height)
         if (longest === tried) continue                  // a small picture gives the same pixels again
         tried = longest
-        const got = self.jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })
-        if (!got?.data) continue
-        try { return fromText(got.data) } catch (e) { fail(e.code === 'EMARK' ? 'EFOREIGN' : 'EDAMAGED') }      // an old code with a link opens too
+        for (const box of covered) cover(image, box)
+        for (let got; found.length < MOST && (got = self.jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' }))?.data;) {
+            try { found.push(fromText(got.data)) } catch (e) { problem ??= e.code === 'EMARK' ? 'EFOREIGN' : 'EDAMAGED' }      // an old code with a link opens too
+            const l = got.location, all = [l.topLeftCorner, l.topRightCorner, l.bottomLeftCorner, l.bottomRightCorner], xs = all.map(p => p.x / image.width), ys = all.map(p => p.y / image.height)
+            covered.push([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)])
+            if (covered.length > MOST) break
+            cover(image, covered.at(-1))
+        }
     }
-    if (corners(picture.pixels(1000)) >= 2) fail('EDAMAGED')
-    return null
+    if (found.length) return found
+    if (problem) fail(problem)
+    const seen = corners(picture.pixels(1000))            // a code has three. jsQR often reads none when there are two codes
+    if (seen >= 5) fail('EMORE')
+    if (seen >= 2) fail('EDAMAGED')
+    return found
+}
+/** Paints a box white. It is given in parts of the width and the height. */
+function cover({ data, width, height }, [left, top, right, bottom]) {
+    const at = (v, n) => Math.max(0, Math.min(n, Math.round(v * n)))
+    for (let y = at(top - .005, height); y < at(bottom + .005, height); y++) data.fill(255, (y * width + at(left - .005, width)) * 4, (y * width + at(right + .005, width)) * 4)
 }
 
 /** How many of the three big corner squares of a QR code are in the picture. Only to choose the right message. */
@@ -62,4 +80,4 @@ function corners({ data, width, height }) {
     return found.length
 }
 
-export default { id: 'qr', draw, read }
+export default { id: 'qr', name: 'QR code', shape: 'square', draw, read }

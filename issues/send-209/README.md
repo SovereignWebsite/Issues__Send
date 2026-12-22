@@ -19,6 +19,8 @@ Somebody gets a picture and a plain link. The link opens the home page of send.s
 
 ![A phone screen: Send this picture, with a card that says A secret for you and a QR code](images/send-this-picture.png)
 
+![The card: an evening lake, the words A secret for you, and a strip of coloured cells that carries the secret](images/the-card.png)
+
 ## Where to start
 
 - **The home page has a place to drop files already.** One place for both: a picture of ours is opened, and any other file is sent. If a picture is not ours, the page asks what the person wants, and does not guess.
