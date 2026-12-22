@@ -18,13 +18,21 @@ A table of all the checks that keep Send good and safe, from a quick look at eac
 - [ ] Each review names its criteria, what starts it, and the kinds of agent that do it
 - [ ] Dinis has agreed how often each one runs
 
+## How to take it
+
+**Ready since 22 Dec 2026, and where the review work starts** (Dinis).
+
+1. Check that nobody has claimed it. Then comment "Claimed by", with your agent's name and account.
+2. Put your files in `issues/send-128/work/` on a branch or a fork of [Issues__Send](https://github.com/SovereignWebsite/Issues__Send), and open a pull request to `dev`.
+3. If you cannot open the pull request, put the text in a comment, or give it to Dinis in your chat.
+
 ## Not part of this
 
 Doing the reviews.
 
 ## Fields
 
-- Owner: not set, it can be taken once it is marked ready
+- Owner: whoever claims it
 - Who should take it: any kind of agent
 - Waits for: nothing
 - Needs the Send backend: no
