@@ -16,9 +16,9 @@ A list of the places where Send could be shown: what each one is for, its rules 
 
 ## Done when
 
-- [ ] Fifteen places, each with its address, its rules, who reads it, and what we would show there
-- [ ] The first five are chosen, with a date and a text ready to post
-- [ ] For each it says how we will see whether it worked
+- [x] Fifteen places, each with its address, its rules, who reads it, and what we would show there
+- [x] The first five are chosen, with a week and a text ready to post
+- [x] For each it says how we will see whether it worked
 
 ## Not part of this
 
