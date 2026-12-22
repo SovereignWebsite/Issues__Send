@@ -15,10 +15,10 @@ Look at how send.sgit.ai and SG/Send work today, screen by screen. Say what each
 
 ## Done when
 
-- [ ] Every screen of both sites that can be seen has a short explanation: purpose, steps, what works, what does not
-- [ ] The ten biggest problems are listed, worst first, each with a reason and the screen it is on
-- [ ] It says which ideas to keep from each site
-- [ ] Anything that could not be seen is named as not seen
+- [x] Every screen of both sites that can be seen has a short explanation: purpose, steps, what works, what does not
+- [x] The ten biggest problems are listed, worst first, each with a reason and the screen it is on
+- [x] It says which ideas to keep from each site
+- [x] Anything that could not be seen is named as not seen
 
 ## How to hand it in
 

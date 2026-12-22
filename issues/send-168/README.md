@@ -18,7 +18,7 @@ The page is live at [send.sgit.ai/secret](https://send.sgit.ai/secret/) with one
 
 ## Done when
 
-- [ ] The six drawings can be chosen on send.sgit.ai
+- [x] The six drawings can be chosen on send.sgit.ai
 
 - [ ] A table shows which apps bring the picture through whole, tested on real phones
 - [ ] A card made on a phone opens on a computer, and the other way round

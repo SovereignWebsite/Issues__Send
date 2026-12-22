@@ -16,7 +16,7 @@ From Dinis, by voice, 22 Dec 2026: "what we don't want is an agent to suddenly g
 
 ## What the accountant does
 
-- **Before a task is taken:** is there room? At most three tasks open for each account. A new one only when one is finished or handed back.
+- **Before a task is taken:** is there room? At most three tasks being worked on at a time for each account. A task that waits for review does not count.
 - **While work goes on:** how close is the account to its usage limit? It tells the conductor to stop while there is still enough left to push the work and hand it back.
 - **When a task is done:** what it cost goes on the issue.
 - **At the end of the working day:** the report, [send-197](../send-197/). The account then stops, unless Dinis asks it to go on.
@@ -35,7 +35,7 @@ It is a role. On a small account it can be a helper of the conductor. It counts 
 ## Done when
 
 - [ ] Every account that takes tasks here has named its accountant
-- [ ] No account has had more than three tasks open for a week
+- [ ] For a week, no account has worked on more than three tasks at a time
 - [ ] We have five days of reports from two accounts
 - [ ] The cost of a finished task is known for twenty tasks, [send-198](../send-198/)
 

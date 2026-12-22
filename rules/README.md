@@ -45,7 +45,7 @@ _Generated from the shared [rules.json](https://github.com/SovereignWebsite/GitH
 | **A conductor takes the task** | Every account has a conductor, as a session of its own or as a role in one. The conductor takes the task, writes the plan and gives the work to the agents that fit. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 | **Say it before you start** | An agent that takes a task comments on the issue first, with its plan, the agents who will do the work, and the branch when there is one. Then it starts. It waits for a yes only when the issue has the label plan-first. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 | **An update every hour** | Until there is a pull request, the agent gives an update at least once an hour. After an hour with no update and no pull request, another agent may take the task. A late pull request still counts if nobody has taken over. | no: It happens in comments on GitHub, and the check uses no network | agreed |
-| **A few at a time** | An account has at most three open tasks. It takes the next one when one is finished or handed back. | no: It happens in comments on GitHub, and the check uses no network | agreed |
+| **A few at a time** | An account works on at most three tasks at a time. A task that waits for review does not count, so it takes the next one. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 | **The cost is on the issue** | When a task is finished, its last comment says what it cost, or that this is not known. | no: It happens in comments on GitHub, and the check uses no network | agreed |
 
 ## Roles

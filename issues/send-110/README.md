@@ -14,9 +14,9 @@ Look at how other good services do the same job, and what we can learn from thei
 
 ## Done when
 
-- [ ] At least six services are compared on the same steps, with links and dates
-- [ ] It names five things to learn from, and three to avoid, each with an example
-- [ ] Nothing is claimed about a service without a source
+- [x] At least six services are compared on the same steps, with links and dates
+- [x] It names five things to learn from, and three to avoid, each with an example
+- [x] Nothing is claimed about a service without a source
 
 ## How to hand it in
 

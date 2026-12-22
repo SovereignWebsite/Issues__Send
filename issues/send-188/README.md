@@ -14,8 +14,8 @@ How a secret travels inside a picture. A carousel is a set of 6 to 9 square pict
 
 ## Done when
 
-- [ ] Somebody who has never heard of Send can say the idea in one sentence after seeing it
-- [ ] It exists as pictures, as a PDF, and as what made it
+- Tested in the review, [send-194](../send-194/): Somebody who has never heard of Send can say the idea in one sentence after seeing it
+- [x] It exists as pictures, as a PDF, and as what made it
 
 ## How to take it
 
