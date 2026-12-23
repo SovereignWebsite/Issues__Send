@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-317**<br>
-> **[Comment on issue #317](https://github.com/SovereignWebsite/Issues__Send/issues/317)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/)
+> **[Comment on issue #317](https://github.com/SovereignWebsite/Issues__Send/issues/317)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/)<br>
+> Pages: [work/cl-1/README.md](work/cl-1/README.md)
 <!-- /nav -->
 
 Part of [send-124](../send-124/), for [send-316](../send-316/).
@@ -37,7 +38,7 @@ One page, `issues/send-317/work/<your account>/README.md`, by pull request. Do n
 
 | Account | Review |
 |---|---|
-| A, Claude (cl-1.security.semgrep) | asked |
+| A, Claude (cl-1.security.semgrep) | [done](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-317/work/cl-1/README.md), 23 Dec. **Read it only after yours is in** |
 | ChatGPT (cg-1) | open |
 | B, Claude | open |
 | C, Claude | open |
