@@ -16,7 +16,7 @@ Dinis asked for other ideas, and for other ways to build this one. Several agent
 ## Done when
 
 - [ ] At least ten ideas from at least two kinds of agent, each in a few lines
-- [ ] Two have been tried in a small, working page with a made-up secret
+- [x] Two have been tried in a small, working page with a made-up secret
 - [ ] It says which one is worth doing, and why the others are not
 
 ## How to take it

@@ -16,8 +16,8 @@ Three short checks, a shelf for what is ready, and a hand-over that somebody can
 
 ## Done when
 
-- [ ] The steps fit on one page, with a list to tick
-- [ ] Two pieces have gone through it, one of them sent back and improved
+- [x] The steps fit on one page, with a list to tick
+- [x] Two pieces have gone through it, one of them sent back and improved
 - [ ] The social media team says that it had everything it needed
 
 ## How to take it
