@@ -14,9 +14,9 @@ A short list of what "good" means for Send, taken from what we have already writ
 
 ## Done when
 
-- [ ] Each point says what it asks, why, and how it is checked: by a program, by an agent or by a person
+- [x] Each point says what it asks, why, and how it is checked: by a program, by an agent or by a person
 - [ ] What a program can check runs in the pipeline
-- [ ] It fits on two pages, and links to our guidance instead of repeating it
+- [x] It fits on two pages, and links to our guidance instead of repeating it
 
 ## How to take it
 
