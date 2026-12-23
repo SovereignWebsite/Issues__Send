@@ -18,10 +18,12 @@ Ternfold Press is fictional. Open the sample delivery details with a click or En
 
 ## Website handover
 
-Target [website dev at fc8ddc9](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/fc8ddc9620709cb6f918581964f587f7abea27b6). Copy the examples folder and both Python files into the corresponding folders of a website checkout. Apply `git apply /path/to/website.patch` there and run the normal site build and checks. The patch adds each example to the build and links it from /use/. Ternfold's intended path is /examples/ternfold/. Keep the preview out of Git.
+Target [website dev at 171b793](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/171b793e9e06fa045191bcf805b0457ef2674284). Copy the examples folder and all three Python files into the corresponding folders of a website checkout. Apply `git apply /path/to/website.patch` there and run `python3 tools/build.py`, `python3 tools/test_brand.py`, `python3 tools/test_site_brand.py` and `python3 tools/check.py` from the website root. The patch adds each example to the build and links it from /use/. Ternfold's intended path is /examples/ternfold/. Keep the preview out of Git.
 
 ## Checks on 23 December 2026
 
 The tests build a second fictional brand, check escaped text, reject hard-coded brand details and reject malformed settings. Chromium 131 with axe-core 4.10.3 reported no WCAG 2.0 or 2.1 A/AA violations across 12 views of the example at 320, 390 and 1280 px, normal and doubled text, expanded and collapsed. Enter toggled the disclosure and the page fitted at each width.
 
-The patch applied cleanly. An isolated test of the patched generator verified the page, version, stylesheet, Markdown copy, listing and incoming link. The fixture omitted unrelated pages and modules. Full website checks and publication remain with the website team.
+On 23 December 2026 the earlier patch applied to [v0.1.21](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/171b793e9e06fa045191bcf805b0457ef2674284/tools/version.json) but failed 11 preview checks. The revised patch uses the site's shared preview settings and adds the link to both HTML and Markdown on /use/. The standalone preview still works offline.
+
+The complete local site build produced 62 pages. All three brand tests and the integration test passed. The full website gate passed with zero failures and the same 16 advisories as the unmodified checkout. The website team still needs to integrate the patch and publish the example.
