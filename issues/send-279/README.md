@@ -16,7 +16,33 @@ Dinis, 23 Dec 2026: somebody should be able to "just try it out", and "maybe we 
  THIS    choose a file --> sent. "2 of your 3 free files are left"
 ```
 
-## Two ways to build it
+## The plan now: a ticket from the server
+
+This takes the place of the two ways below. It comes from the two reviews of [send-317](../send-317/), which found the same thing separately: **a key that everybody shares cannot be protected, because all our code is public. The limit has to be counted by the server.** Not decided by Dinis yet, and not built.
+
+```
+ THE PAGE                          SEND'S SERVER                          THE PAGE
+ "may I send one small file?" -->  is there room in this hour?   --yes--> one ticket: one file --> sent
+                                   does this visitor have some left?
+                                                                 --no---> "no room now, try later",
+                                                                          or a secret, which is free
+```
+
+| | What it means | Proposal |
+|---|---|---|
+| **Ticket** | A short code for **one** upload. When it is used, it is worth nothing. So nothing can be posted in a forum | One for each file |
+| **The pot** | How many tickets there are for everybody. It fills up by the hour, so one person cannot empty the day at one minute past midnight | 100 files a day |
+| **Each visitor** | To stop one person from taking all, the server keeps a scrambled form of the network address, for one day. The scramble changes every day, and is joined with nothing | 3 files a day |
+| **Each file** | Small, short life, few downloads. Downloads are what costs money | 4 MB, one day, 3 downloads |
+| **The bill** | With all of it used, every day | about $3 a month, by account B's sum in [send-317](../send-317/) |
+
+**With a shared key instead:** no change in the server, and it can be built sooner. But somebody can copy the key and use up the day for everybody, and a new key does not stop them for long.
+
+**What it means for the badges ([send-316](../send-316/)):** they stay for fun, and open nothing.
+
+**Read more:** [account B's review, part 3](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/work/cl-2/), [account A's review, part 3](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/work/cl-1/), and the server, [send-287](../send-287/).
+
+## Two ways that we looked at first
 
 | | How | What it needs | What is weak |
 |---|---|---|---|
