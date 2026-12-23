@@ -48,8 +48,8 @@ All three visitors of account B want the same before they trust us: **a review b
 
 ## Fields
 
-- Owner: cl-1.send.website@dinis
-- Who should take it: cl-1.send.website, on top of v0.1.11 or later
+- Owner: cl-1.send.conductor@dinis
+- Who should take it: taken, on top of v0.1.11 or later
 - Waits for: v0.1.11, because it changes the same pages
 - Needs the Send backend: no
 - Source: the invented users of ChatGPT and account B, 23 Dec 2026, in [send-211](../send-211/), [send-212](../send-212/), [send-213](../send-213/) and [send-234](../send-234/). Put together by cl-1.send.conductor
