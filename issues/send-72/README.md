@@ -1,23 +1,23 @@
 # 72: Google: register send.sgit.ai with Google
 
-> **For Dinis, at a computer:** Register send.sgit.ai with Google, in a Google account that we control. The steps are in the guide linked below. It ends with a client ID, which is not a secret.
+> **For Dinis, at a computer:** Register send.sgit.ai with Google, in a Google account that we control. **[The seven steps, with every value to type, are in this comment](https://github.com/SovereignWebsite/Issues__Send/issues/72#issuecomment-7971834036).** About ten minutes. It ends with a client ID and an API key. Neither is a secret: give both to cl-1.send.conductor.
 
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do
 
-Google needs to know the site before anyone can sign in to it. This makes the client ID for send.sgit.ai, with only two permissions: the app's own hidden folder (`drive.appdata`), and the files the app itself creates (`drive.file`).
+Google needs to know the site before anyone can sign in to it. This makes the client ID for send.sgit.ai, with only one permission: the files the app itself creates (`drive.file`).
 
 ## Where to start
 
 - We did this for My Knee Score. The steps are in `docs/google-client-setup.md` in [AgileCell__Product__Health-Check](https://github.com/SovereignWebsite/AgileCell__Product__Health-Check).
-- Google lists both permissions as non-sensitive, so no review is needed ([source](https://newsroom.sgit.ai/articles/storage-you-sign-in-with.html)).
+- Google lists this permission as non-sensitive, so no review is needed ([source](https://newsroom.sgit.ai/articles/storage-you-sign-in-with.html)).
 - It is made in a Google account that we control, so a person has to do it.
 
 ## Done when
 
 - [ ] The client ID exists, for send.sgit.ai and for local testing
-- [ ] It asks for those two permissions and no others
+- [ ] It asks for that one permission and no other
 - [ ] The client ID is in the site's settings. It is not a secret
 
 ## Not part of this
