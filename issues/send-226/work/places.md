@@ -43,7 +43,7 @@ It starts when three things are true: secrets as pictures work on real phones, t
 |---|---|---|---|
 | 1 | 1 and 2, ours | The article and the link | Visits to /secret/ that come from the newsroom, and how many make a picture |
 | 2 | 3, five people | The messages of issue 225 | How many use it again within two weeks |
-| 3 | 5, r/msp, the weekly thread | The page for MSPs | How many open the page, and how many press "Talk to us" |
+| 3 | 5, r/msp, the weekly thread | The page for MSPs | How many open the page, and how many press "Contact us" |
 | 4 | 4, Show HN | Secrets as pictures | How many make a picture, what they ask, and what they find |
 
 Show HN is last on purpose. It brings many people who look for faults, once. The first three weeks repair what is easy to find. **If the security review (173) is not finished, ask Dinis if we wait:** a security tool with no review will be asked about it in the first comment.

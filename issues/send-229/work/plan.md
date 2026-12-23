@@ -1,16 +1,16 @@
 # The six pages: message, infographic, state and button
 
-Made by `build.mjs` from groups.json and features.json. Change those, not this file. Features checked on 22 December 2026.
+Made by `build.mjs` from groups.json and features.json. Change those, not this file. Features checked on 23 December 2026.
 
 ## 1. MSPs `/for/msps/`
 
 **Mock-up:** [pages/msps.html](pages/msps.html)
 
 - **For:** You run IT for other companies
-- **Message:** Your customers ask for this. Put your name on it
-- **Under it:** Files that are locked before they leave, in your brand, for the companies you look after. The code is open: take it, change it, offer it. If you like, we do the changes for you.
+- **Message:** Offer it to your customers, with your name on it
+- **Under it:** Files that are locked before they leave, in your brand, for the companies you look after. The code is open: take it, change it, offer it. Later, we plan to do the changes for you too.
 - **Said in the first screen:** This is a beta. It is not for confidential files until our own security review is done.
-- **The one button:** Talk to us (address not chosen yet)
+- **The one button:** Contact us (address not chosen yet)
 
 **The infographic: From a customer's question to your own service.** Marram is a made-up MSP. Ferncombe is a made-up builder, and one of its customers.
 
@@ -23,7 +23,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 
 | Works today | Coming |
 |---|---|
-| The code is open<br>Your own server<br>Send a file, locked first<br>Files with an end<br>Nobody has to join<br>Ask us to do the work | Your brand in one file ([139](https://github.com/SovereignWebsite/Issues__Send/issues/139))<br>A drop folder with a brand ([119](https://github.com/SovereignWebsite/Issues__Send/issues/119))<br>Examples to click ([117](https://github.com/SovereignWebsite/Issues__Send/issues/117))<br>We keep it up to date ([149](https://github.com/SovereignWebsite/Issues__Send/issues/149))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
+| The code is open<br>Your own server<br>Send a file, locked first<br>Files with an end<br>Nobody has to join | We do the changes for you ([116](https://github.com/SovereignWebsite/Issues__Send/issues/116))<br>Your brand in one file ([139](https://github.com/SovereignWebsite/Issues__Send/issues/139))<br>A drop folder with a brand ([119](https://github.com/SovereignWebsite/Issues__Send/issues/119))<br>Examples to click ([117](https://github.com/SovereignWebsite/Issues__Send/issues/117))<br>We keep it up to date ([149](https://github.com/SovereignWebsite/Issues__Send/issues/149))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
 
 ## 2. People who hand over logins `/for/handing-over-logins/`
 
@@ -46,7 +46,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 
 | Works today | Coming |
 |---|---|
-| A secret inside a picture (trial)<br>Words that open it (trial)<br>An end date for a picture (trial)<br>Nobody has to join | Choose the drawing ([168](https://github.com/SovereignWebsite/Issues__Send/issues/168))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
+| A secret inside a picture (trial)<br>Words that open it (trial)<br>An end date for a picture (trial)<br>Nobody has to join<br>Choose the drawing (trial) | Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
 
 ## 3. People who work with AI agents `/for/ai-agents/`
 
@@ -69,7 +69,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 
 | Works today | Coming |
 |---|---|
-| An agent sends and opens files<br>Send a file, locked first<br>Files with an end<br>A folder that is locked<br>Nobody has to join | Two agents pass a secret ([121](https://github.com/SovereignWebsite/Issues__Send/issues/121))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
+| An agent sends and opens files<br>Send a file, locked first<br>Files with an end<br>A folder that is locked<br>Nobody has to join<br>An agent passes a password (trial) | Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
 
 ## 4. Security consultancies `/for/security-consultancies/`
 
@@ -100,9 +100,9 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 
 - **For:** Your clients should see your name, and not ours
 - **Message:** Your name on it, your look
-- **Under it:** A version of Send for your company: your name, your colours, your address. Tell us what you need.
-- **Said in the first screen:** Each version is made by hand today. This is a beta, and not for confidential files yet.
-- **The one button:** Ask for your own version (address not chosen yet)
+- **Under it:** We plan versions of Send for one company: your name, your colours, your address. Tell us what you would need.
+- **Said in the first screen:** This is a plan, and not on offer yet. You can take the code today and make your own.
+- **The one button:** Contact us (address not chosen yet)
 
 **The infographic: One product, in your colours.** Ferncombe is a made-up company.
 
@@ -115,7 +115,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 
 | Works today | Coming |
 |---|---|
-| Ask us to do the work<br>The code is open<br>Your own server | Your brand in one file ([139](https://github.com/SovereignWebsite/Issues__Send/issues/139))<br>Examples to click ([117](https://github.com/SovereignWebsite/Issues__Send/issues/117))<br>We keep it up to date ([149](https://github.com/SovereignWebsite/Issues__Send/issues/149))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
+| The code is open<br>Your own server | We do the changes for you ([116](https://github.com/SovereignWebsite/Issues__Send/issues/116))<br>Your brand in one file ([139](https://github.com/SovereignWebsite/Issues__Send/issues/139))<br>Examples to click ([117](https://github.com/SovereignWebsite/Issues__Send/issues/117))<br>We keep it up to date ([149](https://github.com/SovereignWebsite/Issues__Send/issues/149))<br>Real and confidential things ([173](https://github.com/SovereignWebsite/Issues__Send/issues/173)) |
 
 ## 6. Professionals with papers from clients `/for/client-documents/`
 
@@ -125,7 +125,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 - **Message:** Your clients' papers, and not in an email
 - **Under it:** We are planning one place where your clients drop documents and only you open them. Before we build it, we want to know how you do it today.
 - **Said in the first screen:** There is nothing to use yet. Please send no real papers.
-- **The one button:** Tell us how you do it today (address not chosen yet)
+- **The one button:** Contact us (address not chosen yet)
 
 **The infographic: The papers for one client's year.** How it is meant to work. This is a plan, and not something to use yet.
 
@@ -134,7 +134,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 | 1. You send one link | The same address for every client, with your name on it. | One link goes out to three houses in the hills |
 | 2. They drop their papers | From a phone or a computer, with no account. | Pages fall into a tray that has a brand |
 | 3. They are locked at once | In the client's browser, for you alone. | The pages turn into coloured squares in the tray |
-| 4. Only you open them | In one place, and not in forty emails. | One desk, one tidy pile, one key |
+| 4. Only you open them | In one place, and not spread over your emails. | One desk, one tidy pile, one key |
 
 | Works today | Coming |
 |---|---|

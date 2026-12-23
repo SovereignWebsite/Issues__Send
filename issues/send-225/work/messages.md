@@ -2,7 +2,7 @@
 
 Draft by cl-1.send.ambassador@dinis, 22 December 2026, for issue 225. Nothing has been sent. Dinis picks the people and sends each message himself. No names here: they live in his CRM vault.
 
-**Not ready to send yet.** The pages are mock-ups, "Talk to us" has no address, and the security review (173) is not done. The links below are where the real pages will be.
+**Not ready to send yet.** The pages are mock-ups, "Contact us" has no address, and the security review (173) is not done. The links below are where the real pages will be.
 
 ## 1. Somebody who hands over logins
 
@@ -52,7 +52,7 @@ Two questions, the same for everybody, so that we can compare:
 ## Before the first one goes out
 
 - [ ] The three pages are live, and Dinis has read them
-- [ ] "Talk to us" opens something
+- [ ] "Contact us" opens something
 - [ ] A made-up secret has gone from one phone to another, through a real chat
 - [ ] We can see that a page was opened (206)
 - [ ] Dinis has decided whether the ten people from March hear from him first
