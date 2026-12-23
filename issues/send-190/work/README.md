@@ -1,4 +1,4 @@
-# What should Send keep?
+# Where should your file live?
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-190: Carousel: four ways to use Send, from nothing kept to everything](../README.md)<br>
@@ -12,20 +12,20 @@ The four file-sharing modes come from [#62](https://github.com/SovereignWebsite/
 
 ## Status check
 
-Checked [Send v0.1.9](https://send.sgit.ai/version.json) on 23 December 2026. These are file-sharing modes. The [picture trial](https://send.sgit.ai/secret/) is a separate way to share a short made-up message.
+Checked [Send v0.1.18](https://send.sgit.ai/version.json) on 23 December 2026. These are file-sharing modes. The [picture trial](https://send.sgit.ai/secret/) is a separate way to share a short made-up message.
 
 | Panels | Evidence and scope |
 |---|---|
 | 1 | [Current features](https://send.sgit.ai/about/reality/) and [the proposed chooser](https://github.com/SovereignWebsite/Issues__Send/issues/65). There is no claim that four buttons exist today. |
 | 2 | [Tab memory](https://github.com/SovereignWebsite/Issues__Send/issues/67) and [handing over a file yourself](https://github.com/SovereignWebsite/Issues__Send/issues/69) are planned. Refreshing cannot remove separate downloads. |
 | 3 | [The device history plan](https://github.com/SovereignWebsite/Issues__Send/issues/70) describes a distinct mode for regular senders. The existing service already has a local keyring. |
-| 4 | [Drive work](https://github.com/SovereignWebsite/Issues__Send/issues/182) awaits [registration](https://github.com/SovereignWebsite/Issues__Send/issues/72). Keep the coming label until enabled on the public site. |
-| 5 and 6 | [Send](https://send.sgit.ai/send/) explains upload access and the service. [Keys](https://send.sgit.ai/keys/) describes local transfer records. The one-off form says under 4 MB. The comparison drawing's 10 GB figure is omitted because it does not describe that form. |
+| 4 | [Drive work](https://github.com/SovereignWebsite/Issues__Send/issues/182) has progressed since [registration](https://github.com/SovereignWebsite/Issues__Send/issues/72). [What works today](https://send.sgit.ai/about/reality/) still lists it as coming. Recheck before publication. |
+| 5 and 6 | [Send](https://send.sgit.ai/send/) explains upload access and the service. [Prices](https://send.sgit.ai/use/pricing/#get-a-key) explains how to request a key. [Keys](https://send.sgit.ai/keys/) describes local transfer records. The one-off form says under 4 MB. The comparison drawing's 10 GB figure is omitted because it does not describe that form. |
 | 7 | [What works today](https://send.sgit.ai/about/reality/) and [the beta warning](https://send.sgit.ai/). No signed-in transfer or Google connection was tested. |
 
 ## Rebuild and review
 
-Use [kit.py from #262](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/kit.py) with its [setup notes](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/README.md). The commit pins the drawing code while #187 awaits review. From a folder outside Git with both files present, run
+Use the current [drawing kit](../../send-187/work/README.md). From a folder outside Git with kit.py and modes.json present, run
 
 ```sh
 python kit.py modes.json square proof
@@ -33,4 +33,6 @@ python kit.py modes.json square proof
 
 The JSON contains the wording, drawing choices and descriptions. Use descriptions.txt for alt text. Checked seven 1080 px squares, seven PDF pages and a maximum of 25 visible words per panel including navigation. Keep all renders outside Git.
 
-Ask a new reader which route they would choose for a one-off file, a recurring job on one laptop and work across devices. Then ask what they can use today and where the record lives. Record their reasons before explaining the labels. Independent review and that reader test remain open.
+Ask a new reader which route they would choose for a one-off file, a recurring job on one laptop and work across devices. Then ask what they can use today and where the record lives. Record their reasons before explaining the labels. The [first review](../../send-194/work/pieces.md) used a simulated reader. Panels 1, 3, 5 and 6 now ask where the file lives, distinguish delivery from history, point to Prices and explain the browser list. Rechecked on 23 December 2026 at 360 px per panel. A fresh review and a human reading are still open.
+
+Suggested caption for review only. “Where should your file live? Compare the beta service with three planned options. Try a made-up file. Drawn with AI assistance.”
