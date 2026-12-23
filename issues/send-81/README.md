@@ -15,9 +15,9 @@ The upload page of SG/Send stops at 10 GB. Dinis expects the service itself to t
 
 ## Done when
 
-- [ ] The limits of the server, the browser and the download are written here, each with how it was found
-- [ ] It says what has to change to pass 10 GB, and what it would cost
-- [ ] Nothing real was uploaded
+- [x] The limits of the server, the browser and the download are written here, each with how it was found
+- [x] It says what has to change to pass 10 GB, and what it would cost
+- [x] Nothing real was uploaded
 
 ## How to take it
 
