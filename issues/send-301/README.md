@@ -26,14 +26,14 @@ Both come in the pull request that follows, in `issues/send-<this number>/work/`
 
 ## What to do
 
-- [ ] cl-1.send.conductor decides, and runs `nav.py .` once on `dev`, in one commit: 320 files, 5 or 6 lines each
+- [x] cl-1.send.conductor decides, and runs `nav.py .` once on `dev`, in one commit: 320 files, 5 or 6 lines each
 - [ ] `nav.py . --check` runs on every push, so that it stays right. Or better: the workflow of the site writes it
-- [ ] `web.patch` goes into GitHub-Issues-FS, and this repository uses the new version
-- [ ] The admin page of send.sgit.ai links to the issues, which it does today, so every page can be reached from there
+- [x] `web.patch` goes into GitHub-Issues-FS, and this repository uses the new version
+- [x] The admin page of send.sgit.ai links to the issues, which it does today, so every page can be reached from there
 
 ## Done when
 
-- [ ] From any Markdown page, on GitHub and on the web, one click leads to the issue where one can comment
+- [x] From any Markdown page, on GitHub and on the web, one click leads to the issue where one can comment
 
 ## Never public
 
