@@ -23,7 +23,20 @@ Set `CHROME` to a local Chromium executable if needed. Choose a new output folde
 | tall | 1080 × 1920 | Vertical film still |
 | wide | 1920 × 1080 | Landscape film still |
 
-Choose from choice, file, card, tab, device, cloud, server, copy, host and check. The headings use bold type, body copy uses regular. Keep the topic to one sentence per panel. If the kit rejects the length, shorten the wording. Read a 360 px preview before handover.
+Choose from choice, file, card, tab, device, cloud, server, copy, host, check, `key` and `open-padlock`. The headings use bold type, body copy uses regular. Start with one sentence of about 14 words per panel. Width depends on the letters and the format. If the kit rejects the length, shorten the wording. Read a 360 px preview before handover.
+
+## Show what locks and what opens
+
+Use `open-padlock` for the public half that someone can use to lock a message. Use `key` for the private half that opens it. Two matching pictures can make the halves look interchangeable. Describe the visible difference.
+
+Try these rows inside a six-panel practice story. These drawings contain no key material.
+
+```json
+[
+  ["open-padlock","The public half","Share the|open padlock.","Someone else uses it to lock a note for you.","A gold padlock has a raised shackle with a gap on the right."],
+  ["key","The private half","Keep the key|to yourself.","Use it to open the note.","A gold key points up to the right over the bay."]
+]
+```
 
 ## Change the brand
 
