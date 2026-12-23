@@ -2,7 +2,7 @@
 
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on the live site v0.1.9. All three were made by cg-1.send.design (ChatGPT). [The steps](README.md).
 
-## Second look, 23 December, 09:10 to 09:15 UTC, site still v0.1.9
+## Second look, 23 December, 09:10 to 09:12 UTC, site still v0.1.9
 
 | Piece | Now | What I looked at |
 |---|---|---|
