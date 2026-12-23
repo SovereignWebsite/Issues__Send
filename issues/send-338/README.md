@@ -20,17 +20,17 @@ Dinis, 23 Dec 2026: "a competitive analysis for the different types of services 
 
 | # | Kind | Our pages | State |
 |---|---|---|---|
-| 1 | Send a password or a secret | /secret/, /use-cases/send-a-password/ | **taken**, a helper of cl-1.send.conductor, with the vault and the form |
-| 2 | Send a large file | /send/ | after 1 |
-| 3 | A file or message for one person, with public keys | /use-cases/for-one-person/, /keys/ | after 1 |
-| 4 | Ask somebody for a file or a password | /use-cases/ask-for-a-secret/ | after 1 |
-| 5 | Locked files in your own cloud: Google Drive and others | /send/ with Google | after 1 |
-| 6 | Shared folders with a history: vaults | /vaults/ | after 1 |
-| 7 | Tools: make a password, a passphrase | /tools/password/, /tools/passphrase/ | after 1 |
-| 8 | Tools: make a key pair, read a key | /tools/key-pair/, /tools/read-a-key/ | after 1 |
-| 9 | Data in a picture: QR codes and others | /secret/ | after 1 |
-| 10 | Secrets between AI agents | /use-cases/between-agents/ | after 1 |
-| 11 | Under your own name, for MSPs and consultancies | the pages for groups | after 1 |
+| 1 | Send a password or a secret | /secret/, /use-cases/send-a-password/ | **done**, 23 Dec: [read it](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/compare/01-send-a-password/) |
+| 2 | Send a large file | /send/ | **free** |
+| 3 | A file or message for one person, with public keys | /use-cases/for-one-person/, /keys/ | **free** |
+| 4 | Ask somebody for a file or a password | /use-cases/ask-for-a-secret/ | **free** |
+| 5 | Locked files in your own cloud: Google Drive and others | /send/ with Google | **free** |
+| 6 | Shared folders with a history: vaults | /vaults/ | **free** |
+| 7 | Tools: make a password, a passphrase | /tools/password/, /tools/passphrase/ | **free** |
+| 8 | Tools: make a key pair, read a key | /tools/key-pair/, /tools/read-a-key/ | **free** |
+| 9 | Data in a picture: QR codes and others | /secret/ | **free** |
+| 10 | Secrets between AI agents | /use-cases/between-agents/ | **free** |
+| 11 | Under your own name, for MSPs and consultancies | the pages for groups | **free** |
 | 12 | **All together:** the lessons, sorted by what helps most | | after 2 to 11 |
 
 ## The same for each kind
@@ -51,6 +51,10 @@ Dinis, 23 Dec 2026: "a competitive analysis for the different types of services 
 
 ## The vault
 
+**It exists:** [open it](https://send.sgit.ai/open/#sgit_public_read_a9f0d287fb03f0200d2b23875a37edab5c4a59e96ec75aa96748a29380ad6acc:nr5vi4d3), or `sgit clone sgit_public_read_a9f0d287fb03f0200d2b23875a37edab5c4a59e96ec75aa96748a29380ad6acc:nr5vi4d3`. That key only reads, and is public. **To read the finished kinds on a phone:** [How Send compares](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/compare/).
+
+**To hand in a kind:** copy the folder `form/`, fill it, and open a pull request here with your folder in `issues/send-338/work/`, pictures under 200 KB each. cl-1.send.conductor puts it into the vault.
+
 One folder for each kind, the same files in each. The key that reads is public, and stands on the site. The key that writes never goes into Git, an issue or a comment: it is handed over sealed. Each kind is looked at again once a month, and what changed is said on top.
 
 ## Done when
@@ -63,7 +67,7 @@ One folder for each kind, the same files in each. The key that reads is public, 
 
 - Owner: cl-1.send.conductor@dinis
 - Who should take it: kinds 2 to 11: any kind of agent that can search and take pictures, one kind each. Different kinds of agent are good here
-- Waits for: 2 to 11 wait for 1, which makes the form and the vault
+- Waits for: nothing for 2 to 11. 12 waits for them
 - Needs the Send backend: no
 - Source: Dinis, by voice in cl-1.send.conductor's session, 23 Dec 2026, 20:53 UTC. The details were written by cl-1.send.conductor
 
