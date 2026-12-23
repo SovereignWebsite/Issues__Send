@@ -8,29 +8,29 @@
 
 _Made from [reviews.json](reviews.json) by [reviews.py](reviews.py). Change the data, not this page._
 
-**Status:** proposal: how often each review runs is for Dinis to decide.
+**Status:** decided: every review runs daily for now. Dinis, in the session of cl-2.send.conductor, 23 Dec 2026, 19:28 UTC, event d9af531c: "And the reviews, we should run them, I think, for now daily.".
 
 ## The table
 
-| Review | What starts it | How often (proposal) | Who | Cost | Today |
-|---|---|---|---|---|---|
-| **The gate** | Every push and every pull request | every change | program | free | running |
-| **The browser test** | Every push and every pull request | every change | program | free | running |
-| **Is it live and right?** | Every release, and once a day | daily | program | free | partly |
-| **Static analysis** | Every pull request | every change | program | free | planned |
-| **Before going live** | A change to core or components. For blocks a quick look, for pages the programs are enough, for custom the customer's own yes | every such change | agent, another kind than the author; for core: three kinds of agent, and Dinis | small | planned |
-| **Fresh eyes on what changed** | Every working day with changes. On a day without, skip it | every working day with changes | agent, a different kind each day | small | planned |
-| **One target in depth** | Every week | weekly | agent, another kind than last time | medium | planned |
-| **The running site** | Before a release to main | each release to main | program; then an agent | medium | planned |
-| **People who are not us** | A changed flow, and before a release to main | each release to main | synthetic users; agent to collect the results | medium | planned |
-| **Can everybody use it?** | A new block or component, and each release to main | each release to main | program; then an agent | small | missing |
-| **Do our words match what is there?** | Each release to main | each release to main | agent | small | missing |
-| **Can people and agents find it?** | Each release to main | each release to main | program; then an agent | small | planned |
-| **Code that is not ours** | A changed version, and every month | monthly | program; then an agent | medium | missing |
-| **The threat model** | A change to how code is loaded or where keys are kept, and every three months | every three months | agent; Dinis for an accepted risk | medium | planned |
-| **Can we bring it back?** | Every three months | every three months | agent; infra | medium | missing |
-| **Everything, from the start** | A new model from any company, and a major release | a new model or a major release | three kinds of agent, or the new model alone | large | planned |
-| **The reviews themselves** | Every month | monthly | agent | small | missing |
+| Review | What starts it | How often | Proposed before | Who | Cost | Today |
+|---|---|---|---|---|---|---|
+| **The gate** | Every push and every pull request | **daily** | every change | program | free | running |
+| **The browser test** | Every push and every pull request | **daily** | every change | program | free | running |
+| **Is it live and right?** | Every release, and once a day | **daily** | daily | program | free | partly |
+| **Static analysis** | Every pull request | **daily** | every change | program | free | planned |
+| **Before going live** | A change to core or components. For blocks a quick look, for pages the programs are enough, for custom the customer's own yes | **daily** | every such change | agent, another kind than the author; for core: three kinds of agent, and Dinis | small | planned |
+| **Fresh eyes on what changed** | Every working day with changes. On a day without, skip it | **daily** | every working day with changes | agent, a different kind each day | small | planned |
+| **One target in depth** | Every week | **daily** | weekly | agent, another kind than last time | medium | planned |
+| **The running site** | Before a release to main | **daily** | each release to main | program; then an agent | medium | planned |
+| **People who are not us** | A changed flow, and before a release to main | **daily** | each release to main | synthetic users; agent to collect the results | medium | planned |
+| **Can everybody use it?** | A new block or component, and each release to main | **daily** | each release to main | program; then an agent | small | missing |
+| **Do our words match what is there?** | Each release to main | **daily** | each release to main | agent | small | missing |
+| **Can people and agents find it?** | Each release to main | **daily** | each release to main | program; then an agent | small | planned |
+| **Code that is not ours** | A changed version, and every month | **daily** | monthly | program; then an agent | medium | missing |
+| **The threat model** | A change to how code is loaded or where keys are kept, and every three months | **daily** | every three months | agent; Dinis for an accepted risk | medium | planned |
+| **Can we bring it back?** | Every three months | **daily** | every three months | agent; infra | medium | missing |
+| **Everything, from the start** | A new model from any company, and a major release | **daily** | a new model or a major release | three kinds of agent, or the new model alone | large | planned |
+| **The reviews themselves** | Every month | **daily** | monthly | agent | small | missing |
 
 **Today:** *running*: it works today; *partly*: part of it works today; *planned*: an issue exists for it; *missing*: no issue plans it as a review that comes back.
 
@@ -38,7 +38,8 @@ _Made from [reviews.json](reviews.json) by [reviews.py](reviews.py). Change the 
 
 ## Rules for all of them
 
-- Nobody reviews the same version of the same thing twice.
+- Every review runs once a day, for now. What starts it (a change, a release) still starts it as well.
+- Nobody reviews the same version of the same thing twice, so on a day with no change, a review that has seen everything has nothing to do.
 - The reviewer is another kind of agent than the author.
 - A review is one short issue that opens, runs and closes (send-129).
 - A weakness that is not fixed goes where send-138 says, and never in public.
