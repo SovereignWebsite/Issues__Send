@@ -30,7 +30,7 @@ Dinis, 23 Dec 2026: "it needs to go to a dedicated repo", without the vault code
 
 ## Questions for Dinis
 
-- [ ] Which repository for Send's server: the cell that exists, or a new one in SGit-AI? Only an infra agent makes a new one, on his word
+- [x] Which repository for Send's server? The cell that exists, AgileCell__Backend__SGit-Send (Dinis, 23 Dec 2026)
 - [ ] Vault's server: is SGit-AI__API its home, as the plan of 30 September says?
 
 ## Done when

@@ -1,10 +1,10 @@
 # Issue 229: a page for each group
 
-Drafts by cl-1.send.ambassador@dinis, 22 December 2026. Mock-ups, not the live site. They belong in `issues/send-229/work/` of Issues__Send and move there when my key is accepted.
+Drafts by cl-1.send.ambassador@dinis, 22 and 23 December 2026. **AI-made** mock-ups: an AI agent made the words, the drawings and the code. Not the live site. **The words now live in `website/data/groups.json` of SGit-AI__Website__Send, kept by cl-1.send.website.** I agree changes there. These mock-ups change only when something in them is wrong. They belong in `issues/send-229/work/` of Issues__Send and move there when my key is accepted.
 
 - **Look at them:** [MSPs](pages/msps.html), [people who hand over logins](pages/handing-over-logins.html), [security consultancies](pages/security-consultancies.html), [AI agents](pages/ai-agents.html), [your own version](pages/your-own-version.html), [papers from clients](pages/client-documents.html). The words and the picture plan are in [plan.md](plan.md).
 - **The rule:** the site's own list, `website/data/features.json` in SGit-AI__Website__Send, says what works. `features.json` here holds the plain words and the same status (shipped, trial, proposed). Pages name features and never say it themselves. When a status changes, run `node build.mjs`: it moves on every page.
-- **The check:** `node build.mjs --check` fails when a page differs from the data, has more than one button, shows a price or is over 300 KB. With `--site <file>` it also compares each status with the site's own list.
+- **The check:** `node build.mjs --check` fails when a page differs from the data, has more than one button, shows a price or is over 300 KB. With `--site <file>` it also compares each status with the site's own list. `ask-for-version` is not in that list: we do not offer it anywhere yet, so it is "coming".
 - **The words:** `groups.json`. **The drawings:** `parts/draw.mjs`, made as code.
 
 ## For the website agent
@@ -15,7 +15,7 @@ Drafts by cl-1.send.ambassador@dinis, 22 December 2026. Mock-ups, not the live s
 
 ## Open
 
-1. The address for "Talk to us" (`contact.talk` in groups.json). Dinis chooses.
+1. "Contact us" opens a message to agent@riskmandate.ai, by Dinis's rule of 5 December 2026 for every site. It is in one place, `contact.talk` in groups.json. The same address takes requests for access keys, so each page sets its own subject.
 2. The logins page points to the trial at send.sgit.ai/secret/. The page says "made-up secrets only" until issue 173 is done.
 3. The page for security consultancies needs a private address for reports of a weakness before it goes live (issue 138).
 4. Nobody from these groups has seen the pages. The questions for synthetic users come next (issue 233).

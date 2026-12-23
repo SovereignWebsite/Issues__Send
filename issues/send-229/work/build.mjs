@@ -26,7 +26,7 @@ function side(g, col) {
 }
 function split(g) { const all = [...side(g, 'today'), ...side(g, 'coming')]; return { now: all.filter((f) => f.status !== 'proposed'), next: all.filter((f) => f.status === 'proposed') }; }
 const item = (f) => `<li data-feature="${f.id}" data-state="${f.status}"><b>${esc(f.title)}</b>${f.status === 'trial' ? '<span class="tag">trial: made-up secrets only</span>' : ''}<p>${esc(f.text)}</p>${f.status === 'proposed' ? (f.issue ? `<a class="link" href="${issue(f.issue)}">Follow the work<span class="vh"> on: ${esc(f.title)}</span></a>` : '') : (f.see ? `<a class="link" href="${f.see}">See it<span class="vh">: ${esc(f.title)}</span></a>` : '')}</li>`;
-const href = (g) => g.button.to === 'talk' ? (contact.talk || '#talk') : g.button.to;
+const href = (g) => g.button.to === 'talk' ? (contact.talk ? `mailto:${contact.talk}?subject=${encodeURIComponent('Send: ' + g.name)}` : '#talk') : g.button.to;
 const btn = (g) => `<a class="btn" href="${href(g)}">${esc(g.button.text)}</a>`;
 
 const brandbox = (first) => `<div class="brandbox" data-brand="${first}">${brandCard().replace('>Marram<', `>${BRANDS[first].name}<`)}
@@ -41,13 +41,13 @@ const HERO = {
 };
 const section = (block, title, lead, body) => `<section class="sec sec--soft" data-block="${block}"><div class="wrap"><div class="sec__head"><h2>${title}</h2><p class="lead">${lead}</p></div>${body}</div></section>`;
 const EXTRA = {
-  msps: () => `<section class="sec sec--soft" data-block="send-pair"><div class="wrap pair">${tree()}<div class="pair__w"><h2>You already have the customers, and their trust</h2><p class="lead">You put it in place once. Each customer uses it with its own clients, and everybody sees your name.</p>
-<h3>Who looks after it? You choose</h3><ul class="fork"><li><b>You do</b>You have the code, and you run it. You owe us nothing, not even a message.</li><li><b>We do it with you</b>We make the changes you ask for. We are still working out what "keeping it up to date" includes, so talk to us about what you need.</li></ul></div></div></section>`,
+  msps: () => `<section class="sec sec--soft" data-block="send-pair"><div class="wrap pair">${tree()}<div class="pair__w"><h2>You look after the customers. This goes with it</h2><p class="lead">You put it in place once. Each customer uses it with its own clients, and everybody sees your name.</p>
+<h3>Who looks after it? You choose</h3><ul class="fork"><li><b>You do</b>You have the code, and you run it. You owe us nothing, not even a message.</li><li><b>We do it with you</b>Not on offer yet. We plan to make the changes you ask for, and to keep your version up to date.</li></ul></div></div></section>`,
   logins: () => `<section class="sec sec--soft" data-block="send-chats"><div class="wrap"><div class="sec__head"><h2>The same chat, twice</h2><p class="lead">A made-up client, a made-up login. This is how it works on send.sgit.ai, as a trial. Look at what is still there three months later.</p></div><div class="chats">
 <div class="chat"><h3>The password in the chat</h3><time datetime="2026-09-21">Monday, 21 September</time><p class="msg msg--me msg--open">Your new site is ready! Here is the login: <code>maren</code><code>Harbour-Blue-42</code></p><p class="msg">Lovely, thank you</p><time datetime="2026-12-21">Monday, 21 December</time><p class="after"><b>It is still there.</b> Anyone who opens this chat can read it: on a lost phone, on a shared computer, in a backup.</p></div>
 <div class="chat"><h3>The password in a picture</h3><time datetime="2026-09-21">Monday, 21 September</time><div class="msg msg--me">${secretCard('')}Your new site is ready! Open this picture at send.sgit.ai. I will call you with the words.</div><p class="call"><b>On the phone</b>"maple river candle orbit velvet stone"</p><time datetime="2026-12-21">Monday, 21 December</time><p class="after"><b>A picture is still there.</b> Without the words, it does not show the login. After the end date, our page refuses to open it at all.</p></div>
 </div><p class="checked"><b>One habit to keep:</b> ask your client to change the password after the first login. Then the old one is worth nothing, wherever it is.</p></div></section>`,
-  consultancies: () => section('send-check', 'What we say, and where you can check it', 'You would ask your own clients for this. So here is ours.', `<ul class="claims">${[
+  consultancies: () => section('send-check', 'What we say, and where you can check it', 'Do not take our word for it. Here is where to look.', `<ul class="claims">${[
     ['The server never gets the key', 'It is in the part of the link after the #, or it goes by another road. The server stores what your browser locked.', 'What the server sees', 'https://send.sgit.ai/learn/security/'],
     ['The code on the page is pinned', 'The pages load one release of our code. Every file in it is listed with its hash.', 'The release', 'https://api.send.sgit.ai/'],
     ['We list what does not exist', 'Working, on trial, planned or missing: one public page, made from data.', 'The list', 'https://send.sgit.ai/about/reality/'],
@@ -76,7 +76,7 @@ x.addEventListener('change',put);c.addEventListener('input',put);`;
 const SCRIPT = { msps: BRAND_JS, 'own-version': BRAND_JS };
 
 function page(g) {
-  const { now, next } = split(g), url = BASE + g.file, title = `${g.title} (mock-up)`, m = (k, v, p = 'property') => `<meta ${p}="${k}" content="${esc(v)}">`;
+  const { now, next } = split(g), url = BASE + g.file, title = `${g.title} (AI-made mock-up)`, m = (k, v, p = 'property') => `<meta ${p}="${k}" content="${esc(v)}">`;
   const pics = STEPS[g.id](g.case.map((s) => `A drawing: ${esc(s.picture[0].toLowerCase() + s.picture.slice(1))}.`));
   return `<!DOCTYPE html>
 <html lang="en-GB">
@@ -91,7 +91,7 @@ ${[m('robots', 'noindex', 'name'), m('description', g.lead, 'name'), m('og:type'
 <body>
 <a class="skip" href="#main">Skip to the page</a>
 <svg width="0" height="0" class="defs" aria-hidden="true"><defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0D2A40"/><stop offset=".6" stop-color="#2A6F75"/><stop offset="1" stop-color="#EDB267"/></linearGradient></defs></svg>
-<aside class="mock" aria-label="About this mock-up">Mock-up for issue 229, ${day}. Not the live site.</aside>
+<aside class="mock" aria-label="About this mock-up">AI-made mock-up for issue 229, ${day}. Not the live site.</aside>
 <header class="wrap" data-block="send-top"><div class="top"><a class="name" href="https://send.sgit.ai/">send<span>.sgit.ai</span></a>
 <nav aria-label="On this page"><a href="#how">How it works</a><a href="#now">What works today</a><a href="#help">Questions</a></nav><button type="button" id="look">Dark</button></div></header>
 <main id="main" tabindex="-1">
@@ -109,7 +109,7 @@ ${EXTRA[g.id]()}
 <section class="sec sec--soft" id="help" data-block="send-questions"><div class="wrap help"><div class="sec__head"><h2>Questions you may have</h2></div><div>${g.questions.map(([q, a], i) => `<details${i ? '' : ' open'}><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div></div></section>
 <section class="stage end" data-block="send-take">${hills.replace(/id="hills"/, 'id="hills2"').replace(/(id="|url\(#|href="#)(?!hills2")([\w-]+)/g, '$1$2-e')}<div class="wrap"><h2>${esc(g.end.title)}</h2><p class="lead">${esc(g.end.lead)}</p><div class="btns">${btn(g)}</div>${href(g) === '#talk' ? `<p class="talk" id="talk"><b>Mock-up:</b> this button will open a message to us. The address is not chosen yet.</p>` : ''}</div></section>
 </main>
-<footer class="foot" data-block="send-foot"><div class="wrap"><h2>Who it is for</h2><ul>${drawn.map((o) => `<li><a href="${o.file}"${o === g ? ' aria-current="page"' : ''}>${esc(o.name)}</a></li>`).join('')}</ul><p>Beta: do not send confidential or illegal content. Drawings made as code for this mock-up. All names and secrets here are made up.</p></div></footer>
+<footer class="foot" data-block="send-foot"><div class="wrap"><h2>Who it is for</h2><ul>${drawn.map((o) => `<li><a href="${o.file}"${o === g ? ' aria-current="page"' : ''}>${esc(o.name)}</a></li>`).join('')}</ul><p>Beta: do not send confidential or illegal content. An AI agent made this mock-up: its words, drawings and code. All names and secrets here are made up.</p></div></footer>
 <script>
 (function(){var r=document.documentElement,b=document.getElementById('look'),dark=function(){return r.dataset.theme?r.dataset.theme==='night':matchMedia('(prefers-color-scheme:dark)').matches},say=function(){b.textContent=dark()?'Light':'Dark';b.setAttribute('aria-label',dark()?'Light colours':'Dark colours')};b.onclick=function(){r.dataset.theme=dark()?'day':'night';say()};say();
 ${SCRIPT[g.id] || ''}})();
@@ -157,7 +157,7 @@ function problems(g, html) {
 // --site <file>: compare with the site's own list, website/data/features.json
 const at = process.argv.indexOf('--site'); let bad = 0;
 if (at > 0) { const list = JSON.parse(readFileSync(process.argv[at + 1], 'utf8')).sections.flatMap((x) => x.features || x.items);
-  for (const [id, f] of Object.entries(features)) if (f.site) { const e = list.find((x) => x.feature.startsWith(f.site)); if (e?.status !== f.status) { console.log(`${id}: "${f.status}" here, "${e ? e.status : 'not listed'}" on the site`); bad++; } } }
+  for (const [id, f] of Object.entries(features)) if (id !== 'ask-for-version') { const e = list.find((x) => x.id === (f.entry || id)); if (e?.status !== f.status) { console.log(`${id}: "${f.status}" here, "${e ? e.status : 'not listed'}" on the site`); bad++; } } }
 const out = { 'plan.md': plan(), ...Object.fromEntries(drawn.map((g) => [`pages/${g.file}`, page(g)])) }, check = process.argv.includes('--check');
 for (const [f, s] of Object.entries(out)) {
   const g = drawn.find((x) => f.endsWith(x.file)), now = check ? (existsSync(join(here, f)) ? rd(f) : '') : s;

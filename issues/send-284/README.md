@@ -16,6 +16,6 @@ Let .nav-items wrap on desktop. On the product pages give .g-state > div a minim
 
 ## Completion checks
 
-- [ ] All ten routes fit at both widths, both sizes and both themes without hiding content or clipping focus.
-- [ ] Keyboard users can reach and open Admin and Theme. A jump to a heading leaves it below the header.
-- [ ] Status headings, tags and descriptions fit inside their cards. Long code examples can still scroll inside their own boxes.
+- [x] All ten routes fit at both widths, both sizes and both themes without hiding content or clipping focus.
+- [x] Keyboard users can reach and open Admin and Theme. A jump to a heading leaves it below the header.
+- [x] Status headings, tags and descriptions fit inside their cards. Long code examples can still scroll inside their own boxes.
