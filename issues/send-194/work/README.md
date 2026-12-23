@@ -56,6 +56,8 @@ An agent can play the fresh reader. Say so in the review: it is not the same as 
 
 | Piece | State, 23 Dec 2026 |
 |---|---|
-| [188](../../send-188/) Carousel: a secret in a picture | Back to the maker, two small changes |
-| [189](../../send-189/) Carousel: what we cannot see | Back to the maker, five changes |
-| [191](../../send-191/) Film: one night only | Nearly ready: someone must watch it moving |
+| [188](../../send-188/) Carousel: a secret in a picture | **Ready.** Both changes are in |
+| [189](../../send-189/) Carousel: what we cannot see | **Ready.** All five changes are in |
+| [191](../../send-191/) Film: one night only | Ready, as soon as one person has watched it without sound |
+
+The hand-over of each piece is in [pieces.md](pieces.md). None has Dinis's yes yet.
