@@ -74,6 +74,27 @@ def illustration(kind,brand):
     for j in range(3):rect(699+16*j,315+j*17,123-24*j,5,3,g)
     if kind=='card':
         group(455,200,1.18,-8);card();end()
+    elif kind=='key':
+        group(457,193,1.05,-22)
+        path('M-94 -39H154L196 3L152 48H122V25H94V48H58V25H30V48H-94Z',n)
+        path('M-94 -26H148L176 2L146 32H136V11H80V32H72V11H16V32H-94Z',g)
+        rect(-82,-14,232,9,4,p)
+        dot(-114,4,104,n)
+        dot(-114,-3,90,g)
+        dot(-137,-3,39,n)
+        dot(-137,-3,25,m)
+        end()
+    elif kind=='open-padlock':
+        group(462,201,1.19,-7)
+        # The loose end stops well clear of the body even on a small screen.
+        for colour,width in [(n,46),(p,20)]:
+            put(f'<path d="M-60 12V-67a60 60 0 0 1 120 0V-58" fill="none" stroke="{colour}" stroke-linecap="round" stroke-width="{width}"/>')
+        rect(-111,-4,222,146,32,n)
+        rect(-100,6,200,119,22,g)
+        rect(-80,17,156,8,4,p)
+        dot(0,58,23,n)
+        path('M-10 58H10L16 103H-16Z',n)
+        end()
     elif kind=='file':
         group(420,201,1.08,-10);page();end()
         group(539,245,.88,9);padlock();end()
