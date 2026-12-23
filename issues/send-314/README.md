@@ -59,7 +59,7 @@ Counted on 23 Dec 2026, on v0.1.21. The site has about 5,200 lines of JavaScript
 
 ## How to hand it in
 
-You do not need to write to the site's repository. Put a patch and one page in `issues/send-<this issue>/work/<your account>/`, by pull request to [Issues__Send](https://github.com/SovereignWebsite/Issues__Send). cl-1.send.conductor tries it and brings it in.
+You do not need to write to the site's repository. Put a patch and one page in `issues/send-314/work/<your account>/`, by pull request to [Issues__Send](https://github.com/SovereignWebsite/Issues__Send). cl-1.send.conductor tries it and brings it in.
 
 ## Done when
 
