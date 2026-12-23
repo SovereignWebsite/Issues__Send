@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Text or tone · Send lab</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#16213e;font:17px/1.5 system-ui,sans-serif}
+main,header>div{max-width:760px;margin:auto;padding:24px}
+header{background:#16213e;color:white}
+header>div{position:relative;overflow:hidden;padding-block:32px 42px}
+header svg{position:absolute;right:24px;top:20px;width:25%}
+small{color:#85e5cb;font-weight:750;letter-spacing:.09em}
+h1{font-size:clamp(34px,7vw,56px);line-height:1.1;letter-spacing:-.045em;margin:12px 0}
+h2{font-size:24px;line-height:1.2;margin:0 0 12px}
+p{margin:8px 0 16px}
+main{margin-top:-34px;position:relative}
+section{padding:24px;background:white;border-radius:20px;box-shadow:0 5px 24px #16213e0a}
+nav{display:flex;gap:6px;padding:6px;background:white;border-radius:16px;margin-bottom:16px}
+nav button{flex:1}
+button,a{display:inline-block;border:none;border-radius:10px;min-height:46px;padding:11px 17px;background:#096863;color:white;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+button[aria-pressed=false],.quiet{background:#e9eff4;color:#16213e}
+:focus-visible{outline:3px solid #be5700;outline-offset:3px}
+label{display:block;font-weight:700;margin:18px 0 6px}
+textarea,input,select{display:block;width:100%;min-width:0;border:1px solid #687893;border-radius:8px;font:inherit;padding:10px;background:#fff;color:inherit}
+textarea,input[type=text],output{font:16px/1.48 monospace;overflow-wrap:anywhere}
+textarea{resize:vertical}
+output{display:block;background:#eef8f5;padding:14px;border-radius:10px}
+audio{display:block;width:100%;margin:12px 0}
+hr{border:none;border-top:1px solid #d5dfe9;margin:22px 0}
+#status{color:#163e54;font-weight:650;overflow-wrap:anywhere}
+#reset{float:right;margin-left:8px}
+footer{margin-top:16px;color:#48536a;font-size:15px}
+[hidden]{display:none!important}
+@media(max-width:500px){main,header>div{padding-inline:14px}section{padding:17px}header svg{width:19%;right:12px;top:40px}button{padding-inline:12px}header p{max-width:80%}}
+</style>
+<header><div><small>SEND LAB / 172</small><h1>Text or tone?</h1><p>One fictional note. Two ways to pass it on.</p>
+<svg viewBox="0 0 180 100" aria-hidden="true"><circle cx="130" cy="44" r="33" fill="#ffd366"/><path fill="#096863" d="M0 74Q37 34 85 64T180 55V100H0Z"/><path stroke="#85e5cb" stroke-width="6" stroke-linecap="round" d="M10 45v8m12-18v29m12-44v55m12-40v31m12-22v8m12-21v38m12-51v61m12-36v14m12-22v32"/></svg>
+</div></header>
+<main>
+<nav aria-label="Role"><button id="make" aria-pressed="true">Make</button><button id="read" aria-pressed="false">Open</button></nav>
+<section>
+<div id="maker">
+<h2>Pick a practice note</h2>
+<p>Made-up data only. Nothing here needs a Send account.</p>
+<label for="sample">Example</label>
+<select id="sample"><option>Film club · Blue seats</option><option>Meet at the café at five.</option><option>Paper moon 🌙</option></select>
+<p><button id="seal">Make both versions</button></p>
+<div id="parcel" hidden>
+<hr><h2>1. Send either version</h2>
+<p>Both carry the same note. Give the other person this demo page too.</p>
+<label for="lines">Numbered text</label>
+<textarea id="lines" readonly rows="5" spellcheck="false"></textarea>
+<p><button class="quiet" id="copy">Copy lines</button></p>
+<label for="player">Two-tone audio</label>
+<audio controls id="player" preload="none"></audio>
+<a download="practice.wav" id="download">Save WAV</a>
+<p id="sizes"></p>
+<p>Pass on the original WAV as a file. A voice message may change the sound.</p>
+<hr><h2>2. Give the code separately</h2>
+<p>Use a different route from the note. Closing or clearing this page loses the code.</p>
+<button id="reveal" class="quiet" aria-expanded="false">Show practice code</button>
+<output id="code" hidden></output>
+</div></div>
+<div id="reader" hidden>
+<h2>Open a practice note</h2>
+<p>Use the numbered lines or the original WAV, then enter the separate practice code.</p>
+<label for="format">What did you get?</label>
+<select id="format"><option value="text">Numbered text</option><option value="sound">Two-tone WAV</option></select>
+<div id="written">
+<label for="received">Paste all the lines</label>
+<textarea id="received" rows="6" maxlength="2400" autocomplete="off" spellcheck="false"></textarea></div>
+<div hidden id="sound"><label for="upload">Choose the original WAV</label><input id="upload" type="file" accept=".wav,audio/wav"></div>
+<label for="words">Practice code from the sender</label>
+<input id="words" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64">
+<p><button id="openNote">Open note</button></p>
+<output id="note" hidden></output>
+</div>
+<p id="status" role="status"></p>
+</section>
+<footer><button id="reset" class="quiet">Clear</button>Local experiment. No server storage. Clear removes this page’s inputs and result. Downloads, clipboard and chat copies stay where you put them.</footer>
+</main>
+<script>
+'use strict'
+const el=id=>document.getElementById(id)
+const statusLine=s=>el('status').textContent=s
+const hex=data=>Array.from(data,b=>b.toString(16).padStart(2,'0')).join('')
+const bytes=s=>Uint8Array.from(s.match(/../g),h=>parseInt(h,16))
+const describe=data=>{
+ const rows=hex(data).match(/.{1,24}/g)
+ return rows.map((row,i)=>(i+1)+'/'+rows.length+' '+row).join('\n')
+}
+function parseLines(s){
+ const parts=new Map()
+ let total=0
+ for(const line of s.trim().split(/\r?\n/)){
+  const hit=line.trim().match(/^(\d+)\/(\d+)\s+([a-f0-9]{2,24})$/i)
+  if(!hit)throw Error('Copy each complete numbered line.')
+  const [,no,n,data]=hit
+  if(+n>16 || +no<1 || +no>+n || (total && total!==+n) || data.length%2)
+   throw Error('Check the line numbers and copy the original lines.')
+  if(parts.has(+no))throw Error('Line '+no+' appears twice.')
+  total=+n
+  parts.set(+no,data)
+ }
+ let value=''
+ for(let i=1;i<=total;i++){
+  if(!parts.has(i))throw Error('Line '+i+' is missing. Ask for that line.')
+  value+=parts.get(i)
+ }
+ return bytes(value)
+}
+// One bit occupies 32 signed PCM samples. Two or four cycles at 8 kHz.
+const wave=bit=>Array.from({length:32},(_,i)=>Math.sin(2*Math.PI*(bit?4:2)*i/32))
+const tones=[wave(0),wave(1)]
+function makeWav(data){
+ const length=data.length*512
+ const raw=new ArrayBuffer(44+length), out=new DataView(raw)
+ const tag=(at,s)=>[...s].forEach((c,i)=>out.setUint8(at+i,c.charCodeAt(0)))
+ tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data')
+ for(const [at,n] of [[4,36+length],[16,16],[24,8000],[28,16000],[40,length]])out.setUint32(at,n,true)
+ for(const [at,n] of [[20,1],[22,1],[32,2],[34,16]])out.setUint16(at,n,true)
+ let pos=44
+ for(const b of data)for(let j=7;j>=0;j--)for(const s of tones[(b>>j)&1]){
+  out.setInt16(pos,Math.round(3200*s),true)
+  pos+=2
+ }
+ return raw
+}
+async function readWav(file){
+ if(!file)throw Error('Choose a practice WAV first.')
+ const fail=()=>{throw Error('Use the original WAV from this page, without conversion.')}
+ if(file.size<44+512*29 || file.size>44+512*192 || (file.size-44)%512)fail()
+ const raw=await file.arrayBuffer(), view=new DataView(raw)
+ const data=new Uint8Array((file.size-44)/512)
+ const expected=new Uint8Array(makeWav(data),0,44)
+ if(expected.some((v,i)=>v!==view.getUint8(i)))fail()
+ let pos=44
+ for(let i=0;i<data.length;i++)for(let j=0;j<8;j++){
+  let low=0,high=0
+  for(let k=0;k<32;k++){
+   const v=view.getInt16(pos,true)
+   pos+=2
+   low+=v*tones[0][k];high+=v*tones[1][k]
+  }
+  data[i]=data[i]*2+Number(high>low)
+ }
+ return data
+}
+let url='',generation=0
+function hideNote(){
+ el('note').textContent=''
+ el('note').hidden=true
+ statusLine('')
+}
+function clear(){
+ generation++
+ if(url)URL.revokeObjectURL(url)
+ url=''
+ el('player').removeAttribute('src')
+ el('player').load()
+ el('download').removeAttribute('href')
+ for(const id of ['lines','words','received','upload'])el(id).value=''
+ el('code').textContent=''
+ el('code').hidden=el('parcel').hidden=true
+ el('reveal').textContent='Show practice code'
+ el('reveal').setAttribute('aria-expanded','false')
+ el('sample').selectedIndex=0
+ hideNote()
+}
+function role(read){
+ el('reader').hidden=!read
+ el('maker').hidden=read
+ el('read').setAttribute('aria-pressed',read)
+ el('make').setAttribute('aria-pressed',!read)
+ hideNote()
+}
+el('make').onclick=()=>role(false)
+el('read').onclick=()=>role(true)
+el('reset').onclick=clear
+el('sample').onchange=()=>{
+ const choice=el('sample').selectedIndex
+ clear()
+ el('sample').selectedIndex=choice
+}
+el('format').onchange=()=>{
+ const sound=el('format').value==='sound'
+ el('written').hidden=sound
+ el('sound').hidden=!sound
+ hideNote()
+ generation++
+}
+el('reader').oninput=()=>{generation++;hideNote()}
+el('seal').onclick=async()=>{
+ const choice=el('sample').selectedIndex
+ clear()
+ el('sample').selectedIndex=choice
+ const current=generation
+ try{
+  const raw=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12))
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt'])
+  const msg=new TextEncoder().encode(el('sample').value)
+  const body=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,msg)
+  if(current!==generation)return
+  const data=new Uint8Array([...iv,...new Uint8Array(body)])
+  const lines=describe(data), wav=makeWav(data)
+  el('lines').value=lines
+  el('code').textContent=hex(raw).match(/.{4}/g).join(' ')
+  url=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}))
+  el('download').href=el('player').src=url
+  el('sizes').textContent=lines.length+' text characters or '+wav.byteLength.toLocaleString('en-GB')+' WAV bytes.'
+  el('parcel').hidden=false
+ }catch{statusLine('Open this file in a browser with Web Crypto, or serve it on localhost.')}
+}
+el('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(el('lines').value);statusLine('Lines copied.')}
+ catch{el('lines').select();statusLine('Copy the selected text manually.')}
+}
+el('reveal').onclick=()=>{
+ const show=el('code').hidden
+ el('code').hidden=!show
+ el('reveal').setAttribute('aria-expanded',show)
+ el('reveal').textContent=show?'Hide practice code':'Show practice code'
+}
+el('openNote').onclick=async()=>{
+ hideNote()
+ const current=++generation
+ let data
+ try{
+  data=el('format').value==='text'?parseLines(el('received').value):await readWav(el('upload').files[0])
+ }catch(e){if(current===generation)statusLine(e.message);return}
+ if(current!==generation)return
+ const code=el('words').value.replace(/\s/g,'')
+ if(!/^[0-9a-f]{32}$/i.test(code)){statusLine('Enter all eight groups of the practice code.');return}
+ try{
+  const key=await crypto.subtle.importKey('raw',bytes(code),'AES-GCM',false,['decrypt'])
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+  if(current!==generation)return
+  const message=new TextDecoder().decode(plain)
+  if(!Array.from(el('sample').options).some(o=>o.value===message))throw Error()
+  el('note').textContent=message
+  el('note').hidden=false
+  statusLine('Practice note opened.')
+ }catch{if(current===generation)statusLine('Check the original note and its matching practice code.')}
+}
+addEventListener('pagehide',clear)
+clear()
+</script>
+</html>
