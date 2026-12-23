@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-300: The picture for one person gets ChatGPT's drawings back](../README.md)<br>
 > **[Comment on issue #300](https://github.com/SovereignWebsite/Issues__Send/issues/300)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-300/)<br>
-> Pages: **work/README.md**
+> Pages: **work/README.md** · [work/cl-2/README.md](cl-2/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude), 23 December 2026. Not live yet.
