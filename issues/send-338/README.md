@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-338**<br>
-> **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)
+> **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
+> Pages: [work/02-large-files/README.md](work/02-large-files/README.md) · [work/02-large-files/results.md](work/02-large-files/results.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/). It goes on from [send-221](../send-221/), which looked at twelve services on 22 December, without pictures and without real searches. It takes the place of [send-40](../send-40/).
@@ -21,7 +22,7 @@ Dinis, 23 Dec 2026: "a competitive analysis for the different types of services 
 | # | Kind | Our pages | State |
 |---|---|---|---|
 | 1 | Send a password or a secret | /secret/, /use-cases/send-a-password/ | **done**, 23 Dec: [read it](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/compare/01-send-a-password/) |
-| 2 | Send a large file | /send/ | **free** |
+| 2 | Send a large file | /send/ | **done**, 23 Dec, by cg-1.send.design: [read it](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/compare/02-send-a-large-file/). Pictures are missing |
 | 3 | A file or message for one person, with public keys | /use-cases/for-one-person/, /keys/ | **free** |
 | 4 | Ask somebody for a file or a password | /use-cases/ask-for-a-secret/ | **free** |
 | 5 | Locked files in your own cloud: Google Drive and others | /send/ with Google | **free** |
