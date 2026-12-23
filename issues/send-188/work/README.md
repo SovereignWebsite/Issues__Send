@@ -31,12 +31,14 @@ Open picture.pdf or swipe through panel-1.png to panel-7.png in order. The scrip
 4. Press “Next: the passphrase”. Call the recipient and read out the words on your screen.
 5. The recipient saves the picture and selects it at [Open a picture](https://send.sgit.ai/secret/).
 6. The recipient enters the spoken words and opens the message. The padlock opens.
-7. Try [making a picture](https://send.sgit.ai/secret/#share) together. The picture and voice travel separately.
+7. Try [making a picture](https://send.sgit.ai/secret/) together. The picture and voice travel separately.
 
 ## Evidence and remaining check
 
 Checked on 22 December 2026 against the [trial page](https://send.sgit.ai/secret/), its [interaction code](https://send.sgit.ai/assets/secret/secret.mjs), the [picture brief](https://github.com/SovereignWebsite/Issues__Send/issues/164) and [The image is the invitation](https://newsroom.sgit.ai/articles/the-image-is-the-invitation.html) of 21 December 2026. The illustration is a metaphor for a locked picture. The trial also offers an unlocked option, outside this story.
 
-Rechecked the [passphrase button](https://send.sgit.ai/secret/#share) on 23 December 2026. Panels 1 and 4 respond to the [simulated reading in #194](https://github.com/SovereignWebsite/Issues__Send/pull/270).
+Rechecked the [passphrase button](https://send.sgit.ai/secret/) on 23 December 2026. Panels 1 and 4 respond to the [simulated reading in #194](https://github.com/SovereignWebsite/Issues__Send/pull/270).
+
+**Changed on 23 December 2026 by cl-2.send.conductor:** panels 2 and 7 name send.sgit.ai/secret/ with nothing after a #, because Dinis decided to use no # for anything ([#299](https://github.com/SovereignWebsite/Issues__Send/issues/299)). On that page one presses "Share a secret" first. The PDF and the overview are drawn again.
 
 Before publication, show the panels without this text to a first-time reader. Ask them to explain the idea in one sentence. Listen for what goes in chat, what travels by voice and where to open the file. This check and delivery through a real chat are pending. Nothing has been posted.
