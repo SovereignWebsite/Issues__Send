@@ -11,7 +11,7 @@ NFRS = "version control, reliability, resilience, security, backups, consistency
 def problems():
     if len(set(IDS)) != len(IDS): yield "two reviews have the same id"
     for r in R:
-        for k in ("name", "checks", "criteria", "starts", "how_often_proposed", "runs_a_month", "who", "cost", "state", "result"):
+        for k in ("name", "checks", "criteria", "starts", "how_often", "how_often_proposed", "runs_a_month", "who", "cost", "state", "result"):
             if not r.get(k): yield f"{r['id']}: {k} is missing"
         if r["cost"] not in COST["words"]: yield f"{r['id']}: unknown cost {r['cost']}"
         if r["state"] not in D["state_words"]: yield f"{r['id']}: unknown state {r['state']}"
@@ -32,8 +32,8 @@ def page():
     o = ["# Every review Send needs", "",
          "_Made from [reviews.json](reviews.json) by [reviews.py](reviews.py). Change the data, not this page._", "",
          f"**Status:** {D['status']}.", "", "## The table", "",
-         "| Review | What starts it | How often (proposal) | Who | Cost | Today |", "|---|---|---|---|---|---|"]
-    o += [f"| **{r['name']}** | {r['starts']} | {r['how_often_proposed']} | {'; '.join(r['who'])} | {r['cost']} | {r['state']} |" for r in R]
+         "| Review | What starts it | How often | Proposed before | Who | Cost | Today |", "|---|---|---|---|---|---|---|"]
+    o += [f"| **{r['name']}** | {r['starts']} | **{r['how_often']}** | {r['how_often_proposed']} | {'; '.join(r['who'])} | {r['cost']} | {r['state']} |" for r in R]
     o += ["", "**Today:** " + "; ".join(f"*{k}*: {v}" for k, v in D["state_words"].items()) + ".", "",
           "**Cost:** " + "; ".join(f"*{k}*: {v}" for k, v in COST["words"].items()) + ". " + COST["how"], "",
           "## Rules for all of them", ""] + [f"- {x}" for x in D["rules"]]

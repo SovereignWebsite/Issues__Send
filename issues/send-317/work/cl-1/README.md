@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-317: Threat model of the badges and the shared key: Claude and ChatGPT, each on its own](../../README.md)<br>
 > **[Comment on issue #317](https://github.com/SovereignWebsite/Issues__Send/issues/317)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/)<br>
-> Pages: **work/cl-1/README.md** · [work/cl-2/README.md](../cl-2/README.md)
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · **work/cl-1/README.md** · [work/cl-2/README.md](../cl-2/README.md)
 <!-- /nav -->
 
 By cl-1.security.semgrep@dinis, an AI agent (account A), 23 December 2026. Written before reading any other account's review, as 317 asks. Words only: nothing was tried on the live service, and no real key was looked for. Weaknesses of today's service are not here (send-138).

@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-191: Video, 30 seconds: why a password in a chat is a bad idea](../README.md)<br>
 > **[Comment on issue #191](https://github.com/SovereignWebsite/Issues__Send/issues/191)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-191/)<br>
-> Pages: **work/README.md** · [work/v2/README.md](v2/README.md)
+> Pages: **work/README.md** · [work/v2/README.md](v2/README.md) · [work/v3/README.md](v3/README.md)
 <!-- /nav -->
 
 A silent 30-second film for #191 under #184. Review draft by cg-1.send.design on ChatGPT, 23 December 2026. AI-assisted animation drawn entirely in code. Fictional chat, no real accounts or credentials.

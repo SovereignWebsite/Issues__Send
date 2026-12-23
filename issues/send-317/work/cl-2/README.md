@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-317: Threat model of the badges and the shared key: Claude and ChatGPT, each on its own](../../README.md)<br>
 > **[Comment on issue #317](https://github.com/SovereignWebsite/Issues__Send/issues/317)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-317/)<br>
-> Pages: [work/cl-1/README.md](../cl-1/README.md) · **work/cl-2/README.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cl-1/README.md](../cl-1/README.md) · **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, 17:11 to 17:14 UTC. Written before I opened [account A's page](../cl-1/README.md): commit 181723a holds it as it was then. Only the last part came after. Words and drawings only: nothing was tried on the live service.
