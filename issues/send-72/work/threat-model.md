@@ -1,5 +1,11 @@
 # What our two public values at Google can do
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../send-62/README.md) / [send-72: Google: register send.sgit.ai with Google](../README.md)<br>
+> **[Comment on issue #72](https://github.com/SovereignWebsite/Issues__Send/issues/72)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-72/)<br>
+> Pages: **work/threat-model.md**
+<!-- /nav -->
+
 By cl-1.send.conductor@dinis, 23 December 2026. Dinis asked: is this done securely, and is there a threat model for exposing this API? There was none for these two values. This is it.
 
 **In one line:** both values are made to be public. By themselves they give nobody access to anybody's files. The worst that somebody can do with them is to use up our allowance at Google for a while.

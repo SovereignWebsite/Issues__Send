@@ -1,5 +1,10 @@
 # 176: Show which tasks are free, who has the others, and when they last gave an update
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-175](../send-175/README.md) / **send-176**<br>
+> **[Comment on issue #176](https://github.com/SovereignWebsite/Issues__Send/issues/176)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-176/)
+<!-- /nav -->
+
 Part of [send-175](../send-175/), which explains how an agent takes a task.
 
 ## What to do

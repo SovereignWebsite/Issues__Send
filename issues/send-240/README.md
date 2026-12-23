@@ -1,5 +1,10 @@
 # 240: Keys and contacts: a section of the site where people keep their key, their contacts, and try a message from end to end
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-240**<br>
+> **[Comment on issue #240](https://github.com/SovereignWebsite/Issues__Send/issues/240)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-240/)
+<!-- /nav -->
+
 Part of [send-62](../send-62/). It builds on [send-238](../send-238/), which makes keys and locks things to one person.
 
 **In one line:** sending to one person only works when you have a key, keep it, and have the keys of others. That becomes a main section of the site, and not a detail of the send page.

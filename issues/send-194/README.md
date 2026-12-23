@@ -1,5 +1,11 @@
 # 194: The review: from a draft to something the social media team can post
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-194**<br>
+> **[Comment on issue #194](https://github.com/SovereignWebsite/Issues__Send/issues/194)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-194/)<br>
+> Pages: [work/README.md](work/README.md) · [work/pieces.md](work/pieces.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

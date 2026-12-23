@@ -1,5 +1,10 @@
 # 54: Checker: flag any issue change that has no signed record
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-51](../send-51/README.md) / **send-54**<br>
+> **[Comment on issue #54](https://github.com/SovereignWebsite/Issues__Send/issues/54)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-54/)
+<!-- /nav -->
+
 ## What we want
 
 **A checker that compares every change to an issue with our signed records, and flags any change that has no matching record.**

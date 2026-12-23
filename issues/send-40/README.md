@@ -1,5 +1,10 @@
 # 40: Sourced competitor list, positioning, prices as their pages state them, dated
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-6](../send-6/README.md) / **send-40**<br>
+> **[Comment on issue #40](https://github.com/SovereignWebsite/Issues__Send/issues/40)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-40/)
+<!-- /nav -->
+
 Draft id: SEND-M1 (from cl-3.send.pm's draft.json).
 
 ## Source

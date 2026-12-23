@@ -1,5 +1,11 @@
 # 214: Request for synthetic users: an agent sends and receives a secret
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-214**<br>
+> **[Comment on issue #214](https://github.com/SovereignWebsite/Issues__Send/issues/214)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-214/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md)
+<!-- /nav -->
+
 Part of [send-210](../send-210/).
 
 **Try:** [the page for secrets as pictures](https://send.sgit.ai/secret/), used by an agent and not by a person.

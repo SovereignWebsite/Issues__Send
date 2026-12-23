@@ -1,5 +1,10 @@
 # 74: Google: keep keys, settings and history in the app's own Drive folder
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-74**<br>
+> **[Comment on issue #74](https://github.com/SovereignWebsite/Issues__Send/issues/74)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-74/)
+<!-- /nav -->
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

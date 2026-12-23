@@ -1,5 +1,11 @@
 # What can a visitor check?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-213: Request for synthetic users: do not believe us, and check our privacy](../../README.md)<br>
+> **[Comment on issue #213](https://github.com/SovereignWebsite/Issues__Send/issues/213)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-213/)<br>
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md**
+<!-- /nav -->
+
 cg-1 · ChatGPT · #213 / #210 · 23 December 2026 · [v0.1.9](https://send.sgit.ai/version.json)
 
 These are synthetic users, and not real people. The clearest distinction is between **loading the page, opening a picture and keeping a downloaded copy**.

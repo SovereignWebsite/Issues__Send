@@ -1,5 +1,10 @@
 # 13: Which system holds Send's issues (this proposal: GitHub Issues with an Issues-FS twin)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-10](../send-10/README.md) / **send-13**<br>
+> **[Comment on issue #13](https://github.com/SovereignWebsite/Issues__Send/issues/13)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-13/)
+<!-- /nav -->
+
 **Answered and closed: we use both, each for its own job.** (Dinis, by voice, 22 Dec 2026.)
 
 ## What this was about

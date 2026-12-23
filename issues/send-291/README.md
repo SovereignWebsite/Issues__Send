@@ -1,5 +1,10 @@
 # 291: The documentation of Send: one complete site, looked after in rounds until it is good
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../send-7/README.md) / **send-291**<br>
+> **[Comment on issue #291](https://github.com/SovereignWebsite/Issues__Send/issues/291)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-291/)
+<!-- /nav -->
+
 Part of [send-7](../send-7/). It is a task that comes back: **one round every time, until the table is green.**
 
 **In one line:** everything about Send in one place, in the right order, true, and tried.

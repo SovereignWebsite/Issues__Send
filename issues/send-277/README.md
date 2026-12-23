@@ -1,5 +1,10 @@
 # 277: Does a file over 4 MB really go into a vault? The page says so, and nobody has tried
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-277**<br>
+> **[Comment on issue #277](https://github.com/SovereignWebsite/Issues__Send/issues/277)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-277/)
+<!-- /nav -->
+
 Part of [send-62](../send-62/). It comes from [how large a file can really be](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-81/work/README.md), by account B.
 
 **In one line:** our Send page says that a larger file goes into a vault. By the server's code a vault takes about 4.4 MB for a file. Nobody has tried it on the real server.

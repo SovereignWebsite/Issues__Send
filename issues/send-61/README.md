@@ -1,5 +1,10 @@
 # 61: Bug: a push to Issues__Send does not raise its version
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-60](../send-60/README.md) / **send-61**<br>
+> **[Comment on issue #61](https://github.com/SovereignWebsite/Issues__Send/issues/61)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-61/)
+<!-- /nav -->
+
 ## The bug
 
 **A push to this repository does not change its version, because it has no version.** Nobody can say which state of the issues they are looking at, or which one the website was built from.

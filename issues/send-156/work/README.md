@@ -1,5 +1,11 @@
 # Where does my work belong?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-155](../../send-155/README.md) / [send-156: Agree the rule: dev can always go to main, and main can always go live](../README.md)<br>
+> **[Comment on issue #156](https://github.com/SovereignWebsite/Issues__Send/issues/156)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-156/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For everyone who changes [send.sgit.ai](https://github.com/SGit-AI/SGit-AI__Website__Send). Made for [send-156](../).
 
 ## The rule

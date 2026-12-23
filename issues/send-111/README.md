@@ -1,5 +1,10 @@
 # 111: Propose three to five completely different designs for Send, with mock-ups
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-111**<br>
+> **[Comment on issue #111](https://github.com/SovereignWebsite/Issues__Send/issues/111)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-111/)
+<!-- /nav -->
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to find out

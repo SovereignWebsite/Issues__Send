@@ -1,5 +1,10 @@
 # 47: Nightly Issues-FS twin: every issue as a file, with a completeness check
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-47**<br>
+> **[Comment on issue #47](https://github.com/SovereignWebsite/Issues__Send/issues/47)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-47/)
+<!-- /nav -->
+
 Draft id: SEND-C3 (from cl-3.send.pm's draft.json).
 
 ## Source

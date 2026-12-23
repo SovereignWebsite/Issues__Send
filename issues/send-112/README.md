@@ -1,5 +1,10 @@
 # 112: Break each design into components, and look and feel
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-112**<br>
+> **[Comment on issue #112](https://github.com/SovereignWebsite/Issues__Send/issues/112)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-112/)
+<!-- /nav -->
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

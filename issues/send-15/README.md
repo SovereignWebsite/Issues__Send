@@ -1,5 +1,10 @@
 # 15: R1: confirm cl-3.send.conductor's and cl-3.send.pm's lanes by name
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-10](../send-10/README.md) / **send-15**<br>
+> **[Comment on issue #15](https://github.com/SovereignWebsite/Issues__Send/issues/15)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-15/)
+<!-- /nav -->
+
 **Answered: Dinis confirmed both lanes on 22 Dec 2026.** What is left is their licence, on account C.
 
 ## What this is about

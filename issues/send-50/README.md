@@ -1,5 +1,10 @@
 # 50: A daily check-in card for every account: one-week pilot
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-50**<br>
+> **[Comment on issue #50](https://github.com/SovereignWebsite/Issues__Send/issues/50)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-50/)
+<!-- /nav -->
+
 ## What this is
 
 **One account, one day, one card.** Each account's conductor opens a GitHub issue in the morning, works from it through the day, and closes the day on it with a wrap-up and a handover. One board then shows what every account is doing.

@@ -1,5 +1,10 @@
 # 228: Feedback from the page: Dinis writes on any page, and the agents get it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-228**<br>
+> **[Comment on issue #228](https://github.com/SovereignWebsite/Issues__Send/issues/228)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-228/)
+<!-- /nav -->
+
 > **For Dinis, by voice:** When a message from the page has your signature, may agents act on it as your word? The proposal is under "To decide".
 
 Part of [send-8](../send-8/), the admin section.

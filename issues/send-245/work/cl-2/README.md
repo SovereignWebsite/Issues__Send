@@ -1,5 +1,11 @@
 # The round trip, account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../send-240/README.md) / [send-245: The round trip: drop a key on an AI, send it a message as a picture, and get an answer (every account, once)](../../README.md)<br>
+> **[Comment on issue #245](https://github.com/SovereignWebsite/Issues__Send/issues/245)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-245/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, 11:10 to 11:15 UTC, on the live site v0.1.15. I played the person, with a throwaway key made in a fresh browser. Three helpers played the AI. The test agent was Lamp.
 
 **In short: it works.** Both AIs that can run a program did every step, and I read both answers in my browser. The one that only reads web pages could not, and said so. **All three stopped first:** their place had mail and Drive in it, and the prompt says to ask. So they needed one "yes, go on" from me.

@@ -1,5 +1,10 @@
 # 118: Set up the examples: one folder, one settings file for each brand, one address
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-117](../send-117/README.md) / **send-118**<br>
+> **[Comment on issue #118](https://github.com/SovereignWebsite/Issues__Send/issues/118)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-118/)
+<!-- /nav -->
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

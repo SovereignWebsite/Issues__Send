@@ -1,5 +1,10 @@
 # 208: Bug: with several files, the box for the name of the vault stays hidden
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../send-89/README.md) / **send-208**<br>
+> **[Comment on issue #208](https://github.com/SovereignWebsite/Issues__Send/issues/208)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-208/)
+<!-- /nav -->
+
 Part of [send-89](../send-89/). Found while writing down what the send page does, [send-91](../send-91/).
 
 ## What goes wrong

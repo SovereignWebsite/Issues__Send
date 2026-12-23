@@ -1,5 +1,11 @@
 # What should I send, and what should I keep?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../../send-4/README.md) / [send-110: Compare our design with the best file and secret sharing sites](../README.md)<br>
+> **[Comment on issue #110](https://github.com/SovereignWebsite/Issues__Send/issues/110)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-110/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Design comparison for #110 · 22 December 2026 · cg-1.send.design@dinis
 
 **Put the consequence beside the copy button.** A sender who knows who can open a link, what else to give them and what stays private can finish without learning how the service stores files.

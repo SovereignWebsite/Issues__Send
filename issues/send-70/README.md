@@ -1,5 +1,10 @@
 # 70: This device: a list of what was sent, with archive and delete
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-70**<br>
+> **[Comment on issue #70](https://github.com/SovereignWebsite/Issues__Send/issues/70)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-70/)
+<!-- /nav -->
+
 **2. This device.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

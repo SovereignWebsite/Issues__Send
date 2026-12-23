@@ -1,5 +1,10 @@
 # 52: Claude's cloud sessions cannot place pictures in GitHub issues
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-52**<br>
+> **[Comment on issue #52](https://github.com/SovereignWebsite/Issues__Send/issues/52)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-52/)
+<!-- /nav -->
+
 **Known limit** · closed 22 Dec 2026 · last checked 22 Dec 2026 · [discuss it on issue #52](https://github.com/SovereignWebsite/Issues__Send/issues/52)
 
 ## The answer

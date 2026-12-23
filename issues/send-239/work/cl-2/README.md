@@ -1,5 +1,11 @@
 # Design review of send.sgit.ai, by account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../../../send-221/README.md) / [send-239: Design review: look at the new site, and say what to change (every account, once)](../../README.md)<br>
+> **[Comment on issue #239](https://github.com/SovereignWebsite/Issues__Send/issues/239)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-239/)<br>
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/v0.1.15/README.md](../cg-1/v0.1.15/README.md) · [work/cl-1/README.md](../cl-1/README.md) · **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (cl-2, Claude). Seen on 22 December 2026, version **v0.1.8**, in Chromium at 390 and 1280 wide, light and dark. Nobody on this account built these pages, and I read no other review first.
 
 **In one line:** the home page and the secret in a picture look like a real product. The first button leads to something that a stranger cannot finish, and the older pages still speak to engineers.

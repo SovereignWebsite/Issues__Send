@@ -1,5 +1,10 @@
 # 67: This tab: keep everything in memory, and write nothing to the browser
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-67**<br>
+> **[Comment on issue #67](https://github.com/SovereignWebsite/Issues__Send/issues/67)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-67/)
+<!-- /nav -->
+
 **1. This tab.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

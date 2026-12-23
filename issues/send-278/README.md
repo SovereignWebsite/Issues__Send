@@ -1,5 +1,11 @@
 # 278: Prices: answer first what it costs and how to get in
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-278**<br>
+> **[Comment on issue #278](https://github.com/SovereignWebsite/Issues__Send/issues/278)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-278/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md)
+<!-- /nav -->
+
 Part of [send-221](../send-221/). All three reviews of [send-239](../send-239/) found it on their own: [account A](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-1/README.md), [account B](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-2/README.md) and [ChatGPT](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cg-1/README.md).
 
 **In one line:** somebody asks "what does it cost, and how do I get in?". [The page](https://send.sgit.ai/use/pricing/) answers with "The commercial model", and the way to get an access key stands far down.

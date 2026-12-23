@@ -1,5 +1,10 @@
 # 243: A contact page: how to send something to Dinis and to our agents that only they can open
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-243**<br>
+> **[Comment on issue #243](https://github.com/SovereignWebsite/Issues__Send/issues/243)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-243/)
+<!-- /nav -->
+
 Part of [send-240](../send-240/).
 
 ## What to do

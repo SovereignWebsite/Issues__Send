@@ -1,5 +1,10 @@
 # 11: How may our agents change send.sgit.ai?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-10](../send-10/README.md) / **send-11**<br>
+> **[Comment on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-11/)
+<!-- /nav -->
+
 **Decided, access still to be set up** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
 
 ## What was agreed

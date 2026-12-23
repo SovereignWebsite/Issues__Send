@@ -1,5 +1,10 @@
 # 223: Make the pictures for the product website
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-223**<br>
+> **[Comment on issue #223](https://github.com/SovereignWebsite/Issues__Send/issues/223)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-223/)
+<!-- /nav -->
+
 Part of [send-220](../send-220/).
 
 ## What to do

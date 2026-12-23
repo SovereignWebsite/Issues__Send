@@ -1,5 +1,10 @@
 # 14: Prices beyond the Starter Pack as the live pages state it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-10](../send-10/README.md) / **send-14**<br>
+> **[Comment on issue #14](https://github.com/SovereignWebsite/Issues__Send/issues/14)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-14/)
+<!-- /nav -->
+
 **Answered: the £5 Starter Pack is the only price our agents may publish, until Dinis sets another.** (Dinis, by voice, 22 Dec 2026.)
 
 ## What this is about

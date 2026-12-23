@@ -1,5 +1,10 @@
 # 12: Parity as read, and which build has the multi-gigabyte uploads
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-10](../send-10/README.md) / **send-12**<br>
+> **[Comment on issue #12](https://github.com/SovereignWebsite/Issues__Send/issues/12)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-12/)
+<!-- /nav -->
+
 **Both parts are answered.** Dinis confirmed the meaning of parity on 22 Dec 2026, and the code answers the second part.
 
 ## 1. What does parity mean? Answered

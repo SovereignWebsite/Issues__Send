@@ -1,5 +1,10 @@
 # 151: Let any website send a file or a secret, with one line of HTML
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-151**<br>
+> **[Comment on issue #151](https://github.com/SovereignWebsite/Issues__Send/issues/151)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-151/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

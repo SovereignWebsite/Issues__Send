@@ -1,5 +1,10 @@
 # 36: First pass at both sites: journeys, bugs, screenshots (test files only)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-36**<br>
+> **[Comment on issue #36](https://github.com/SovereignWebsite/Issues__Send/issues/36)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-36/)
+<!-- /nav -->
+
 Draft id: SEND-Q3 (from cl-3.send.pm's draft.json).
 
 ## Source

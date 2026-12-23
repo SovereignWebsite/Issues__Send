@@ -1,5 +1,11 @@
 # 167: Design the picture around it: a card that explains itself
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-167**<br>
+> **[Comment on issue #167](https://github.com/SovereignWebsite/Issues__Send/issues/167)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-167/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to find out

@@ -1,5 +1,11 @@
 # How Send's code is built
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../../send-139/README.md) / [send-140: Agree how Send's code is built: one page of rules for components and layers](../README.md)<br>
+> **[Comment on issue #140](https://github.com/SovereignWebsite/Issues__Send/issues/140)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-140/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Rules for issue 140, to read before you write a line. **Proposed on 22 December 2026, for Dinis to agree.** The five levels, the versions and "no framework, no build step" were agreed before.
 
 ```

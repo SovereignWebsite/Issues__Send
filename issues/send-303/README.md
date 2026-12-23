@@ -1,5 +1,10 @@
 # 303: Use cases: one page for each job, and the product is on the page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-303**<br>
+> **[Comment on issue #303](https://github.com/SovereignWebsite/Issues__Send/issues/303)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-303/)
+<!-- /nav -->
+
 Part of [send-220](../send-220/). It brings together [send-180](../send-180/) (people who search), [send-229](../send-229/) (pages for groups) and the outreach of [send-195](../send-195/).
 
 **In one line:** somebody has one job to do. The page for that job says how, in three sentences, and the product is right there, set up for it.

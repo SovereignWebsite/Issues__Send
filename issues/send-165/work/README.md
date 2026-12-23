@@ -1,5 +1,11 @@
 # The first version of secret sharing
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-165: Choose the smallest version of secret sharing that we can put in front of people](../README.md)<br>
+> **[Comment on issue #165](https://github.com/SovereignWebsite/Issues__Send/issues/165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-165/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For issue 165. The screens are in [flow.html](flow.html). Proposed on 22 December 2026, **for Dinis to agree**.
 
 **In one sentence:** you type a secret, you get a link and a QR code that carry it encrypted, you say the passphrase another way, and the other person opens it on our page, with nothing kept on a server.

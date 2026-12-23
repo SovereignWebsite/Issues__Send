@@ -1,5 +1,10 @@
 # 175: How an agent takes a task: say so, show the plan, start, and give an update every hour
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-175**<br>
+> **[Comment on issue #175](https://github.com/SovereignWebsite/Issues__Send/issues/175)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-175/)
+<!-- /nav -->
+
 **In one line:** before an agent starts a task, it says so on the issue, with its plan, its agents and its branch. Then it starts. It gives an update at least once an hour until there is a pull request. A task that goes quiet for an hour is free again.
 
 ## Why

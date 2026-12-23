@@ -1,5 +1,10 @@
 # 149: Describe what a customer gets when we keep their version up to date
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-116](../send-116/README.md) / **send-149**<br>
+> **[Comment on issue #149](https://github.com/SovereignWebsite/Issues__Send/issues/149)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-149/)
+<!-- /nav -->
+
 Part of [send-116](../send-116/), which explains the idea.
 
 ## What to decide

@@ -1,5 +1,10 @@
 # 64: Turn features on and off by mode, in one place
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-64**<br>
+> **[Comment on issue #64](https://github.com/SovereignWebsite/Issues__Send/issues/64)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-64/)
+<!-- /nav -->
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

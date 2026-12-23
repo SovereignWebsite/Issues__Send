@@ -1,5 +1,10 @@
 # 287: Split Send from Vault on the server, and give Send's server a repository of its own
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-286](../send-286/README.md) / **send-287**<br>
+> **[Comment on issue #287](https://github.com/SovereignWebsite/Issues__Send/issues/287)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-287/)
+<!-- /nav -->
+
 Part of [send-286](../send-286/).
 
 **In one line:** the server we use today does two jobs, sending files and keeping vaults. Send's part goes into a repository of its own, and the vault code stays out of it.

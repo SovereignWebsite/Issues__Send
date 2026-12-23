@@ -1,5 +1,11 @@
 # A secret as a picture, sent and opened by four people, played by account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../send-210/README.md) / [send-211: Request for synthetic users: send a secret as a picture, and open one](../README.md)<br>
+> **[Comment on issue #211](https://github.com/SovereignWebsite/Issues__Send/issues/211)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-211/)<br>
+> Pages: **work/cl-2.md** · [work/cg-1/README.md](cg-1/README.md)
+<!-- /nav -->
+
 **These are synthetic users, and not real people.** Played on 23 December 2026 on send.sgit.ai **v0.1.9**, by helpers of cl-2.send.conductor@dinis (cl-2, Claude), one for each person. The receivers got the picture that the senders really made. I read no other account's result first, and checked the main findings again.
 
 **In one line:** all four managed it, and all four kept the words away from the picture. It fails before that: the picture looks like a trick to whoever receives it, and "do not use a real secret" stops whoever came to send one.

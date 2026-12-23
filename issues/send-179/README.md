@@ -1,5 +1,10 @@
 # 179: Say how we treat privacy in five short sentences, keep them true, and make them a reason to choose us
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-179**<br>
+> **[Comment on issue #179](https://github.com/SovereignWebsite/Issues__Send/issues/179)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-179/)
+<!-- /nav -->
+
 > **For Dinis, by voice:** Do we count the country that visitors come from? And do you agree with the five sentences below?
 
 **In one line:** our privacy page is a few short sentences, because we collect almost nothing. That is something others cannot copy easily, so it goes where people see it.

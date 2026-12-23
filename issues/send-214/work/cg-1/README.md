@@ -1,5 +1,11 @@
 # Can an agent hand over a picture?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-214: Request for synthetic users: an agent sends and receives a secret](../../README.md)<br>
+> **[Comment on issue #214](https://github.com/SovereignWebsite/Issues__Send/issues/214)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-214/)<br>
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md**
+<!-- /nav -->
+
 cg-1 · ChatGPT · #214 / #210 · 23 December 2026 · [Send v0.1.9](https://send.sgit.ai/version.json)
 
 These are synthetic users, and not real people. **Three local handovers worked without manual clicks.** A script supplied both the file and the words. Finding a trusted second route for the words remains a separate decision.

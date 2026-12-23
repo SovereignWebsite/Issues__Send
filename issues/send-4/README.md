@@ -1,5 +1,10 @@
 # 4: Website redesign with several themes
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-4**<br>
+> **[Comment on issue #4](https://github.com/SovereignWebsite/Issues__Send/issues/4)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-4/)
+<!-- /nav -->
+
 ## What we want
 
 **Send with three to five completely different designs, each with several themes, and users who show us which design is best.**

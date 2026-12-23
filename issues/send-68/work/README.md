@@ -1,5 +1,11 @@
 # A page to share one secret, with nothing kept
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../send-62/README.md) / [send-68: Send a secret with no server: the sealed text is in the link or the QR code](../README.md)<br>
+> **[Comment on issue #68](https://github.com/SovereignWebsite/Issues__Send/issues/68)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-68/)<br>
+> Pages: **work/README.md** · [work/first-time-users/report.md](first-time-users/report.md) · [work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md](secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md)
+<!-- /nav -->
+
 **Replaced on 22 December 2026** by the page that sends pictures, in [send-209](../../send-209/work/README.md). The address of this one leads there. The page itself is in the history of this folder, at commit 43a6ec7.
 
 For issue 68. **A prototype for review, not a security approval.** Do not use a real secret until 173 is done.

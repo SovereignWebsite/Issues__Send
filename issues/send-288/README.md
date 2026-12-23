@@ -1,5 +1,10 @@
 # 288: What the server can limit, and our page does not offer: map it, then build it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-288**<br>
+> **[Comment on issue #288](https://github.com/SovereignWebsite/Issues__Send/issues/288)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-288/)
+<!-- /nav -->
+
 Part of [send-2](../send-2/).
 
 **In one line:** the server can already limit how often and how long a file can be fetched. Our page offers a small part of it.

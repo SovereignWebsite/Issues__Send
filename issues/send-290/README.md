@@ -1,5 +1,10 @@
 # 290: Finish the AWS setup, so that anybody can put Send's server on their own account
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-286](../send-286/README.md) / **send-290**<br>
+> **[Comment on issue #290](https://github.com/SovereignWebsite/Issues__Send/issues/290)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-290/)
+<!-- /nav -->
+
 Part of [send-286](../send-286/). It needs [send-287](../send-287/) for the final form, and can be prepared now.
 
 **In one line:** somebody opens a page, signs in to their own AWS account, and has their own Send server a few minutes later.

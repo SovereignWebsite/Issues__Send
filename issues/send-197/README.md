@@ -1,5 +1,10 @@
 # 197: One short report for each account at the end of the working day
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-196](../send-196/README.md) / **send-197**<br>
+> **[Comment on issue #197](https://github.com/SovereignWebsite/Issues__Send/issues/197)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-197/)
+<!-- /nav -->
+
 Part of [send-196](../send-196/), which explains the role.
 
 ## What to do

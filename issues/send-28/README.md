@@ -1,5 +1,10 @@
 # 28: Sign as sender; recipient page shows the verified fingerprint
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-3](../send-3/README.md) / **send-28**<br>
+> **[Comment on issue #28](https://github.com/SovereignWebsite/Issues__Send/issues/28)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-28/)
+<!-- /nav -->
+
 Draft id: SEND-K02 (from cl-3.send.pm's draft.json).
 
 ## Source

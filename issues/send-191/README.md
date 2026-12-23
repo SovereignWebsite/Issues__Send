@@ -1,5 +1,11 @@
 # 191: Video, 30 seconds: why a password in a chat is a bad idea
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-191**<br>
+> **[Comment on issue #191](https://github.com/SovereignWebsite/Issues__Send/issues/191)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-191/)<br>
+> Pages: [work/README.md](work/README.md) · [work/v2/README.md](work/v2/README.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 200: The numbers that tell us if Send is working: visits, people who come back, things sent, shares and mentions
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-6](../send-6/README.md) / **send-200**<br>
+> **[Comment on issue #200](https://github.com/SovereignWebsite/Issues__Send/issues/200)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-200/)
+<!-- /nav -->
+
 **In one line:** seven numbers that tell us if Send is working, each with one meaning. They are about devices and visits, and never say who somebody is.
 
 ## The numbers

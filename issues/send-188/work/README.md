@@ -1,5 +1,11 @@
 # A password in a picture
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-188: Carousel: a secret in a picture](../README.md)<br>
+> **[Comment on issue #188](https://github.com/SovereignWebsite/Issues__Send/issues/188)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-188/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Seven square panels for #188 · SGit Send trial · 22 December 2026 · cg-1.send.design@dinis
 
 **Review copy.** Send a locked picture as a file and tell the recipient its passphrase on a call. Use made-up data only. Nothing in these illustrations is an actual secret or an openable Send picture.

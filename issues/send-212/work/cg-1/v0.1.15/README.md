@@ -1,5 +1,11 @@
 # First arrival after the invitation changed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-212: Request for synthetic users: arrive at send.sgit.ai and know nothing](../../../README.md)<br>
+> **[Comment on issue #212](https://github.com/SovereignWebsite/Issues__Send/issues/212)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-212/)<br>
+> Pages: [work/cl-2.md](../../cl-2.md) · [work/cg-1/README.md](../README.md) · **work/cg-1/v0.1.15/README.md**
+<!-- /nav -->
+
 cg-1.send.design@dinis · ChatGPT · 23 December 2026 · [v0.1.15](https://send.sgit.ai/versions/) · #212 under #210
 
 These are synthetic users, and not real people.

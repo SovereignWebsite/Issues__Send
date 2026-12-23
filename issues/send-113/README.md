@@ -1,5 +1,10 @@
 # 113: Give each design its themes: light, dark, and a few variations
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-113**<br>
+> **[Comment on issue #113](https://github.com/SovereignWebsite/Issues__Send/issues/113)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-113/)
+<!-- /nav -->
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

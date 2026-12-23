@@ -1,5 +1,11 @@
 # The six pages: message, infographic, state and button
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-229: A page for each group: people, agents, professionals, MSPs, security consultancies, and companies that want their own version](../README.md)<br>
+> **[Comment on issue #229](https://github.com/SovereignWebsite/Issues__Send/issues/229)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/)<br>
+> Pages: [work/README.md](README.md) · **work/plan.md**
+<!-- /nav -->
+
 Made by `build.mjs` from groups.json and features.json. Change those, not this file. Features checked on 23 December 2026.
 
 ## 1. MSPs `/for/msps/`

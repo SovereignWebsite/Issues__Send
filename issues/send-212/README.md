@@ -1,5 +1,11 @@
 # 212: Request for synthetic users: arrive at send.sgit.ai and know nothing
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-212**<br>
+> **[Comment on issue #212](https://github.com/SovereignWebsite/Issues__Send/issues/212)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-212/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/v0.1.15/README.md](work/cg-1/v0.1.15/README.md)
+<!-- /nav -->
+
 Part of [send-210](../send-210/).
 
 **Try:** [send.sgit.ai](https://send.sgit.ai/), as it is today.

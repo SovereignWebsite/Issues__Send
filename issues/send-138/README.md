@@ -1,5 +1,11 @@
 # 138: Agree where a weakness goes until it is fixed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-138**<br>
+> **[Comment on issue #138](https://github.com/SovereignWebsite/Issues__Send/issues/138)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-138/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 **Dinis said yes to private reports on 22 Dec 2026.** The infra agent switches them on. [The page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-138/work/README.md) says where a weakness goes, who reads it, and when it becomes public.
 
 Part of [send-124](../send-124/), which explains the idea.

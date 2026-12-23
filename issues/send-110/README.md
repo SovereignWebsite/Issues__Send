@@ -1,5 +1,11 @@
 # 110: Compare our design with the best file and secret sharing sites
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-110**<br>
+> **[Comment on issue #110](https://github.com/SovereignWebsite/Issues__Send/issues/110)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-110/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to find out

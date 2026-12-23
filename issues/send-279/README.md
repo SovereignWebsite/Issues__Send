@@ -1,5 +1,10 @@
 # 279: Try Send without an access key: a few small files, free
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-279**<br>
+> **[Comment on issue #279](https://github.com/SovereignWebsite/Issues__Send/issues/279)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-279/)
+<!-- /nav -->
+
 Part of [send-221](../send-221/). It is the first step before [send-82](../send-82/), where people start with free credit.
 
 **In one line:** today you can open a file, and send a secret, with no access key. To send a file you have to write to us and wait for a key. Somebody who only wants to try Send stops there.

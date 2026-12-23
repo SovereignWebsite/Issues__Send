@@ -1,5 +1,10 @@
 # 126: Show every prompt in the admin section, ready to copy
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-126**<br>
+> **[Comment on issue #126](https://github.com/SovereignWebsite/Issues__Send/issues/126)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-126/)
+<!-- /nav -->
+
 Part of [send-8](../send-8/), which explains the idea.
 
 ## What to do

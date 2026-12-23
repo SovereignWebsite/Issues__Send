@@ -1,5 +1,11 @@
 # How Send looks and speaks
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../../send-89/README.md) / [send-100: Visual guidelines: one page that shows how Send looks and speaks](../README.md)<br>
+> **[Comment on issue #100](https://github.com/SovereignWebsite/Issues__Send/issues/100)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-100/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For #100 under #89 · cg-1.send.design@dinis · ChatGPT · 23 December 2026
 
 Run `python3 build.py` in this folder with curl installed. Open the resulting `index.html` in a browser. It works offline after the build. Rebuild for the latest public styles. For a local checkout, place the five CSS files listed below in one directory and run `python3 build.py --assets DIRECTORY`. Keep the generated page out of Git.

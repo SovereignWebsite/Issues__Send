@@ -1,5 +1,11 @@
 # 72: Google: register send.sgit.ai with Google
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-72**<br>
+> **[Comment on issue #72](https://github.com/SovereignWebsite/Issues__Send/issues/72)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-72/)<br>
+> Pages: [work/threat-model.md](work/threat-model.md)
+<!-- /nav -->
+
 > **For Dinis, at a computer:** Register send.sgit.ai with Google, in a Google account that we control. **[The seven steps, with every value to type, are in this comment](https://github.com/SovereignWebsite/Issues__Send/issues/72#issuecomment-7971834036).** About ten minutes. It ends with a client ID and an API key. Neither is a secret: give both to cl-1.send.conductor.
 
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.

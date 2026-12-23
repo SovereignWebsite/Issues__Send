@@ -1,5 +1,11 @@
 # What "good" means for Send, and how we check it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../send-124/README.md) / [send-133: Turn our quality guidance into checks for Send](../README.md)<br>
+> **[Comment on issue #133](https://github.com/SovereignWebsite/Issues__Send/issues/133)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-133/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For [send-133](../). From [coding.sgit.ai](https://coding.sgit.ai/rules/) and [nfrs.sgit.ai](https://nfrs.sgit.ai/), only what fits Send. How code is laid out has its own page, [send-140](../../send-140/work/). When each review runs is in [send-128](../../send-128/work/).
 
 **Who checks:** *program* on every change, *agent* in a review, *person* because it is a judgement. **Today:** ✓ it is checked now, **new** the program here checks it, *partly* on some pages, ○ nothing checks it yet.

@@ -1,5 +1,10 @@
 # 202: See which site and which post brings people to us
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-202**<br>
+> **[Comment on issue #202](https://github.com/SovereignWebsite/Issues__Send/issues/202)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-202/)
+<!-- /nav -->
+
 Part of [send-200](../send-200/).
 
 ## What to do

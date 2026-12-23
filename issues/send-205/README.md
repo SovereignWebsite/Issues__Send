@@ -1,5 +1,10 @@
 # 205: Connect what a feature costs to make with what it earns
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-196](../send-196/README.md) / **send-205**<br>
+> **[Comment on issue #205](https://github.com/SovereignWebsite/Issues__Send/issues/205)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-205/)
+<!-- /nav -->
+
 Part of [send-196](../send-196/), the accountant for every account.
 
 **In one line:** put what a feature cost to make next to what it earns, so that we can see which features are worth it.

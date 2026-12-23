@@ -1,5 +1,10 @@
 # 77: Google: share a sent file with one named person
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-77**<br>
+> **[Comment on issue #77](https://github.com/SovereignWebsite/Issues__Send/issues/77)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-77/)
+<!-- /nav -->
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

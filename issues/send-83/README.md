@@ -1,5 +1,10 @@
 # 83: Decide what each action on Send costs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-83**<br>
+> **[Comment on issue #83](https://github.com/SovereignWebsite/Issues__Send/issues/83)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-83/)
+<!-- /nav -->
+
 > **For Dinis, by voice:** What does each action cost? A first price for sending a file, for storing it, and for opening it is enough to begin.
 
 Part of [send-82](../send-82/), which explains the idea.

@@ -1,5 +1,10 @@
 # 247: Give the app pages of send.sgit.ai the same strict policy that the secret page has
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-173](../send-173/README.md) / **send-247**<br>
+> **[Comment on issue #247](https://github.com/SovereignWebsite/Issues__Send/issues/247)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-247/)
+<!-- /nav -->
+
 Part of [send-173](../send-173/). Found by cl-1.security.semgrep in [the review](https://github.com/SovereignWebsite/Site__Platform__Semgrep/blob/dev/case-studies/send/README.md), as SEND-7, SEND-8 and SEND-9.
 
 **In one line:** the page for secrets is locked down well. The other pages, which hold access keys, and soon a Google sign-in and private keys, are not yet.

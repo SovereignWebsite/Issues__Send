@@ -1,5 +1,10 @@
 # 49: The synthetic users model: personas, briefs written with QA, runs that replay the site and known bugs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-49**<br>
+> **[Comment on issue #49](https://github.com/SovereignWebsite/Issues__Send/issues/49)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-49/)
+<!-- /nav -->
+
 Draft id: SEND-Q6 (from cl-3.send.pm's batch-2.json).
 
 ## Source

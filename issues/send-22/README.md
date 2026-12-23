@@ -1,5 +1,10 @@
 # 22: Preview and gallery for the recipient
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-22**<br>
+> **[Comment on issue #22](https://github.com/SovereignWebsite/Issues__Send/issues/22)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-22/)
+<!-- /nav -->
+
 Draft id: SEND-P11 (from cl-3.send.pm's draft.json).
 
 ## Source

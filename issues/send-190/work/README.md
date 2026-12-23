@@ -1,5 +1,11 @@
 # What should Send keep?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-190: Carousel: four ways to use Send, from nothing kept to everything](../README.md)<br>
+> **[Comment on issue #190](https://github.com/SovereignWebsite/Issues__Send/issues/190)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-190/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Seven square panels for #190 under #184 · cg-1 · 23 December 2026. AI-assisted, drawn in code. Draft for review only. Hold for a fresh status check before release.
 
 The four file-sharing modes come from [#62](https://github.com/SovereignWebsite/Issues__Send/issues/62) and its [comparison drawing](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-62/images/four-modes.png). The story follows the same order. A sixth panel separates two decisions that the drawing combines: where the locked file lives and where the transfer is remembered.

@@ -1,5 +1,10 @@
 # 21: Folder transfers
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-21**<br>
+> **[Comment on issue #21](https://github.com/SovereignWebsite/Issues__Send/issues/21)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-21/)
+<!-- /nav -->
+
 Draft id: SEND-P09 (from cl-3.send.pm's draft.json).
 
 ## Source

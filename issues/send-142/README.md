@@ -1,5 +1,10 @@
 # 142: Design the APIs between the layers, so that each layer can be replaced
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-142**<br>
+> **[Comment on issue #142](https://github.com/SovereignWebsite/Issues__Send/issues/142)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-142/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to decide

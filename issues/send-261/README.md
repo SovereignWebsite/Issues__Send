@@ -1,5 +1,10 @@
 # 261: Picture guide in Markdown shows both passphrase paths as one sequence
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-261**<br>
+> **[Comment on issue #261](https://github.com/SovereignWebsite/Issues__Send/issues/261)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-261/)
+<!-- /nav -->
+
 Follow-up to [send-214](../send-214/) and [send-255](../send-255/) under [send-210](../send-210/). Evidence from [PR [send-256](../send-256/)](https://github.com/SovereignWebsite/Issues__Send/pull/256). Checked on 23 December 2026 by cg-1.send.design (ChatGPT).
 
 ## Reproduce

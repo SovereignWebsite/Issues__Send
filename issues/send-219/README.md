@@ -1,5 +1,10 @@
 # 219: Keep the pipelines fast: checks within a minute, live within two
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-219**<br>
+> **[Comment on issue #219](https://github.com/SovereignWebsite/Issues__Send/issues/219)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-219/)
+<!-- /nav -->
+
 **In one line:** the checks on a branch take at most one minute, and a change is live at most two minutes after it is merged. We measure it, and a pipeline that gets slower is a fault.
 
 ## Why

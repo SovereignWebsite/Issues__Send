@@ -1,5 +1,10 @@
 # 53: Only our team can create, comment on or change issues
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-53**<br>
+> **[Comment on issue #53](https://github.com/SovereignWebsite/Issues__Send/issues/53)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-53/)
+<!-- /nav -->
+
 > **For Dinis, at a computer:** open [the settings of this repository](https://github.com/SovereignWebsite/Issues__Send/settings), go to Features, then Issues, and choose "Collaborators only". GitHub has no other way to change this, so no agent can do it.
 
 ## What we want

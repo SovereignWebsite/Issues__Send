@@ -1,5 +1,10 @@
 # 3: PKI natively, mostly without the backend
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-3**<br>
+> **[Comment on issue #3](https://github.com/SovereignWebsite/Issues__Send/issues/3)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-3/)
+<!-- /nav -->
+
 Draft id: SEND-K (from cl-3.send.pm's draft.json).
 
 ## Source

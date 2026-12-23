@@ -1,5 +1,10 @@
 # 69: Send a file with no server: save the encrypted file and pass it on yourself
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-69**<br>
+> **[Comment on issue #69](https://github.com/SovereignWebsite/Issues__Send/issues/69)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-69/)
+<!-- /nav -->
+
 **1. This tab.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

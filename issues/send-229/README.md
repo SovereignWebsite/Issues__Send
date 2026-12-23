@@ -1,5 +1,11 @@
 # 229: A page for each group: people, agents, professionals, MSPs, security consultancies, and companies that want their own version
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-229**<br>
+> **[Comment on issue #229](https://github.com/SovereignWebsite/Issues__Send/issues/229)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/)<br>
+> Pages: [work/README.md](work/README.md) · [work/plan.md](work/plan.md)
+<!-- /nav -->
+
 Part of [send-220](../send-220/). The groups and their messages are in [the draft strategy](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-195/work/strategy.md), [send-195](../send-195/).
 
 ## Why

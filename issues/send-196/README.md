@@ -1,5 +1,10 @@
 # 196: An accountant for every account: how many tasks it takes, how many it finishes, and what they cost
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-175](../send-175/README.md) / **send-196**<br>
+> **[Comment on issue #196](https://github.com/SovereignWebsite/Issues__Send/issues/196)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-196/)
+<!-- /nav -->
+
 **In one line:** each account has an agent that counts: tasks taken, tasks done, and what they cost. At the end of the working day it writes one short report.
 
 ## Why

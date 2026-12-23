@@ -1,5 +1,11 @@
 # 81: SG/Send service: find out how large a file can really be
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-81**<br>
+> **[Comment on issue #81](https://github.com/SovereignWebsite/Issues__Send/issues/81)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-81/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 **4. SG/Send service.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to find out

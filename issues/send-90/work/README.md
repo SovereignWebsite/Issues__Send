@@ -1,5 +1,11 @@
 # Who uses Send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../../send-89/README.md) / [send-90: Define who uses Send: the user types, and how many of each we test with](../README.md)<br>
+> **[Comment on issue #90](https://github.com/SovereignWebsite/Issues__Send/issues/90)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-90/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For issue 90. The data is in [users.json](users.json): ten types, with three invented people or agents for each of the first eight, and one for each of the two added for the outreach pages (#229). **Everybody is invented, and all of it is an assumption:** we have no data from real users yet.
 
 | Type | Who | What they want | Way that fits | To test with |

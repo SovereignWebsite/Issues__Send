@@ -1,5 +1,10 @@
 # 120: Example: a company encrypts its own data before it shares it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-117](../send-117/README.md) / **send-120**<br>
+> **[Comment on issue #120](https://github.com/SovereignWebsite/Issues__Send/issues/120)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-120/)
+<!-- /nav -->
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

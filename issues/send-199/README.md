@@ -1,5 +1,10 @@
 # 199: In the admin section: what waits for Dinis, and what every account did and what it cost
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-199**<br>
+> **[Comment on issue #199](https://github.com/SovereignWebsite/Issues__Send/issues/199)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-199/)
+<!-- /nav -->
+
 Part of [send-8](../send-8/), the admin section.
 
 ## What to do

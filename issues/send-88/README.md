@@ -1,5 +1,10 @@
 # 88: Decide how we will know whether people pay after the value
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-88**<br>
+> **[Comment on issue #88](https://github.com/SovereignWebsite/Issues__Send/issues/88)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-88/)
+<!-- /nav -->
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to find out

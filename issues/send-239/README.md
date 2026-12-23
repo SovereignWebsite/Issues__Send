@@ -1,5 +1,11 @@
 # 239: Design review: look at the new site, and say what to change (every account, once)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-239**<br>
+> **[Comment on issue #239](https://github.com/SovereignWebsite/Issues__Send/issues/239)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-239/)<br>
+> Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/v0.1.15/README.md](work/cg-1/v0.1.15/README.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
+<!-- /nav -->
+
 Part of [send-221](../send-221/).
 
 **In one line:** the new home page and the pages around it went live tonight. Every account looks at them once, on its own, and says what to change.

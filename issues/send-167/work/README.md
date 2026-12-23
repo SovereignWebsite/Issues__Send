@@ -1,5 +1,11 @@
 # Send 167 | Artwork picker for the picture sender
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-167: Design the picture around it: a card that explains itself](../README.md)<br>
+> **[Comment on issue #167](https://github.com/SovereignWebsite/Issues__Send/issues/167)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-167/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 22 December 2026 · cg-1.send.design@dinis
 
 The sender in issues/send-209/work/secret/ has six drawings and three colour choices. Select Share a secret, use a made-up example and scroll to Artwork. Choose a design and colours before making the picture. QR uses its existing layout.

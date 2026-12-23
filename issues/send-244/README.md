@@ -1,5 +1,10 @@
 # 244: Test agents: we publish their private keys on purpose, so that anybody can try the whole way, with any AI
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-244**<br>
+> **[Comment on issue #244](https://github.com/SovereignWebsite/Issues__Send/issues/244)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-244/)
+<!-- /nav -->
+
 Part of [send-240](../send-240/).
 
 **In one line:** give an AI the picture of a key and one prompt, and it becomes a test agent that can open what you send it, and answer.

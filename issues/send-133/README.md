@@ -1,5 +1,11 @@
 # 133: Turn our quality guidance into checks for Send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-133**<br>
+> **[Comment on issue #133](https://github.com/SovereignWebsite/Issues__Send/issues/133)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-133/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

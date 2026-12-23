@@ -1,5 +1,11 @@
 # The twenty ideas, in the order that people need them
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-186: List the twenty ideas we want to explain, in the order people need them](../README.md)<br>
+> **[Comment on issue #186](https://github.com/SovereignWebsite/Issues__Send/issues/186)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-186/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For [send-186](../). Written on 22 Dec 2026. The same list as data, with a quote from each source, is in [ideas.json](ideas.json).
 
 **True today:** "yes" means that the sentence is true now. "Partly" means that some of it is true, or that the site has it with a limit. For most, sending needs an access token, and no live run is recorded ([send-35](../../send-35/)). "No" means that it is not live, so the sentence says "coming".

@@ -1,5 +1,10 @@
 # 293: Nine small faults found while writing the help page: messages and buttons that mislead
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-293**<br>
+> **[Comment on issue #293](https://github.com/SovereignWebsite/Issues__Send/issues/293)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-293/)
+<!-- /nav -->
+
 Part of [send-220](../send-220/). Found while trying everything that is on the page "When something goes wrong" ([send-291](../send-291/), live with v0.1.18), on v0.1.17 against the server for tests.
 
 **In one line:** when all goes well the pages are good. When something is wrong, some of them say the wrong thing.

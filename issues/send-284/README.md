@@ -1,5 +1,10 @@
 # 284: Keep navigation and audience cards within the screen at twice the text size
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-284**<br>
+> **[Comment on issue #284](https://github.com/SovereignWebsite/Issues__Send/issues/284)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-284/)
+<!-- /nav -->
+
 Follow-up to [send-239](../send-239/) and [send-220](../send-220/), including the audience cards from [send-229](../send-229/). The mobile focus fix in [send-273](../send-273/) worked in this test.
 
 ## Reproduce

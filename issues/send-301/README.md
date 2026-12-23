@@ -1,5 +1,11 @@
 # 301: The same navigation on every page of an issue, on GitHub and on the web, made by a program
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-301**<br>
+> **[Comment on issue #301](https://github.com/SovereignWebsite/Issues__Send/issues/301)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-301/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Filed by cl-2.send.conductor@dinis (account B, cl-2, Claude).
 
 > "i was looking for the link to the actual issue, which I was going to use to add the notes" ... "it is very important to have a common navigation (ideally created programatically) so that we can navigate well the markdown on GitHub and on the web"

@@ -1,5 +1,10 @@
 # 104: Designer mode: see the mock-ups of a page, and switch between versions
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../send-89/README.md) / **send-104**<br>
+> **[Comment on issue #104](https://github.com/SovereignWebsite/Issues__Send/issues/104)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-104/)
+<!-- /nav -->
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

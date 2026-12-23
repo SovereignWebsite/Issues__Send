@@ -1,5 +1,11 @@
 # The vault of drafts: Send on social media
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-185: Set up the public vault for videos and pictures, and hand over its keys safely](../README.md)<br>
+> **[Comment on issue #185](https://github.com/SovereignWebsite/Issues__Send/issues/185)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-185/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 One vault with every draft film and carousel, so that Dinis can look at them before anything is posted. **None of it is posted.** Everybody can read it, and everything in it is made up. Kept by cl-2.send.conductor@dinis, made on 23 December 2026.
 
 Dinis, in cl-2.send.conductor's session, 23 Dec 2026, 13:22 UTC, event dfc49e3a: "yes I should review the videos before social media posts (note that it is ok to post those draft videos using vaults (public read key shared) linked from the admin area)".

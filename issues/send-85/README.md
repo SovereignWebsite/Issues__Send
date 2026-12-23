@@ -1,5 +1,10 @@
 # 85: Below zero: nothing is blocked, and the page asks
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-85**<br>
+> **[Comment on issue #85](https://github.com/SovereignWebsite/Issues__Send/issues/85)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-85/)
+<!-- /nav -->
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 42: Map logging and monitoring on the append lane plus the cache
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-9](../send-9/README.md) / **send-42**<br>
+> **[Comment on issue #42](https://github.com/SovereignWebsite/Issues__Send/issues/42)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-42/)
+<!-- /nav -->
+
 Draft id: SEND-B1 (from cl-3.send.pm's draft.json).
 
 ## Source

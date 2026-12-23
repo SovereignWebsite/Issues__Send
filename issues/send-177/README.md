@@ -1,5 +1,11 @@
 # 177: Decide what the picture says about itself: its type, how it opens, its colours and a checksum
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-177**<br>
+> **[Comment on issue #177](https://github.com/SovereignWebsite/Issues__Send/issues/177)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-177/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to decide

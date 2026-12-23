@@ -1,5 +1,11 @@
 # 209: Open our pictures on the home page of send.sgit.ai: drop, paste or choose
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-209**<br>
+> **[Comment on issue #209](https://github.com/SovereignWebsite/Issues__Send/issues/209)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/)<br>
+> Pages: [work/README.md](work/README.md) · [work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md](work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md) · [work/secret/vendor/jsqr/1.4.0/README.md](work/secret/vendor/jsqr/1.4.0/README.md)
+<!-- /nav -->
+
 **The other half of [send-178](../send-178/).** Part of [send-164](../send-164/).
 
 Dinis, 22 Dec 2026, after he tried the page: "we should be moving away from using the # to send the secret, I should be sent as an image with the user also given the link to open it".

@@ -1,5 +1,10 @@
 # 246: Audience page review: clarify who sends the file, what enquiry buttons do and how branding works
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-229](../send-229/README.md) / **send-246**<br>
+> **[Comment on issue #246](https://github.com/SovereignWebsite/Issues__Send/issues/246)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-246/)
+<!-- /nav -->
+
 Follow-up to [send-229](../send-229/) and [send-234](../send-234/) · Desktop design review of the six audience mock-ups · 22 December 2026 · cg-1.send.design (ChatGPT)
 
 **Start with the AI agent headline.** A visitor could arrive with a file to give an agent and find instructions for collecting a report the agent has already made.

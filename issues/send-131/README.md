@@ -1,5 +1,10 @@
 # 131: A daily look with fresh eyes at what changed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-131**<br>
+> **[Comment on issue #131](https://github.com/SovereignWebsite/Issues__Send/issues/131)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-131/)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 114: Let the site carry several designs, each with its own themes
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-114**<br>
+> **[Comment on issue #114](https://github.com/SovereignWebsite/Issues__Send/issues/114)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-114/)
+<!-- /nav -->
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

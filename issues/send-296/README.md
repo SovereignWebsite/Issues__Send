@@ -1,5 +1,10 @@
 # 296: Keep file sending and opening within reach from Contents and Menu on designs 3 and 5
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-296**<br>
+> **[Comment on issue #296](https://github.com/SovereignWebsite/Issues__Send/issues/296)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-296/)
+<!-- /nav -->
+
 Follow-up to [send-111](../send-111/), [send-114](../send-114/) and [send-115](../send-115/) under [send-220](../send-220/). Tested on 23 December 2026 with public v0.1.16 pages replayed in Chromium at 390 × 844. This is a navigation observation without human participants.
 
 ## Reproduce

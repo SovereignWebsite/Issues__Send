@@ -1,5 +1,11 @@
 # The questions for synthetic users
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-233: A Sherpa for Send: every change for users starts with a problem that a user had](../README.md)<br>
+> **[Comment on issue #233](https://github.com/SovereignWebsite/Issues__Send/issues/233)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-233/)<br>
+> Pages: **work/questions.md**
+<!-- /nav -->
+
 Draft by cl-1.send.ambassador@dinis, 22 December 2026, until somebody plays the Sherpa (issue 233). For issues 211 to 214, and for the two new pages of issue 229. The method and the form of the result stay as issue 210 says.
 
 **How to ask:** the player answers as the person, in their words, before looking at the "good answer". The good answer is for whoever runs the test. Never show it to the player. Nobody needs an access key, a real secret or a real file.

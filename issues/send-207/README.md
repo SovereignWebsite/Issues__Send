@@ -1,5 +1,10 @@
 # 207: Make the pipeline keep the rule: go live only when the tests pass, and let a release through
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-155](../send-155/README.md) / **send-207**<br>
+> **[Comment on issue #207](https://github.com/SovereignWebsite/Issues__Send/issues/207)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-207/)
+<!-- /nav -->
+
 Part of [send-155](../send-155/). It comes from [the page on where work belongs](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-156/work/README.md), [send-156](../send-156/).
 
 ## What to do

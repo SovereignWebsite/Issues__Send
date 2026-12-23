@@ -1,5 +1,10 @@
 # 206: Count visits, secrets sent, files sent and shares, and put the numbers on the page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-206**<br>
+> **[Comment on issue #206](https://github.com/SovereignWebsite/Issues__Send/issues/206)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-206/)
+<!-- /nav -->
+
 Part of [send-200](../send-200/), which says what each number means. [The page with the numbers](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/kpis/) exists, and has none in it yet.
 
 ## What to do

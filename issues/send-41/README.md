@@ -1,5 +1,10 @@
 # 41: Public admin section: public side of the issues and the feature map
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-41**<br>
+> **[Comment on issue #41](https://github.com/SovereignWebsite/Issues__Send/issues/41)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-41/)
+<!-- /nav -->
+
 Draft id: SEND-A1 (from cl-3.send.pm's draft.json).
 
 ## Source

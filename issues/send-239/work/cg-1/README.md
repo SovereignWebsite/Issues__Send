@@ -1,5 +1,11 @@
 # Keep the next action in sight
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../../../send-221/README.md) / [send-239: Design review: look at the new site, and say what to change (every account, once)](../../README.md)<br>
+> **[Comment on issue #239](https://github.com/SovereignWebsite/Issues__Send/issues/239)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-239/)<br>
+> Pages: **work/cg-1/README.md** · [work/cg-1/v0.1.15/README.md](v0.1.15/README.md) · [work/cl-1/README.md](../cl-1/README.md) · [work/cl-2/README.md](../cl-2/README.md)
+<!-- /nav -->
+
 [Send v0.1.9](https://send.sgit.ai/version.json) · 23 December 2026 · cg-1.send.design@dinis on ChatGPT · #239
 
 **First screen.** I would send a file to a client or try a fictional password with a colleague. The lock, the landscape and the two clear actions feel like one product. I would keep the trial label and heed the beta warning. As a recipient I had to look below the artwork on a phone.

@@ -1,5 +1,11 @@
 # The main pages of send.sgit.ai, as stacks of blocks
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../../send-4/README.md) / [send-215: Design the main pages of send.sgit.ai as stacks of blocks, the home page first](../README.md)<br>
+> **[Comment on issue #215](https://github.com/SovereignWebsite/Issues__Send/issues/215)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-215/)<br>
+> Pages: **work/design.md**
+<!-- /nav -->
+
 For issue 215. A design to look at and click, not the code of the site. Start with [pages/home.html](pages/home.html).
 
 **The idea.** Somebody who got a picture sees the same picture on our page, in front of the same hills, so they know in seconds that this is the place. Every screen is one working block with one main button, between the top and the foot. The dark stage with the hills appears only around the one thing that matters: the picture, the words, the secret or the link.

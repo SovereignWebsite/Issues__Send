@@ -1,5 +1,10 @@
 # 30: Keyring encrypted at rest, opened by a passkey
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-3](../send-3/README.md) / **send-30**<br>
+> **[Comment on issue #30](https://github.com/SovereignWebsite/Issues__Send/issues/30)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-30/)
+<!-- /nav -->
+
 Draft id: SEND-K04 (from cl-3.send.pm's draft.json).
 
 ## Source

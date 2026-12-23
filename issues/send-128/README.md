@@ -1,5 +1,11 @@
 # 128: Map every review we need: what, how often, and by which kind of agent
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-128**<br>
+> **[Comment on issue #128](https://github.com/SovereignWebsite/Issues__Send/issues/128)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-128/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 > **For Dinis, by voice:** Do you agree how often each review runs? [The table](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-128/work/README.md) has a proposal for each of the 17. In short: programs on every change, one agent a day when something changed, one part in depth each week, and everything before a release.
 
 Part of [send-124](../send-124/), which explains the idea.

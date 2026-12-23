@@ -1,5 +1,11 @@
 # Prices, read by somebody who knows nothing
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../../send-221/README.md) / [send-278: Prices: answer first what it costs and how to get in](../README.md)<br>
+> **[Comment on issue #278](https://github.com/SovereignWebsite/Issues__Send/issues/278)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-278/)<br>
+> Pages: **work/cl-2.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, about 13:25 UTC, on [the live page](https://send.sgit.ai/use/pricing/), v0.1.16, on a screen of the size of a phone. The visitor is Omar, a plumber we made up, played by an agent. He saw the first screen alone and answered, and then the rest. **That is not a person.**
 
 | Question | From the first screen | Right? |

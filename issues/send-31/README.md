@@ -1,5 +1,10 @@
 # 31: Find a recipient's key (pki.sgit.ai records, team/keys.json)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-3](../send-3/README.md) / **send-31**<br>
+> **[Comment on issue #31](https://github.com/SovereignWebsite/Issues__Send/issues/31)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-31/)
+<!-- /nav -->
+
 Draft id: SEND-K05 (from cl-3.send.pm's draft.json).
 
 ## Source

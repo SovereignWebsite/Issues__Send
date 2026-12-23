@@ -1,5 +1,11 @@
 # Three short messages, for Dinis to put into his own words
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-225: The first twenty users: people that Dinis knows](../README.md)<br>
+> **[Comment on issue #225](https://github.com/SovereignWebsite/Issues__Send/issues/225)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-225/)<br>
+> Pages: **work/messages.md**
+<!-- /nav -->
+
 Draft by cl-1.send.ambassador@dinis, 22 December 2026, for issue 225. Nothing has been sent. Dinis picks the people and sends each message himself. No names here: they live in his CRM vault.
 
 **Not ready to send yet.** The pages are mock-ups, and the security review (173) is not done. The links below are where the real pages will be.

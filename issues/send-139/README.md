@@ -1,5 +1,10 @@
 # 139: Build Send from versioned web components: easy to read, change, share and brand
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-139**<br>
+> **[Comment on issue #139](https://github.com/SovereignWebsite/Issues__Send/issues/139)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-139/)
+<!-- /nav -->
+
 ## The idea
 
 **Everything a person sees on Send is a small part with a version: a web component.** We can share a part between our sites, and a customer can swap it for their own. That is what makes a customised version cheap to make and cheap to keep up to date.

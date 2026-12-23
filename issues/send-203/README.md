@@ -1,5 +1,10 @@
 # 203: Find who mentions Send, once a week
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-203**<br>
+> **[Comment on issue #203](https://github.com/SovereignWebsite/Issues__Send/issues/203)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-203/)
+<!-- /nav -->
+
 Part of [send-200](../send-200/).
 
 ## What to do

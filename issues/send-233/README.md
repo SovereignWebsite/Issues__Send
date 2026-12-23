@@ -1,5 +1,11 @@
 # 233: A Sherpa for Send: every change for users starts with a problem that a user had
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-233**<br>
+> **[Comment on issue #233](https://github.com/SovereignWebsite/Issues__Send/issues/233)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-233/)<br>
+> Pages: [work/questions.md](work/questions.md)
+<!-- /nav -->
+
 Part of [send-220](../send-220/).
 
 ## Why

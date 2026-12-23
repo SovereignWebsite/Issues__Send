@@ -1,5 +1,11 @@
 # 68: Send a secret with no server: the sealed text is in the link or the QR code
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-68**<br>
+> **[Comment on issue #68](https://github.com/SovereignWebsite/Issues__Send/issues/68)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-68/)<br>
+> Pages: [work/README.md](work/README.md) · [work/first-time-users/report.md](work/first-time-users/report.md) · [work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md](work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md)
+<!-- /nav -->
+
 **1. This tab.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

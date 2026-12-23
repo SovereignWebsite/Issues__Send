@@ -1,5 +1,10 @@
 # 26: Document MCP and CLI on send.sgit.ai (what exists, what does not)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-26**<br>
+> **[Comment on issue #26](https://github.com/SovereignWebsite/Issues__Send/issues/26)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-26/)
+<!-- /nav -->
+
 Draft id: SEND-P29 (from cl-3.send.pm's draft.json).
 
 ## Source

@@ -1,5 +1,11 @@
 # The two programs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../../send-13/README.md) / [send-301: The same navigation on every page of an issue, on GitHub and on the web, made by a program](../README.md)<br>
+> **[Comment on issue #301](https://github.com/SovereignWebsite/Issues__Send/issues/301)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-301/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026. Tried on a copy, on nothing else.
 
 | | [nav.py](nav.py), for GitHub | [web.patch](web.patch), for the site |

@@ -1,5 +1,11 @@
 # 232: One public vault for each account that plays synthetic users: what they did, saw and thought
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-232**<br>
+> **[Comment on issue #232](https://github.com/SovereignWebsite/Issues__Send/issues/232)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-232/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md)
+<!-- /nav -->
+
 Part of [send-220](../send-220/). The requests are [send-211](../send-211/) to [send-214](../send-214/), and the method is [send-210](../send-210/).
 
 ## Why

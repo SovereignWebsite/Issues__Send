@@ -1,5 +1,11 @@
 # Ten pictures for the product site
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-221: Learn from the best: how other services for files and secrets present themselves, and what our site needs](../README.md)<br>
+> **[Comment on issue #221](https://github.com/SovereignWebsite/Issues__Send/issues/221)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-221/)<br>
+> Pages: [work/competitors.md](competitors.md) · **work/pictures.md** · [work/seo.md](seo.md) · [work/site-map.md](site-map.md)
+<!-- /nav -->
+
 For issues 221 and 223. The drawings in `home.html` are already made as code, and the whole page is about 136 KB. **Use those first.** This brief is for what is still missing, and for richer versions.
 
 ## One look

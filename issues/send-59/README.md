@@ -1,5 +1,10 @@
 # 59: Release send.sgit.ai v0.2.0: dev merged into main
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-59**<br>
+> **[Comment on issue #59](https://github.com/SovereignWebsite/Issues__Send/issues/59)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-59/)
+<!-- /nav -->
+
 ## What we want
 
 **Release send.sgit.ai v0.2.0: everything on `dev` today, merged into `main` with a pull request.** It is the first release made this way, and it sets the pattern for the next ones.

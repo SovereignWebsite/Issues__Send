@@ -1,5 +1,10 @@
 # 259: Choosing an ordinary photo to send stops you: "There is a code in this picture"
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-259**<br>
+> **[Comment on issue #259](https://github.com/SovereignWebsite/Issues__Send/issues/259)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-259/)
+<!-- /nav -->
+
 Part of [send-221](../send-221/). Found while playing Dara for [send-212](../send-212/).
 
 **In one line:** when you choose an ordinary photo on [the Send page](https://send.sgit.ai/send/), it stops you with a question, and it often says that there is a code in the photo when there is none.

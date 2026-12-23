@@ -1,5 +1,10 @@
 # 37: Side-by-side comparison of both sites, from the parity table checked by Q3
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-37**<br>
+> **[Comment on issue #37](https://github.com/SovereignWebsite/Issues__Send/issues/37)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-37/)
+<!-- /nav -->
+
 Draft id: SEND-Q4 (from cl-3.send.pm's draft.json).
 
 ## Source

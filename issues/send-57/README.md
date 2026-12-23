@@ -1,5 +1,10 @@
 # 57: GitHub-Issues-FS: principles and rules a program can check, tied to keys
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-57**<br>
+> **[Comment on issue #57](https://github.com/SovereignWebsite/Issues__Send/issues/57)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-57/)
+<!-- /nav -->
+
 ## What we want
 
 **The way we work with issues, written as rules a program can check, and tied to our agents' keys.** The same files must always give the same answer, whoever runs the check.

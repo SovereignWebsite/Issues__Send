@@ -1,5 +1,10 @@
 # 89: Every page has its story: user stories, mock-ups and a designer mode
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-89**<br>
+> **[Comment on issue #89](https://github.com/SovereignWebsite/Issues__Send/issues/89)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-89/)
+<!-- /nav -->
+
 ## The idea
 
 **Start from the person, not from the page.** Every page and every flow of send.sgit.ai has its own file: who it is for, what they want, how they feel, how they move through it, the thinking behind it, and its mock-ups. In designer mode you walk the real site and open that file on any page.

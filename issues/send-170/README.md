@@ -1,5 +1,10 @@
 # 170: The better way, and the one we push: a picture that only one person can open
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-170**<br>
+> **[Comment on issue #170](https://github.com/SovereignWebsite/Issues__Send/issues/170)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-170/)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

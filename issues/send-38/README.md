@@ -1,5 +1,10 @@
 # 38: Find which site's themes Dinis means; reuse its switcher
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-38**<br>
+> **[Comment on issue #38](https://github.com/SovereignWebsite/Issues__Send/issues/38)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-38/)
+<!-- /nav -->
+
 Draft id: SEND-W1 (from cl-3.send.pm's draft.json).
 
 ## Source

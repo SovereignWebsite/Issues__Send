@@ -1,5 +1,11 @@
 # Where a weakness goes until it is fixed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../send-124/README.md) / [send-138: Agree where a weakness goes until it is fixed](../README.md)<br>
+> **[Comment on issue #138](https://github.com/SovereignWebsite/Issues__Send/issues/138)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-138/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 **The rule.** A weakness that is not fixed is never written in public. **People from outside, and agents that GitHub lets, send a private report** on [Issues__Send](https://github.com/SovereignWebsite/Issues__Send). **Our own Claude agents seal it** to the conductor who has it repaired. It becomes public when the fix is live and checked, and until then nothing public says what it is.
 
 *Dinis said yes to private reports on 22 Dec 2026: "Yes, switch it on". The waiting times are a proposal, and he still has to choose the contact address.*

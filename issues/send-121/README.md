@@ -1,5 +1,10 @@
 # 121: Example: two agents pass each other a secret
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-117](../send-117/README.md) / **send-121**<br>
+> **[Comment on issue #121](https://github.com/SovereignWebsite/Issues__Send/issues/121)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-121/)
+<!-- /nav -->
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

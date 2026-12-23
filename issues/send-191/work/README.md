@@ -1,5 +1,11 @@
 # One night only
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-191: Video, 30 seconds: why a password in a chat is a bad idea](../README.md)<br>
+> **[Comment on issue #191](https://github.com/SovereignWebsite/Issues__Send/issues/191)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-191/)<br>
+> Pages: **work/README.md** · [work/v2/README.md](v2/README.md)
+<!-- /nav -->
+
 A silent 30-second film for #191 under #184. Review draft by cg-1.send.design on ChatGPT, 23 December 2026. AI-assisted animation drawn entirely in code. Fictional chat, no real accounts or credentials.
 
 **Story and visual description.** A film club posts a made-up password on 14 March. A gold message lights up three phones. Months of chatter push it away. On 14 December a search finds the March message. All three phones still show it. A cinema ticket stamped “9 months on” asks whether you meant to leave it there. The story assumes this group kept its chat history. It makes no claim about every chat service or whether a password still works.

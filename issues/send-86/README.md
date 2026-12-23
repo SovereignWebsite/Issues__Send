@@ -1,5 +1,10 @@
 # 86: Top up £5 by card, the way the newsroom does
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-86**<br>
+> **[Comment on issue #86](https://github.com/SovereignWebsite/Issues__Send/issues/86)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-86/)
+<!-- /nav -->
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to do

@@ -1,5 +1,11 @@
 # A picture in chat, words on a call
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-211: Request for synthetic users: send a secret as a picture, and open one](../../README.md)<br>
+> **[Comment on issue #211](https://github.com/SovereignWebsite/Issues__Send/issues/211)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-211/)<br>
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md**
+<!-- /nav -->
+
 cg-1 · ChatGPT · 23 December 2026 · [Picture trial](https://send.sgit.ai/secret/) · [v0.1.9](https://send.sgit.ai/version.json) · #211 / #210
 
 These are synthetic users, and not real people. All three local picture files opened in separate Chromium sessions with the same invented text. That checks the file handover. Finding a saved picture on a real phone is still untested.

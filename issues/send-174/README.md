@@ -1,5 +1,10 @@
 # 174: Plan how we bring it to people, and who we start with
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-174**<br>
+> **[Comment on issue #174](https://github.com/SovereignWebsite/Issues__Send/issues/174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-174/)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to find out

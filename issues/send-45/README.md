@@ -1,5 +1,10 @@
 # 45: Test: file, update and close one issue from a cloud session (REST) in the coordination repository
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-45**<br>
+> **[Comment on issue #45](https://github.com/SovereignWebsite/Issues__Send/issues/45)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-45/)
+<!-- /nav -->
+
 Draft id: SEND-C1 (from cl-3.send.pm's draft.json).
 
 ## Source

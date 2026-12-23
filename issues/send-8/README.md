@@ -1,5 +1,10 @@
 # 8: Public admin section
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-8**<br>
+> **[Comment on issue #8](https://github.com/SovereignWebsite/Issues__Send/issues/8)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-8/)
+<!-- /nav -->
+
 ## What we want
 
 **A modern admin section for Send, that people and agents both find easy to use.** Everything about how Send is made is in one place: the issues, the pages and their stories, the prompts, the reviews and what is ready to work on.

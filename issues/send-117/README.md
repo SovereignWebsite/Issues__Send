@@ -1,5 +1,10 @@
 # 117: Use cases: examples of Send under other brands
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-116](../send-116/README.md) / **send-117**<br>
+> **[Comment on issue #117](https://github.com/SovereignWebsite/Issues__Send/issues/117)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-117/)
+<!-- /nav -->
+
 ## The idea
 
 **Show companies what Send could be for them, with several finished examples, each under its own made-up brand.** It turns white label ([send-116](../send-116/)) from an idea into something a company can click on.

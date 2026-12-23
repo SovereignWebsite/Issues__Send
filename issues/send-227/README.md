@@ -1,5 +1,10 @@
 # 227: Read the numbers every day, and turn what they say into work
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-227**<br>
+> **[Comment on issue #227](https://github.com/SovereignWebsite/Issues__Send/issues/227)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-227/)
+<!-- /nav -->
+
 Part of [send-200](../send-200/). [send-206](../send-206/) does the counting. This is what happens with the numbers.
 
 ## Why

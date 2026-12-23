@@ -1,5 +1,10 @@
 # 242: Contacts and keys in the person's own Google Drive, so that they are on every device
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-242**<br>
+> **[Comment on issue #242](https://github.com/SovereignWebsite/Issues__Send/issues/242)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-242/)
+<!-- /nav -->
+
 Part of [send-240](../send-240/).
 
 ## What to do

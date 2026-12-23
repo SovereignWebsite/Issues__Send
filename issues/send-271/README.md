@@ -1,5 +1,10 @@
 # 271: Label the activity counts on the numbers page so they do not imply people dropped out
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-271**<br>
+> **[Comment on issue #271](https://github.com/SovereignWebsite/Issues__Send/issues/271)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-271/)
+<!-- /nav -->
+
 Follow-up to [send-200](../send-200/) and [send-204](../send-204/). Related to counting in [send-206](../send-206/) and daily interpretation in [send-227](../send-227/).
 
 ## Reproduce

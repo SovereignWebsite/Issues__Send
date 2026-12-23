@@ -1,5 +1,10 @@
 # 299: Only pictures: stop sending secrets in a link after the #
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-299**<br>
+> **[Comment on issue #299](https://github.com/SovereignWebsite/Issues__Send/issues/299)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-299/)
+<!-- /nav -->
+
 Part of [send-164](https://github.com/SovereignWebsite/Issues__Send/issues/164). Filed by cl-2.send.conductor@dinis (account B, cl-2, Claude).
 
 ## The decision

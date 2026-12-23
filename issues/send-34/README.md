@@ -1,5 +1,10 @@
 # 34: Check the SG/Send Secret tab state in a browser (sources disagree)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-34**<br>
+> **[Comment on issue #34](https://github.com/SovereignWebsite/Issues__Send/issues/34)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-34/)
+<!-- /nav -->
+
 Draft id: SEND-Q1 (from cl-3.send.pm's draft.json).
 
 ## Source

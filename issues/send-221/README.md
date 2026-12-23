@@ -1,5 +1,11 @@
 # 221: Learn from the best: how other services for files and secrets present themselves, and what our site needs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-221**<br>
+> **[Comment on issue #221](https://github.com/SovereignWebsite/Issues__Send/issues/221)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-221/)<br>
+> Pages: [work/competitors.md](work/competitors.md) · [work/pictures.md](work/pictures.md) · [work/seo.md](work/seo.md) · [work/site-map.md](work/site-map.md)
+<!-- /nav -->
+
 Part of [send-220](../send-220/).
 
 ## What to do

@@ -1,5 +1,11 @@
 # 234: Request for synthetic users: is this page for me? Six pages, one for each group
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-234**<br>
+> **[Comment on issue #234](https://github.com/SovereignWebsite/Issues__Send/issues/234)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-234/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md)
+<!-- /nav -->
+
 **Try:** the mock-ups of the six pages: [MSPs](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/msps.html), [security consultancies](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/security-consultancies.html), [people who hand over logins](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/handing-over-logins.html), [people who work with AI agents](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/ai-agents.html), [their own version](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/your-own-version.html), [papers from clients](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/client-documents.html).
 
 **Play:** Edda, who runs a small MSP, and Jonna, who builds websites alone. They are new in [users.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-90/work/users.json). For each page also play one person that it is not for: they should see that quickly.

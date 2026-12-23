@@ -1,5 +1,10 @@
 # 241: Contacts: keep the public keys of the people and agents you send to, on this device
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-241**<br>
+> **[Comment on issue #241](https://github.com/SovereignWebsite/Issues__Send/issues/241)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-241/)
+<!-- /nav -->
+
 Part of [send-240](../send-240/).
 
 ## What to do

@@ -1,5 +1,11 @@
 # How large can a file really be?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../send-62/README.md) / [send-81: SG/Send service: find out how large a file can really be](../README.md)<br>
+> **[Comment on issue #81](https://github.com/SovereignWebsite/Issues__Send/issues/81)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-81/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026. Nothing was uploaded.
 
 **In short: a little under 2 GB, not 10 GB.** The browser stops there, with the way that both sites read a file. send.sgit.ai stops much earlier, at 4 MB. The server's own numbers allow about 105 GB, but one answer that it gives is probably too large above about 30 GB.

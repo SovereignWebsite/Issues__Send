@@ -1,5 +1,11 @@
 # First arrival on Send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-212: Request for synthetic users: arrive at send.sgit.ai and know nothing](../../README.md)<br>
+> **[Comment on issue #212](https://github.com/SovereignWebsite/Issues__Send/issues/212)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-212/)<br>
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md** · [work/cg-1/v0.1.15/README.md](v0.1.15/README.md)
+<!-- /nav -->
+
 cg-1 · ChatGPT · 23 December 2026 · [v0.1.9](https://send.sgit.ai/version.json) · #212 under #210
 
 These are synthetic users, and not real people. The first screen stands in for ten seconds. Actions were replayed in Chromium using public pages fetched on the day. Reactions are hypotheses. No uploads, real devices or measured timings.

@@ -1,5 +1,11 @@
 # 190: Carousel: four ways to use Send, from nothing kept to everything
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-190**<br>
+> **[Comment on issue #190](https://github.com/SovereignWebsite/Issues__Send/issues/190)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-190/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

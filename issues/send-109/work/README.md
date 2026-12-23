@@ -1,5 +1,11 @@
 # Two ways into Send, seen from both ends
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../../send-4/README.md) / [send-109: Design pass: explain and review the screens we have today, on both sites](../README.md)<br>
+> **[Comment on issue #109](https://github.com/SovereignWebsite/Issues__Send/issues/109)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-109/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 22 December 2026 · cg-1.send.design@dinis · Design inspection for #109
 
 **Keep the first decision small.** A recipient has something in hand. They need to recognise it, open it and know whether they have saved it. The strongest screen here is the picture opener. It names the object, offers ways to supply it and explains what to do if it is still in chat.

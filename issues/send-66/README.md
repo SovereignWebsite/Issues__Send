@@ -1,5 +1,10 @@
 # 66: A product page that compares the four modes
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-66**<br>
+> **[Comment on issue #66](https://github.com/SovereignWebsite/Issues__Send/issues/66)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-66/)
+<!-- /nav -->
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

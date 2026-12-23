@@ -1,5 +1,10 @@
 # 55: A folder of files for each issue: text, data and pictures in git
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-55**<br>
+> **[Comment on issue #55](https://github.com/SovereignWebsite/Issues__Send/issues/55)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-55/)
+<!-- /nav -->
+
 ## The idea
 
 **Give each issue a folder of files in this repository.** The folder holds the full issue: text, data, screenshots and diagrams. The GitHub issue stays as the place for status, discussion and change control.

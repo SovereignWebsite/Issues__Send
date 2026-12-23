@@ -1,5 +1,10 @@
 # 125: Design the admin section: modern, and made for people and agents alike
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-125**<br>
+> **[Comment on issue #125](https://github.com/SovereignWebsite/Issues__Send/issues/125)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-125/)
+<!-- /nav -->
+
 Part of [send-8](../send-8/), which explains the idea.
 
 ## What to do

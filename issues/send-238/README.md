@@ -1,5 +1,10 @@
 # 238: On /send/: a file or a secret, for whoever has the link, for a passphrase, or for one person's key
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-238**<br>
+> **[Comment on issue #238](https://github.com/SovereignWebsite/Issues__Send/issues/238)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-238/)
+<!-- /nav -->
+
 Part of [send-62](../send-62/). It uses the sealed format of [send-68](../send-68/) and the key format of [send-29](../send-29/).
 
 **In one line:** on [send.sgit.ai/send](https://send.sgit.ai/send/) you choose what you send (a file or a secret), and who can open it: whoever has the link, whoever knows a passphrase, or one person with their own key.

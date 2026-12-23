@@ -1,5 +1,10 @@
 # 6: Market research and positioning
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-6**<br>
+> **[Comment on issue #6](https://github.com/SovereignWebsite/Issues__Send/issues/6)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-6/)
+<!-- /nav -->
+
 Draft id: SEND-M (from cl-3.send.pm's draft.json).
 
 ## Source

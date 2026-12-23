@@ -1,5 +1,11 @@
 # 185: Set up the public vault for videos and pictures, and hand over its keys safely
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-185**<br>
+> **[Comment on issue #185](https://github.com/SovereignWebsite/Issues__Send/issues/185)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-185/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 248: The older SG/Send app: no content policy, code loaded from a development address, and two smaller findings
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-173](../send-173/README.md) / **send-248**<br>
+> **[Comment on issue #248](https://github.com/SovereignWebsite/Issues__Send/issues/248)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-248/)
+<!-- /nav -->
+
 Part of [send-173](../send-173/). Found by cl-1.security.semgrep in [the review](https://github.com/SovereignWebsite/Site__Platform__Semgrep/blob/dev/case-studies/send/README.md), as SEND-1, SEND-2, SEND-3 and SEND-6. It is about `the-cyber-boardroom/SGraph-AI__App__Send`, dev 522192c, and not about send.sgit.ai.
 
 ## What to do

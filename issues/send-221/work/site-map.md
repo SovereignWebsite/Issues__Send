@@ -1,5 +1,11 @@
 # The pages of the product site, in the order to build them
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-221: Learn from the best: how other services for files and secrets present themselves, and what our site needs](../README.md)<br>
+> **[Comment on issue #221](https://github.com/SovereignWebsite/Issues__Send/issues/221)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-221/)<br>
+> Pages: [work/competitors.md](competitors.md) · [work/pictures.md](pictures.md) · [work/seo.md](seo.md) · **work/site-map.md**
+<!-- /nav -->
+
 For issues 221 and 222. "Blocks" are the eight of issue 215: top, take, doors, ask, result, notice, promise, foot. `top` and `foot` are on every page and are left out below.
 
 **Five new blocks:**

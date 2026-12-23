@@ -1,5 +1,11 @@
 # What a sealed secret says about itself
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-177: Decide what the picture says about itself: its type, how it opens, its colours and a checksum](../README.md)<br>
+> **[Comment on issue #177](https://github.com/SovereignWebsite/Issues__Send/issues/177)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-177/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 For issue 177. **A design for review, not a security approval.** Nobody but its author has checked it. No real secrets until 173 is done.
 
 **In one line:** 5 public bytes say how the secret opens, until when, and how often. The encryption protects them, so nobody can change them and still open the secret.

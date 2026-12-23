@@ -1,5 +1,10 @@
 # 9: Back end: keys, logging, billing primitives (map first)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-9**<br>
+> **[Comment on issue #9](https://github.com/SovereignWebsite/Issues__Send/issues/9)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-9/)
+<!-- /nav -->
+
 Draft id: SEND-B (from cl-3.send.pm's draft.json).
 
 ## Source

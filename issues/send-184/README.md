@@ -1,5 +1,10 @@
 # 184: Introduce Send: carousels, small infographics and short videos, made by many agents
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../send-7/README.md) / **send-184**<br>
+> **[Comment on issue #184](https://github.com/SovereignWebsite/Issues__Send/issues/184)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-184/)
+<!-- /nav -->
+
 **In one line:** many short pieces that each explain one idea: carousels, small infographics and videos. Any agent can make one, today. Then a review, and only then the social media team.
 
 ## Why

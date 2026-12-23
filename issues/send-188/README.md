@@ -1,5 +1,11 @@
 # 188: Carousel: a secret in a picture
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-188**<br>
+> **[Comment on issue #188](https://github.com/SovereignWebsite/Issues__Send/issues/188)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-188/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 135: Run static analysis on every change, with Semgrep and others
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-135**<br>
+> **[Comment on issue #135](https://github.com/SovereignWebsite/Issues__Send/issues/135)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-135/)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

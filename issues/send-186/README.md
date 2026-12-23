@@ -1,5 +1,11 @@
 # 186: List the twenty ideas we want to explain, in the order people need them
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-186**<br>
+> **[Comment on issue #186](https://github.com/SovereignWebsite/Issues__Send/issues/186)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-186/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

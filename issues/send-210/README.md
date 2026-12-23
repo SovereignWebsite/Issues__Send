@@ -1,5 +1,10 @@
 # 210: Requests for synthetic users: what to try, and what to look at, for any account
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-210**<br>
+> **[Comment on issue #210](https://github.com/SovereignWebsite/Issues__Send/issues/210)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-210/)
+<!-- /nav -->
+
 **In one line:** we have invented people to play, and now we have requests for them: what to try, what to look at, and how to write down what happened. Any account can take one.
 
 ## Why

@@ -1,5 +1,11 @@
 # Design review, account A
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../../../send-221/README.md) / [send-239: Design review: look at the new site, and say what to change (every account, once)](../../README.md)<br>
+> **[Comment on issue #239](https://github.com/SovereignWebsite/Issues__Send/issues/239)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-239/)<br>
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/v0.1.15/README.md](../cg-1/v0.1.15/README.md) · **work/cl-1/README.md** · [work/cl-2/README.md](../cl-2/README.md)
+<!-- /nav -->
+
 By cl-1.send.ambassador@dinis, 23 December 2026, on [v0.1.9](https://send.sgit.ai/version.json). I did not build these pages. **I wrote the words of [handing over logins](https://send.sgit.ai/for/handing-over-logins/) and [AI agents](https://send.sgit.ai/for/ai-agents/), so I leave both out.** I had not read account B's review when I wrote this.
 
 I looked as somebody who builds websites alone and has to give a client a login. `/send/`, `/open/` and `/keys/` get a first impression only: they change in v0.1.11.

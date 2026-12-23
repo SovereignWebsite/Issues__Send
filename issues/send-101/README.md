@@ -1,5 +1,10 @@
 # 101: Designer mode: walk the site and open the page file of the page you are on
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../send-89/README.md) / **send-101**<br>
+> **[Comment on issue #101](https://github.com/SovereignWebsite/Issues__Send/issues/101)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-101/)
+<!-- /nav -->
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

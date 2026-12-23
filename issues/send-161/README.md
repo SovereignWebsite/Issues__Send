@@ -1,5 +1,10 @@
 # 161: Remove toggles that are done
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-155](../send-155/README.md) / **send-161**<br>
+> **[Comment on issue #161](https://github.com/SovereignWebsite/Issues__Send/issues/161)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-161/)
+<!-- /nav -->
+
 Part of [send-155](../send-155/), which explains the idea.
 
 ## What to do

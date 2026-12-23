@@ -1,5 +1,10 @@
 # 201: See if people come back over months, with a random number on their own device
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-200](../send-200/README.md) / **send-201**<br>
+> **[Comment on issue #201](https://github.com/SovereignWebsite/Issues__Send/issues/201)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-201/)
+<!-- /nav -->
+
 **Decided by Dinis, 22 Dec 2026, by voice:** we want to see whether people come back, over months. We know a device, and not who the person is.
 
 Part of [send-200](../send-200/).

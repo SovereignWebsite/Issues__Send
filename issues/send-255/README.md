@@ -1,5 +1,10 @@
 # 255: Words that help: what invented visitors stopped at, and what to say in its place
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-255**<br>
+> **[Comment on issue #255](https://github.com/SovereignWebsite/Issues__Send/issues/255)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-255/)
+<!-- /nav -->
+
 Part of [send-221](../send-221/). It puts together what the invented users of two accounts found: [first arrival](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-212/work/cg-1/README.md), [a picture handed over](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-211/work/cg-1/README.md), [six pages](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-234/work/cg-1/README.md) and [our privacy](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-213/work/cl-2.md). Pull requests [send-251](../send-251/) to [send-254](../send-254/).
 
 **In one line:** the picture works, and the privacy promise holds when you test it. What is missing is words: how to check it, what to do when you got something, and whom to call.

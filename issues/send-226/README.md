@@ -1,5 +1,11 @@
 # 226: Choose where we publish Send, and in which order
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-226**<br>
+> **[Comment on issue #226](https://github.com/SovereignWebsite/Issues__Send/issues/226)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-226/)<br>
+> Pages: [work/places.md](work/places.md)
+<!-- /nav -->
+
 Part of [send-220](../send-220/).
 
 ## What to do

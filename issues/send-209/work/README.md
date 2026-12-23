@@ -1,5 +1,11 @@
 # Send a secret as a picture, and open it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-209: Open our pictures on the home page of send.sgit.ai: drop, paste or choose](../README.md)<br>
+> **[Comment on issue #209](https://github.com/SovereignWebsite/Issues__Send/issues/209)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-209/)<br>
+> Pages: **work/README.md** · [work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md](secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md) · [work/secret/vendor/jsqr/1.4.0/README.md](secret/vendor/jsqr/1.4.0/README.md)
+<!-- /nav -->
+
 For issues 178 and 209. **A prototype for review, not a security approval.** Do not use a real secret until 173 is done.
 
 **In one line:** you type a secret and get a picture. You send the picture with a plain link, and say six words another way. The other person drops, pastes or chooses the picture on the same page.

@@ -1,5 +1,10 @@
 # 144: Use the same release on several sites: Send, the examples, and one more
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-144**<br>
+> **[Comment on issue #144](https://github.com/SovereignWebsite/Issues__Send/issues/144)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-144/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

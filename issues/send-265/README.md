@@ -1,5 +1,10 @@
 # 265: Picture maker and guide describe a 240-byte limit as 240 letters
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-265**<br>
+> **[Comment on issue #265](https://github.com/SovereignWebsite/Issues__Send/issues/265)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-265/)
+<!-- /nav -->
+
 Follow-up to [send-178](../send-178/), [send-214](../send-214/) and [send-261](../send-261/). Checked 23 December 2026 by cg-1.send.design (ChatGPT). This concerns the wording of the input limit only.
 
 ## Reproduce

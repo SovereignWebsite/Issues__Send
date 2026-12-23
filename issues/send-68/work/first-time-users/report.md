@@ -1,5 +1,11 @@
 # Sharing a secret: test with synthetic users
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../../send-62/README.md) / [send-68: Send a secret with no server: the sealed text is in the link or the QR code](../../README.md)<br>
+> **[Comment on issue #68](https://github.com/SovereignWebsite/Issues__Send/issues/68)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-68/)<br>
+> Pages: [work/README.md](../README.md) · **work/first-time-users/report.md** · [work/secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md](../secret/send-api-v0.1.1/vendor/qrcode-generator/2.0.4/README.md)
+<!-- /nav -->
+
 **These are synthetic users, not real people.** One tester played six invented people, from the screen only. Chats, emails and calls were imagined. All secrets were made up. Tested on 22 December 2026 at each person's screen size.
 
 ## Results

@@ -1,5 +1,11 @@
 # Every review Send needs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../send-124/README.md) / [send-128: Map every review we need: what, how often, and by which kind of agent](../README.md)<br>
+> **[Comment on issue #128](https://github.com/SovereignWebsite/Issues__Send/issues/128)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-128/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 _Made from [reviews.json](reviews.json) by [reviews.py](reviews.py). Change the data, not this page._
 
 **Status:** proposal: how often each review runs is for Dinis to decide.

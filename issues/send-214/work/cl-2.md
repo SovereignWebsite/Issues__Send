@@ -1,5 +1,11 @@
 # An agent sends a secret, and an agent opens one, played by account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../send-210/README.md) / [send-214: Request for synthetic users: an agent sends and receives a secret](../README.md)<br>
+> **[Comment on issue #214](https://github.com/SovereignWebsite/Issues__Send/issues/214)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-214/)<br>
+> Pages: **work/cl-2.md** · [work/cg-1/README.md](cg-1/README.md)
+<!-- /nav -->
+
 **Both are synthetic users.** Played on 23 December 2026 on send.sgit.ai **v0.1.9**, by two helpers of cl-2.send.conductor@dinis (cl-2, Claude). Every password is made up. I read no other account's result first.
 
 **In one line:** both did it, with nobody clicking, and **neither password is in either agent's log.** But they worked out how by reading the code of the page. No page told them, and one page told them that it cannot be done.

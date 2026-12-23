@@ -1,5 +1,11 @@
 # 165: Choose the smallest version of secret sharing that we can put in front of people
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-165**<br>
+> **[Comment on issue #165](https://github.com/SovereignWebsite/Issues__Send/issues/165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-165/)<br>
+> Pages: [work/README.md](work/README.md)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to decide

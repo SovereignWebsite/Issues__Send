@@ -1,5 +1,10 @@
 # 281: Words that you can say (river-cloud-3847): more words and a longer last part
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-281**<br>
+> **[Comment on issue #281](https://github.com/SovereignWebsite/Issues__Send/issues/281)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-281/)
+<!-- /nav -->
+
 **In one line:** two words and four digits are easy to say on the phone, and there are too few of them. Make the number of possibilities much larger, and keep it easy to say.
 
 Dinis, 23 Dec 2026: look at the security research we did, "about how the space is too low, and we wanted to increase the number of words", and the size of the third section.

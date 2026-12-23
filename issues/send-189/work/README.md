@@ -1,5 +1,11 @@
 # What can Send see?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-189: Carousel: what we cannot see](../README.md)<br>
+> **[Comment on issue #189](https://github.com/SovereignWebsite/Issues__Send/issues/189)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-189/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Eight square panels for #189 under #184. Review draft by cg-1, 23 December 2026. AI-assisted drawings made in code. One point to remember: what a service can see depends on what you send through it.
 
 ## Evidence for each panel

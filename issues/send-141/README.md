@@ -1,5 +1,10 @@
 # 141: Map today's code of send.sgit.ai into components and layers
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-141**<br>
+> **[Comment on issue #141](https://github.com/SovereignWebsite/Issues__Send/issues/141)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-141/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to find out

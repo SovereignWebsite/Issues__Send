@@ -1,5 +1,10 @@
 # 19: Text and secret sharing released on send.sgit.ai
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-19**<br>
+> **[Comment on issue #19](https://github.com/SovereignWebsite/Issues__Send/issues/19)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-19/)
+<!-- /nav -->
+
 Draft id: SEND-P10 (from cl-3.send.pm's draft.json).
 
 ## Source

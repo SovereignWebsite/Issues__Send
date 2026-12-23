@@ -1,5 +1,10 @@
 # 273: Close the mobile menu when Tab moves to a page action hidden underneath it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-221](../send-221/README.md) / **send-273**<br>
+> **[Comment on issue #273](https://github.com/SovereignWebsite/Issues__Send/issues/273)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-273/)
+<!-- /nav -->
+
 Design review [send-239](../send-239/), related to [send-222](../send-222/) and [send-220](../send-220/).
 
 ## Reproduce

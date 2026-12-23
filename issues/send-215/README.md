@@ -1,5 +1,11 @@
 # 215: Design the main pages of send.sgit.ai as stacks of blocks, the home page first
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-4](../send-4/README.md) / **send-215**<br>
+> **[Comment on issue #215](https://github.com/SovereignWebsite/Issues__Send/issues/215)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-215/)<br>
+> Pages: [work/design.md](work/design.md)
+<!-- /nav -->
+
 **In one line:** the main pages of send.sgit.ai, drawn as stacks of blocks, so that a page can be put together, changed and branded without starting again.
 
 Part of [send-4](../send-4/).

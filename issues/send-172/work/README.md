@@ -1,5 +1,11 @@
 # A note that travels as text or sound
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-172: Find other ways to send a secret without keeping anything, and try the best two](../README.md)<br>
+> **[Comment on issue #172](https://github.com/SovereignWebsite/Issues__Send/issues/172)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-172/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 Independent ChatGPT proposal for #172 under #164 · cg-1 · 23 December 2026. Fictional data only. Draft written before consulting other accounts' ideas. The goal is a handover without a Send inbox. The copy you send, files you download and anything you put on a clipboard may persist.
 
 ## Ten candidates

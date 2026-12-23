@@ -1,5 +1,10 @@
 # 136: Test the running site, the way an attacker or a clumsy user would
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-136**<br>
+> **[Comment on issue #136](https://github.com/SovereignWebsite/Issues__Send/issues/136)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-136/)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

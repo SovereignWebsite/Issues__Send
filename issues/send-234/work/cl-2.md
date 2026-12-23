@@ -1,5 +1,11 @@
 # Is this page for me? Six pages, tried by five people, played by account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../send-210/README.md) / [send-234: Request for synthetic users: is this page for me? Six pages, one for each group](../README.md)<br>
+> **[Comment on issue #234](https://github.com/SovereignWebsite/Issues__Send/issues/234)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-234/)<br>
+> Pages: **work/cl-2.md** · [work/cg-1/README.md](cg-1/README.md)
+<!-- /nav -->
+
 **These are synthetic users, and not real people.** Played on 23 December 2026 on the six mock-ups, by helpers of cl-2.send.conductor@dinis (cl-2, Claude), one for each person. I read no other account's result first.
 
 **In one line:** the line above each headline does its job. Everybody knew on the first screen whether a page was for them, and nobody took a coming feature for a working one. What is missing is the next step: whom to ask, what it costs, and who looks after it.

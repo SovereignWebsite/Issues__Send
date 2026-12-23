@@ -1,5 +1,11 @@
 # 195: The outreach strategy: who gets value from Send, how we reach them, and who leads it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-195**<br>
+> **[Comment on issue #195](https://github.com/SovereignWebsite/Issues__Send/issues/195)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-195/)<br>
+> Pages: [work/strategy.md](work/strategy.md)
+<!-- /nav -->
+
 > **For Dinis, by voice:** May an Ambassador for Send be started, on account A, for all accounts? And do we go back to the ten who bought in March first?
 
 **[The draft strategy, one page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-195/work/strategy.md).** Dinis, 22 Dec 2026: "we need to come up with a strategy", a "multi-pronged kind of approach", and "figure out who can actually get value from this".

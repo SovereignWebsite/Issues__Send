@@ -1,5 +1,10 @@
 # 119: Example: a drop zone where anyone can send files to a company
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-117](../send-117/README.md) / **send-119**<br>
+> **[Comment on issue #119](https://github.com/SovereignWebsite/Issues__Send/issues/119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-119/)
+<!-- /nav -->
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

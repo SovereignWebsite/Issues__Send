@@ -1,5 +1,10 @@
 # 56: Protocol: how to close an issue we have answered but cannot fix
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-56**<br>
+> **[Comment on issue #56](https://github.com/SovereignWebsite/Issues__Send/issues/56)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-56/)
+<!-- /nav -->
+
 ## The question
 
 **What do we do with an issue when we have the answer, but there is nothing for us to fix?**

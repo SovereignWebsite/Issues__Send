@@ -1,5 +1,10 @@
 # 150: Lay out the code as an API: one folder for the latest, one for each version
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-150**<br>
+> **[Comment on issue #150](https://github.com/SovereignWebsite/Issues__Send/issues/150)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-150/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

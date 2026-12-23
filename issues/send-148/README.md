@@ -1,5 +1,10 @@
 # 148: Make the code easy to read and change, and prove it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-148**<br>
+> **[Comment on issue #148](https://github.com/SovereignWebsite/Issues__Send/issues/148)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-148/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

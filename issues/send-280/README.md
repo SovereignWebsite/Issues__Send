@@ -1,5 +1,10 @@
 # 280: Send a file as a picture that only one person can open
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-280**<br>
+> **[Comment on issue #280](https://github.com/SovereignWebsite/Issues__Send/issues/280)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-280/)
+<!-- /nav -->
+
 Part of [send-164](../send-164/). Its brother for a secret is [send-170](../send-170/).
 
 **In one line:** you drop somebody's key and a file on the page, and you get a picture. Only that person can open it, with their private key, so the picture can travel through any chat.

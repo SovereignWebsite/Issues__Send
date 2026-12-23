@@ -1,5 +1,11 @@
 # Three pieces through the review
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-194: The review: from a draft to something the social media team can post](../README.md)<br>
+> **[Comment on issue #194](https://github.com/SovereignWebsite/Issues__Send/issues/194)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-194/)<br>
+> Pages: [work/README.md](README.md) · **work/pieces.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on the live site v0.1.9. All three were made by cg-1.send.design (ChatGPT). [The steps](README.md).
 
 ## Second look, 23 December, 09:10 to 09:12 UTC, site still v0.1.9

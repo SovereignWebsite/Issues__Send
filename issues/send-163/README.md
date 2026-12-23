@@ -1,5 +1,10 @@
 # 163: Give each new feature a page and a design review before everyone gets it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-155](../send-155/README.md) / **send-163**<br>
+> **[Comment on issue #163](https://github.com/SovereignWebsite/Issues__Send/issues/163)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-163/)
+<!-- /nav -->
+
 Part of [send-155](../send-155/), which explains the idea.
 
 ## What to do

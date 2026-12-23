@@ -1,5 +1,10 @@
 # 198: Measure what it costs to finish a task
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-196](../send-196/README.md) / **send-198**<br>
+> **[Comment on issue #198](https://github.com/SovereignWebsite/Issues__Send/issues/198)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-198/)
+<!-- /nav -->
+
 Part of [send-196](../send-196/), which explains the role.
 
 ## What to find out

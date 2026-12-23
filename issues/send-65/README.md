@@ -1,5 +1,10 @@
 # 65: Let a person choose a mode, and always show which one is on
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-65**<br>
+> **[Comment on issue #65](https://github.com/SovereignWebsite/Issues__Send/issues/65)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-65/)
+<!-- /nav -->
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

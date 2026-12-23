@@ -1,5 +1,10 @@
 # 82: Pay after the value: every action costs a little, from £5 of free credit
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-82**<br>
+> **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)
+<!-- /nav -->
+
 ## The idea
 
 **People start with £5 of free credit. Everything they do on Send costs a few pence. When the balance goes below zero, nothing stops, and they choose to pay.**

@@ -1,5 +1,10 @@
 # 132: The first big pass: code, quality and security, by three kinds of agent on their own
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-132**<br>
+> **[Comment on issue #132](https://github.com/SovereignWebsite/Issues__Send/issues/132)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-132/)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

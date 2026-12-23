@@ -1,5 +1,10 @@
 # 220: Send looks like a product: a website that wins its first users
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-220**<br>
+> **[Comment on issue #220](https://github.com/SovereignWebsite/Issues__Send/issues/220)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-220/)
+<!-- /nav -->
+
 **In one line:** send.sgit.ai is a tool with pages about how it works. It has to become the website of a product: somebody arrives, understands it in ten seconds, tries it, and tells somebody.
 
 ## Why

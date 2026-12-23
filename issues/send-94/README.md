@@ -1,5 +1,10 @@
 # 94: Page file: the home page, where people send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../send-89/README.md) / **send-94**<br>
+> **[Comment on issue #94](https://github.com/SovereignWebsite/Issues__Send/issues/94)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-94/)
+<!-- /nav -->
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

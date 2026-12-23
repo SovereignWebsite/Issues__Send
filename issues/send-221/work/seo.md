@@ -1,5 +1,11 @@
 # Being found: what is wrong, and what to do
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-221: Learn from the best: how other services for files and secrets present themselves, and what our site needs](../README.md)<br>
+> **[Comment on issue #221](https://github.com/SovereignWebsite/Issues__Send/issues/221)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-221/)<br>
+> Pages: [work/competitors.md](competitors.md) · [work/pictures.md](pictures.md) · **work/seo.md** · [work/site-map.md](site-map.md)
+<!-- /nav -->
+
 For issues 180, 221 and 224. All 39 pages in the live [site map](https://send.sgit.ai/sitemap.xml) were read on **22 December 2026**.
 
 **We have no numbers of searches.** We looked for public ones and found none. The phrases below are a judgement, from what other services write pages about.

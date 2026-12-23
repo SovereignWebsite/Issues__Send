@@ -1,5 +1,10 @@
 # 73: Google: sign in from the browser, with no server
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-73**<br>
+> **[Comment on issue #73](https://github.com/SovereignWebsite/Issues__Send/issues/73)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-73/)
+<!-- /nav -->
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

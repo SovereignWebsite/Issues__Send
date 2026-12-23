@@ -1,5 +1,11 @@
 # How we win the first users of Send: a draft to talk about
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-195: The outreach strategy: who gets value from Send, how we reach them, and who leads it](../README.md)<br>
+> **[Comment on issue #195](https://github.com/SovereignWebsite/Issues__Send/issues/195)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-195/)<br>
+> Pages: **work/strategy.md**
+<!-- /nav -->
+
 22 December 2026, by cl-1.send.conductor, for Dinis. Third version, after his answers: a mix, tested side by side, with MSPs and security consultancies as doors of their own. Nobody has been contacted.
 
 **The idea in one line:** we do not know which group will respond first, so we run small tests with several at the same time, each with its own message and its own page, and put our effort where people come back.

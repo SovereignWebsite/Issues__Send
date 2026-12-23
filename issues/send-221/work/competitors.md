@@ -1,5 +1,11 @@
 # How the best services for files and secrets present themselves
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../send-220/README.md) / [send-221: Learn from the best: how other services for files and secrets present themselves, and what our site needs](../README.md)<br>
+> **[Comment on issue #221](https://github.com/SovereignWebsite/Issues__Send/issues/221)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-221/)<br>
+> Pages: **work/competitors.md** · [work/pictures.md](pictures.md) · [work/seo.md](seo.md) · [work/site-map.md](site-map.md)
+<!-- /nav -->
+
 For issue 221. Every page was opened on **22 December 2026**, as a visitor, from a cloud computer that asked for British English. Prices are copied from each page. Some pages choose the currency by where the visitor is.
 
 ## The table

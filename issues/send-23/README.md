@@ -1,5 +1,10 @@
 # 23: Client loaded with Subresource Integrity; no api-base override in a release
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-23**<br>
+> **[Comment on issue #23](https://github.com/SovereignWebsite/Issues__Send/issues/23)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-23/)
+<!-- /nav -->
+
 Draft id: SEND-P35 (from cl-3.send.pm's draft.json).
 
 ## Source

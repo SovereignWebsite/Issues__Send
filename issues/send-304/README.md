@@ -1,5 +1,10 @@
 # 304: Tools: small jobs done in your browser, with no ads and no tracking
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-304**<br>
+> **[Comment on issue #304](https://github.com/SovereignWebsite/Issues__Send/issues/304)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-304/)
+<!-- /nav -->
+
 Part of [send-220](../send-220/).
 
 **In one line:** a section with small tools that people search for every day. Each one does its job in the browser, sends nothing, and has no ads.

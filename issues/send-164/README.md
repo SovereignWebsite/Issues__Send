@@ -1,5 +1,10 @@
 # 164: Share a secret as a picture, with nothing kept: the first thing we take to market
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-164**<br>
+> **[Comment on issue #164](https://github.com/SovereignWebsite/Issues__Send/issues/164)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-164/)
+<!-- /nav -->
+
 ## The idea
 
 **You type a password, and you get a beautiful picture. You send the picture in any chat. The other person drops it on our page and reads the password.** Nothing is stored, by us or by anyone.

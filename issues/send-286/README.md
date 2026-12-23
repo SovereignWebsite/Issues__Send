@@ -1,5 +1,10 @@
 # 286: Bring the older Send's code into our repositories, and retire it when everything is here
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-286**<br>
+> **[Comment on issue #286](https://github.com/SovereignWebsite/Issues__Send/issues/286)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-286/)
+<!-- /nav -->
+
 Part of [send-2](../send-2/), which says that send.sgit.ai does at least what the older Send does.
 
 **In one line:** send.sgit.ai becomes the official Send. The code that is still in the older project comes over, part by part. When nothing is missing, the older project is retired.

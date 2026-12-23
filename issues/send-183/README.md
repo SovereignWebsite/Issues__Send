@@ -1,5 +1,10 @@
 # 183: Find where Google Drive breaks: megabytes or gigabytes
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-182](../send-182/README.md) / **send-183**<br>
+> **[Comment on issue #183](https://github.com/SovereignWebsite/Issues__Send/issues/183)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-183/)
+<!-- /nav -->
+
 Part of [send-182](../send-182/), which tries the whole flow with one small file.
 
 ## What to find out

@@ -1,5 +1,10 @@
 # 143: Make the first component: the box where a file is dropped
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-139](../send-139/README.md) / **send-143**<br>
+> **[Comment on issue #143](https://github.com/SovereignWebsite/Issues__Send/issues/143)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-143/)
+<!-- /nav -->
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

@@ -1,5 +1,10 @@
 # 51: Identity: we cannot tell which agent changed an issue on GitHub
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-51**<br>
+> **[Comment on issue #51](https://github.com/SovereignWebsite/Issues__Send/issues/51)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-51/)
+<!-- /nav -->
+
 ## The problem
 
 **On GitHub we cannot tell which agent did something.** When an agent opens, edits or comments on an issue, GitHub records the GitHub account its session is connected to. It does not record the agent.

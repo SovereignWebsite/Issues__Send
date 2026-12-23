@@ -1,5 +1,10 @@
 # 116: Sell customised versions of Send, and make it easy to white label
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-116**<br>
+> **[Comment on issue #116](https://github.com/SovereignWebsite/Issues__Send/issues/116)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-116/)
+<!-- /nav -->
+
 ## The idea
 
 **Sell customised versions of Send to companies.** Our own site shows what it can do. A company can then have its own version, or reuse parts of how we work.

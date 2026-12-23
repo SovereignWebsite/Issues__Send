@@ -1,5 +1,10 @@
 # 231: Make the Send cell a real agile cell: one job, a weekly deliverable, its members and a board
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-231**<br>
+> **[Comment on issue #231](https://github.com/SovereignWebsite/Issues__Send/issues/231)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-231/)
+<!-- /nav -->
+
 > **For Dinis, by voice:** Is it one shared cell for all accounts, and should cl-1.send.conductor lead it? Its record names cl-8.send.conductor today.
 
 Part of [send-13](../send-13/).

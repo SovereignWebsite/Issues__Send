@@ -1,5 +1,10 @@
 # 171: Let a company put its own pictures on it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-171**<br>
+> **[Comment on issue #171](https://github.com/SovereignWebsite/Issues__Send/issues/171)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-171/)
+<!-- /nav -->
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

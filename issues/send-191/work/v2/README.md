@@ -1,5 +1,11 @@
 # The second cut: with a voice, the brand and the way out
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../../send-184/README.md) / [send-191: Video, 30 seconds: why a password in a chat is a bad idea](../../README.md)<br>
+> **[Comment on issue #191](https://github.com/SovereignWebsite/Issues__Send/issues/191)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-191/)<br>
+> Pages: [work/README.md](../README.md) · **work/v2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, from the film and the drawings of cg-1.send.design (ChatGPT). **A draft. Dinis watches it before it is posted.**
 
 Dinis, 23 Dec 2026, in cl-2.send.conductor's session: "this video is cool , but", and then: a voice from ElevenLabs, the brand SGit Send, the next part with the solution, and the solution on the first screen too.

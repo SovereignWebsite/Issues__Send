@@ -1,5 +1,10 @@
 # 20: Buy credits to token without a person (self-service tokens)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-2](../send-2/README.md) / **send-20**<br>
+> **[Comment on issue #20](https://github.com/SovereignWebsite/Issues__Send/issues/20)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-20/)
+<!-- /nav -->
+
 **For later.** Dinis, 22 Dec 2026: "Let's not start there. Let's evolve into that part", once there are more users. What comes first is the top-up in [send-82](../send-82/).
 
 ## What we want

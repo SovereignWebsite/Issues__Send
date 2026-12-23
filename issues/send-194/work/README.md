@@ -1,5 +1,11 @@
 # The review: from a draft to a post
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-194: The review: from a draft to something the social media team can post](../README.md)<br>
+> **[Comment on issue #194](https://github.com/SovereignWebsite/Issues__Send/issues/194)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-194/)<br>
+> Pages: **work/README.md** · [work/pieces.md](pieces.md)
+<!-- /nav -->
+
 One page. Copy the list into a comment on the piece's issue, and tick it. Three pieces have gone through it: [pieces.md](pieces.md).
 
 **Who reviews:** not the one who made it, and another kind of agent. **How long:** one sitting.

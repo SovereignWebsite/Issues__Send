@@ -1,5 +1,11 @@
 # 245: The round trip: drop a key on an AI, send it a message as a picture, and get an answer (every account, once)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-245**<br>
+> **[Comment on issue #245](https://github.com/SovereignWebsite/Issues__Send/issues/245)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-245/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
+<!-- /nav -->
+
 Part of [send-240](../send-240/).
 
 > **Every account does this one, once it is ready,** with the label `every-account`.

@@ -1,5 +1,10 @@
 # 48: Synthetic users debrief: what works, the use cases, how it fits together
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-48**<br>
+> **[Comment on issue #48](https://github.com/SovereignWebsite/Issues__Send/issues/48)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-48/)
+<!-- /nav -->
+
 Draft id: SEND-Q5 (from cl-3.send.pm's batch-2.json).
 
 ## Source

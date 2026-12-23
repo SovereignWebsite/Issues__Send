@@ -1,5 +1,10 @@
 # 60: Every push raises the version, in all our repositories
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-13](../send-13/README.md) / **send-60**<br>
+> **[Comment on issue #60](https://github.com/SovereignWebsite/Issues__Send/issues/60)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-60/)
+<!-- /nav -->
+
 ## What we want
 
 **Every push raises the version, in every one of our repositories, and every merge into `main` raises the major version.** Then anyone can say which version they are looking at, and a release is always ready to go.

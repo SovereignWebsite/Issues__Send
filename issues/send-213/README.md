@@ -1,5 +1,11 @@
 # 213: Request for synthetic users: do not believe us, and check our privacy
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-213**<br>
+> **[Comment on issue #213](https://github.com/SovereignWebsite/Issues__Send/issues/213)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-213/)<br>
+> Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md)
+<!-- /nav -->
+
 Part of [send-210](../send-210/).
 
 **Try:** what we say about privacy on [send.sgit.ai](https://send.sgit.ai/) and on [the page for secrets as pictures](https://send.sgit.ai/secret/).

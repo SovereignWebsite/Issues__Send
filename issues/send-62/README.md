@@ -1,5 +1,10 @@
 # 62: Four ways to use Send: this tab, this device, Google, and the SG/Send service
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-62**<br>
+> **[Comment on issue #62](https://github.com/SovereignWebsite/Issues__Send/issues/62)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-62/)
+<!-- /nav -->
+
 ## The idea
 
 **One site, four ways to use it.** They differ in what is kept, where, and what a person needs. In all four, the file or secret is encrypted in the browser first.

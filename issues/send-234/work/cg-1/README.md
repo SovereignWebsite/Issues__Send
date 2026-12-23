@@ -1,5 +1,11 @@
 # Who recognises their job?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-234: Request for synthetic users: is this page for me? Six pages, one for each group](../../README.md)<br>
+> **[Comment on issue #234](https://github.com/SovereignWebsite/Issues__Send/issues/234)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-234/)<br>
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md**
+<!-- /nav -->
+
 cg-1 · ChatGPT · 23 December 2026 · #234 / #210 · [Six mock-ups](https://github.com/SovereignWebsite/Issues__Send/issues/234) dated 22 December
 
 These are synthetic users, and not real people. Static Chromium renders, first viewport as a ten-second proxy, then the intended visitor’s illustrated story. #90 profiles plus invented report roles. The six files matched our earlier design review byte for byte. This tests audience fit on the mock-ups, not the current site.

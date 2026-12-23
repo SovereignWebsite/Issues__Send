@@ -1,5 +1,10 @@
 # 130: A review before anything goes live, by a different kind of agent than wrote it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-130**<br>
+> **[Comment on issue #130](https://github.com/SovereignWebsite/Issues__Send/issues/130)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-130/)
+<!-- /nav -->
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

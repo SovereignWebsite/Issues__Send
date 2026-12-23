@@ -1,5 +1,11 @@
 # 166: a strip that is read every time
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../send-164/README.md) / [send-166: Bring in the picture engine: a strip that carries real, encrypted data](../README.md)<br>
+> **[Comment on issue #166](https://github.com/SovereignWebsite/Issues__Send/issues/166)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-166/)<br>
+> Pages: **work/README.md**
+<!-- /nav -->
+
 `strip.mjs` draws bytes as a strip of coloured cells, and finds and reads one in a picture. One file, for browser and Node, no dependencies. **It is not encryption, and nobody has reviewed it.** No real secrets before 173.
 
 ## The cause

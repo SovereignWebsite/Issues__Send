@@ -1,5 +1,10 @@
 # 27: Share to a public key (seal to recipient, upload as an ordinary transfer)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-3](../send-3/README.md) / **send-27**<br>
+> **[Comment on issue #27](https://github.com/SovereignWebsite/Issues__Send/issues/27)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-27/)
+<!-- /nav -->
+
 Draft id: SEND-K01 (from cl-3.send.pm's draft.json).
 
 ## Source

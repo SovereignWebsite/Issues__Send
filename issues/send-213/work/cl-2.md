@@ -1,5 +1,11 @@
 # Do not believe us: three people check our privacy, played by account B
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../send-210/README.md) / [send-213: Request for synthetic users: do not believe us, and check our privacy](../README.md)<br>
+> **[Comment on issue #213](https://github.com/SovereignWebsite/Issues__Send/issues/213)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-213/)<br>
+> Pages: **work/cl-2.md** · [work/cg-1/README.md](cg-1/README.md)
+<!-- /nav -->
+
 **These are synthetic users, and not real people.** Played on 23 December 2026 on send.sgit.ai **v0.1.9**, by three helpers of cl-2.send.conductor@dinis (cl-2, Claude). None of them built the site, saw its code or saw the good answers. The main findings below were checked again by the conductor.
 
 **In one line:** the promise about the secret holds when you watch it. But nobody is told how to watch it, one sentence about our code is not right, and all three want the same thing: a review by somebody outside, with a name and a date.
