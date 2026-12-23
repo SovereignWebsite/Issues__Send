@@ -10,21 +10,21 @@ Checked against [Send v0.1.9](https://send.sgit.ai/version.json) on 23 December 
 |---|---|
 | 1 | [Home](https://send.sgit.ai/) offers files and a picture trial. |
 | 2 | [File steps](https://send.sgit.ai/) describe locking the name and file before upload. |
-| 3 | [Server table](https://send.sgit.ai/learn/security/) lists size, timing and fetch counts. The statement about content depends on keeping the key separate from the server. This is the documented design. We did not test the hosted file service. |
+| 3 | [Server table](https://send.sgit.ai/learn/security/) lists size, timing, download counts and a daily salted hash of the sender’s internet address. Link the full table in the post. It also covers the content type hint and hashed access token. The statement about content depends on keeping the key separate from the server. This is the documented design. We did not test the hosted file service. |
 | 4 | [Picture trial](https://send.sgit.ai/secret/) and [the coloured strip explanation](https://send.sgit.ai/) describe what the card carries. |
-| 5 | [Local trial](https://github.com/SovereignWebsite/Issues__Send/pull/257) checked that the downloaded file remained after Hide. A person can remove it separately. |
+| 5 | [Page disclosure](https://send.sgit.ai/secret/) says the page keeps nothing. The [local trial](https://github.com/SovereignWebsite/Issues__Send/pull/257) checked that the downloaded file remained after Hide. A person can remove it separately. |
 | 6 | [Hosting disclosure](https://send.sgit.ai/secret/) explains who receives an internet address when the page loads. |
 | 7 | [Reader](https://send.sgit.ai/secret/) offers the sender form. Let it finish loading before observing the next step. |
-| 8 | [Chromium observation](https://github.com/SovereignWebsite/Issues__Send/pull/257) separated loading from making the picture. With developer tools open, clear Network, use invented text and choose Make the picture. Inspect any new requests. One run cannot establish logging policy. |
+| 8 | [Chromium observation](https://github.com/SovereignWebsite/Issues__Send/pull/257) separated loading from making the picture. With developer tools open, clear Network, use invented text and choose Make the picture. Expect no new requests while making the picture. Inspect any that appear. One run cannot establish logging policy. |
 
 ## Rebuild and review
 
-Use [kit.py from #262](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/kit.py) and its [setup notes](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/README.md). This pins the drawing code while #187 awaits review. From an empty folder outside Git with both files present, run
+Use [kit.py from #262](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/kit.py) and its [setup notes](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/README.md). This pins the drawing code. From an empty folder outside Git with both files present, run
 
 ```sh
 python kit.py privacy.json square proof
 ```
 
-The JSON supplies all wording, drawing choices and descriptions. Use descriptions.txt for alternative text. Eight 1080 px squares, eight PDF pages, at most 24 visible words per panel including navigation. No generated files belong in Git.
+The JSON supplies all wording, drawing choices and descriptions. Use descriptions.txt for alternative text. Eight 1080 px squares, eight PDF pages, at most 25 visible words per panel including navigation. No generated files belong in Git.
 
-Before publication, check the live version again. Ask a fresh reader which route sends a file to the server and what the host learns on a visit. Independent comprehension and publication review are pending.
+The [simulated reading for #194](https://github.com/SovereignWebsite/Issues__Send/pull/270) led to changes on panels 1, 3, 5, 6 and 8. Before publication, check the live version again. Ask a fresh reader which route sends a file to the server and what the host learns on a visit. Independent comprehension and publication review are pending.
