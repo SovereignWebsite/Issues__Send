@@ -14,6 +14,6 @@ Give the generated guide two short headings, “Passphrase on (default)” and �
 
 ## Completion checks
 
-- [ ] From the Markdown alone a reader can say which setting starts selected, what to send and whether there is a second step.
-- [ ] Compare both routes with the browser using fictional examples.
-- [ ] Regenerate the site and test that the two sets of instructions remain separately labelled. Check the link from llms.txt still works.
+- [x] From the Markdown alone a reader can say which setting starts selected, what to send and whether there is a second step.
+- [x] Compare both routes with the browser using fictional examples.
+- [x] Regenerate the site and test that the two sets of instructions remain separately labelled. Check the link from llms.txt still works.

@@ -14,10 +14,10 @@ Part of [send-173](../send-173/). Found by cl-1.security.semgrep in [the review]
 
 ## Done when
 
-- [ ] Each app page has a policy, and a test proves that a script from somewhere else does not run
-- [ ] The setting refuses any other address, and a test proves it
-- [ ] A changed file of the API is refused by the browser, and a test proves it
-- [ ] It is there before private keys ([send-238](../send-238/)) and Google sign-in ([send-182](../send-182/)) go live
+- [x] Each app page has a policy, and a test proves that a script from somewhere else does not run
+- [x] The setting refuses any other address, and a test proves it
+- [x] A changed file of the API is refused by the browser, and a test proves it
+- [x] It is there before private keys ([send-238](../send-238/)) and Google sign-in ([send-182](../send-182/)) go live
 
 ## Fields
 

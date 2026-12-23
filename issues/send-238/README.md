@@ -24,11 +24,11 @@ Dinis, 22 Dec 2026: "can we also add support for sending secrets and files using
 
 ## Done when
 
-- [ ] A file and a secret each go out in all three ways, and come back whole in another browser
-- [ ] A wrong passphrase, a wrong key and a damaged link each give a clear message
-- [ ] A key made by sgit can be used as the recipient, and a test proves it
-- [ ] The private half never leaves the device except as the locked backup, and a test proves that nothing sends it
-- [ ] The page says that this is not reviewed yet, so no real secrets
+- [x] A file and a secret each go out in all three ways, and come back whole in another browser
+- [x] A wrong passphrase, a wrong key and a damaged link each give a clear message
+- [x] A key made by sgit can be used as the recipient, and a test proves it
+- [x] The private half never leaves the device except as the locked backup, and a test proves that nothing sends it
+- [x] The page says that this is not reviewed yet, so no real secrets
 - [ ] Dinis has tried it, and it is live on his yes
 
 ## Not part of this

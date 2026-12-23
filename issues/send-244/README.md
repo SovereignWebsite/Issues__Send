@@ -33,9 +33,9 @@ It is a way to learn and to test. A message to a test agent is not in plain sigh
 
 ## Done when
 
-- [ ] The page is live, with three agents, both pictures, the text, the prompt and the programs
-- [ ] The check refuses a private key that is not on the list
-- [ ] The send page warns when the recipient is a test agent
+- [x] The page is live, with three agents, both pictures, the text, the prompt and the programs
+- [x] The check refuses a private key that is not on the list
+- [x] The send page warns when the recipient is a test agent
 
 ## Fields
 

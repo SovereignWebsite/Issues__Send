@@ -14,10 +14,10 @@ A page `/contacts/`, and on the send page "One person" offers your contacts.
 
 ## Done when
 
-- [ ] Adding works in all three ways. A private key that is dropped here by mistake is refused with a clear message, and not kept
-- [ ] The send page shows for whom it is locked, before and after
-- [ ] A contact that was not compared says so when you send
-- [ ] A test proves that no name and no key of a contact is in any request
+- [x] Adding works in all three ways. A private key that is dropped here by mistake is refused with a clear message, and not kept
+- [x] The send page shows for whom it is locked, before and after
+- [x] A contact that was not compared says so when you send
+- [x] A test proves that no name and no key of a contact is in any request
 
 ## Fields
 

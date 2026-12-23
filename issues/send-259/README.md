@@ -33,9 +33,9 @@ Everybody who sends a photo, which may be the most common file there is. Dara, i
 
 ## Done when
 
-- [ ] An ordinary photo goes on to the form with no question
-- [ ] A picture with a secret of ours is still recognised on `/send/`
-- [ ] A test does both, with at least ten real photographs that we may use
+- [x] An ordinary photo goes on to the form with no question
+- [x] A picture with a secret of ours is still recognised on `/send/`
+- [x] A test does both, with at least ten real photographs that we may use
 
 ## Not known
 

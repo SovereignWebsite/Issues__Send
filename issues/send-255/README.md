@@ -43,7 +43,7 @@ All three visitors of account B want the same before they trust us: **a review b
 
 ## Done when
 
-- [ ] Each line above is done, or has a reason why not
+- [x] Each line above is done, or has a reason why not
 - [ ] The same visitors try it again, and get past the point where they stopped
 
 ## Fields

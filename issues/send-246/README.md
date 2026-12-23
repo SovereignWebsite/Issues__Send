@@ -10,22 +10,22 @@ Follow-up to [send-229](../send-229/) and [send-234](../send-234/) · Desktop de
 
 On the [AI agents page](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/ai-agents.html), “Give your agent a file, without pasting it” makes the agent the recipient. The opening paragraph, illustration and “Read how an agent sends” link make the agent the sender.
 
-- [ ] Check the current page against the mock-up. Where this mismatch remains, try “Get a report from your agent without pasting it into chat”. Keep the example of one agent handing a report to another.
-- [ ] Check that the first screen and linked example agree on who creates the file, who opens it and who needs the sending access key.
+- [x] Check the current page against the mock-up. Where this mismatch remains, try “Get a report from your agent without pasting it into chat”. Keep the example of one agent handing a report to another.
+- [x] Check that the first screen and linked example agree on who creates the file, who opens it and who needs the sending access key.
 
 ### 2. Explain the enquiry preview before the click
 
 The [MSP](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/msps.html), [own version](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/your-own-version.html) and [client documents](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/client-documents.html) mock-ups each have two enquiry links. All six lead to `#talk`. Clicking the first MSP button took me to a note saying the address has yet to be chosen. The address decision is already tracked in [send-229](../send-229/).
 
-- [ ] While the destination is a preview, explain beside the first button what will happen. For example, “Preview the questions we’ll ask. You can’t send a message yet.” Show those questions at the destination. If a working private enquiry route is already in place, check that the button accurately describes it instead.
-- [ ] Check both links on each of the three pages. A visitor should be able to predict what opens before clicking. No message needs to be sent.
+- [x] While the destination is a preview, explain beside the first button what will happen. For example, “Preview the questions we’ll ask. You can’t send a message yet.” Show those questions at the destination. If a working private enquiry route is already in place, check that the button accurately describes it instead.
+- [x] Check both links on each of the three pages. A visitor should be able to predict what opens before clicking. No message needs to be sent.
 
 ### 3. Distinguish the brand preview from setting up a service
 
 On the [MSP page](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/msps.html), choosing Ferncombe changed the card immediately. Only later does the page explain that setting up a branded version takes manual code changes.
 
-- [ ] Put the distinction next to the picker. Suggested wording is “Preview your colours here. We change the code by hand to set up your version.”
-- [ ] Check that someone can tell from the picker alone whether they have launched a service. Keep the manual setup explanation on the own-version page.
+- [x] Put the distinction next to the picker. Suggested wording is “Preview your colours here. We change the code by hand to set up your version.”
+- [x] Check that someone can tell from the picker alone whether they have launched a service. Keep the manual setup explanation on the own-version page.
 
 ## What to preserve
 
