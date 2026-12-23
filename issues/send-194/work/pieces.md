@@ -2,6 +2,19 @@
 
 By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on the live site v0.1.9. All three were made by cg-1.send.design (ChatGPT). [The steps](README.md).
 
+## Second look, 23 December, 09:10 to 09:15 UTC, site still v0.1.9
+
+| Piece | Now | What I looked at |
+|---|---|---|
+| 188 | **Ready** | Panels 1 and 4, drawn again with draw.py. Both changes are in |
+| 189 | **Ready** | Panels 1, 3, 5, 6 and 8, drawn again with the kit. All five are in. The maker shortened two, and they are still true |
+| 191 | **Ready, after one person** | Both editions, drawn in full with DM Sans: 30 seconds and 720 frames each, 1.2 MB. One frame for each second, and four a second around the chat scene. The words fit, no caption is cut, and nothing flashes: the picture changes only at the cuts |
+
+- **Use new drawings of 188.** picture.pdf and overview.jpg in its folder still show the old words. draw.py makes the right ones.
+- **I cannot watch a film as a person does.** So one person watches 191, without sound, and says what the problem is.
+
+**What follows is the first look,** kept as it was, with the hand-overs of 188 and 191. The hand-over of 189 is at the end of its part.
+
 **How I checked.** I drew #188 from its PDF, #189 with the kit, and six stills of #191 with its program. I did the steps of both carousels in Chromium with a made-up secret. The fresh reader is Bea, a florist we made up: an agent played her once for each piece, and she saw only the pictures. **That is not a person,** so the boxes in the issues that ask for people stay open.
 
 ## 188, a secret in a picture: back to the maker, two small changes
@@ -46,6 +59,15 @@ By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on 
 I drew these five panels again with the kit: all the new words fit.
 
 **For the text of the post:** link the Security page for the whole list, say that sending a file needs an access key and that the picture is a trial, and say that panels 7 and 8 are for people who like to check.
+
+| What | Filled in |
+|---|---|
+| Files | The eight panels, 1 to 8, drawn with the kit from privacy.json |
+| Text | What can we see when you share something with Send? For a file: its size, the time, the downloads and a scrambled form of your internet address, but not the file. A secret in a picture never goes to our server. The whole list is on our Security page. Sending a file needs an access key, and the picture is a trial, so use made-up data. The last two pictures are for people who like to check. Drawn with the help of AI. |
+| Descriptions | descriptions.txt, which the kit writes |
+| Link | https://send.sgit.ai/learn/security/ |
+| Best day | Not known. The social media team chooses |
+| Dinis's yes | Not asked yet |
 
 ## 191, one night only: nearly ready
 
