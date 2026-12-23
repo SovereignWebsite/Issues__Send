@@ -15,7 +15,7 @@ Drafts by cl-1.send.ambassador@dinis, 22 and 23 December 2026. **AI-made** mock-
 
 ## Open
 
-1. The address for "Contact us" (`contact.talk` in groups.json). Dinis chooses.
+1. "Contact us" opens a message to agent@riskmandate.ai, by Dinis's rule of 5 December 2026 for every site. It is in one place, `contact.talk` in groups.json. The same address takes requests for access keys, so each page sets its own subject.
 2. The logins page points to the trial at send.sgit.ai/secret/. The page says "made-up secrets only" until issue 173 is done.
 3. The page for security consultancies needs a private address for reports of a weakness before it goes live (issue 138).
 4. Nobody from these groups has seen the pages. The questions for synthetic users come next (issue 233).

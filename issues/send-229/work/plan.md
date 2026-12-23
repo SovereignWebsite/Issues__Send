@@ -10,7 +10,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 - **Message:** Offer it to your customers, with your name on it
 - **Under it:** Files that are locked before they leave, in your brand, for the companies you look after. The code is open: take it, change it, offer it. Later, we plan to do the changes for you too.
 - **Said in the first screen:** This is a beta. It is not for confidential files until our own security review is done.
-- **The one button:** Contact us (address not chosen yet)
+- **The one button:** Contact us
 
 **The infographic: From a customer's question to your own service.** Marram is a made-up MSP. Ferncombe is a made-up builder, and one of its customers.
 
@@ -102,7 +102,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 - **Message:** Your name on it, your look
 - **Under it:** We plan versions of Send for one company: your name, your colours, your address. Tell us what you would need.
 - **Said in the first screen:** This is a plan, and not on offer yet. You can take the code today and make your own.
-- **The one button:** Contact us (address not chosen yet)
+- **The one button:** Contact us
 
 **The infographic: One product, in your colours.** Ferncombe is a made-up company.
 
@@ -125,7 +125,7 @@ Made by `build.mjs` from groups.json and features.json. Change those, not this f
 - **Message:** Your clients' papers, and not in an email
 - **Under it:** We are planning one place where your clients drop documents and only you open them. Before we build it, we want to know how you do it today.
 - **Said in the first screen:** There is nothing to use yet. Please send no real papers.
-- **The one button:** Contact us (address not chosen yet)
+- **The one button:** Contact us
 
 **The infographic: The papers for one client's year.** How it is meant to work. This is a plan, and not something to use yet.
 

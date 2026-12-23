@@ -26,7 +26,7 @@ function side(g, col) {
 }
 function split(g) { const all = [...side(g, 'today'), ...side(g, 'coming')]; return { now: all.filter((f) => f.status !== 'proposed'), next: all.filter((f) => f.status === 'proposed') }; }
 const item = (f) => `<li data-feature="${f.id}" data-state="${f.status}"><b>${esc(f.title)}</b>${f.status === 'trial' ? '<span class="tag">trial: made-up secrets only</span>' : ''}<p>${esc(f.text)}</p>${f.status === 'proposed' ? (f.issue ? `<a class="link" href="${issue(f.issue)}">Follow the work<span class="vh"> on: ${esc(f.title)}</span></a>` : '') : (f.see ? `<a class="link" href="${f.see}">See it<span class="vh">: ${esc(f.title)}</span></a>` : '')}</li>`;
-const href = (g) => g.button.to === 'talk' ? (contact.talk || '#talk') : g.button.to;
+const href = (g) => g.button.to === 'talk' ? (contact.talk ? `mailto:${contact.talk}?subject=${encodeURIComponent('Send: ' + g.name)}` : '#talk') : g.button.to;
 const btn = (g) => `<a class="btn" href="${href(g)}">${esc(g.button.text)}</a>`;
 
 const brandbox = (first) => `<div class="brandbox" data-brand="${first}">${brandCard().replace('>Marram<', `>${BRANDS[first].name}<`)}
