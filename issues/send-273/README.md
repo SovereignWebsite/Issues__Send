@@ -16,6 +16,6 @@ Close the mobile menu and reset expanded groups when focus moves outside the nav
 
 ## Completion checks
 
-- [ ] At 320 and 390 in both themes, Tab from the last menu item shows the next focus outline unobstructed.
-- [ ] Shift+Tab out of the navigation also closes it. Moving between items inside the menu keeps it open.
-- [ ] Check Escape, pointer use and twice the normal text size. Add a keyboard regression test that checks both focus and visibility.
+- [x] At 320 and 390 in both themes, Tab from the last menu item shows the next focus outline unobstructed.
+- [x] Shift+Tab out of the navigation also closes it. Moving between items inside the menu keeps it open.
+- [x] Check Escape, pointer use and twice the normal text size. Add a keyboard regression test that checks both focus and visibility.

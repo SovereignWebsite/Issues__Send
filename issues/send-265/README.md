@@ -18,6 +18,6 @@ The browser mentions accents, but calls the maximum “240 letters”. The [v0.1
 
 ## Completion checks
 
-- [ ] The form, error, counter and generated Markdown name the same unit. Keep the current limit.
-- [ ] Compare the three examples above and a three-byte character such as 界 repeated 80 and 81 times.
-- [ ] Check that a reader can tell when the message fits without calculating its size.
+- [x] The form, error, counter and generated Markdown name the same unit. Keep the current limit.
+- [x] Compare the three examples above and a three-byte character such as 界 repeated 80 and 81 times.
+- [x] Check that a reader can tell when the message fits without calculating its size.

@@ -12,8 +12,8 @@ Part of [send-62](../send-62/). It comes from [how large a file can really be](h
 
 ## Done when
 
-- [ ] Both files were tried on the real server, and the result is here
-- [ ] The page, the list of what works, and Prices say what is true
+- [x] Both files were tried on the real server, and the result is here
+- [x] The page, the list of what works, and Prices say what is true
 
 ## Fields
 
