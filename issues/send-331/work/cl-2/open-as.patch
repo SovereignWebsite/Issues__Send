@@ -1,0 +1,217 @@
+diff --git a/tests/test_demo.mjs b/tests/test_demo.mjs
+new file mode 100644
+index 0000000..641eb4c
+--- /dev/null
++++ b/tests/test_demo.mjs
+@@ -0,0 +1,46 @@
++/* test_demo.mjs: "Open it as Crumb", for a demo (issue 331): both sides of Send in one browser, and no way in for any other private key.
++ *
++ *   node --test tests/test_demo.mjs          The settings are those of browser.mjs: SEND_API, AXE, SHOTS */
++import test, { before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { WAIT, start, end, visitor, says, saved, look, go, toSend, toOpen, openText, lockSecret, picture, give, agents, send } from './browser.mjs'
++
++const TEXT = 'Bread at noon. Made up.', crumb = agents.find(a => a.id === 'crumb'), KEYS = /test-private-keys\.js/
++before(start, { timeout: WAIT }); after(end)
++const loaded = v => v.sent.filter(r => KEYS.test(r)).length
++
++for (const agent of agents) test(`/send/: a secret for ${agent.name} opens beside what others see, with one press and one browser`, async () => {
++    const v = await visitor(), { page } = v; await toSend(page, '#' + agent.publicKey); await page.waitForSelector('#their-print', { timeout: WAIT }); await lockSecret(page, TEXT)
++    assert.match(await page.innerText('#side-others ~ p'), /locked for one person, and their key is not in this browser/); assert.equal(loaded(v), 0, 'the keys load only after the press')
++    const go = page.locator('#open-as'); assert.equal(await go.innerText(), `Open it as ${agent.name}`); await go.click(); await page.waitForSelector('#agent-text', { timeout: WAIT })
++    assert.equal(await page.innerText('#agent-text'), TEXT); assert.equal(loaded(v), 1); await look(page, 'demo-send-' + agent.id)
++    assert.deepEqual(await page.evaluate(async () => { const { myKeys } = await import('/assets/app/keystore.js'); return myKeys.list() }), [], 'the key is not kept')
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('/open/: a picture and the locked text for Crumb offer it, and the answer says whose key it was', async () => {
++    const a = await visitor(); await toSend(a.page, '#' + crumb.publicKey); await a.page.waitForSelector('#their-print', { timeout: WAIT }); const text = await lockSecret(a.page, TEXT), { body } = await saved(a.page, () => a.page.click('#save-picture'))
++    for (const way of ['picture', 'text']) {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; if (way === 'text') await openText(page, text); else { await toOpen(page); await give(page, 'drop', picture(body)) }
++        await page.click('#open-as', { timeout: WAIT }); await page.waitForSelector('#reveal', { timeout: WAIT }); assert.match(await page.innerText('#open-box'), /The key of Crumb opened it, a test agent\. Everybody has that key/)
++        assert.equal(await page.innerText('#secret-text'), 'Hidden'); await page.click('#reveal'); assert.equal(await page.innerText('#secret-text'), TEXT); assert.match(await page.innerText('#both-sides'), /What everybody else sees\s+This secret is locked/); await look(page, 'demo-open-' + way)
++        assert.deepEqual(v.faults, []); await v.context.close()
++    }
++})
++test('/open/: a file for Crumb opens too', async () => {
++    const a = await visitor({ token: true }); await toSend(a.page, '#' + crumb.publicKey); await a.page.waitForSelector('#their-print', { timeout: WAIT }); await a.page.check('input[name=what][value=file]'); await a.page.setInputFiles('#file', { name: 'menu.txt', mimeType: 'text/plain', buffer: Buffer.from(TEXT) }); await a.page.click('#go')
++    await a.page.waitForSelector('#result:not(.hidden) .link a', { timeout: WAIT }); const link = new URL(await a.page.$eval('#result .link a', x => x.href)), b = await visitor(); await go(b.page, link.pathname + link.hash); await b.page.waitForSelector('#open-as', { timeout: WAIT })
++    const got = await saved(b.page, () => b.page.click('#open-as')); assert.equal(got.name, 'menu.txt'); assert.equal(String(got.body), TEXT); assert.deepEqual(b.faults, [])
++})
++test('no other private key can be used: not for a real person, not by asking the module, and a pasted one is refused', async () => {
++    const pair = await send.keys.makeKeyPair(), print = await send.keys.fingerprint(pair.publicKey), to = await send.keys.publicKeyText(pair.publicKey), v = await visitor(), { page } = v
++    await toSend(page, '#' + to); await page.waitForSelector('#their-print', { timeout: WAIT }); const text = await lockSecret(page, TEXT); assert.equal(await page.locator('#open-as, .demo').count(), 0)
++    await openText(page, text); await page.waitForSelector('#no-key', { timeout: WAIT }); assert.equal(await page.locator('#open-as').count(), 0); assert.equal(loaded(v), 0)
++    const answers = await page.evaluate(async ([print, mine]) => { const { agentKey } = await import('/assets/app/as-agent.js'), { TEST_PRIVATE_KEYS } = await import('/assets/app/test-private-keys.js'), send = await (await import('/assets/app/api.js')).loadApi()
++        const no = []; for (const p of [print, '', undefined, 'constructor', '__proto__', mine]) no.push(await agentKey(send, p).then(() => 'opened', e => e.code)); return { no, has: Object.keys(TEST_PRIVATE_KEYS) } }, [print, await send.keys.privateKeyText(pair.privateKey)])
++    assert.deepEqual(answers.no, Array(6).fill('EPERSON')); assert.deepEqual(answers.has.sort(), agents.map(a => a.fingerprint).sort())
++    await page.fill('#manual', await send.keys.privateKeyText(pair.privateKey)); await page.click('#open-it'); await says(page, '#open-box', /That was a private key/); assert.deepEqual(v.faults, [])
++})
++test('when the keys do not load, it says so, and a second press can work', async () => {
++    const v = await visitor(), { page } = v; await toSend(page, '#' + crumb.publicKey); await page.waitForSelector('#their-print', { timeout: WAIT }); await lockSecret(page, TEXT)
++    await v.context.route('**/test-private-keys.js', r => r.abort()); await page.click('#open-as'); await says(page, '.demo [role=alert]', /did not load/); assert.ok(await page.isEnabled('#open-as'))
++})
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 1a6ade0..f7ffb6f 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -301,6 +301,8 @@ class Site:
+             cards.append(re.sub(r'\{(\w+)\}', lambda m: e(a[m.group(1)]), card.group(1)))
+         files['assets/app/test-agents.js'] = ('/* Made by tools/sitekit.py from website/data/agents.json. The test agents by the fingerprint of their key: everybody can open what is sent to them. */\n'
+             f"export const TEST_AGENTS = {json.dumps({a['fingerprint']: a['name'] for a in agents})}\n")
++        files['assets/app/test-private-keys.js'] = ('/* Made by tools/sitekit.py from website/data/agents.json. The PRIVATE keys of the test agents, public on purpose. Only as-agent.js loads this, after a press. */\n'
++            'export const TEST_PRIVATE_KEYS = {}\n' + ''.join(f"TEST_PRIVATE_KEYS[{json.dumps(a['fingerprint'])}] = {json.dumps(a['privateKey'])}\n" for a in agents))          # one on a line, so that tools/keyscan.py reads each and knows it
+         prompt = (self.root / 'website' / 'data' / 'prompts' / f"{page['meta']['prompt']}.md").read_text(encoding='utf-8').replace('<!-- agents -->',
+             '| Agent | Fingerprint of the key | Who you are |\n|---|---|---|\n' + '\n'.join(f"| {a['name']} | `{a['fingerprint']}` | {a['character']} |" for a in agents))
+         raw = prompt.replace('<!-- agent.py -->', (self.root / 'website' / 'static' / folder / 'agent.py').read_text(encoding='utf-8').rstrip())
+diff --git a/website/assets/app/as-agent.js b/website/assets/app/as-agent.js
+new file mode 100644
+index 0000000..c4da655
+--- /dev/null
++++ b/website/assets/app/as-agent.js
+@@ -0,0 +1,41 @@
++/* as-agent.js: for a demo, open something as a test agent, in the same browser (issue 331). It shows both sides of Send at once: what the
++ * agent reads, and what everybody else sees.
++ *
++ * Only for the three test agents, whose private keys are public on purpose. Their keys load after the press, from test-private-keys.js, and are
++ * not kept. There is no way in for another private key: the key is taken by the fingerprint of the agent, never from the person. */
++import { h, button, row, errorText } from './ui.js'
++import { testAgent } from './people.js'
++
++/** The private key of a test agent, in a form that no page can take out again. An error for everybody else. */
++export async function agentKey(send, print) {
++    if (!testAgent(print)) throw Object.assign(new Error('This is not the key of a test agent.'), { code: 'EPERSON' })
++    const { TEST_PRIVATE_KEYS } = await import('./test-private-keys.js'), { privateKey, fingerprint } = await send.keys.importPrivateKey(TEST_PRIVATE_KEYS[print])
++    if (fingerprint !== print) throw Object.assign(new Error('The key of this test agent does not fit. Load the page again.'), { code: 'EFINGERPRINT' })
++    return privateKey
++}
++
++/** The button. opened: what to do with the key. Says so itself when it does not work. */
++export function asAgent(send, print, opened) {
++    const says = h('p', { class: 'field-says', role: 'alert' }), go = button(`Open it as ${testAgent(print)}`, async () => {
++        go.disabled = true; says.textContent = ''
++        try { await opened(await agentKey(send, print)) } catch (e) { says.textContent = e instanceof TypeError ? 'The key of the test agent did not load. Try again.' : errorText(e); says.className = 'field-says error' }
++        go.disabled = false
++    }, '', { id: 'open-as' })
++    return h('div', {}, row(go), says)
++}
++
++/** What a person without the key gets, in the words of unlock.js. */
++export const locked = (print, noun = 'secret') => [h('p', {}, h('strong', {}, `This ${noun} is locked for one person, and their key is not in this browser.`)), h('p', {}, 'It needs the key ', h('span', { class: 'mono' }, print), '.')]
++
++/** The two sides beside each other. mine: what the agent has now. */
++export const bothSides = (print, mine, noun) => h('div', { class: 'two sides', id: 'both-sides' },
++    h('section', { class: 'card', 'aria-labelledby': 'side-agent' }, h('h3', { id: 'side-agent' }, `What ${testAgent(print)} sees`), mine),
++    h('section', { class: 'card', 'aria-labelledby': 'side-others' }, h('h3', { id: 'side-others' }, 'What everybody else sees'), locked(print, noun),
++        h('p', { class: 'muted' }, `This is so for a real person. ${testAgent(print)} is a test agent, and its key is public on purpose, so here everybody can press the button too.`)))
++
++/** On /send/, after something was locked for a test agent. */
++export function demo(send, print, sealed) {
++    const mine = h('div', { id: 'agent-reads' }), box = h('div', { class: 'demo' }, h('h3', {}, 'For a demo: see both sides'), bothSides(print, mine))
++    mine.append(asAgent(send, print, async privateKey => { const { text } = await send.secret.open(send.secret.fromText(sealed), { privateKey }); mine.replaceChildren(h('p', {}, 'It is open:'), h('pre', { id: 'agent-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': `What ${testAgent(print)} reads` }, text)); mine.querySelector('pre').focus({ preventScroll: true }) }))
++    return box
++}
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index ceba9aa..1d5a30a 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -6,6 +6,8 @@
+ import { loadApi, settings } from './api.js'
+ import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink } from './ui.js'
+ import { unlockKeyPart, unlockSecret } from './unlock.js'
++import { bothSides } from './as-agent.js'
++import { testAgent } from './people.js'
+ import { parseGoogleLink } from './google.js'
+ import { openGoogle } from './open-google.js'
+ import { isPicture, inPicture, unread, ask, about } from './picture.js'
+@@ -111,7 +113,7 @@ async function secret(sealed, noun, current) {
+         location.href = '/secret/'; return
+     }
+     if (!ended) el.box.replaceChildren(h('h2', {}, 'Someone sent you a secret'), h('p', {}, person ? 'It is locked for one person. ' : '', 'Not sure who it is from? Call the person you think sent it, before you open it.'), place)
+-    const { got } = await unlockSecret({ send, box: place, sealed })
++    const { got, as } = await unlockSecret({ send, box: place, sealed })
+     if (!current()) return
+     let text = got.text
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
+@@ -119,7 +121,7 @@ async function secret(sealed, noun, current) {
+     const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret' }
+     forget = () => { forget = () => {}; text = ''; shown.textContent = ''; el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. What you got still opens it, until its end date.')) }
+     show(false)
+-    el.box.replaceChildren(h('h2', {}, 'It is open'), h('p', {}, person ? 'Your key opened it, in this browser. ' : opens === 'open' ? 'It has no passphrase, so anyone else who has it can read it too. ' : '', 'It is hidden until you ask for it.'), shown,
++    el.box.replaceChildren(h('h2', {}, 'It is open'), h('p', {}, as ? `The key of ${testAgent(as)} opened it, a test agent. Everybody has that key. ` : person ? 'Your key opened it, in this browser. ' : opens === 'open' ? 'It has no passphrase, so anyone else who has it can read it too. ' : '', 'It is hidden until you ask for it.'), as ? bothSides(as, shown) : shown,
+         row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' })),
+         h('p', { class: 'muted' }, `The sender wrote the text in this box, not us. We cannot say who the sender is. This page keeps nothing.${got.endsAt ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ''}`))
+ }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 9a8ed81..573771b 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -17,6 +17,7 @@ import { testAgent, testWarning, NOT_COMPARED } from './people.js'
+ import { makePicture, handOut, otherDrawings } from './paper.js'
+ import { ROOM, untilLine } from '../secret/carry.mjs'
+ import { googleWay } from './send-google.js'
++import { demo } from './as-agent.js'
+ import { myKeys } from './keystore.js'
+ import { earn, lockedSecret } from './badge-keep.js'
+ import { quietLine } from './badge-shelf.js'
+@@ -210,6 +211,7 @@ async function makeSecret(how) {
+                 h('label', { for: 'message' }, 'A message to go with it'), message, row(copyButton(message.value, 'Copy the message', 'secondary', { id: 'copy-message' })),
+                 h('p', { class: 'muted' }, endsAt ? `Our page opens it until ${endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of their device.` : 'It has no end date.', ' Nobody can take it back. This page kept no copy.'))),
+         words ? line : '',
++        name && demo(send, print, sealed),
+         made.wrong ? '' : h('details', { class: 'as-text' }, h('summary', {}, 'They cannot see a picture, or it is for an AI agent?'), asText),
+         againRow())
+     showIt(heading)
+diff --git a/website/assets/app/unlock.js b/website/assets/app/unlock.js
+index df0328b..ce403ab 100644
+--- a/website/assets/app/unlock.js
++++ b/website/assets/app/unlock.js
+@@ -6,10 +6,12 @@
+  * For the bare 43 characters it answers at once. For a locked key it shows in `box`, an empty element, what it needs, asks for
+  * the passphrase or looks for the private key on this device, and answers when the key is open. A wrong passphrase is asked
+  * for again, in the box. asked is true when the person has just pressed "Open", so the page can go on by itself. It throws,
+- * with a message for the person, when nothing can help: damaged, or not a key. When the person leaves, it never answers. */
++ * with a message for the person, when nothing can help: damaged, or not a key. When the person leaves, it never answers.
++ * as: the fingerprint of the test agent whose public private key opened it, for a demo (as-agent.js), and nothing in every other case. */
+ import { h, errorText, helpLink } from './ui.js'
+ import { myKeys } from './keystore.js'
+ import { testAgent } from './people.js'
++import { asAgent, locked } from './as-agent.js'
+ 
+ const DAMAGED = 'The key in this link is damaged or incomplete, so nothing was opened. Copy the whole link again, or ask the sender for it.'
+ const damaged = () => Object.assign(new Error(DAMAGED), { code: 'EDAMAGED' })
+@@ -19,8 +21,8 @@ export async function unlockKeyPart({ send, box, keyPart }) {
+     if (!part) throw damaged()
+     if (part.key) return { keyString: part.key, asked: false }
+     try {
+-        const { got, asked } = await unlock({ send, box, sealed: part.sealedKey, noun: 'file', open: how => send.secret.openKey(part.sealedKey, how) })
+-        return { keyString: got, asked }
++        const { got, asked, as } = await unlock({ send, box, sealed: part.sealedKey, noun: 'file', open: how => send.secret.openKey(part.sealedKey, how) })
++        return { keyString: got, asked, as }
+     } catch (e) { throw e.code === 'EDAMAGED' ? damaged() : e }
+ }
+ 
+@@ -75,9 +77,9 @@ async function withKey({ send, box, noun, open, to }) {
+         const place = h('div', { class: 'restore' })
+         box.replaceChildren(
+             h('div', { class: 'sg-warn', id: 'no-key' },
+-                h('p', {}, h('strong', {}, `This ${noun} is locked for one person, and their key is not in this browser.`)),
+-                h('p', {}, 'It needs the key ', h('span', { class: 'mono' }, to), '.'),
+-                testAgent(to) && h('p', {}, `That is the key of ${testAgent(to)}, a test agent. Its private key is public on purpose: `, h('a', { href: '/test-agents/' }, 'give it to an AI with our prompt'), ', and it opens this for you.'),
++                locked(to, noun),
++                testAgent(to) && h('p', {}, `That is the key of ${testAgent(to)}, a test agent. Its private key is public on purpose. You can `, h('a', { href: '/test-agents/' }, 'give it to an AI with our prompt'), ', or see here what it reads. Made-up content only.'),
++                testAgent(to) && asAgent(send, to, async privateKey => { const got = await open({ privateKey }); box.replaceChildren(); ok({ got, asked: true, as: to }) }),
+                 h('ul', {}, h('li', {}, 'Is it yours, and did you make it in another browser or on another device? Open it there.'),
+                     h('li', {}, 'Do you have a backup of it? Bring the key back here, below.'),
+                     h('li', {}, `Is it not yours? Then this ${noun} is not for you, and we cannot open it either.`)),
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 807e413..cd82b85 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -251,6 +251,7 @@ details > summary + * { margin-top: var(--sg-sp-3); }
+ .qr--large { max-width: 100%; }
+ .qr--large svg { height: auto; max-width: 100%; width: 340px; }
+ .result > .two { margin-top: var(--sg-sp-4); }
++.sides { margin: var(--sg-sp-4) 0; }
+ @media (pointer: coarse) { .on-computer { display: none; } }
+ .give-picture { background: var(--sg-bg-surface); border: 2px dashed var(--sg-control-border); border-radius: var(--sg-radius); display: grid; gap: var(--sg-sp-3); padding: var(--sg-sp-4); }
+ .give-picture p { margin: 0; }
