@@ -14,8 +14,8 @@ Our privacy, one sentence for each picture: others say "we will not", and we say
 
 ## Done when
 
-- [ ] Every sentence is true today, with a link to the proof
-- [ ] It exists as pictures, as a PDF, and as what made it
+- [x] Every sentence is true today, with a link to the proof
+- [x] It exists as pictures, as a PDF, and as what made it
 
 ## How to take it
 
