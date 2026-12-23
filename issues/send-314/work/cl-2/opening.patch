@@ -1,0 +1,300 @@
+diff --git a/README.md b/README.md
+index 471bcca..3ada3e6 100644
+--- a/README.md
++++ b/README.md
+@@ -42,6 +42,7 @@ python3 tools/check.py                 # the gate: what CI runs
+ node tests/test_app.mjs                # the app in Chromium, against ../SGit-AI__Website__Send__API (or SEND_API=<path>) and the API in memory
+ node --test tests/test_secret.mjs      # /secret/ and pictures on /send/; PART=<name> runs one part, AXE=<path to axe-core> adds the accessibility check
+ node --test tests/test_lock.mjs        # who can open it, and a person's own key, between browsers; the same AXE
++node --test tests/test_open.mjs        # /open/ asks once for one link, and a slow answer says nothing about the link after it
+ node --test tests/test_contacts.mjs     # the contacts, and that nothing about them leaves the browser; the same AXE
+ node --test tests/test_agents.mjs       # the test agents, their pictures, the two programs, the gate and the round trip; needs Python with cryptography and pillow; the same AXE
+ node --test tests/test_home.mjs        # the home page, /admin/, the menu, every link and every preview; the same PART and AXE
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+new file mode 100644
+index 0000000..6f0b239
+--- /dev/null
++++ b/tests/test_open.mjs
+@@ -0,0 +1,82 @@
++#!/usr/bin/env node
++/* test_open.mjs: /open/ asks the server once for one link, and a slow answer for an earlier link says nothing any more.
++ *   node --test tests/test_open.mjs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { start, end, visitor, send, api, origin, lockSecret, WAIT } from './browser.mjs'
++
++let first, second, vault
++const asked = (v, what) => v.sent.filter(r => r.startsWith('GET ') && r.includes(what)).length
++const give = async (page, link) => { await page.fill('#manual', link); await page.click('#manual-form button') }
++const heading = page => page.locator('#open-box h2').first()
++
++before(async () => {
++    await start()
++    const box = new send.SendTransfers({ endpoint: api.base, accessToken: api.token })
++    const link = r => `${origin}/open/#${r.transferId}/${r.keyString}`
++    first = link(await box.send({ bytes: new Uint8Array(20).fill(1), filename: 'first.txt' })); second = link(await box.send({ bytes: new Uint8Array(20).fill(2), filename: 'second.txt' }))
++    const v = await visitor()                              // a vault with one file, made with the same code as the page
++    await v.page.goto(`${origin}/open/`)
++    vault = await v.page.evaluate(async ([endpoint, accessToken]) => {
++        const { loadApi } = await import('/assets/app/api.js'), { vault } = await loadApi()
++        await vault.ready()
++        const { vault: made, readKey } = await vault.createVault(vault.client({ endpoint, accessToken }), { name: 'Slow vault' })
++        await vault.writeFiles(made, [{ folder: '/', name: 'in-the-vault.txt', data: 'made up' }]); await vault.publish(made)
++        return readKey
++    }, [api.base, api.token])
++    await v.context.close()
++})
++after(end)
++
++test('a link that is pasted is asked for once', async () => {
++    const v = await visitor(); await v.page.goto(`${origin}/open/`)
++    await give(v.page, first); await v.page.waitForSelector('#get', { timeout: WAIT })
++    await v.page.waitForTimeout(500)
++    assert.equal(asked(v, '/api/transfers/info/'), 1)
++    await give(v.page, first); await v.page.waitForTimeout(500)                 // the same link again: asked for once more
++    assert.equal(asked(v, '/api/transfers/info/'), 2); assert.equal(await v.page.locator('#get').count(), 1)
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('a vault that is slow does not take the place of the link after it', async () => {
++    const v = await visitor(); let slow = true, let_go; const gate = new Promise(ok => { let_go = ok })
++    await v.context.route(`${api.base}/api/vault/**`, async r => { if (slow) await gate; await r.continue().catch(() => {}) })
++    await v.page.goto(`${origin}/open/`)
++    const wanted = v.page.waitForRequest(r => r.url().includes('/api/vault/'), { timeout: WAIT })
++    await give(v.page, vault); await wanted
++    await give(v.page, second); await v.page.waitForSelector('#get', { timeout: WAIT })
++    slow = false; let_go(); await v.page.waitForTimeout(2500)
++    assert.match(await heading(v.page).innerText(), /encrypted file/); assert.equal(await v.page.locator('#files').count(), 0)
++    assert.equal(await v.page.locator('#progress').innerText(), '')
++    await give(v.page, vault); await v.page.waitForSelector('#files', { timeout: WAIT })       // and by itself it opens
++    assert.match(await v.page.locator('#files').innerText(), /in-the-vault\.txt/)
++    await v.context.close()
++})
++
++test('a download that is slow says nothing about the link after it', async () => {
++    const v = await visitor(); let let_go; const gate = new Promise(ok => { let_go = ok })
++    await v.context.route(`${api.base}/api/transfers/download/**`, async r => { await gate; await r.continue().catch(() => {}) })
++    await v.page.goto(first); await v.page.waitForSelector('#get', { timeout: WAIT })
++    const asks = v.page.waitForRequest(r => r.url().includes('/download/'), { timeout: WAIT }); await v.page.click('#get'); await asks
++    await give(v.page, second); await v.page.waitForFunction(id => document.querySelector('#open-box dd')?.textContent === id, second.split('#')[1].split('/')[0], { timeout: WAIT })
++    const file = v.page.waitForEvent('download', { timeout: WAIT }); let_go()
++    assert.equal((await file).suggestedFilename(), 'first.txt')                 // the file that was asked for still arrives
++    await v.page.waitForTimeout(300); assert.equal(await v.page.locator('#progress').innerText(), '')
++    await v.context.close()
++})
++
++test('a secret that is open goes away with the next link, and when the page is left', async () => {
++    const v = await visitor(); await v.page.goto(`${origin}/keys/`)
++    await v.page.click('#make-key'); const words = v.page.locator('#save-backup'); await words.waitFor({ timeout: WAIT })
++    await Promise.all([v.page.waitForEvent('download', { timeout: WAIT }), words.click()]); await v.page.waitForSelector('#copy-receive', { timeout: WAIT })
++    await v.page.goto(await v.page.locator('a[href*="/send/#to."], #receive-link').first().getAttribute('href').catch(() => null) ?? await (async () => { await v.page.click('#copy-receive'); return v.page.evaluate(() => navigator.clipboard.readText()) })())
++    await v.page.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT })
++    const link = await lockSecret(v.page, 'the made-up words')
++    const open = async () => { await v.page.goto('about:blank'); await v.page.goto(link); await v.page.click('#reveal', { timeout: WAIT }); assert.equal(await v.page.locator('#secret-text').innerText(), 'the made-up words') }
++    await open(); await v.page.evaluate(() => { window.kept = document.querySelector('#secret-text') })
++    await give(v.page, first); await v.page.waitForSelector('#get', { timeout: WAIT })
++    assert.equal(await v.page.evaluate(() => window.kept.textContent), '')
++    await open(); await v.page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')))
++    assert.match(await v.page.locator('#open-box').innerText(), /^Closed\. This page kept nothing/)
++    await v.context.close()
++})
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index bd3cb50..09c1138 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -12,6 +12,10 @@ const send = await loadApi()
+ const cfg = settings(send)
+ const el = { box: $('#open-box'), prog: $('#progress'), manual: $('#manual'), form: $('#manual-form') }
+ let round = 0                                              // a slow answer for an earlier link says nothing any more
++let forget = () => {}                                      // takes an opened secret out of the page and out of memory
++addEventListener('pagehide', () => forget())
++/** What one link may say on the page: nothing, once another one was opened after it. */
++const voice = current => ({ say: (text, kind) => { if (current()) status(el.prog, text, kind) }, fail: err => { if (current()) failed(el.prog, err) } })
+ 
+ const missing = text => { $('#manual-says').textContent = text; if (text) { el.manual.setAttribute('aria-invalid', 'true'); el.manual.focus() } else el.manual.removeAttribute('aria-invalid') }
+ el.manual.addEventListener('input', () => missing(''))
+@@ -20,7 +24,8 @@ el.form.addEventListener('submit', e => {
+     const typed = el.manual.value.trim(), part = typed.replace(/^.*#/, '')
+     if (!part) return missing(typed ? 'This link has nothing after the #. Paste the whole link.' : 'Paste a link first.')       // and an answer that is open already stays
+     if (!typed.includes('#') && /^(https?:|send\.sg)/i.test(typed)) return missing('This is only the address of a page, with no # in it. Ask the sender for the full link.')
+-    location.hash = '#' + part; run()
++    const before = location.hash; location.hash = '#' + part
++    if (location.hash === before) run()                    // the same link again. Any other one is a hashchange, and that runs it
+ })
+ window.addEventListener('hashchange', run)
+ run()
+@@ -38,7 +43,7 @@ if (chosen.files.length) fromInput()                      // chosen before this
+ 
+ async function picture(files) {
+     const mine = ++round, tell = (text, help) => { status(el.prog, text, 'error'); if (help) el.prog.append(' ', helpLink(help)) }
+-    missing('')
++    missing(''); forget()
+     el.box.replaceChildren(); el.manual.value = ''; history.replaceState(null, '', location.pathname)
+     if (files.length > 1) return tell('That was more than one file. Choose the one picture that was sent to you.')
+     if (!isPicture(files[0])) return tell('That is not a picture. This page opens links and pictures.')
+@@ -53,13 +58,13 @@ async function picture(files) {
+ }
+ 
+ async function run() {
+-    const mine = ++round, current = () => mine === round
++    const mine = ++round, current = () => mine === round, { fail } = voice(current)
+     const parsed = send.link.parseFragment(location.hash)
+-    missing('')
++    missing(''); forget()
+     el.box.replaceChildren()
+     status(el.prog, '')
+     const google = parseGoogleLink(location.hash)          // the API does not know this kind
+-    if (google) return openGoogle({ send, el, link: google, current }).catch(err => { if (current()) failed(el.prog, err) })
++    if (google) return openGoogle({ send, el, link: google, current }).catch(fail)
+     if (parsed.kind === 'empty') return
+     if (parsed.kind === 'unknown') return el.box.replaceChildren(h('p', { class: 'sg-danger' }, 'This page does not know that link. It may be damaged or incomplete. Copy the whole link again, or ask the sender for it. ', helpLink('full-link')))     // no part of it is shown: it can hold a key
+     if (parsed.kind === 'recipient') return el.box.replaceChildren(h('p', { class: 'sg-note' }, 'This is somebody\'s link to receive. With it you can ', h('a', { href: `/send/#${parsed.to}` }, 'send them something'), ' that only they can open.'))
+@@ -67,12 +72,12 @@ async function run() {
+         history.replaceState(null, '', location.pathname); el.manual.value = ''
+         return el.box.replaceChildren(h('p', { class: 'sg-danger' }, 'That was a private key. It is only for its owner, and it is not a link to open. We took it out of the address and kept nothing.'))
+     }
+-    if (parsed.kind === 'secret' && forOnePerson(parsed.sealed)) return secret(parsed.sealed, current).catch(err => { if (current()) failed(el.prog, err) })
++    if (parsed.kind === 'secret' && forOnePerson(parsed.sealed)) return secret(parsed.sealed, current).catch(fail)
+     if (parsed.kind === 'secret') return el.box.replaceChildren(h('p', { class: 'sg-note' }, 'This is a sealed secret. It opens on a page of its own: ', h('a', { href: `/secret/#${parsed.sealed}` }, 'open it there'), '.'))
+     try {
+         if (parsed.kind === 'transfer' || parsed.kind === 'friendly') await transfer(parsed, current)
+-        else await vault(parsed)
+-    } catch (err) { if (current()) failed(el.prog, err) }
++        else await vault(parsed, current)
++    } catch (err) { fail(err) }
+ }
+ 
+ function forOnePerson(sealed) {
+@@ -87,17 +92,17 @@ async function secret(sealed, current) {
+     if (!current()) return
+     let text = got.text
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
+-    const reveal = h('button', { class: 'btn', type: 'button', id: 'reveal', onclick: () => show(reveal.textContent !== 'Hide') })
+-    const show = on => { shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret' }
+-    const close = () => { text = ''; shown.textContent = ''; if (current()) el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. The link still opens it with your key.')) }
++    let open = false
++    const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret' }
++    forget = () => { forget = () => {}; text = ''; shown.textContent = ''; el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. The link still opens it with your key.')) }
+     show(false)
+     el.box.replaceChildren(h('h2', {}, 'It is open'), h('p', {}, 'Your key opened it, in this browser. It is hidden until you ask for it.'), shown,
+-        h('p', { class: 'row-actions' }, reveal, h('button', { class: 'btn secondary', type: 'button', id: 'copy-secret', onclick: e => copy(text, e.currentTarget) }, 'Copy'), h('button', { class: 'btn secondary', type: 'button', id: 'close-secret', onclick: close }, 'Close it')),
++        row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' })),
+         h('p', { class: 'muted' }, `The sender wrote the text in this box, not us. We cannot say who the sender is. This page keeps nothing.${got.endsAt ? ` Our page opens this link until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ''}`))
+-    addEventListener('pagehide', close, { once: true })
+ }
+ 
+ async function transfer(parsed, current) {
++    const { say, fail } = voice(current), progress = step => say(step === 'download' ? 'Downloading ciphertext…' : 'Decrypting in this browser…')
+     const api = new send.SendTransfers({ endpoint: cfg.endpoint })
+     const id = parsed.kind === 'friendly' ? await send.friendly.deriveTransferId(parsed.token) : parsed.transferId
+     status(el.prog, 'Asking the server what it has (not the name, it does not know it)…')
+@@ -120,12 +125,12 @@ async function transfer(parsed, current) {
+         get.disabled = true
+         try {
+             const keyString = needsKey ? field.value.trim() : key
+-            const got = await api.receive(parsed.kind === 'friendly' ? { friendlyToken: parsed.token, onProgress: p } : { transferId: id, keyString, onProgress: p })
++            const got = await api.receive(parsed.kind === 'friendly' ? { friendlyToken: parsed.token, onProgress: progress } : { transferId: id, keyString, onProgress: progress })
+             const name = got.filename || `${id}.bin`, save = () => saveAs(got.bytes, name)
+-            status(el.prog, `Decrypted ${bytesLabel(got.bytes.length)}: ${got.filename || 'a file with no name in its envelope'}.`, 'ok')
++            say(`Decrypted ${bytesLabel(got.bytes.length)}: ${got.filename || 'a file with no name in its envelope'}.`, 'ok')
+             save()
+             done.replaceChildren(h('p', { class: 'sg-note' }, 'Saved as ', h('span', { class: 'mono' }, name), '. The file name was inside the ciphertext: the server never had it. ', button('Save again', save, 'secondary', { id: 'save-again' })))
+-        } catch (err) { failed(el.prog, err); get.disabled = false }
++        } catch (err) { fail(err); get.disabled = false }
+     }
+     if (locked) {
+         // The key is opened before the file is asked for, so that a wrong passphrase does not use up a download.
+@@ -136,17 +141,18 @@ async function transfer(parsed, current) {
+         if (asked) await fetchIt()
+         else place.replaceChildren(h('p', { class: 'sg-note' }, 'This file is locked for one person, and the key is in this browser.'))
+     }
+-    function p(step) { status(el.prog, step === 'download' ? 'Downloading ciphertext…' : 'Decrypting in this browser…') }
+ }
+ 
+-async function vault(parsed) {
+-    status(el.prog, 'Loading the vault library and deriving keys (about a second)…')
++async function vault(parsed, current) {
++    const { say, fail } = voice(current)
++    say('Loading the vault library and deriving keys (about a second)…')
+     await send.vault.ready()
+     const sg = send.vault.client({ endpoint: cfg.endpoint, accessToken: cfg.token })
+     const v = parsed.kind === 'read-key' ? await send.vault.openReadOnly(sg, parsed.credential) : await send.vault.openVault(sg, parsed.credential)
+-    status(el.prog, 'Listing files…')
++    say('Listing files…')
+     const files = await send.vault.listAll(v)
+-    status(el.prog, '')
++    if (!current()) return
++    say('')
+     const already = cfg.ring.list().some(e => e.value === parsed.credential)
+     const muted = text => h('span', { class: 'muted' }, text)
+     const keep = button('Keep in my keys', () => {
+@@ -155,7 +161,7 @@ async function vault(parsed) {
+     }, 'secondary', { id: 'keep' })
+     const take = f => { const b = button('Decrypt and save', async () => {
+         b.disabled = true
+-        try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) }
++        try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { fail(err) }
+         b.disabled = false
+     }); return b }
+     el.box.replaceChildren(
+diff --git a/website/assets/app/picture.js b/website/assets/app/picture.js
+index fa9f31b..6142ccd 100644
+--- a/website/assets/app/picture.js
++++ b/website/assets/app/picture.js
+@@ -1,9 +1,11 @@
+-/* picture.js: one picture that is given to the home page or to /send/ is looked at first (issues 209 and 222).
++/* picture.js: what is in a picture that somebody gives to one of our pages (issues 209 and 222).
+  *
+- * Nothing is uploaded and nothing is kept here: the picture is read in this browser. When it is one of ours the person
+- * goes on to /secret/, and gives the picture once more there. /send/ keeps keys in the browser, and talks to servers,
+- * so these pages open no secret, and hand nothing over: what kind of picture it is, is all that they take from the reader. The
++ * Nothing is uploaded and nothing is kept here: the picture is read in this browser. The home page and /send/ only want to know
++ * what kind of picture it is, with look and glance. They open no secret and hand nothing over: the person goes on to the page
++ * that opens it, and gives the picture once more there. /open/, and the pages that take a key, read the bytes with inPicture. The
+  * one exception is a public key, which is not secret. A private key in a picture is dropped here, and nobody gets it. */
++import { h, button, row } from './ui.js'
++
+ const IMAGE = /\.(png|jpe?g|webp|gif|heic|heif|avif|svg|tiff?|bmp)$/i
+ export const isPicture = file => file.type ? file.type.startsWith('image/') : IMAGE.test(file.name || '')
+ 
+@@ -23,8 +25,7 @@ const UNSURE = {
+  *  or { ours: false, text } with a sentence for the person. It never throws. */
+ export async function look(file) {
+     try {
+-        const { kind, text, bytes } = await inPicture(file)
+-        return kind === 'public-key' ? { ours: true, kind, key: text } : { ours: true, kind, forOne: kind === 'secret' && (bytes[0] & 15) === 3 }
++        return { ours: true, ...kindOf(await inPicture(file)) }
+     } catch (e) {
+         return { ours: false, text: unread(e) }
+     }
+@@ -32,10 +33,11 @@ export async function look(file) {
+ /** The same for a photo that somebody only wants to send: a short look at a small copy, and null unless one of ours was really read. */
+ export async function glance(file) {
+     try {
+-        const { kind, text, bytes } = await inPicture(file, { brief: true })
+-        return kind === 'public-key' ? { kind, key: text } : { kind, forOne: kind === 'secret' && (bytes[0] & 15) === 3 }
++        return kindOf(await inPicture(file, { brief: true }))
+     } catch { return null }
+ }
++/** All that these two take from the reader. The low half of the first byte of a secret says how it opens, and 3 is for one person. */
++const kindOf = ({ kind, text, bytes }) => kind === 'public-key' ? { kind, key: text } : { kind, forOne: kind === 'secret' && (bytes[0] & 15) === 3 }
+ /** Why nothing was read, for the person. nothing: what we looked for. */
+ export const unread = (e, nothing = 'no secret') => UNSURE[e.code] || (/^E/.test(e.code || '') ? `This is not one of our pictures: we found ${nothing} in it.` : 'We could not look for a secret in this picture.')
+ 
+@@ -55,15 +57,4 @@ const OURS = 'This is one of our pictures, with a secret in it. It opens on a pa
+ const TO_SECRET = ['Go to the page that opens it', () => { location.href = '/secret/#again' }]
+ 
+ /** Asks in `box` what to do with a picture. actions: [label, what to do]. The first is the main button. */
+-export function ask(box, text, actions) {
+-    const p = document.createElement('p'), row = document.createElement('p')
+-    p.textContent = text
+-    row.className = 'row-actions'
+-    actions.forEach(([label, act], i) => {
+-        const b = document.createElement('button')
+-        b.type = 'button'; b.className = i ? 'btn secondary' : 'btn'; b.textContent = label
+-        b.addEventListener('click', act)
+-        row.append(b)
+-    })
+-    box.replaceChildren(p, ...(actions.length ? [row] : []))
+-}
++export const ask = (box, text, actions) => box.replaceChildren(h('p', {}, text), ...(actions.length ? [row(...actions.map(([label, act], i) => button(label, act, i ? 'secondary' : '')))] : []))

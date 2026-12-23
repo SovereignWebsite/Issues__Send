@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-314**<br>
-> **[Comment on issue #314](https://github.com/SovereignWebsite/Issues__Send/issues/314)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-314/)
+> **[Comment on issue #314](https://github.com/SovereignWebsite/Issues__Send/issues/314)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-314/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-124](../send-124/), and the daily part of the table in [send-128](../send-128/).
@@ -34,7 +35,7 @@ Counted on 23 Dec 2026, on v0.1.21. The site has about 5,200 lines of JavaScript
 |---|---|---|---|
 | The secret as a picture | `website/assets/secret/`, without `vendor/` | never | |
 | Sending: a file or a secret, who can open it | `assets/app/send.js`, `who.js`, `size.js`, `lock.js` | never | |
-| Opening | `assets/app/open.js`, `unlock.js`, `picture.js` | never | |
+| Opening | `assets/app/open.js`, `unlock.js`, `picture.js` | 23 Dec 2026, cl-2.send.conductor (account B), on v0.1.21 | [3 faults and 4 clean-ups](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-314/work/cl-2/README.md), all repaired. No issue opened |
 | Google Drive | `assets/app/google*.js`, `send-google.js`, `open-google.js` | never | |
 | Keys, contacts, vaults, settings | the rest of `assets/app/` | never | |
 | The tools | `assets/tools/` | never | |
