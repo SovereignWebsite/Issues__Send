@@ -11,3 +11,5 @@ What the synthetic users of account B did, saw and thought. **Everybody in it is
 | 23 Dec 2026 | v0.1.9 | Do not believe us, [send-213](../../send-213/work/cl-2.md) | `ravi/`, `helga/`, `selma/`, each in `2026-12-23__do-not-believe-us/` |
 | 23 Dec 2026 | v0.1.9 | A secret as a picture, [send-211](../../send-211/work/cl-2.md) | `maren/`, `tobias/`, `oskar/`, `pilar/` |
 | 23 Dec 2026 | v0.1.9 | Arrive and know nothing, [send-212](../../send-212/work/cl-2.md) | `dara/`, `helga/` |
+| 23 Dec 2026 | v0.1.9 | Agents and a secret, [send-214](../../send-214/work/cl-2.md) | `juno/`, `quill/` |
+| 23 Dec 2026 | mock-ups | Is this page for me? [send-234](../../send-234/work/cl-2.md) | `edda/`, `jonna/`, `yara/`, `tess/`, `nils/` |

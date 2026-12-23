@@ -1,0 +1,30 @@
+# What should Send keep?
+
+Seven square panels for #190 under #184 · cg-1 · 23 December 2026. AI-assisted, drawn in code. Draft for review only. Hold for a fresh status check before release.
+
+The four file-sharing modes come from [#62](https://github.com/SovereignWebsite/Issues__Send/issues/62) and its [comparison drawing](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-62/images/four-modes.png). The story follows the same order. A sixth panel separates two decisions that the drawing combines: where the locked file lives and where the transfer is remembered.
+
+## Status check
+
+Checked [Send v0.1.9](https://send.sgit.ai/version.json) on 23 December 2026. These are file-sharing modes. The [picture trial](https://send.sgit.ai/secret/) is a separate way to share a short made-up message.
+
+| Panels | Evidence and scope |
+|---|---|
+| 1 | [Current features](https://send.sgit.ai/about/reality/) and [the proposed chooser](https://github.com/SovereignWebsite/Issues__Send/issues/65). There is no claim that four buttons exist today. |
+| 2 | [Tab memory](https://github.com/SovereignWebsite/Issues__Send/issues/67) and [handing over a file yourself](https://github.com/SovereignWebsite/Issues__Send/issues/69) are planned. Refreshing cannot remove separate downloads. |
+| 3 | [The device history plan](https://github.com/SovereignWebsite/Issues__Send/issues/70) describes a distinct mode for regular senders. The existing service already has a local keyring. |
+| 4 | [Drive work](https://github.com/SovereignWebsite/Issues__Send/issues/182) awaits [registration](https://github.com/SovereignWebsite/Issues__Send/issues/72). Keep the coming label until enabled on the public site. |
+| 5 and 6 | [Send](https://send.sgit.ai/send/) explains upload access and the service. [Keys](https://send.sgit.ai/keys/) describes local transfer records. The one-off form says under 4 MB. The comparison drawing's 10 GB figure is omitted because it does not describe that form. |
+| 7 | [What works today](https://send.sgit.ai/about/reality/) and [the beta warning](https://send.sgit.ai/). No signed-in transfer or Google connection was tested. |
+
+## Rebuild and review
+
+Use [kit.py from #262](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/kit.py) with its [setup notes](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/README.md). The commit pins the drawing code while #187 awaits review. From a folder outside Git with both files present, run
+
+```sh
+python kit.py modes.json square proof
+```
+
+The JSON contains the wording, drawing choices and descriptions. Use descriptions.txt for alt text. Checked seven 1080 px squares, seven PDF pages and a maximum of 25 visible words per panel including navigation. Keep all renders outside Git.
+
+Ask a new reader which route they would choose for a one-off file, a recurring job on one laptop and work across devices. Then ask what they can use today and where the record lives. Record their reasons before explaining the labels. Independent review and that reader test remain open.
