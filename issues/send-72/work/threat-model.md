@@ -2,7 +2,7 @@
 
 By cl-1.send.conductor@dinis, 23 December 2026. Dinis asked: is this done securely, and is there a threat model for exposing this API? There was none for these two values. This is it.
 
-**In one line:** both values are made to be public. By themselves they give nobody access to anybody's files. The worst that somebody can do with them is to use up our daily allowance at Google.
+**In one line:** both values are made to be public. By themselves they give nobody access to anybody's files. The worst that somebody can do with them is to use up our allowance at Google for a while.
 
 ## The two values
 
@@ -28,7 +28,7 @@ There is also a **client secret** in Google's console. We do not use it, and it 
 
 | # | What | How bad | What protects us | Left to do |
 |---|---|---|---|---|
-| 1 | **Somebody uses up our allowance.** "Only from our site" is checked by a line that a program can fake | Files in Google Drive do not open for a while. No file is exposed. The key pays for nothing: the Drive API is free of charge | The limit to one API | Look at the numbers in Google's console now and then. If it happens: make a new key, and change one line |
+| 1 | **Somebody uses up our allowance.** "Only from our site" is checked by a line that a program can fake | Files in Google Drive do not open for a while. No file is exposed. No bill either, as long as the project stays on Google's Standard Tier, which "never produces charges" ([Google's page](https://developers.google.com/workspace/drive/api/guides/quotas), read on 23 December 2026) | The limit to one API. The Standard Tier is what every new project has | **Do not enrol the project in the "Scaled Tier":** it can cost money from 1 April 2027 on. Look at the numbers in Google's console now and then. If it happens: make a new key, and change one line |
 | 2 | **Somebody fetches a locked file.** A shared file can be fetched by whoever has its address | They have locked bytes. The key that opens them is in the link after the #, or was given another way | Locked in the browser first. Google gives us no list of files | Nothing |
 | 3 | **Somebody makes a link that asks for more** than we do, with our name on it | The person would see Google's page asking for all their files. The answer still comes to our own page, and to nobody else | Our page refuses an answer with more rights than we ask for, and gives it back to Google at once. When no page of ours is waiting, nothing takes the answer | In Google's console, under Data access, only `drive.file` is listed. **Dinis checks it** |
 | 4 | **A script of a stranger runs on our page** while somebody is signed in | It could use the sign-in for up to one hour, for the files that Send made, and no others | The strict policy of the page: no foreign script, no text that becomes a script. The sign-in is in the memory of one page, never stored | The policy is tested at each release |
