@@ -4,10 +4,10 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 
 panels = [
- ("A password in chat?", "It can stay in the conversation.\nTry a locked picture instead."),
+ ("A password in chat?", "It can stay there for months.\nTry a locked picture instead."),
  ("Lock it inside.", "At send.sgit.ai/secret/#share, enter a\nmade-up password. Keep Passphrase on."),
  ("Send the picture.", "Select Make the picture. Save it and\nsend the original file. Keep this tab open."),
- ("Say the words.", "Select Next: the passphrase. Call the\nrecipient and read the words aloud."),
+ ("Say the words.", "Press “Next: the passphrase”. Call them\nand read out the words on your screen."),
  ("Got the picture?", "Save it. Visit send.sgit.ai/secret/ and\nchoose the picture you received."),
  ("Unlock it.", "Enter the words you heard. Choose Open\nto read the made-up password."),
  ("Try it together.", "Visit send.sgit.ai/secret/#share. Send a\nlocked picture. Say the words separately.")
