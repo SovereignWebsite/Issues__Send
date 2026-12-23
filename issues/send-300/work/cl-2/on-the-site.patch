@@ -1,0 +1,101 @@
+diff --git a/tests/test_ring.mjs b/tests/test_ring.mjs
+new file mode 100644
+index 0000000..c6ceab6
+--- /dev/null
++++ b/tests/test_ring.mjs
+@@ -0,0 +1,29 @@
++/* test_ring.mjs: the card where the ring of Saturn is the message, on the whole way: locked on /send/, saved, made smaller, and opened on /open/ and /secret/. OUT=<folder> keeps the pictures. */
++import test, { before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { writeFile } from 'node:fs/promises'
++import { WAIT, start, end, visitor, says, saved, go, toSend, toOpen, picture, give, agents } from './browser.mjs'
++const OUT = process.env.OUT
++before(start, { timeout: WAIT }); after(end)
++const chat = (page, buffer, longest) => page.evaluate(async ([b64, longest]) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])); const c = document.createElement('canvas'), k = longest / i.height; c.width = i.width * k; c.height = longest; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .7).split(',')[1] }, [buffer.toString('base64'), longest]).then(b => Buffer.from(b, 'base64'))
++test('for one person: a key is made, a message is locked for it on /send/, saved, made smaller by a chat, and opened on /open/', async () => {
++    const mira = await visitor(); await go(mira.page, '/keys/'); await mira.page.click('#make-key'); await mira.page.locator('#save-backup').waitFor({ timeout: WAIT }); await saved(mira.page, () => mira.page.click('#save-backup')); await mira.page.click('#copy-receive', { timeout: WAIT })
++    const link = await mira.page.evaluate(() => navigator.clipboard.readText())
++    for (const [text, longest] of [['The spare key is under the blue pot. Made up.', 1280], ['w'.repeat(1500), 1280], ['w'.repeat(700), 800]]) {
++        const sam = await visitor(); await go(sam.page, link); await sam.page.waitForSelector('#their-print', { timeout: WAIT }); await sam.page.check('input[name=what][value=secret]'); await sam.page.fill('#secret-text', text)
++        await sam.page.click('#go'); await sam.page.waitForSelector('#secret-picture', { timeout: WAIT }); const { body } = await saved(sam.page, () => sam.page.click('#save-picture'))
++        if (OUT) { await writeFile(`${OUT}/site-${text.length}.png`, body); await sam.page.locator('#result').screenshot({ path: `${OUT}/page-${text.length}.png` }) }
++        for (const [name, file] of [['as it was saved', picture(body)], ['after a chat', picture(await chat(sam.page, body, longest), 'p.jpg', 'image/jpeg')]]) {
++            const again = await mira.context.newPage(); await toOpen(again); await give(again, 'drop', file); await again.click('#reveal', { timeout: WAIT }); assert.equal(await again.innerText('#secret-text'), text, name)
++            if (OUT) await again.screenshot({ path: `${OUT}/open-${text.length}.png` }); await again.close()
++        }
++        console.log(text.length, 'characters:', body.length >> 10, 'KB, opened as saved and as a JPEG of', longest); assert.deepEqual(sam.faults, []); await sam.context.close()
++    }
++    assert.deepEqual(mira.faults, [])
++})
++test('with a passphrase, chosen on /secret/', async () => {
++    const v = await visitor(), { page } = v; await toSend(page); await page.check('input[name=what][value=secret]'); await page.fill('#secret-text', 'made up'); await page.check('input[name=who][value=passphrase]'); await page.waitForFunction(() => document.querySelector('#phrase').value); const words = await page.inputValue('#phrase')
++    await page.click('#go'); await page.waitForSelector('#secret-picture', { timeout: WAIT }); const { body } = await saved(page, () => page.click('#save-picture')); if (OUT) await writeFile(OUT + '/site-passphrase.png', body)
++    await go(page, '/secret/'); await page.waitForSelector('#open:not([hidden])', { timeout: WAIT }); await page.setInputFiles('#file', picture(body)); await page.waitForSelector('#ask:not([hidden]) input', { timeout: WAIT }); await page.locator('#ask input').first().fill(words); await page.keyboard.press('Enter')
++    await page.waitForFunction(() => /made up|Show/.test(document.querySelector('#read')?.innerText), null, { timeout: WAIT }); assert.deepEqual(v.faults, [])
++})
+diff --git a/website/assets/secret/kinds/index.mjs b/website/assets/secret/kinds/index.mjs
+index 8afc73d..07f992a 100644
+--- a/website/assets/secret/kinds/index.mjs
++++ b/website/assets/secret/kinds/index.mjs
+@@ -18,8 +18,11 @@
+  */
+ import strip from './strip.mjs'
+ import qr from './qr.mjs'
++import ring from './ring.mjs'
+ 
+ export const KINDS = [strip, qr]
++/** What a picture is searched for. The ring comes first: without its four moons it is known at once that it is not there. */
++export const READ = [ring, ...KINDS]
+ 
+ /** The first of these that a kind reports is what we tell the person:
+  *  made by a newer page, it took too long to look, several codes at once, there but not readable, and a code that is not ours.
+@@ -28,7 +31,7 @@ export const KINDS = [strip, qr]
+ const PROBLEMS = ['ENEWER', 'ESLOW', 'EMORE', 'EDAMAGED', 'EFOREIGN']
+ 
+ /** The bytes in a picture, or an error with a code: one of PROBLEMS, ENONE, or ETWO when it holds two different secrets. */
+-export async function readPicture(picture, kinds = KINDS, { brief = false } = {}) {
++export async function readPicture(picture, kinds = READ, { brief = false } = {}) {
+     const read = [], codes = new Set()
+     for (const kind of kinds) {
+         if (brief) { if (read.length) break; await new Promise(ok => setTimeout(ok)) }          // the page can draw and listen in between
+diff --git a/website/assets/secret/kinds/ring.mjs b/website/assets/secret/kinds/ring.mjs
+new file mode 100644
+index 0000000..1ec1d05
+--- /dev/null
++++ b/website/assets/secret/kinds/ring.mjs
+@@ -0,0 +1,6 @@
++/* kinds/ring.mjs: the card where Saturn's ring is the message (issue 300). It is only read here: ../message-card.mjs draws it. */
++import { readRing } from '../ring.mjs'
++
++/** A card is looked at in one size: smaller than 2,000 pixels it is as it came. */
++const read = picture => { const got = readRing(picture.pixels(2000)); return got ? [got.bytes] : [] }
++export default { id: 'ring', read }
+diff --git a/website/assets/secret/message-card.mjs b/website/assets/secret/message-card.mjs
+index db111cd..29429d5 100644
+--- a/website/assets/secret/message-card.mjs
++++ b/website/assets/secret/message-card.mjs
+@@ -10,6 +10,7 @@
+  * chat may make the picture smaller: tests/test_pictures.mjs tries that for each drawing. This file loads all the drawings, so load it only to draw. */
+ import { drawStrip } from './strip.mjs'
+ import { paintArtwork, designs } from './artwork.mjs'
++import { drawRing } from './ring.mjs'
+ 
+ const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", "DejaVu Serif", serif', MONO = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace'
+ const W = 1080, H = 1350, PAD = 72, WIDE = W - 2 * PAD, TOP = 238, FOOT = 26, STRIP = 1000, LINES = 156
+@@ -33,7 +34,7 @@ export function cardWords({ opens = 'person', print = '', name = '', until }) {
+ /** The same for somebody who cannot see it, with the name of the drawing. */
+ export function cardAlt(what) {
+     const { title, who, how, note, until } = cardWords(what), { design = 0 } = what.artwork ?? {}
+-    return `The picture to send: a card with a drawing, ${designs[design].name}, and coloured squares below. It says: ${title}. ${who} ${how} ${note.replace(/\.?$/, '.')} ${until}`
++    return `The picture to send: a card with a drawing, ${designs[design].name}${design ? ', and coloured squares below' : '. The coloured marks in its ring are the locked message'}. It says: ${title}. ${who} ${how} ${note.replace(/\.?$/, '.')} ${until}`
+ }
+ 
+ /** The strip with the largest cells that fit in this height, on whole pixels, or nothing. */
+@@ -54,6 +55,7 @@ function stripFor(bytes) {
+ }
+ 
+ export function drawMessage(canvas, what) {
++    if (!what.artwork?.design) return drawRing(canvas, { bytes: what.bytes, words: cardWords(what) })
+     const { bytes, artwork } = what, { design = 0, mood = 0 } = artwork ?? {}, c = mood === 1 ? DAYLIGHT : mood === 2 ? NIGHT : PAPERS[design], words = cardWords(what), strip = stripFor(bytes)
+     canvas.width = W; canvas.height = H
+     const ctx = canvas.getContext('2d')
