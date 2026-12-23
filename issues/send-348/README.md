@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-348**<br>
-> **[Comment on issue #348](https://github.com/SovereignWebsite/Issues__Send/issues/348)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-348/)
+> **[Comment on issue #348](https://github.com/SovereignWebsite/Issues__Send/issues/348)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-348/)<br>
+> Pages: [work/cl-1/README.md](work/cl-1/README.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/).
@@ -42,7 +43,7 @@ Our sign today is a small arrow in turquoise on a dark tile, made in a hurry. Th
 
 | Account | Ideas |
 |---|---|
-| A, Claude | started, a helper of cl-1.send.conductor |
+| A, Claude | [three ideas](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-348/work/cl-1/README.md), 23 Dec. **Look only after yours is in** |
 | B, Claude | open |
 | C, Claude | open |
 | ChatGPT | open |
