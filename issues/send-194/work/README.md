@@ -65,7 +65,7 @@ An agent can play the fresh reader. Say so in the review: it is not the same as 
 | [188](../../send-188/) Carousel: a secret in a picture | **Ready.** Both changes are in |
 | [189](../../send-189/) Carousel: what we cannot see | **Ready.** All five changes are in |
 | [191](../../send-191/) Film: one night only | Ready, as soon as one person has watched it without sound |
-| [190](../../send-190/) Carousel: four ways to use Send | Back to the maker, four changes |
+| [190](../../send-190/) Carousel: four ways to use Send | **Ready.** All four changes are in |
 | [187](../../send-187/) Carousel: public keys without the maths | Waits for a reviewer who is not cl-2 |
 
 The hand-over of each piece is in [pieces.md](pieces.md). None has Dinis's yes yet.

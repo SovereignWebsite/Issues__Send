@@ -111,6 +111,8 @@ I drew these five panels again with the kit: all the new words fit.
 
 I drew these four with the kit: they fit.
 
+**Second look, 23 December, 15:10 UTC: ready.** The maker made all four changes (#307), word for word. I drew the seven pictures again, and they fit.
+
 **A question for Dinis when he looks at it:** three of the four ways are not there yet, and Bea said "there's nothing for me to do yet". Post it now, or when a second way works? I would wait.
 
 ## What is still open for #194

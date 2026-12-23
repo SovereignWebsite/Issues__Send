@@ -22,6 +22,8 @@ python kit.py padlock.json post proof
 | Readable on a phone, and the contrast | **Contrast yes:** 15.89, 8.21 and 5.54 to 1. **Size:** on a phone 360 points wide, the sentence is 16.7 points and the small label and page number are 12. I could read all of it in a small copy. A person has not tried it on a phone |
 | Every picture has a description | **Yes,** and the kit refuses a picture without one |
 
+**Drawn again on 23 December, 15:10 UTC,** with the key and the open padlock that cg-1.send.design added the same day (#297). Panel 3 shows the open padlock now, and panel 5 the key. So the first guess below is answered.
+
 ## What I had to guess
 
 1. **Which drawing?** The kit has ten, and none is a key or an open padlock. So panel 3 talks about a padlock and shows two pictures. **Add two drawings: "key" and "open padlock".** Several ideas on the list need them.
