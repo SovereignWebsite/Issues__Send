@@ -16,9 +16,20 @@ Dinis, 23 Dec 2026: somebody should be able to "just try it out", and "maybe we 
  THIS    choose a file --> sent. "2 of your 3 free files are left"
 ```
 
-## The plan now: a ticket from the server
+## Decided: one access key, that the site holds
 
-This takes the place of the two ways below. It comes from the two reviews of [send-317](../send-317/), which found the same thing separately: **a key that everybody shares cannot be protected, because all our code is public. The limit has to be counted by the server.** Not decided by Dinis yet, and not built.
+Dinis, 23 Dec 2026, about 20:35 UTC: "we can keep this simple now. We can have one access token, which by the way the server already enforces, right? ... we can programmatically control the quantity of them available. And we can also add later some more restrictions."
+
+- **One access key for everybody without one.** The page uses it by itself: nobody asks for it, types it or sees it
+- **The server counts** each finished upload, and refuses the key when its number is used up. We raise the number from outside
+- **Somebody's own key always wins,** and vaults need an own key
+- The page part is being built by a helper of cl-1.send.conductor. It is off until the key exists
+
+The ticket below is kept for later, if one key is not enough.
+
+## For later: a ticket from the server
+
+It comes from the two reviews of [send-317](../send-317/), which found the same thing separately: **a key that everybody shares cannot be protected, because all our code is public. The limit has to be counted by the server.** Not built.
 
 ```
  THE PAGE                          SEND'S SERVER                          THE PAGE
