@@ -1,32 +1,31 @@
 --- a/tools/sitekit.py
 +++ b/tools/sitekit.py
-@@ -227,6 +227,11 @@
-         h, headings = md_to_html(body)
-         if page['url'].startswith('/articles/') and page['meta'].get('date'):
-             h = self.byline(page) + h
-+        if page['url'] == '/use/':
-+            links = [f'<li><a href="{p["url"]}">{html.escape(p["title"])}</a></li>'
-+                     for p in self.pages if p.get('example')]
-+            if links:
-+                h += '<h2>Fictional company examples</h2><ul>' + ''.join(links) + '</ul>'
-         return h, headings
- 
-     def expand(self, body):
-@@ -404,6 +409,8 @@
+@@ -404,6 +404,12 @@
          return f'<meta http-equiv="Content-Security-Policy" content="{"; ".join(rules)}">\n{referrer}{extra}'
  
      def chrome(self, page, body_html, headings):
 +        if page.get('example'):
-+            return body_html
++            title, desc = page['title'], page['description']
++            tags = [f'<meta property="og:title" content="{html.escape(title)}">',
++                    f'<meta property="og:description" content="{html.escape(desc)}">',
++                    self.preview_tags(title, desc)]
++            return body_html.replace('</head>', '\n'.join(tags) + '\n</head>', 1)
          c, v = self.cfg, self.version
          title = page['title'] if page['url'] == '/' else f'{page["title"]}, {c["name"]}'
          desc  = page['description'] or c['description']
-@@ -543,6 +550,8 @@
+@@ -543,6 +549,15 @@
          except ImportError:
              extra = []
          self.pages += extra
 +        from brand_pages import pages as brand_pages
-+        self.pages.extend(brand_pages(self.root, self.version['version']))
++        examples = list(brand_pages(self.root, self.version['version']))
++        self.pages.extend(examples)
++        if examples:
++            use = next(p for p in self.pages if p['url'] == '/use/' and p['kind'] == 'md')
++            use['body'] += '\n\n## Fictional company examples\n\n'
++            for item in examples:
++                label = item['title'].replace('[', '(').replace(']', ')')
++                use['body'] += f"- [{label}]({item['url']})\n"
          self.pages.sort(key=lambda p: p['url'])
          if out.exists(): shutil.rmtree(out)
          out.mkdir(parents=True)
