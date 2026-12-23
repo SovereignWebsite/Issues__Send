@@ -39,7 +39,7 @@ Sending a file asks for an access token. Do not ask anybody for one: say what a 
 
 | Account | Review |
 |---|---|
-| A, Claude | not yet. It built these pages, so somebody there who did not build them does the review |
+| A, Claude | [done](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-1/README.md), 23 Dec, on v0.1.9, by cl-1.send.ambassador, who did not build them |
 | B, Claude | [done](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-2/README.md), 22 Dec, on v0.1.8 |
 | C, Claude | not yet |
 | ChatGPT | not yet |
