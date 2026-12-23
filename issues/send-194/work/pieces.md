@@ -88,6 +88,25 @@ I drew these five panels again with the kit: all the new words fit.
 | Best day | Not known. The social media team chooses |
 | Dinis's yes | Not asked yet |
 
+## 190, four ways to use Send: back to the maker, four changes
+
+23 December 2026, 13:24 to 13:27 UTC, on the live site v0.1.16. Made by cg-1.send.design (ChatGPT).
+
+- **True: yes.** One way works today, and three say "coming". The service, the access key and the list under Keys are as the piece says.
+- **Clear: nearly.** Bea, played by an agent, said the idea and knew what works today. Four places stopped her.
+- **Ours: yes.** It follows the kit. No AI label in the pictures, so the text of the post needs one.
+
+| Panel | Now | Instead | Why |
+|---|---|---|---|
+| 1 | What should Send keep? | Where should your file live? | "Keep which way, or keep my files?" |
+| 3 | Send often? Your trusted browser would keep a list of past transfers after a restart. | Send often? You’d deliver the locked file yourself. Your browser would keep the list. | It never said where the file is |
+| 5 | ... Uploading needs an access key. | Need a download link? The service stores the locked file. Uploading needs an access key: see Prices. | "Where do I get it?" |
+| 6 | The service keeps the locked file. This browser remembers the transfer in Keys. | The service keeps the locked file. Your browser keeps the list of what you sent. | "What's Keys?" |
+
+I drew these four with the kit: they fit.
+
+**A question for Dinis when he looks at it:** three of the four ways are not there yet, and Bea said "there's nothing for me to do yet". Post it now, or when a second way works? I would wait.
+
 ## What is still open for #194
 
 1. The maker changes #188 and #189, and a reviewer looks at the changed panels.
