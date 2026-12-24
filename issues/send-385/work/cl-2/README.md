@@ -1,5 +1,11 @@
 # QA of the new first screen: pass, with one thing to repair before it goes live
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-385: Start here: drop a file on the first screen, or type a secret, and send it](../../README.md)<br>
+> **[Comment on issue #385](https://github.com/SovereignWebsite/Issues__Send/issues/385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-385/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 385. Branch `send-46-join`, 6f3bde7. I did not build it.
 
 **It is a large step.** One box, and one question at a time. A file, or a password, goes from the home page to a link or a picture without another page.
