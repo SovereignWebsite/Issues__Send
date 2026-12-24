@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-348: A better logo, and the parts of a brand: Claude and ChatGPT, each on its own](../../README.md)<br>
 > **[Comment on issue #348](https://github.com/SovereignWebsite/Issues__Send/issues/348)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-348/)<br>
-> Pages: [work/cl-1/README.md](../cl-1/README.md) · **work/cl-2/README.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/prompts.md](../cg-1/prompts.md) · [work/cl-1/README.md](../cl-1/README.md) · **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 23 December 2026, for issue 348, step 1. I did not look at the ideas of account A before these were done.

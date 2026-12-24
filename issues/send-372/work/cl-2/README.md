@@ -16,9 +16,9 @@ By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for is
 
 ## Idea 5: only for you
 
-![Two people. A picture of an open lock goes along a road from you to your friend. A picture of a planet comes back along a road marked "locked: only marks". You hold a gold key](mine.webp)
+![Two people. A picture of your public key goes along a road from you to your friend. A picture of a planet comes back along a road marked "encrypted". You hold a gold key](mine.webp)
 
-[The moving picture](mine.mp4), 8 seconds. You give your open lock. Your friend puts the password in it, and it closes. What comes back opens only with your key.
+[The moving picture](mine.mp4), 8 seconds. You give your public key. Your friend encrypts the password with it. What comes back opens only with your key.
 
 ## Idea 4: the words go another way
 
@@ -34,10 +34,10 @@ By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for is
 
 ## What is true in them
 
-- **Ideas 3 and 5: the five cards are real,** made with the pages of v0.1.40, run on my own machine, because the live site does not have the lake yet. The three of idea 3 opened with their words. The one of idea 5 is locked with the open lock that you see. It opened with that key, and did not open in the browser of the friend
+- **Ideas 3 and 5: the five cards are real,** made with the pages of v0.1.40, run on my own machine, because the live site does not have the lake yet. The three of idea 3 opened with their words. The one of idea 5 is encrypted with the public key that you see. It opened with that key, and did not open in the browser of the friend
 - **The marks that fly in idea 3 are the marks of those three cards,** at their own places and in their own colours, without the dark ones. `marks.mjs` reads them with the reader of the site
 - **The padlock in idea 5 is our own card of a public key.** The issue says no padlocks if there is a better idea. This one is what people really get and give
-- **Ideas 4 and 6: both cards are real,** made on send.sgit.ai on 24 December with the made-up password that you see. The butterfly opened with the six words of the picture. The Saturn is locked for our test agent Crumb, and opened with the key of Crumb
+- **Ideas 4 and 6: both cards are real,** made on send.sgit.ai on 24 December with the made-up password that you see. The butterfly opened with the six words of the picture. The Saturn is encrypted for our test agent Crumb, and opened with the key of Crumb
 - **The marks in the log are real too:** the first 112 of that card
 - **One thing is simpler than it is:** a real log would hold the whole picture or one long line of text
 
@@ -55,9 +55,13 @@ By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for is
 
 **On the site:** show the still picture first. When a device asks for less motion, leave it there. The words under the pictures above are the sentences for people who cannot see them.
 
+## Changed on 24 December, 11:30 UTC
+
+- **Idea 5 says "public key" and "encrypted",** and not "open lock" and "locked" (#386), also on its two cards. They were made with the pages of v0.1.43 and the patch of #386
+- **The card of idea 4 is new,** with the line "Open this picture at". It was made and opened on the live site, v0.1.41
+
 ## Not done
 
-- The card in idea 4 has the old line "Save this picture. Then choose it at". It is made again when v0.1.39 is live
 - Nobody who does not know Send has looked at them for five seconds yet
 - The look follows the drawings of the use cases, not the kit of #187, because the pages where they go look like that. If Dinis picks one look for all six, these can follow: the colours stand in one place
 - The letters are DM Sans, under the SIL Open Font License

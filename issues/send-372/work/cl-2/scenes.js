@@ -84,7 +84,7 @@ function hidden(t, tall, still) {
       s += `<rect x="${f(-k / 2)}" y="${f(-k / 2)}" width="${f(k)}" height="${f(k)}" rx="${f(k * .16)}" fill="${blend(p[2], q[2], ease(e * 1.6))}" transform="translate(${f(mix(p[0], q[0], e) + nx * away)} ${f(mix(p[1], q[1], e) + ny * away)}) rotate(${f(Math.sin(Math.PI * e) * 200 * (rnd(i + 5) - .5))})"/>` } }
   return [w, h, s]
 }
-/** Idea 5. An open lock goes to a friend, comes back closed with the password in it, and one key opens it. */
+/** Idea 5. A public key goes to a friend, the password comes back encrypted with it, and one key opens it. */
 const key = `<g fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><circle cx="-46" cy="0" r="27"/><path d="M-19 0H70M44 0V24M66 0V28"/></g><g fill="none" stroke="${GOLD}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><circle cx="-46" cy="0" r="27"/><path d="M-19 0H70M44 0V24M66 0V28"/></g>`
 const sides = (turned, a, b, k) => { const c = Math.cos(Math.PI * turned), side = Math.max(.04, Math.abs(c)); return `<g transform="scale(${f(side * k)} ${f(k)})">${c > 0 ? a : b}</g>` }
 function mine(t, tall, still) {
@@ -93,8 +93,8 @@ function mine(t, tall, still) {
   const start = tall ? [540, 830] : [660, 600], end = tall ? [540, 1270] : [1262, 600], ride = (road, v, from, to) => { if (v <= 0) return from; if (v >= 1) return to; const q = curve(road, from === start ? v : 1 - v), e = Math.min(v, 1 - v) * 6, o = v < .5 ? from : to; return e < 1 ? [mix(o[0], q[0], ease(e)), mix(o[1], q[1], ease(e))] : q }
   const go = part(t, .5, 2), put = part(t, 2.1, 2.75), close = part(t, 2.65, 3.25), home = part(t, 3.45, 4.95), turn = part(t, 5, 5.5), open = part(t, 5.6, 6.2), show = 1 - part(t, 7.35, 7.85), fresh = part(t, 7.5, 8)
   let s = ground(w, h)
-  s += tall ? text(540, 150, 'You give your open lock.', 72, CREAM) + text(540, 236, 'Only your key opens it.', 72, MINT) : text(960, 112, 'You give your open lock.  Only your key opens it.', 66, CREAM)
-  s += road(there, MINT, '2 18') + road(back, GOLD, '2 18') + (tall ? label(290, 1060, 'open lock', MINT) + label(790, 1060, 'locked', GOLD) : label(960, 432, 'your open lock', MINT) + label(960, 800, 'locked: only marks', GOLD))
+  s += tall ? text(540, 150, 'You give your public key.', 72, CREAM) + text(540, 236, 'Only you can open the answer.', 66, MINT) : text(960, 112, 'You give your public key.  Only you can open the answer.', 62, CREAM)
+  s += road(there, MINT, '2 18') + road(back, GOLD, '2 18') + (tall ? label(300, 1060, 'public key', MINT) + label(780, 1060, 'encrypted', GOLD) : label(960, 432, 'your public key', MINT) + label(960, 800, 'encrypted', GOLD))
   s += at(...A, person('#B97F5B', '#1E1A22', CORAL, false) + smile(open > .5 && t < 7.7 ? 1 : .5), { s: P }) + at(...B, person('#E8B48F', '#3A2A33', TEAL, true) + smile(.6), { s: P }) + (tall ? '' : text(290, 912, 'You', 42, CREAM) + text(1630, 912, 'Your friend', 42, CREAM))
   if (still) { const on = (road, v, card, r) => at(...curve(road, v), picture(card), { s: size * .94, r }); return [w, h, s + on(there, tall ? .42 : .24, 'lock', -4) + on(back, tall ? .5 : .79, 'mine', 4) + at(tall ? 740 : 470, tall ? 590 : 700, key, { s: 1.5, r: -35 })] }
   const p = t < 3.4 ? ride(there, go, start, end) : ride(back, home, end, start), K = tall ? [790, 560] : [430, 742], used = turn * (1 - part(t, 6.1, 6.6))

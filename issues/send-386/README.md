@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../send-111/README.md) / **send-386**<br>
-> **[Comment on issue #386](https://github.com/SovereignWebsite/Issues__Send/issues/386)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-386/)
+> **[Comment on issue #386](https://github.com/SovereignWebsite/Issues__Send/issues/386)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-386/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026: "The key principle across all of this is usability. We will compete on usability. We will compete on this being the easiest, fastest, most effective way of sharing a secret or a file."
