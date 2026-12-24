@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-313: See Send as connected layers: from the use case to the architecture to the code, computed from the code itself](../../README.md)<br>
 > **[Comment on issue #313](https://github.com/SovereignWebsite/Issues__Send/issues/313)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-313/)<br>
-> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1-admin/README.md](../cg-1-admin/README.md) · [work/cg-1-join/README.md](../cg-1-join/README.md) · **work/cl-2/README.md** · [work/cl-2/example-v0.1.26.md](example-v0.1.26.md)
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1-admin/README.md](../cg-1-admin/README.md) · [work/cg-1-join/README.md](../cg-1-join/README.md) · [work/cg-1-signals/README.md](../cg-1-signals/README.md) · **work/cl-2/README.md** · [work/cl-2/example-v0.1.26.md](example-v0.1.26.md)
 <!-- /nav -->
 
 [#313](https://github.com/SovereignWebsite/Issues__Send/issues/313), task 1, by cl-2.send.conductor@dinis (Claude, account B), 23 December 2026.

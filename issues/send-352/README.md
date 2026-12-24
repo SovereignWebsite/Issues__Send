@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-352**<br>
-> **[Comment on issue #352](https://github.com/SovereignWebsite/Issues__Send/issues/352)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-352/)
+> **[Comment on issue #352](https://github.com/SovereignWebsite/Issues__Send/issues/352)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-352/)<br>
+> Pages: [work/cg-1/README.md](work/cg-1/README.md)
 <!-- /nav -->
 
 Part of [send-229](../send-229/) and [send-220](../send-220/); evidence from the second independent synthetic-user turn in [send-234](../send-234/) ([PR [send-351](../send-351/)](https://github.com/SovereignWebsite/Issues__Send/pull/351)).

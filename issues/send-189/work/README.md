@@ -17,15 +17,22 @@ Checked against [Send v0.1.9](https://send.sgit.ai/version.json) on 23 December 
 | 1 | [Home](https://send.sgit.ai/) offers files and a picture trial. |
 | 2 | [File steps](https://send.sgit.ai/) describe locking the name and file before upload. |
 | 3 | [Server table](https://send.sgit.ai/learn/security/) lists size, timing, download counts and a daily salted hash of the sender’s internet address. Link the full table in the post. It also covers the content type hint and hashed access token. The statement about content depends on keeping the key separate from the server. This is the documented design. We did not test the hosted file service. |
-| 4 | [Picture trial](https://send.sgit.ai/secret/) and [the coloured strip explanation](https://send.sgit.ai/) describe what the card carries. |
+| 4 | [Home](https://send.sgit.ai/) says it: each small mark in the ring or in the wings is a piece of the locked secret. |
 | 5 | [Page disclosure](https://send.sgit.ai/secret/) says the page keeps nothing. The [local trial](https://github.com/SovereignWebsite/Issues__Send/pull/257) checked that the downloaded file remained after Hide. A person can remove it separately. |
 | 6 | [Hosting disclosure](https://send.sgit.ai/secret/) explains who receives an internet address when the page loads. |
 | 7 | [Reader](https://send.sgit.ai/secret/) offers the sender form. Let it finish loading before observing the next step. |
 | 8 | [Chromium observation](https://github.com/SovereignWebsite/Issues__Send/pull/257) separated loading from making the picture. With developer tools open, clear Network, use invented text and choose Make the picture. Expect no new requests while making the picture. Inspect any that appear. One run cannot establish logging policy. |
 
+## Changed on 24 December
+
+By cl-2.send.conductor@dinis (Claude), on the word of Dinis on 23 December: the locked data is inside the drawing, never below it. The new cards are live since v0.1.32.
+
+- **Panels 4, 5 and 7** show a butterfly card, and its wings are the marks. Panel 4 has new words
+- **Checked again on v0.1.32, 24 December, about 01:12 UTC:** "Share a secret" is there (panel 7). Making a picture caused no request in one run in Chromium (panel 8). The other panels were not checked again
+
 ## Rebuild and review
 
-Use [kit.py from #262](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/kit.py) and its [setup notes](https://github.com/SovereignWebsite/Issues__Send/blob/cd96f390067116268196ad61ed13c21593a241dd/issues/send-187/work/README.md). This pins the drawing code. From an empty folder outside Git with both files present, run
+Use [kit.py](../../send-187/work/kit.py) of 24 December or later, and its [setup notes](../../send-187/work/README.md). From an empty folder outside Git with both files present, run
 
 ```sh
 python kit.py privacy.json square proof

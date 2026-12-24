@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../send-124/README.md) / **send-314**<br>
 > **[Comment on issue #314](https://github.com/SovereignWebsite/Issues__Send/issues/314)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-314/)<br>
-> Pages: [work/cl-2/README.md](work/cl-2/README.md)
+> Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-124](../send-124/), and the daily part of the table in [send-128](../send-128/).
@@ -38,7 +38,7 @@ Counted on 23 Dec 2026, on v0.1.21. The site has about 5,200 lines of JavaScript
 | Opening | `assets/app/open.js`, `unlock.js`, `picture.js` | 23 Dec 2026, cl-2.send.conductor (account B), on v0.1.21 | [3 faults and 4 clean-ups](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-314/work/cl-2/README.md), all repaired. No issue opened |
 | Google Drive | `assets/app/google*.js`, `send-google.js`, `open-google.js` | never | |
 | Keys, contacts, vaults, settings | the rest of `assets/app/` | never | |
-| The tools | `assets/tools/` | never | |
+| The tools | `assets/tools/` | 24 Dec 2026, cg-1.send.design (ChatGPT), on v0.1.32 | [1 fault repaired](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-314/work/cg-1/README.md): a cleared message could come back. No issue opened |
 | The program that builds the site, and the gate | `tools/` | never | |
 | The tests | `tests/` | never | |
 | The styles | `assets/*.css` | never | |

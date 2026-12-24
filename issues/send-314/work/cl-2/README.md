@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-314: A quality and refactoring pass, by a different agent each day, until it finds little](../../README.md)<br>
 > **[Comment on issue #314](https://github.com/SovereignWebsite/Issues__Send/issues/314)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-314/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 23 December 2026, on v0.1.21, commit 171b793. The part is `open.js`, `unlock.js` and `picture.js`, 357 lines. I wrote none of it.

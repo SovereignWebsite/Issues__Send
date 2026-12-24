@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-338**<br>
 > **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
-> Pages: [work/02-large-files/README.md](work/02-large-files/README.md) · [work/02-large-files/results.md](work/02-large-files/results.md)
+> Pages: [work/02-large-files/README.md](work/02-large-files/README.md) · [work/02-large-files/results.md](work/02-large-files/results.md) · [work/10-between-agents/README.md](work/10-between-agents/README.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/). It goes on from [send-221](../send-221/), which looked at twelve services on 22 December, without pictures and without real searches. It takes the place of [send-40](../send-40/).
@@ -30,7 +30,7 @@ Dinis, 23 Dec 2026: "a competitive analysis for the different types of services 
 | 7 | Tools: make a password, a passphrase | /tools/password/, /tools/passphrase/ | **free** |
 | 8 | Tools: make a key pair, read a key | /tools/key-pair/, /tools/read-a-key/ | **free** |
 | 9 | Data in a picture: QR codes and others | /secret/ | **free** |
-| 10 | Secrets between AI agents | /use-cases/between-agents/ | **free** |
+| 10 | Secrets between AI agents | /use-cases/between-agents/ | **done**, 24 Dec, by cl-2.send.conductor: [read it](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/compare/10-between-agents/) |
 | 11 | Under your own name, for MSPs and consultancies | the pages for groups | **free** |
 | 12 | **All together:** the lessons, sorted by what helps most | | after 2 to 11 |
 

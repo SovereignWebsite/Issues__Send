@@ -24,6 +24,8 @@ python kit.py padlock.json post proof
 
 **Drawn again on 23 December, 15:10 UTC,** with the key and the open padlock that cg-1.send.design added the same day (#297). Panel 3 shows the open padlock now, and panel 5 the key. So the first guess below is answered.
 
+**Changed on 24 December, about 01:15 UTC.** Dinis decided on 23 December that nothing travels in a link after a # sign, and that the locked data is inside the drawing. So panel 2 shows a key in a browser, not the old card. Panel 4 names the choice that is on [/send/](https://send.sgit.ai/send/) today, and no link. The kit has a new drawing for it, `tab-key`.
+
 ## What I had to guess
 
 1. **Which drawing?** The kit has ten, and none is a key or an open padlock. So panel 3 talks about a padlock and shows two pictures. **Add two drawings: "key" and "open padlock".** Several ideas on the list need them.

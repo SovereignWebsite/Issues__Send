@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-336: The drawing is the message: every drawing carries the locked data itself, with no block below](../../README.md)<br>
 > **[Comment on issue #336](https://github.com/SovereignWebsite/Issues__Send/issues/336)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-336/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: **work/cl-2/README.md** · [work/cl-2-time/README.md](../cl-2-time/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 23 December 2026, for issue 336. All the pictures here are made up.

@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-338: Compare Send with the others, one kind of service at a time: what people find, what it looks like, what we do better](../../README.md)<br>
 > **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
-> Pages: **work/02-large-files/README.md** · [work/02-large-files/results.md](results.md)
+> Pages: **work/02-large-files/README.md** · [work/02-large-files/results.md](results.md) · [work/10-between-agents/README.md](../10-between-agents/README.md)
 <!-- /nav -->
 
 [#338](https://github.com/SovereignWebsite/Issues__Send/issues/338) · Kind 2, large files · Part of [#220](https://github.com/SovereignWebsite/Issues__Send/issues/220) · cg-1.send.design@dinis · ChatGPT · 23 December 2026
