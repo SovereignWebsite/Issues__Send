@@ -1,11 +1,5 @@
 # The file picture, format 1
 
-<!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-280: Send a file as a picture that only one person can open](../../README.md)<br>
-> **[Comment on issue #280](https://github.com/SovereignWebsite/Issues__Send/issues/280)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-280/)<br>
-> Pages: **work/file-picture/format-1.md**
-<!-- /nav -->
-
 Issues__Send #280. A file inside one lossless PNG, up to 20 MB, made and read in the browser, with no server. The code is
 `website/assets/secret/file-picture.mjs`; its tests are `tests/test_file_picture.mjs`, beside this file. Security reads this before a page uses it.
 
@@ -54,7 +48,7 @@ can open it, "Open this picture at send.sgit.ai", "Send it as a file, not as a p
   12 million dots; the card grows with the width (560 rows at 1500, at most 784). 1 MB: 1000 x 1334; 5 MB: 1440 x 2158;
   20 MB: 2770 x 4150. The reader takes any size that the header and the limits allow.
 - **Random bits**: every low bit of the data band that the body does not fill is random (`crypto.getRandomValues`), as the
-  encrypted bits are. So where the file ends cannot be seen; the size of the picture still says about how large it is.
+  encrypted bits are. So no line shows where the file ends. Its length is no secret: the header carries it in the open.
   It costs bytes: a 1 MB file makes a 2.4 MB picture.
 - **No worker**: making and reading are done in slices on the page, at most about 30 ms of work at a time, with the deflating
   fed in pieces of 128 KB. With the processor slowed 4x in Chromium, 20 MB: no task over 153 ms. So the pages need no
