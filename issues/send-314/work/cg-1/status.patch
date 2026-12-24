@@ -1,0 +1,58 @@
+--- a/website/assets/tools/common.mjs
++++ b/website/assets/tools/common.mjs
+@@ -4,7 +4,12 @@
+ export const $ = id => document.getElementById(id)
+ export const show = (el, on) => { el.hidden = !on }
+ /** The same words twice in a row are said twice: a screen reader hears only a change. */
+-export const say = (el, text) => { el.textContent = ''; if (text) setTimeout(() => { el.textContent = text }, 30) }
++const announcements = new WeakMap()
++export const say = (el, text) => {
++    clearTimeout(announcements.get(el)); announcements.delete(el)
++    el.textContent = ''
++    if (text) announcements.set(el, setTimeout(() => { announcements.delete(el); el.textContent = text }, 30))
++}
+
+ /** Copies, and says so in `status`. When the browser does not allow it, the text on the page is marked, to copy by hand. */
+ export async function copy(text, status, from, done = 'Copied. It stays on your clipboard until you copy something else.') {
+--- a/website/assets/tools/key-pair.mjs
++++ b/website/assets/tools/key-pair.mjs
+@@ -20,7 +20,7 @@
+ function clear() {
+     round++; made = null; unsaved(false)
+     for (const id of ['public', 'private', 'words', 'short', 'long', 'making']) $(id).textContent = ''
+-    for (const id of ['says-public', 'says-private', 'says-backup']) $(id).textContent = ''
++    for (const id of ['says-public', 'says-private', 'says-backup']) say($(id), '')
+     for (const id of ['result', 'backup', 'open-key']) show($(id), false)
+     show($('choose'), true); $('make').disabled = false; $('show').textContent = 'Show the private key'; $('show').setAttribute('aria-expanded', 'false')
+ }
+@@ -48,7 +48,7 @@
+     const on = $('open-key').hidden, mine = round
+     const pem = on ? await keys.privateKeyPem(made.pair.privateKey) : ''
+     if (mine !== round) return
+-    $('private').textContent = pem; $('says-private').textContent = ''; show($('open-key'), on)
++    $('private').textContent = pem; say($('says-private'), ''); show($('open-key'), on)
+     $('show').textContent = on ? 'Hide the private key' : 'Show the private key'; $('show').setAttribute('aria-expanded', String(on))
+ }
+ function kept() { made.saved = true; unsaved(false) }
+--- a/website/assets/tools/password.mjs
++++ b/website/assets/tools/password.mjs
+@@ -10,7 +10,7 @@
+     $('made').textContent = password(length(), sets); say($('says'), '')
+     $('bits').textContent = s.bits; $('why').textContent = s.why; $('use').textContent = s.use; $('strength').dataset.level = s.level
+ }
+-function clear() { $('made').textContent = '' }
++function clear() { $('made').textContent = ''; say($('says'), '') }
+
+ for (const b of boxes) b.addEventListener('change', () => {
+     if (chosen().length) return make()
+--- a/website/assets/tools/passphrase.mjs
++++ b/website/assets/tools/passphrase.mjs
+@@ -13,7 +13,7 @@
+     made = randomWords(words()); draw()
+     $('bits').textContent = s.bits; $('why').textContent = s.why; $('use').textContent = s.use; $('strength').dataset.level = s.level
+ }
+-function clear() { made = []; $('made').textContent = '' }
++function clear() { made = []; $('made').textContent = ''; say($('says'), '') }
+
+ for (const b of document.querySelectorAll('input[name=between]')) b.addEventListener('change', draw)      // the same words, and no word of the list starts with another, so nothing between them loses nothing
+ $('another').addEventListener('click', make)
