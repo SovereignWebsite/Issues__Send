@@ -32,8 +32,8 @@ Today "locked" stands on 77 pages, and "encrypt" on 4.
 
 ## Done when
 
-- [ ] No page of the product says "locked" for "encrypted", and a test keeps it so
-- [ ] The titles and descriptions have the words that people search
+- [x] No page of the product says "locked" for "encrypted", and a test keeps it so
+- [x] The titles and descriptions have the words that people search
 
 ## Fields
 

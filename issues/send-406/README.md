@@ -28,10 +28,10 @@
 
 ## Done when
 
-- [ ] A copy of what stands on the page opens on another device, at every moment when the page says that it is ready
-- [ ] With and without a passphrase the picture differs
-- [ ] A test copies the drawing with no press of ours, and our reader opens it
-- [ ] Security has read it
+- [x] A copy of what stands on the page opens on another device, at every moment when the page says that it is ready
+- [x] With and without a passphrase the picture differs
+- [x] A test copies the drawing with no press of ours, and our reader opens it
+- [x] Security has read it
 
 ## Fields
 

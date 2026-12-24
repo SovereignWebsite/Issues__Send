@@ -30,9 +30,9 @@ Without a link in the address, the page still takes a picture, a link or a text.
 
 ## Done when
 
-- [ ] A stranger with a link sees the picture after one press, on a phone and on a computer
-- [ ] Every kind of link has a test, and so has a file that lies about its kind
-- [ ] Security has read it
+- [x] A stranger with a link sees the picture after one press, on a phone and on a computer
+- [x] Every kind of link has a test, and so has a file that lies about its kind
+- [x] Security has read it
 
 ## Fields
 
