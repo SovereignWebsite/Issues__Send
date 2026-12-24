@@ -1,0 +1,31 @@
+// The try of 24 December 2026: a made-up file of 5 MB in a picture whose dots draw something. Not the format of the product. Needs logo-dark.svg and fold-dark.svg of issue 348 beside it.
+const { chromium } = require('playwright'), fs = require('fs'), http = require('http')
+const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<body>') }).listen(0, async () => {
+  const b = await chromium.launch(), p = await b.newPage(); await p.goto(`http://localhost:${s.address().port}/`)
+  const logo = 'data:image/svg+xml;base64,' + fs.readFileSync('logo-dark.svg').toString('base64'), bird = 'data:image/svg+xml;base64,' + fs.readFileSync('fold-dark.svg').toString('base64'), words = 'maple river candle orbit velvet stone'
+  const png = await p.evaluate(async ({ logo, bird, words }) => {
+    const n = 5 * 1048576, body = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(body.subarray(i, Math.min(n, i + 65536)))
+    const T = new TextEncoder(), head = T.encode(JSON.stringify({ name: 'made-up-file.bin', size: n })), plain = new Uint8Array(4 + head.length + n); new DataView(plain.buffer).setUint32(0, head.length); plain.set(head, 4); plain.set(body, 4 + head.length)
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), base = await crypto.subtle.importKey('raw', T.encode(words), 'PBKDF2', false, ['deriveKey']), key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain)), all = new Uint8Array(32 + c.length); new DataView(all.buffer).setUint32(0, c.length); all.set(salt, 4); all.set(iv, 20); all.set(c, 32)
+    const W = 1400, H = 620, F = 70, rows = Math.ceil(all.length * 8 / 21 / W), cv = document.createElement('canvas'); cv.width = W; cv.height = H + rows + F; const x = cv.getContext('2d')
+    x.fillStyle = '#0b2036'; x.fillRect(0, 0, W, cv.height); const im = new Image(); im.src = logo; await im.decode(); const lh = 110; x.drawImage(im, 70, 56, lh * im.width / im.height, lh)
+    x.fillStyle = '#fff'; x.font = '700 84px Georgia, serif'; x.fillText('A file for you, 5 MB', 70, 276); x.font = '35px Inter, Arial, sans-serif'; x.fillStyle = '#cfe0e6'; x.fillText('It is in this picture, encrypted. It asks for the words. The sender has them.', 70, 338)
+    x.fillStyle = '#56e6ca'; x.font = '700 44px Inter, Arial, sans-serif'; x.fillText('1. Save this picture     2. Drop it on send.sgit.ai', 70, 434)
+    x.fillStyle = '#f6a623'; x.beginPath(); x.roundRect(70, 474, W - 140, 92, 18); x.fill(); x.fillStyle = '#0b2036'; x.font = '700 38px Inter, Arial, sans-serif'; x.fillText('Pass it on as a file or document, not as a photo. A photo gets smaller, and breaks.', 98, 533, W - 196)
+    const art = document.createElement('canvas'); art.width = W; art.height = rows; const g = art.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, rows); const bi = new Image(); bi.src = bird; await bi.decode(); const bw = 1180, bh = bw * bi.height / bi.width; g.drawImage(bi, (W - bw) / 2, (rows - bh) / 2, bw, bh)
+    const a = g.getImageData(0, 0, W, rows).data, d = x.createImageData(W, rows); let bits = 0, have = 0, at = 0      // 7 bits of each colour carry the file, and the top one the drawing
+    for (let i = 0; i < d.data.length; i++) { if ((i & 3) === 3) { d.data[i] = 255; continue } if (have < 7) { bits = (bits << 8 | (all[at++] ?? 0)) & 0xffff; have += 8 } have -= 7; d.data[i] = (a[i] > 60 + ((i & 3) === 0 ? 60 : 0) ? 128 : 0) | (bits >> have & 127) } x.putImageData(d, 0, H)
+    x.fillStyle = '#cfe0e6'; x.font = '28px Inter, Arial, sans-serif'; x.fillText('The dots are the file. Not sure who sent this? Call them first. An example.', 70, H + rows + 46)
+    window.sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].join()
+    const blob = await new Promise(r => cv.toBlob(r)); const q = new Uint8Array(await blob.arrayBuffer()); let o = ''; for (let i = 0; i < q.length; i += 32768) o += String.fromCharCode(...q.subarray(i, i + 32768)); return btoa(o)
+  }, { logo, bird, words })
+  fs.writeFileSync('example-5mb-bird.png', Buffer.from(png, 'base64'))
+  const back = await p.evaluate(async ({ b64, words }) => {      // from the saved file, as somebody who got it
+    const t0 = performance.now(), im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); const d = x.getImageData(0, 620, im.width, im.height - 690).data, a = new Uint8Array(Math.floor(d.length / 4 * 21 / 8)); let bits = 0, have = 0, at = 0; for (let i = 0; i < d.length; i++) { if ((i & 3) === 3) continue; bits = (bits << 7 | d[i] & 127) & 0xffff; have += 7; if (have >= 8) { have -= 8; if (at < a.length) a[at++] = bits >> have & 255 } }
+    const n = new DataView(a.buffer).getUint32(0), T = new TextEncoder(), open = async w => { const base = await crypto.subtle.importKey('raw', T.encode(w), 'PBKDF2', false, ['deriveKey']), k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: a.slice(4, 20), iterations: 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: a.slice(20, 32) }, k, a.subarray(32, 32 + n))) }
+    const m = await open(words), hl = new DataView(m.buffer).getUint32(0), body = m.subarray(4 + hl), same = [...new Uint8Array(await crypto.subtle.digest('SHA-256', body))].join() === window.sum; let wrong; try { await open('wrong words'); wrong = 'opened' } catch { wrong = 'refused' }
+    return { size: `${im.width}x${im.height}`, name: new TextDecoder().decode(m.subarray(4, 4 + hl)), same, wrong, ms: Math.round(performance.now() - t0) }
+  }, { b64: fs.readFileSync('example-5mb-bird.png').toString('base64'), words })
+  console.log(back, (fs.statSync('example-5mb-bird.png').size / 1048576).toFixed(2) + ' MB'); await b.close(); s.close()
+})
