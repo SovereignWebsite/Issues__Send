@@ -1,6 +1,7 @@
-// Two scenes that explain Send, each drawn from the time alone: scene(name, t, tall) gives an SVG. t goes from 0 to 8 seconds, and the end is the beginning.
+// Four scenes that explain Send, each drawn from the time alone: scene(name, t, tall) gives an SVG. t goes from 0 to 8 seconds, and the end is the beginning.
 // By cl-2.send.conductor@dinis (Claude), issue 372. Shapes and words are code. The two cards are real: made on send.sgit.ai on 24 December 2026, with the made-up secret and the
 // words that the scenes show. The one of the agents is locked for our test agent Crumb. The marks in the log are the first 112 of that card.
+import { HIDDEN } from './hidden.js'
 const NIGHT = '#0D2A40', DEEP = '#0A2032', TEAL = '#2A6F75', MINT = '#5CD6C4', GOLD = '#F6A623', CREAM = '#F6F1E8', CORAL = '#EF6F5E', INK = '#0A1F33', SECRET = 'tulip-ladder-42'
 export const LONG = 8
 const clamp = v => Math.min(1, Math.max(0, v)), ease = v => { v = clamp(v); return v * v * (3 - 2 * v) }, part = (t, a, b) => ease((t - a) / (b - a)), mix = (a, b, v) => a + (b - a) * v, f = v => +v.toFixed(2)
@@ -63,8 +64,49 @@ function agents(t, tall) {
   if (fresh > 0) s += at(...start, thing(0, 'agents', size), { o: fresh })
   return [w, h, s]
 }
-const SCENES = { words, agents }
-export function scene(name, t, tall) {
-  const [w, h, s] = SCENES[name](((t % LONG) + LONG) % LONG, tall)
+/** Idea 3. The marks of three real cards (hidden.js) leave the password and come together, one drawing after the other. */
+const PAPER = { planet: '#11152f', butterfly: '#ffeecc', lake: '#112244' }, hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), blend = (a, b, v) => { const p = hex(a), q = hex(b); return `rgb(${p.map((x, i) => Math.round(mix(x, q[i], v)))})` }
+const rnd = i => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }, MANY = Math.max(...Object.values(HIDDEN).map(d => d.marks.length))
+const FLIGHTS = [[null, 'planet', .4, 2], ['planet', 'butterfly', 2.85, 3.95], ['butterfly', 'lake', 4.7, 5.8], ['lake', null, 6.55, 7.75]]
+function hidden(t, tall, still) {
+  const [w, h] = tall ? [1080, 1920] : [1920, 1080], N = tall ? [540, 440, 2.5] : [470, 610, 2.4], C = tall ? [540, 1220, 4.6] : [1370, 612, 3.55]
+  const now = FLIGHTS.find(([, , a, b]) => t >= a && t < b), last = FLIGHTS.filter(([, , , b]) => t >= b).at(-1), rest = now ? null : last?.[1] ?? null
+  let s = ground(w, h)
+  s += tall ? text(540, 150, 'A password inside a picture.', 68, CREAM) + text(540, 236, 'The drawing is the message.', 68, MINT) : text(960, 112, 'A password inside a picture.  The drawing is the message.', 62, CREAM)
+  const home = Math.sin(Math.PI * part(t, .3, .9)) + Math.sin(Math.PI * part(t, 7.2, 7.9)); s += at(N[0], N[1], note(), { s: N[2] * (1 + .035 * home) })
+  const v = now ? (t - now[2]) / (now[3] - now[2]) : 0, sheet = (c, o) => rect(-96, -120, 192, 240, 14, c, `opacity="${f(o)}"`), card = (name, o) => o <= .003 ? '' : `<image href="card-${name}.webp" x="-96" y="-120" width="192" height="240" clip-path="url(#card)" opacity="${f(o)}"/>`
+  let inside = rect(-90, -108, 188, 234, 16, '#04121f', 'opacity=".35"')
+  if (now) { const [a, b] = now, pa = PAPER[a] ?? '#12344a', pb = PAPER[b] ?? '#12344a'; inside += sheet(blend(pa, pb, ease((v - .25) / .5)), 1) + (a ? card(a, 1 - ease(v / .22)) : '') + (b ? card(b, still ? 1 : ease((v - .72) / .28)) : '') } else inside += rest ? card(rest, 1) : sheet('#12344a', 1)
+  s += at(C[0], C[1], inside, { s: C[2] })
+  if (now) { const [a, b] = now, side = (name, i) => { if (!name) return [N[0] + (rnd(i) - .5) * 236 * N[2], N[1] + (8 + (rnd(i + 900) - .5) * 22) * N[2], INK, 4]; const d = HIDDEN[name], [x, y, c] = d.marks[i % d.marks.length]; return [C[0] + (x - 96) * C[2], C[1] + (y - 120) * C[2], d.colours[c], d.size * C[2] * .82] }
+    for (let i = 0; i < MANY; i++) { const u = clamp((v - .3 * rnd(i + 333)) / .62), e = still ? .3 + .62 * rnd(i + 333) : ease(u); if (still && i % 4) continue; if ((!a && u <= 0) || (!b && u >= 1) || v > .985) continue
+      const p = side(a, i), q = side(b, i), far = Math.hypot(q[0] - p[0], q[1] - p[1]), away = Math.sin(Math.PI * e) * (rnd(i + 71) - .5) * (a && b ? 260 : 360) + Math.sin(Math.PI * e) * (a && b ? 0 : (tall ? 90 : -150)), nx = far ? -(q[1] - p[1]) / far : 0, ny = far ? (q[0] - p[0]) / far : 0, k = mix(p[3], q[3], e) * (1 + .5 * Math.sin(Math.PI * e))
+      s += `<rect x="${f(-k / 2)}" y="${f(-k / 2)}" width="${f(k)}" height="${f(k)}" rx="${f(k * .16)}" fill="${blend(p[2], q[2], ease(e * 1.6))}" transform="translate(${f(mix(p[0], q[0], e) + nx * away)} ${f(mix(p[1], q[1], e) + ny * away)}) rotate(${f(Math.sin(Math.PI * e) * 200 * (rnd(i + 5) - .5))})"/>` } }
+  return [w, h, s]
+}
+/** Idea 5. An open lock goes to a friend, comes back closed with the password in it, and one key opens it. */
+const key = `<g fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><circle cx="-46" cy="0" r="27"/><path d="M-19 0H70M44 0V24M66 0V28"/></g><g fill="none" stroke="${GOLD}" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><circle cx="-46" cy="0" r="27"/><path d="M-19 0H70M44 0V24M66 0V28"/></g>`
+const sides = (turned, a, b, k) => { const c = Math.cos(Math.PI * turned), side = Math.max(.04, Math.abs(c)); return `<g transform="scale(${f(side * k)} ${f(k)})">${c > 0 ? a : b}</g>` }
+function mine(t, tall, still) {
+  const [w, h] = tall ? [1080, 1920] : [1920, 1080], A = tall ? [540, 480] : [290, 590], B = tall ? [540, 1590] : [1630, 590], P = tall ? 1.32 : 1.55, size = tall ? 1.4 : 1.5
+  const there = tall ? [[300, 640], [110, 800], [110, 1300], [300, 1480]] : [[440, 440], [720, 325], [1200, 325], [1480, 440]], back = tall ? [[780, 640], [970, 800], [970, 1300], [780, 1480]] : [[440, 770], [720, 905], [1200, 905], [1480, 770]]
+  const start = tall ? [540, 830] : [660, 600], end = tall ? [540, 1270] : [1262, 600], ride = (road, v, from, to) => { if (v <= 0) return from; if (v >= 1) return to; const q = curve(road, from === start ? v : 1 - v), e = Math.min(v, 1 - v) * 6, o = v < .5 ? from : to; return e < 1 ? [mix(o[0], q[0], ease(e)), mix(o[1], q[1], ease(e))] : q }
+  const go = part(t, .5, 2), put = part(t, 2.1, 2.75), close = part(t, 2.65, 3.25), home = part(t, 3.45, 4.95), turn = part(t, 5, 5.5), open = part(t, 5.6, 6.2), show = 1 - part(t, 7.35, 7.85), fresh = part(t, 7.5, 8)
+  let s = ground(w, h)
+  s += tall ? text(540, 150, 'You give your open lock.', 72, CREAM) + text(540, 236, 'Only your key opens it.', 72, MINT) : text(960, 112, 'You give your open lock.  Only your key opens it.', 66, CREAM)
+  s += road(there, MINT, '2 18') + road(back, GOLD, '2 18') + (tall ? label(290, 1060, 'open lock', MINT) + label(790, 1060, 'locked', GOLD) : label(960, 432, 'your open lock', MINT) + label(960, 800, 'locked: only marks', GOLD))
+  s += at(...A, person('#B97F5B', '#1E1A22', CORAL, false) + smile(open > .5 && t < 7.7 ? 1 : .5), { s: P }) + at(...B, person('#E8B48F', '#3A2A33', TEAL, true) + smile(.6), { s: P }) + (tall ? '' : text(290, 912, 'You', 42, CREAM) + text(1630, 912, 'Your friend', 42, CREAM))
+  if (still) { const on = (road, v, card, r) => at(...curve(road, v), picture(card), { s: size * .94, r }); return [w, h, s + on(there, tall ? .42 : .24, 'lock', -4) + on(back, tall ? .5 : .79, 'mine', 4) + at(tall ? 740 : 470, tall ? 590 : 700, key, { s: 1.5, r: -35 })] }
+  const p = t < 3.4 ? ride(there, go, start, end) : ride(back, home, end, start), K = tall ? [790, 560] : [430, 742], used = turn * (1 - part(t, 6.1, 6.6))
+  const thing5 = t < 5.55 ? sides(close, picture('lock'), picture('mine'), size) : sides(open, picture('mine'), note(), size)
+  s += at(...p, thing5, { o: show, s: 1 + .08 * Math.sin(Math.PI * part(t, 3, 3.4)) + .08 * Math.sin(Math.PI * part(t, 6.1, 6.6)), r: 4 * Math.sin(Math.PI * (t < 3.4 ? go : home)) })
+  if (put > 0 && close < .5) s += at(mix(tall ? 540 : 1500, end[0], put), mix(tall ? 1560 : 760, end[1] + 30, put), note(), { s: mix(.9, .62, put), o: Math.min(1, put * 6) })
+  if (fresh > 0) s += at(...start, sides(0, picture('lock'), '', size), { o: fresh })
+  s += at(mix(K[0], start[0] + 20, used), mix(K[1], start[1] + (tall ? 30 : 40), used), key, { s: 1.15 + .35 * used, r: -35 + 35 * used + 90 * part(t, 5.45, 5.75) * (1 - part(t, 6.1, 6.6)) })
+  return [w, h, s]
+}
+const SCENES = { words, agents, hidden, mine }
+export function scene(name, t, tall, still) {      // still: the picture that stands there without movement, for `hidden` at 1 second and for `mine`
+  const [w, h, s] = SCENES[name](((t % LONG) + LONG) % LONG, tall, still)
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" font-family="DM, 'DM Sans', system-ui, sans-serif"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${DEEP}"/><stop offset=".62" stop-color="${NIGHT}"/><stop offset="1" stop-color="${TEAL}"/></linearGradient><clipPath id="card"><rect x="-96" y="-120" width="192" height="240" rx="14"/></clipPath></defs>${s}</svg>`
 }
