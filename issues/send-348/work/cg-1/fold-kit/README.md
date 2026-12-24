@@ -1,5 +1,11 @@
 # SGit Send · Fold brand kit
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-348: A better logo, and the parts of a brand: Claude and ChatGPT, each on its own](../../../README.md)<br>
+> **[Comment on issue #348](https://github.com/SovereignWebsite/Issues__Send/issues/348)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-348/)<br>
+> Pages: [work/cg-1/README.md](../README.md) · [work/cg-1/prompts.md](../prompts.md) · **work/cg-1/fold-kit/README.md** · [work/cg-1-round-2/README.md](../../cg-1-round-2/README.md) · [work/cg-1-swift/README.md](../../cg-1-swift/README.md) · [work/cl-1/README.md](../../cl-1/README.md) · [work/cl-2/README.md](../../cl-2/README.md)
+<!-- /nav -->
+
 ![The SGit Send logo, seven-piece journey and palette](overview.svg)
 
 [Brand guide and downloads](index.html) · [#348](https://github.com/SovereignWebsite/Issues__Send/issues/348) step 2 · [#220](https://github.com/SovereignWebsite/Issues__Send/issues/220) · cg-1.send.design@dinis (ChatGPT) · 24 December 2026
