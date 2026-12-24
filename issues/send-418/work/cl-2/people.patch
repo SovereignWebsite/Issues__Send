@@ -1,0 +1,110 @@
+diff --git a/tests/test_file.mjs b/tests/test_file.mjs
+index a40f492b..bda749ca 100644
+--- a/tests/test_file.mjs
++++ b/tests/test_file.mjs
+@@ -135,6 +135,14 @@ if (part('ways')) {
+         assert.equal(uploads(), n, 'nothing was sent again'); assert.deepEqual(await page.evaluate(() => window.__steps), [['file.sent', 'under-1mb']], 'one file, counted once'); assert.ok(!v.sent.some(s => s.includes(bare)))
+         await page.click('.take-back > summary'); await page.click('#take-back'); await says(page, '#result', /does not open any more/); assert.ok(f.trashed); assert.ok(await page.isVisible('#send-form')); assert.ok(await page.isVisible('#send-form #look img')); assert.equal(await page.locator('#more #who-box').count(), 1, 'the box went back into the form'); assert.deepEqual([...v.faults, ...alone.faults], [])
+     })
++    test('who changes their mind after a picture is out is told that it still opens the file; and the browser asks before a sending, or a picture that nobody has, is lost', { timeout: 200000 }, async () => {
++        const g = await google({ slow: 900 }), v = await person(g, { accept: false }), { page } = v; let asked = 0; page.on('dialog', d => { if (d.type() === 'beforeunload') asked++ }); const leave = async () => { const n = asked; await page.evaluate(() => { location.href = '/404.html' }); await page.waitForTimeout(600); return asked - n }, told = () => page.innerText('#gave-before')
++        await chosen(v, { name: 'plan.bin', mimeType: '', buffer: randomBytes(5 * 1048576) }); await page.click('#go'); await page.waitForSelector('#send-form[data-sending]'); assert.equal(await leave(), 1, 'while it goes')
++        await card(page); assert.equal(await leave(), 1, 'nobody has the picture yet'); assert.ok(!await page.isVisible('#gave-before'))
++        await take(page); assert.ok(!await page.isVisible('#gave-before')); await page.evaluate(() => { document.querySelector('#who-more').open = true }); await page.check('input[name=who][value=passphrase]'); await card(page); assert.match(await told(), /can still open the file, with nothing else/)
++        await page.check('input[name=who][value=open]'); await card(page); assert.ok(!await page.isVisible('#gave-before')); await way(page, 'two'); assert.match(await told(), /can still open the file, with nothing else/); await way(page, 'one')
++        await page.goto(origin + '/404.html'); assert.equal(asked, 2, 'somebody has it: no question'); await v.context.close()
++    })
+     test('what was chosen before the sending is kept: a passphrase; the next file gets new words; copied and dragged, and another drawing', async () => {
+         const v = await visitor({ token: true }), { page } = v; await toSend(page); await page.setInputFiles('#file', photo); await choice(page, 'input[name=who][value=passphrase]'); const words = await page.inputValue('#phrase'); await page.click('#go'); await card(page)
+         assert.equal(await page.innerText('#result .words'), words); assert.match(await alt(page), /It asks for the words/); assert.match((await ring(page)).value, /\/s\./)
+diff --git a/website/assets/app/hand-over.js b/website/assets/app/hand-over.js
+index f5db7d26..6bb72900 100644
+--- a/website/assets/app/hand-over.js
++++ b/website/assets/app/hand-over.js
+@@ -11,7 +11,7 @@
+  *
+  * keyString, the bare key, is in the memory of this page only, until the next file or until the page is left. The keyring gets what was handed over last: the bare key when whoever
+  * has the picture can open it, and else only the encrypted one. */
+-import { h, bytesLabel, button, copyButton, row, status, saveAs, qrOf } from './ui.js'
++import { h, bytesLabel, button, copyButton, row, status, saveAs, qrOf, askFirst } from './ui.js'
+ import { lockKey } from './lock.js'
+ import { whoLine } from './who.js'
+ import { testAgent } from './people.js'
+@@ -40,7 +40,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+ 
+     // ---------- the picture ----------
+     const image = h('img', { id: 'file-card', alt: '', width: '1200', height: '1500' }), says = h('p', { class: 'live-says', id: 'file-card-says' }), did = h('p', { class: 'progress', role: 'status', id: 'give-says' })
+-    const live = keepCard({ image, name: 'send-file.png', taken: (card, by) => { if (by === 'drag') status(did, 'You dragged the picture out of this page.', 'ok') },
++    const live = keepCard({ image, name: 'send-file.png', taken: (card, by) => { gone(); if (by === 'drag') status(did, 'You dragged the picture out of this page.', 'ok') },
+         changed: (state, card) => { says.textContent = state === 'ready' ? way === 'one' ? 'Ready. This picture opens your file.' : 'Ready. This picture is the key.' : SAYS[state] ?? ''; if (state === 'ready') keep().catch(() => {}) } })
+     /** what: who.now(), with everything else that is on the card. */
+     function feed(soon) {
+@@ -57,11 +57,20 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+         held.keyPart = keyPart; cfg.ring.update(entry.id, { label: label(now), value: `${address}/${keyPart}`, link: old ? linkTo(send, address, keyPart) : linkTo(send, address) }); drawKept()
+     }
+ 
++    /** What has left this page already. It opens the file for ever as it was then, whatever is chosen after it, so the page says that. */
++    const gave = new Map(), idNow = () => `${way} ${choiceOf(who.how())}`
++    function gone(id = idNow(), bare = way === 'one' && who.how()?.opens === 'open') { gave.set(id, bare); draw() }
++    function drawGave() {
++        const others = [...gave].filter(([id]) => id !== idNow()), bare = others.some(([, b]) => b)
++        before.textContent = !others.length ? '' : bare ? 'You gave a picture before this one. Whoever has it can still open the file, with nothing else. Is that wrong? Take the file back, below, and send it again.' : 'You gave a picture before this one. It still opens the file, in the way that you chose then.'
++        before.className = others.length ? bare ? 'sg-warn' : 'muted' : 'hidden'
++    }
++
+     /** What starts in the press itself, because some browsers only allow it there. When the picture is still on its way, a promise goes in. */
+     async function give(by) {
+-        const now = live.now(), card = now ? Promise.resolve(now) : live.ready(); card.catch(() => {})
++        const id = idNow(), bare = way === 'one' && who.how()?.opens === 'open', now = live.now(), card = now ? Promise.resolve(now) : live.ready(); card.catch(() => {})
+         const work = { copy: () => { const f = now?.file ?? card.then(c => c.file); f.catch?.(() => {}); return navigator.clipboard.write([new ClipboardItem({ 'image/png': f })]) }, share: async () => navigator.share({ files: [now?.file ?? (await card).file] }), save: async () => { const f = now?.file ?? (await card).file; saveAs(f, f.name, 'image/png') } }[by]()
+-        try { await work; status(did, { copy: 'Picture copied. Paste it in the chat.', share: 'Picture shared.', save: 'Picture saved. Send it in any chat.' }[by], 'ok') } catch (e) {
++        try { await work; gone(id, bare); status(did, { copy: 'Picture copied. Paste it in the chat.', share: 'Picture shared.', save: 'Picture saved. Send it in any chat.' }[by], 'ok') } catch (e) {
+             const why = await card.then(() => '', x => SAYS[x.code]); status(did, why ? `${why}.` : e.name === 'AbortError' ? 'Nothing was shared.' : by === 'copy' ? 'Not copied. Press Copy once more, or save the picture.' : by === 'share' ? 'The picture is ready now. Press Share once more.' : 'Not saved. Press Save once more.', 'error')
+         }
+     }
+@@ -71,7 +80,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+     // ---------- the two ways, and who can open it ----------
+     const wayOf = (value, title, small) => h('label', {}, h('input', { type: 'radio', name: 'hand', value, checked: value === way, autocomplete: 'off', onchange: () => { way = value; status(did, ''); feed(true) } }), h('span', {}, h('b', {}, title), ' ', h('small', {}, small)))
+     const link = linkTo(send, address), twoLink = h('div', { id: 'two-link' }, h('h3', {}, '1. The link, in one chat'), row(navigator.share && touch && button('Share the link', async () => { try { await navigator.share({ url: link }) } catch { /* not shared */ } }, '', { id: 'share-link' }), copyButton(link, 'Copy the link', touch && navigator.share ? 'secondary' : '', { id: 'copy-link' })), h('p', { class: 'link mono', id: 'address-link' }, link), h('h3', {}, '2. This picture with the key, in another chat'))
+-    const line = h('div', { id: 'give-who' }), whoNow = h('summary', {}), whoMore = h('details', { class: 'more', id: 'who-more', open: how.opens !== 'open' }, whoNow, h('div', { class: 'sg-form' }, whoBox)), sides = h('div'), main = h('div', { id: 'result-main' }, buttons, did, line, whoMore)
++    const before = h('p', { id: 'gave-before', class: 'hidden', role: 'status' }), line = h('div', { id: 'give-who' }), whoNow = h('summary', {}), whoMore = h('details', { class: 'more', id: 'who-more', open: how.opens !== 'open' }, whoNow, h('div', { class: 'sg-form' }, whoBox)), sides = h('div'), main = h('div', { id: 'result-main' }, buttons, did, before, line, whoMore)
+     const intro = h('p', { id: 'give-intro' }), heading = h('h2', { tabindex: '-1' })
+     let agent = ''
+     function draw() {
+@@ -80,6 +89,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+         heading.textContent = two ? 'It is sent. Now give them a link and a picture' : 'It is sent. Now give them this picture'
+         intro.textContent = two ? 'Send the link in one chat and the picture in another. Only somebody who has both can open the file.' : 'It holds the address of the encrypted file and its key.'
+         whoNow.textContent = `Who can open it: ${opens === 'person' ? 'one person, with their key' : `whoever has ${two ? 'both' : 'the picture'}${opens === 'passphrase' ? ', and the passphrase' : ''}`}`
++        drawGave()
+         line.replaceChildren(!now || now.opens === 'open' ? h('p', { class: 'muted' }, now ? two ? 'Whoever has both can open the file. Give them only to the right person.' : 'Whoever has this picture can open the file. Give it only to the right person.' : '') : whoLine(now, 'picture'))
+     }
+     /** What depends on the key in the keyring: the link from before, and the two sides of a demo. */
+@@ -114,6 +124,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+             h('details', { class: 'more', id: 'more-ways' }, h('summary', {}, 'More choices'), h('div', {}, drawings, oldLink)),
+             h('details', { class: 'take-back' }, h('summary', {}, 'Take it back, now or later'), back),
+             again)
++    askFirst(image, () => gave.size > 0 || old)          // the picture is on this page only, and /keys/ cannot make it again
+     feed(true); drawKept()          // now that everything is on the page: who.js looks for its box there
+     return {
+         heading, feed,
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index a3a30dfe..07500104 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -377,14 +377,14 @@ function watch() {
+     let said = ''
+     const say = (text, value) => { if (text !== said) status(el.prog, said = text); bar.setAttribute('aria-valuetext', text); if (value === undefined) bar.removeAttribute('value'); else bar.value = value }
+     const pressed = () => { stop.abort(); cancel.disabled = true; say('Stopping') }
+-    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = 'Sending'; say('Encrypting'); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
++    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = 'Sending'; say('Encrypting'); let over = false; askFirst(cancel, () => over); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
+     return {
+         signal: stop.signal,
+         step: name => { if (!stop.signal.aborted) say(STEPS[name] ?? 'Sending') },
+         // The numbers change often. A screen reader hears that it is sending, and reads the bar when the person asks for it
+         bytes(n, all, lost) { if (stop.signal.aborted) return; el.prog.setAttribute('aria-live', lost ? 'polite' : 'off'); say(lost ? 'The connection was lost. Carrying on from where it stopped.' : n >= all ? 'Almost there' : `Sending, ${megabytes(n, all)}`, all ? n / all : 0) },
+         last() { cancel.disabled = true },
+-        end() { cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = TITLES.file },
++        end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = TITLES.file },
+     }
+ }
+ /** The page after a file was sent. Without its code, on a connection that broke just now, the link from before is there, because the file is sent already. */
