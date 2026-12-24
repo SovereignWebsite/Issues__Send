@@ -59,9 +59,10 @@ There is also a **client secret** in Google's console. We do not use it, and it 
 ## Before everybody can send this way
 
 - [ ] Dinis has sent and opened a real file, over 2 MB, and taken it back. **A small one is done:** 24 December 2026
-- [ ] Only `drive.file` is under Data access, and the localhost addresses are out
+- [ ] Only `drive.file` is under Data access
+- [ ] The localhost addresses are out. **Asked Google from outside on 24 December, 18:50 UTC: `http://localhost:8080/google/` is still accepted.** The app is open to everybody now, so number 5 is no longer only about test users
 - [x] cl-1.security.semgrep has answered on this page
 - [ ] A limit for each user and minute is set for the Drive API, in Google's console
 - [ ] Google has checked our name and our address for the sign-in page (brand and domain)
 - [x] The privacy page is live, because Google asks for it: https://send.sgit.ai/about/privacy/
-- [ ] "Publish app" at Google. Until then only test users can sign in
+- [x] "Publish app" at Google: done by Dinis, seen on 24 December 2026 ("In production", external)
