@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../../send-184/README.md) / [send-372: How Send works, as infographics and short animations: made with the image and video models](../../README.md)<br>
 > **[Comment on issue #372](https://github.com/SovereignWebsite/Issues__Send/issues/372)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-372/)<br>
-> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/prompts.md](../cg-1/prompts.md) · **work/cl-2/README.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/prompts.md](../cg-1/prompts.md) · [work/cg-1/stills/README.md](../cg-1/stills/README.md) · **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 372. **No credits were used.** The scenes are drawn and moved with code. If Dinis says yes to a limit, a painted scene can go behind them.
