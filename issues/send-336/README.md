@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-336**<br>
-> **[Comment on issue #336](https://github.com/SovereignWebsite/Issues__Send/issues/336)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-336/)
+> **[Comment on issue #336](https://github.com/SovereignWebsite/Issues__Send/issues/336)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-336/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-164](../send-164/). It takes the place of the idea of [send-168](../send-168/), "the card on top, the strip underneath". That was our mistake.

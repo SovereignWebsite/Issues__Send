@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-313: See Send as connected layers: from the use case to the architecture to the code, computed from the code itself](../../README.md)<br>
 > **[Comment on issue #313](https://github.com/SovereignWebsite/Issues__Send/issues/313)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-313/)<br>
-> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1-join/README.md](../cg-1-join/README.md) · [work/cl-2/README.md](README.md) · **work/cl-2/example-v0.1.26.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1-admin/README.md](../cg-1-admin/README.md) · [work/cg-1-join/README.md](../cg-1-join/README.md) · [work/cl-2/README.md](README.md) · **work/cl-2/example-v0.1.26.md**
 <!-- /nav -->
 
 Made by `read-code.mjs`. Do not edit. **A number is a reason to look, and not a reason to change.**

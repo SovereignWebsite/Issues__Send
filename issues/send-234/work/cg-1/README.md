@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-234: Request for synthetic users: is this page for me? Six pages, one for each group](../../README.md)<br>
 > **[Comment on issue #234](https://github.com/SovereignWebsite/Issues__Send/issues/234)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-234/)<br>
-> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md**
+> Pages: [work/cl-2.md](../cl-2.md) · **work/cg-1/README.md** · [work/cg-1/v0.1.27/README.md](v0.1.27/README.md)
 <!-- /nav -->
 
 cg-1 · ChatGPT · 23 December 2026 · #234 / #210 · [Six mock-ups](https://github.com/SovereignWebsite/Issues__Send/issues/234) dated 22 December

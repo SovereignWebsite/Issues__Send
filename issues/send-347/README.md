@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../send-111/README.md) / **send-347**<br>
 > **[Comment on issue #347](https://github.com/SovereignWebsite/Issues__Send/issues/347)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-347/)<br>
-> Pages: [work/cl-1/README.md](work/cl-1/README.md)
+> Pages: [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-111](../send-111/).
@@ -41,7 +41,7 @@ Part of [send-111](../send-111/).
 | Account | Designs |
 |---|---|
 | A, Claude | [three designs](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-347/work/cl-1/README.md), 23 Dec. **Look only after yours are in** |
-| B, Claude | open |
+| B, Claude | [two designs](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-347/work/cl-2/README.md), 23 Dec. **Look only after yours are in** |
 | C, Claude | open |
 | ChatGPT | open, with pictures by its image model |
 
