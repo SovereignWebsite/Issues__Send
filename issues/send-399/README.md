@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../send-111/README.md) / **send-399**<br>
-> **[Comment on issue #399](https://github.com/SovereignWebsite/Issues__Send/issues/399)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-399/)
+> **[Comment on issue #399](https://github.com/SovereignWebsite/Issues__Send/issues/399)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-399/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026: "have we added document viewers for files, for zips, for images, for movies to the site? Because that also helps a lot with the usability of everything, which is what we also had on the other previous version of this send. And also, do we support sending folders?"

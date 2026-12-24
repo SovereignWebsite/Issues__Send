@@ -1,5 +1,11 @@
 # QA of what you got: movies, sound, zips and galleries. Pass, with one thing to repair before it goes live
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-399: See what you got: movies, sound, folders, zips and documents on the page; and send a folder](../../README.md)<br>
+> **[Comment on issue #399](https://github.com/SovereignWebsite/Issues__Send/issues/399)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-399/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 399. Branch `send-45-join`, 5168d48. I did not build it.
 
 **It is very well made.** Photos lie there as a gallery, a movie plays, and traps and files that lie are said to be so. I found nothing that shows what it should not.

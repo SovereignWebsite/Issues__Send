@@ -1,5 +1,11 @@
 # Screen evidence, 24 December 2026
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-338: Compare Send with the others, one kind of service at a time: what people find, what it looks like, what we do better](../../../README.md)<br>
+> **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
+> Pages: [work/02-large-files/README.md](../../02-large-files/README.md) · [work/02-large-files/results.md](../../02-large-files/results.md) · [work/03-for-one-person/README.md](../../03-for-one-person/README.md) · [work/04-ask-for-a-secret/README.md](../../04-ask-for-a-secret/README.md) · [work/05-your-own-cloud/README.md](../../05-your-own-cloud/README.md) · [work/07-make-a-password/README.md](../../07-make-a-password/README.md) · [work/08-make-and-read-a-key/README.md](../../08-make-and-read-a-key/README.md) · [work/09-data-in-a-picture/README.md](../README.md) · [work/09-data-in-a-picture/cg-1/README.md](README.md) · **work/09-data-in-a-picture/cg-1/screens.md** · [work/09-data-in-a-picture/cg-1/searches.md](searches.md) · [work/10-between-agents/README.md](../../10-between-agents/README.md) · and 1 more
+<!-- /nav -->
+
 Two kinds of evidence: live desktop browser inspection at 1348 × 926, and offline static replay of public HTML at 1280 × 800 and 390 × 844. The latter deliberately disables JavaScript and blocks external requests during rendering. It is not a live mobile session, nor an exact reproduction where some assets were unavailable. The private review pack contains selected static captures; no reference screenshots are committed.
 
 | Service | Evidence | What it establishes |

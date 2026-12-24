@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-348: A better logo, and the parts of a brand: Claude and ChatGPT, each on its own](../../README.md)<br>
 > **[Comment on issue #348](https://github.com/SovereignWebsite/Issues__Send/issues/348)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-348/)<br>
-> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/prompts.md](../cg-1/prompts.md) · **work/cl-1/README.md** · [work/cl-2/README.md](../cl-2/README.md)
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1/prompts.md](../cg-1/prompts.md) · [work/cg-1-round-2/README.md](../cg-1-round-2/README.md) · [work/cg-1-swift/README.md](../cg-1-swift/README.md) · **work/cl-1/README.md** · [work/cl-2/README.md](../cl-2/README.md)
 <!-- /nav -->
 
 ![Three ideas side by side](overview.jpg)
