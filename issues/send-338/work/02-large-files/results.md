@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-338: Compare Send with the others, one kind of service at a time: what people find, what it looks like, what we do better](../../README.md)<br>
 > **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
-> Pages: [work/02-large-files/README.md](README.md) · **work/02-large-files/results.md** · [work/03-for-one-person/README.md](../03-for-one-person/README.md) · [work/04-ask-for-a-secret/README.md](../04-ask-for-a-secret/README.md) · [work/10-between-agents/README.md](../10-between-agents/README.md) · [work/11-under-your-own-name/README.md](../11-under-your-own-name/README.md)
+> Pages: [work/02-large-files/README.md](README.md) · **work/02-large-files/results.md** · [work/03-for-one-person/README.md](../03-for-one-person/README.md) · [work/04-ask-for-a-secret/README.md](../04-ask-for-a-secret/README.md) · [work/05-your-own-cloud/README.md](../05-your-own-cloud/README.md) · [work/07-make-a-password/README.md](../07-make-a-password/README.md) · [work/10-between-agents/README.md](../10-between-agents/README.md) · [work/11-under-your-own-name/README.md](../11-under-your-own-name/README.md)
 <!-- /nav -->
 
 23 December 2026 · English queries · ChatGPT web search · search location undisclosed

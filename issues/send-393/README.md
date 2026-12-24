@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../send-111/README.md) / **send-393**<br>
-> **[Comment on issue #393](https://github.com/SovereignWebsite/Issues__Send/issues/393)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-393/)
+> **[Comment on issue #393](https://github.com/SovereignWebsite/Issues__Send/issues/393)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-393/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026, after he opened the first real file through Google Drive: "We need a better workflow for the user"

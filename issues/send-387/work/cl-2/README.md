@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-387: The design goes through the whole site, not only the home page](../../README.md)<br>
 > **[Comment on issue #387](https://github.com/SovereignWebsite/Issues__Send/issues/387)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-387/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 387. **It is built on the real pages, so it can be tried.**

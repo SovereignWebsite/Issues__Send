@@ -1,0 +1,114 @@
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index e936db13..04bdb9bf 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -189,3 +189,17 @@ for (const colorScheme of ['light', 'dark']) for (const width of [320, 1280]) te
+     }
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
++
++test('as people really do it: a link with a full stop or words around it, a whole link as the key, a picture of a phone made larger, and a link that opens once and breaks', async () => {
++    const box = new send.SendTransfers({ endpoint: api.base, accessToken: api.token }), put = (bytes, filename, more = {}) => box.send({ bytes, filename, ...more }), link = r => `${origin}/open/#${r.transferId}/${r.keyString}`
++    const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, r = await put(new TextEncoder().encode('made up'), 'a.txt'), opens = async () => { await page.click('#get'); await page.waitForSelector('#save-file', { timeout: WAIT }) }
++    for (const end of ['.', ',', ')', '>', '\u2026', '%20']) { await go(page, link(r) + end); await opens() }
++    await go(page, '/open/'); await page.fill('#manual', `Here is the file: ${link(r)}. See you!`); await page.click('#open-it'); await page.waitForSelector('#save-file, #get', { timeout: WAIT }); if (await page.locator('#get').count()) await opens()
++    for (const key of [link(r), ` /${r.keyString} `, r.keyString]) { await go(page, `${origin}/open/#${r.transferId}`); await page.fill('#key', key); await opens() }
++    const tall = Uint8Array.from(atob(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 1170; c.height = 2532; c.getContext('2d').fillRect(9, 9, 99, 99); return c.toDataURL('image/png').split(',')[1] })), c => c.charCodeAt(0))
++    await go(page, link(await put(tall, 'screen.png'))); await opens(); const wide = () => page.locator('.file-picture').evaluate(e => e.getBoundingClientRect().width), before = await wide()
++    await page.locator('.file-larger').focus(); await page.keyboard.press('Enter'); assert.ok(await wide() > before * 1.3, `${before} is not made larger`); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.click('.file-larger'); assert.equal(await wide(), before)
++    let first = true; await v.context.route('**/api/transfers/download/**', async q => { if (first) { first = false; await q.fetch(); return q.abort() } return q.continue() })
++    await go(page, link(await put(new Uint8Array(3), 'b.bin', { maxDownloads: 1 }))); await page.click('#get'); await says(page, '#progress', /opens only once, so it may be used up now/)
++    await v.context.close()
++})
+diff --git a/website/assets/app/open-file.js b/website/assets/app/open-file.js
+index 53139a25..2bfe59dd 100644
+--- a/website/assets/app/open-file.js
++++ b/website/assets/app/open-file.js
+@@ -22,8 +22,13 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+     head(TITLE, sealed ? '' : words)                           // with a locked key, unlock.js says what it needs
+     el.box.replaceChildren(...[...needsKey ? [h('label', { for: 'key' }, 'The key, which travelled separately'), field] : [], needsWho && h('h2', { class: 'o-hide' }, WHO), place, pressRow, more].filter(Boolean))
+ 
++    /** One press shows the picture as wide as the card, and a wide one twice as wide: a picture of a screen can be read then. */
++    function larger(picture) {
++        const b = h('button', { type: 'button', class: `file-larger${picture.naturalWidth > picture.naturalHeight ? ' file-larger--wide' : ''}`, 'aria-pressed': 'false', title: 'Larger, or as before', onclick: () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')) }, picture)
++        return b
++    }
+     async function openIt() {
+-        const typed = field.value.trim()
++        const typed = field.value.trim().replace(/^.*\//, '')        // the whole link, or the slash too, is what people copy
+         if (press.disabled) return
+         if (needsKey && !typed) { noKey(); field.focus(); return }
+         press.disabled = true
+@@ -48,7 +53,7 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+         const title = head('Here it is', '')
+         const note = text => h('p', { class: 'muted' }, text), once = last && h('p', { class: 'sg-warn', id: 'last-time' }, 'This link does not open again. Save the file now if you want to keep it.')
+         el.box.replaceChildren(...[
+-            look.node && !agent && look.node,
++            look.node && !agent && (look.node.tagName === 'IMG' ? larger(look.node) : look.node),
+             look.node?.id === 'file-text' && note('The sender wrote this text, not us.'),
+             look.short && note('This is only the beginning. Save the file to read all of it.'),
+             agent && h('h2', { class: 'o-hide' }, WHO),
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 8856b7c6..cecadeca 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -5,7 +5,7 @@
+  * can make any more (issue 299). An access key in a picture is asked about by access-take.js (issue 343). For one person it opens here, where their key is. With a passphrase or no lock it goes on to /secret/, which can talk
+  * to nobody (issue 315, ../secret/pass-on.mjs). It is not put in the address. Nothing is uploaded; opening needs no token. */
+ import { loadApi, settings } from './api.js'
+-import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink } from './ui.js'
++import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
+ import { goTo } from '../for.js'
+ import { unlockKeyPart, unlockSecret } from './unlock.js'
+ import { bothSides, onlyLocked } from './as-agent.js'
+@@ -43,6 +43,8 @@ async function showGiven(file) {
+ const newBadges = quietLine(el.box)
+ /** A badge for a file that somebody sent. What this browser sent itself does not count. Never for a secret: there this page says that it keeps nothing. */
+ const openedFile = (own, current) => { if (current() && !cfg.ring.list().some(own)) newBadges(earn('opened-one')) }
++/** What a person means: a link from a chat often has a full stop or a bracket at its end, or words around it. No link of ours ends in such a sign, but for "g.", a link to Google with nothing after it. */
++const tidy = text => { const link = text.replace(/^[^]*#/, '#').split(/\s/)[0].replace(/(?:%[0-9a-f]{2}|[^\w-])+$/i, ''); return link === '#g' ? '#g.' : link }
+ let round = 0                                              // a slow answer for an earlier link says nothing any more
+ let forget = () => {}                                      // takes an opened secret out of the page and out of memory, and gives the address of an opened picture back
+ let pressed = false                                        // the next link was pasted here, and the person pressed Open
+@@ -54,7 +56,7 @@ const missing = text => { $('#manual-says').textContent = text; if (text) { el.m
+ el.manual.addEventListener('input', () => missing(''))
+ el.form.addEventListener('submit', e => {
+     e.preventDefault()
+-    const typed = el.manual.value.trim(), part = typed.replace(/^.*#/, ''), sealed = lockedText(typed)
++    const typed = el.manual.value.trim(), part = typed.includes('#') ? tidy(typed).slice(1) : typed, sealed = lockedText(typed)
+     if (sealed) return give(sealed)
+     if (!part) return missing(typed ? 'This link has nothing after the #. Paste the whole link.' : 'Paste a link or encrypted text first.')       // and an answer that is open already stays
+     if (!typed.includes('#') && /^(https?:|send\.sg)/i.test(typed)) return missing('This is only the address of a page. Is there a picture with it? Choose the picture. If not, ask the sender for the full link.')
+@@ -111,6 +113,7 @@ async function picture(files) {
+ /** from: what is after the # in the address, or the locked text of a secret. noun: what it came from. */
+ async function run(from = location.hash, noun = from === location.hash ? 'link' : 'text') {
+     const mine = ++round, current = () => mine === round, { fail } = voice(current), now = pressed
++    if (noun === 'link') from = tidy(from)
+     const parsed = send.link.parseFragment(from), google = parseGoogleLink(from)          // the API does not know a link to Google
+     pressed = false; missing(''); forget()
+     if (noun !== 'picture') showGiven()
+@@ -194,7 +197,7 @@ async function transfer(parsed, card) {
+                 const info = await api.info(id), ended = over(info)
+                 if (ended) throw { code: ended }
+                 last = info.max_downloads > 0 && (info.download_count ?? 0) + 1 >= info.max_downloads
+-                if (friendly) { got = await api.receive(friendly); got.size = info.encrypted_size } else locked = await api.download(id)
++                if (friendly) { got = await api.receive(friendly); got.size = info.encrypted_size } else locked = await api.download(id).catch(e => { throw last && noAnswer(e) ? Object.assign(new Error('The connection broke. This link opens only once, so it may be used up now. Try again, and if it has ended, ask the sender to send it once more.'), { code: 'ESERVER' }) : e })
+             }
+             say('Opening it in this browser…')
+             return { ...got ?? { ...await send.openFile(locked, key), size: locked.length }, last }
+diff --git a/website/assets/open.css b/website/assets/open.css
+index a2c5e646..c0ce7c9f 100644
+--- a/website/assets/open.css
++++ b/website/assets/open.css
+@@ -66,6 +66,11 @@ html:not(.o-link) .o-card, .o-link :is(.u-words, .o-form, .o-safe, .u-more, .o-r
+ .o-link .o-panel #open-box:has(.send-one, #files) ~ .progress.ok { clip-path: inset(50%); height: 1px; margin: 0; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }      /* the card shows it. A screen reader hears it */
+ .file-picture { background: var(--sg-bg-secondary); border-radius: 14px; display: block; height: auto; margin: 0 auto 14px; max-height: 58svh; max-width: 100%; width: auto; }
+ .side .file-picture { max-height: 40svh; }
++.file-larger { background: none; border: 0; cursor: zoom-in; display: block; margin: 0 0 14px; max-width: 100%; overflow-x: auto; padding: 0; width: 100%; }
++.file-larger .file-picture { margin-bottom: 0; }
++.file-larger[aria-pressed=true] { cursor: zoom-out; }
++.file-larger[aria-pressed=true] .file-picture { max-height: none; max-width: none; width: 100%; }
++.file-larger--wide[aria-pressed=true] .file-picture { width: 200%; }
+ .o-panel #file-text { font-size: 1.1rem; font-weight: 400; line-height: 1.55; margin: 0 0 14px; max-height: 55svh; overflow: auto; unicode-bidi: isolate; }
+ .o-panel .file-name { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 0 0 14px; overflow-wrap: anywhere; }
+ .file-name strong { color: var(--sg-text-heading); min-width: 0; }
