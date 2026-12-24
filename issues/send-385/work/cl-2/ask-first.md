@@ -1,5 +1,11 @@
 # Ask before the six words are gone
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-385: Start here: drop a file on the first screen, or type a secret, and send it](../../README.md)<br>
+> **[Comment on issue #385](https://github.com/SovereignWebsite/Issues__Send/issues/385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-385/)<br>
+> Pages: [work/cl-2/README.md](README.md) · **work/cl-2/ask-first.md** · [work/cl-2/numbers.md](numbers.md)
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issues 385 and 399. A patch for v0.1.45 (43e7435).
 
 **The problem.** The picture is copied and in the chat. The person presses Back, or closes the page, before they said the words on the call. The words were on that page only. The other person can never open the picture.

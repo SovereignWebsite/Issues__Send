@@ -1,5 +1,11 @@
 # Before and after: the new first screen in numbers
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-385: Start here: drop a file on the first screen, or type a secret, and send it](../../README.md)<br>
+> **[Comment on issue #385](https://github.com/SovereignWebsite/Issues__Send/issues/385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-385/)<br>
+> Pages: [work/cl-2/README.md](README.md) · [work/cl-2/ask-first.md](ask-first.md) · **work/cl-2/numbers.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, about 19:20 UTC, for issue 385. Before is v0.1.43. After is v0.1.45, live since 18:33 UTC. A made-up password and a made-up file, counted by a program.
 
 ## A password, from the home page until the picture is copied

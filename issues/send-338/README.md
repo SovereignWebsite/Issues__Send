@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-338**<br>
 > **[Comment on issue #338](https://github.com/SovereignWebsite/Issues__Send/issues/338)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-338/)<br>
-> Pages: [work/02-large-files/README.md](work/02-large-files/README.md) · [work/02-large-files/results.md](work/02-large-files/results.md) · [work/03-for-one-person/README.md](work/03-for-one-person/README.md) · [work/04-ask-for-a-secret/README.md](work/04-ask-for-a-secret/README.md) · [work/05-your-own-cloud/README.md](work/05-your-own-cloud/README.md) · [work/06-vaults/README.md](work/06-vaults/README.md) · [work/07-make-a-password/README.md](work/07-make-a-password/README.md) · [work/08-make-and-read-a-key/README.md](work/08-make-and-read-a-key/README.md) · [work/09-data-in-a-picture/README.md](work/09-data-in-a-picture/README.md) · [work/09-data-in-a-picture/cg-1/README.md](work/09-data-in-a-picture/cg-1/README.md) · [work/09-data-in-a-picture/cg-1/screens.md](work/09-data-in-a-picture/cg-1/screens.md) · [work/09-data-in-a-picture/cg-1/searches.md](work/09-data-in-a-picture/cg-1/searches.md) · and 2 more
+> Pages: [work/02-large-files/README.md](work/02-large-files/README.md) · [work/02-large-files/results.md](work/02-large-files/results.md) · [work/03-for-one-person/README.md](work/03-for-one-person/README.md) · [work/04-ask-for-a-secret/README.md](work/04-ask-for-a-secret/README.md) · [work/05-your-own-cloud/README.md](work/05-your-own-cloud/README.md) · [work/06-vaults/README.md](work/06-vaults/README.md) · [work/07-make-a-password/README.md](work/07-make-a-password/README.md) · [work/08-make-and-read-a-key/README.md](work/08-make-and-read-a-key/README.md) · [work/09-data-in-a-picture/README.md](work/09-data-in-a-picture/README.md) · [work/09-data-in-a-picture/cg-1/README.md](work/09-data-in-a-picture/cg-1/README.md) · [work/09-data-in-a-picture/cg-1/screens.md](work/09-data-in-a-picture/cg-1/screens.md) · [work/09-data-in-a-picture/cg-1/searches.md](work/09-data-in-a-picture/cg-1/searches.md) · and 3 more
 <!-- /nav -->
 
 Part of [send-220](../send-220/). It goes on from [send-221](../send-221/), which looked at twelve services on 22 December, without pictures and without real searches. It takes the place of [send-40](../send-40/).
@@ -60,9 +60,9 @@ One folder for each kind, the same files in each. The key that reads is public, 
 
 ## Done when
 
-- [ ] Every kind has its searches, pictures, table and lessons in the vault, and a page on the site leads there
+- [x] Every kind has its searches, pictures, table and lessons in the vault, and a page on the site leads there
 - [ ] Dinis can say for each kind why somebody would choose us, and why not
-- [ ] At least five lessons have been built
+- [x] At least five lessons have been built: nine are live in v0.1.45
 
 ## Fields
 
