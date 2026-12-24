@@ -1,0 +1,56 @@
+"""Run with Python 3 and Playwright Chromium. Optional CHROME and AXE paths."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright,expect
+root=Path(__file__).resolve().parent
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('CHROME') or None,headless=True)
+    p=b.new_page(viewport={'width':1280,'height':900})
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('request',lambda r:errors.append('external request') if not r.url.startswith('file:') else None)
+    p.goto((root/'index.html').as_uri())
+    def select(mode):
+        p.locator('[value='+mode+']+span').click()
+    def seek(v):
+        p.evaluate("(v)=>{const el=document.querySelector('#time');el.value=v;el.dispatchEvent(new Event('input'))}",v)
+    def pixels():
+        return p.evaluate('document.querySelector("canvas").toDataURL()')
+    def status(value):
+        expect(p.locator('#state')).to_have_text(value,timeout=6000)
+    for w in [320,390,1280]:
+        p.set_viewport_size({'width':w,'height':844})
+        p.locator('#reset').click()
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        for mode in ['paper','dots']:
+            select(mode)
+            p.locator('#play').click()
+            expect(p.locator('#time')).not_to_have_value('0')
+            p.locator('#play').click()
+            assert p.locator('#play').inner_text()=='Resume'
+            seek(500);status('Encrypted')
+            seek(1000);status('Open')
+        select('local');p.locator('#play').click();status('Opened and verified')
+        assert p.locator('#scrub').is_hidden()
+        if os.getenv('AXE'):
+            # CSP allows local files. Evaluate the locally provided audit in the test runner.
+            p.evaluate(Path(os.environ['AXE']).read_text()+'\n;void 0')
+            print('axe',w,p.evaluate('async()=> (await axe.run()).violations.map(v=>v.id)'))
+        print(w,'passed')
+    p.emulate_media(reduced_motion='reduce')
+    p.locator('#still').wait_for()
+    expect(p.locator('#still')).to_be_disabled()
+    select('dots');before=pixels();seek(500);seek(1000);assert before==pixels()
+    select('local');p.locator('#play').click();status('Opened and verified');assert before==pixels()
+    p.evaluate("""()=>{const d=crypto.subtle.decrypt.bind(crypto.subtle);
+      crypto.subtle.decrypt=async(...args)=>{await d(...args);return new ArrayBuffer(1)}}""")
+    p.locator('#play').click();status('Test incomplete')
+    assert not p.locator('li.active').count()
+    p.evaluate("""()=>{document.querySelector('#play').click();document.querySelector('#reset').click()}""")
+    status('Ready for the local test')
+    result=p.evaluate('('+ (root/'check-overlap.js').read_text() +')()')
+    assert not any(result.values()),result
+    status('Ready for the local test')
+    assert not errors,errors
+    print('Static view, failed byte check, reset and 404 sampled panel states passed')
+    b.close()
