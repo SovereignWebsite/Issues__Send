@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-299: Only pictures: stop sending secrets in a link after the #](../../README.md)<br>
 > **[Comment on issue #299](https://github.com/SovereignWebsite/Issues__Send/issues/299)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-299/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: **work/cl-2/README.md** · [work/cl-2-step-2/README.md](../cl-2-step-2/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 23 December 2026. For [#299](https://github.com/SovereignWebsite/Issues__Send/issues/299). Read from the code of v0.1.27, commit 63bc616.

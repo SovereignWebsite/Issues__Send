@@ -2,10 +2,11 @@
 // architectural scenes are made by the image model.
 const C={stage:'#0A1F33',navy:'#0B1826',panel:'#112336',cream:'#F6F1E8',mint:'#5CD6C4',teal:'#0B7570',amber:'#F6A623',white:'#FFFFFF',muted:'#D3E0E7',line:'#A9C2CF'};
 const bits=[C.navy,C.teal,C.mint,C.cream];
-const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+export function createIllustration(canvas) {
+const ctx=canvas.getContext('2d');
 const scene=new Image();
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=v=>Math.max(0,Math.min(1,v)), smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
-let W,H,art,fixture;
+let W,H,art,fixture,procedural;
 const rr=(x,y,w,h,r=16,fill=C.panel,stroke=null,lw=2)=>{
   ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}
 };
@@ -20,11 +21,47 @@ function arrow(x1,y1,x2,y2,color=C.mint,lw=4){
   const a=Math.atan2(y2-y1,x2-x1),s=lw*3.2;
   ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-s*Math.cos(a-.55),y2-s*Math.sin(a-.55));ctx.lineTo(x2-s*Math.cos(a+.55),y2-s*Math.sin(a+.55));ctx.closePath();ctx.fillStyle=color;ctx.fill()
 }
+// A source-only architectural study, for comparison without the painted drafts.
+function proceduralBackground(){
+  const scale=W/1600;
+  ctx.save();
+  const horizon=H*.7;
+  const floor=ctx.createLinearGradient(0,0,0,H);
+  floor.addColorStop(0,'#0a1828');floor.addColorStop(.45,'#193749');floor.addColorStop(.72,'#132c3c');floor.addColorStop(1,'#091825');
+  ctx.fillStyle=floor;ctx.fillRect(0,0,W,H);
+  const spot=(x,y,r,c)=>{
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  };
+  spot(W*.23,H*.48,W*.48,'rgba(92,214,196,.25)');
+  spot(W*.86,H*.72,W*.35,'rgba(246,166,35,.16)');
+  if(art===1){
+    const p=(x,y,w,h)=>{
+      ctx.save();ctx.shadowColor='rgba(0,0,0,.4)';ctx.shadowBlur=30*scale;ctx.shadowOffsetY=13*scale;
+      rr(x,y,w,h,28*scale,'#394654');ctx.restore();
+      const top=ctx.createLinearGradient(x,y,x+w,y+h);
+      top.addColorStop(0,'#b4beb2');top.addColorStop(.5,'#ded7c7');top.addColorStop(1,'#9b938b');
+      rr(x,y-12*scale,w,h*.47,27*scale,top);
+    };
+    p(W*.024,horizon,W*.35,H*.105);p(W*.64,horizon,W*.34,H*.105);
+  }else{
+    for(const [x,a,b] of [[W*.035,'#48676c','#c8bcaa'],[W*.505,'#2f7c7c','#70c3ba']]){
+      const y=H*.19,w=W*.46,h=H*.59;
+      const recess=ctx.createLinearGradient(x,y,x+w,y+h);
+      recess.addColorStop(0,a);recess.addColorStop(.4,'#112536');recess.addColorStop(.96,b);
+      rr(x,y,w,h,14*scale,recess,a,4*scale);
+      rr(x+w*.045,y+h*.055,w*.91,h*.87,10*scale,'rgba(10,25,39,.55)');
+      rr(x,y+h*.91,w,h*.09,8*scale,b);
+    }
+  }
+  ctx.restore();
+}
 function bg(){
   ctx.fillStyle=C.stage;ctx.fillRect(0,0,W,H);
   // Stretch only the empty architecture to fit the layout. The foreground
   // is drawn separately, never scaled non-uniformly.
-  ctx.globalAlpha=.84;ctx.drawImage(scene,0,0,W,H);ctx.globalAlpha=1;
+  if(procedural)proceduralBackground();
+  else {ctx.globalAlpha=.84;ctx.drawImage(scene,0,0,W,H);ctx.globalAlpha=1;}
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(10,31,51,.98)');g.addColorStop(.21,'rgba(10,31,51,.66)');g.addColorStop(.53,'rgba(10,31,51,.10)');g.addColorStop(.83,'rgba(10,31,51,.48)');g.addColorStop(1,'rgba(10,31,51,.98)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
 }
 function heading(title,subtitle,wide){
@@ -158,17 +195,27 @@ function idea2(t,wide){
     footer(['The difference is the opening key.','Made-up file · actual locked-byte excerpt.'],false)
   }
 }
-window.prepare=async({idea,kind,width,height,sample})=>{
+async function prepare({idea,kind,width,height,sample,sceneMode='painted'}){
   art=idea;fixture=sample;canvas.width=width;canvas.height=height;
-  scene.src='/scenes/'+String(idea).padStart(2,'0')+'.png';await scene.decode();
+  procedural=sceneMode==='procedural';
+  if(!procedural){scene.src='/scenes/'+String(idea).padStart(2,'0')+'.png';await scene.decode();}
   W=kind==='wide'?1600:800;H=height/width*W;
   await document.fonts.ready;
-  window.frame(0);
-};
-window.frame=seconds=>{
+  frame(0);
+}
+function frame(seconds){
   // All animated elements are absent at both ends; the base picture is
   // complete by itself. Motion never carries readable data outside a browser.
   const t=((seconds%6)+6)%6;
   ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
   bg();(art===1?idea1:idea2)(t,W===1600);
-};
+}
+return {prepare,frame};
+}
+
+// The original private renderer retains its existing entry points.
+if(document.querySelector('#frame')){
+  const artwork=createIllustration(document.querySelector('#frame'));
+  window.prepare=artwork.prepare;
+  window.frame=artwork.frame;
+}
