@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../send-111/README.md) / **send-418**<br>
-> **[Comment on issue #418](https://github.com/SovereignWebsite/Issues__Send/issues/418)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-418/)
+> **[Comment on issue #418](https://github.com/SovereignWebsite/Issues__Send/issues/418)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-418/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026, after his first file with v0.1.45: "it's starting to work really well. [...] The thing that I feel I should see is the screenshot, especially if it's just a JPEG [...] because you get confirmation of what you do. And also, I should now still get an image with the Google Drive link. [...] an image that explains what is the Google Drive, and then has [...] one of our designs into it. Because also we should not be using the hash for this."

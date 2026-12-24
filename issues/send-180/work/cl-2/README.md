@@ -1,5 +1,11 @@
 # "Is it safe to send a password on WhatsApp?": the first page of three, with the tool on it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-180: Make the page easy to find for people who search for a way to share a password](../../README.md)<br>
+> **[Comment on issue #180](https://github.com/SovereignWebsite/Issues__Send/issues/180)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-180/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 180. It is number 2 of [what to do first](../../../send-338/work/12-all-together/README.md).
 
 ![The page on a phone: the question, the answer in two sentences and the box; where the password stays; and what to do when one was sent already](phone.webp)

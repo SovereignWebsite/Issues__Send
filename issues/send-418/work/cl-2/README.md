@@ -1,5 +1,11 @@
 # QA of sending a file and handing it over: pass, with one sentence that was not true
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-111](../../../send-111/README.md) / [send-418: Send a file: see it, watch it go, and hand it over as a picture with its key](../../README.md)<br>
+> **[Comment on issue #418](https://github.com/SovereignWebsite/Issues__Send/issues/418)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-418/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 418. Branch `send-47-next`, 83b401c: v0.1.46 and v0.1.47 together. I did not build it.
 
 **It is the best way to send a file that I have seen in this work.** One sees the photo, one sees it go, and one gets a picture for the chat. The builders tested it hard, and I found no fault in what goes over the wire.
