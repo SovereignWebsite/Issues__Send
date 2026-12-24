@@ -1,0 +1,206 @@
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 4d5622d0..23b4e8c5 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -20,6 +20,17 @@ import { leaveNote, takeNote } from '../secret/pass-on.mjs'
+ const send = await loadApi()
+ const cfg = settings(send)
+ const el = { box: $('#open-box'), prog: $('#progress'), manual: $('#manual'), form: $('#manual-form') }
++/** The picture that was given stands large in the box while it is read and opened. It is drawn here, and goes with the next one. */
++const given = $('#given'), another = $('#another'); let drawn = 0
++another.addEventListener('click', () => { round++; forget(); showGiven(); el.box.replaceChildren(); status(el.prog, ''); history.replaceState(null, '', location.pathname); $('#choose-picture').focus() })
++const showGiven = async file => {
++    const mine = ++drawn; given.hidden = another.hidden = true; given.width = given.height = 0; el.form.classList.remove('o-has')
++    if (!file) return
++    const picture = await createImageBitmap(file).catch(() => null)
++    if (!picture || mine !== drawn) return
++    const k = Math.min(1, 900 / picture.width); given.width = picture.width * k; given.height = picture.height * k
++    given.getContext('2d').drawImage(picture, 0, 0, given.width, given.height); given.hidden = another.hidden = false; el.form.classList.add('o-has')
++}
+ const newBadges = quietLine(el.box)
+ /** A badge for a file that somebody sent. What this browser sent itself does not count. Never for a secret: there this page says that it keeps nothing. */
+ const openedFile = (own, current) => { if (current() && !cfg.ring.list().some(own)) newBadges(earn('opened-one')) }
+@@ -60,7 +71,8 @@ const chosen = $('#open-picture')
+ $('#choose-picture').addEventListener('click', () => chosen.click())
+ const fromInput = () => { const files = [...chosen.files]; chosen.value = ''; if (files.length) picture(files) }
+ chosen.addEventListener('change', fromInput)
+-document.addEventListener('dragover', e => { if ([...e.dataTransfer?.types ?? []].includes('Files')) e.preventDefault() })
++document.addEventListener('dragover', e => { if ([...e.dataTransfer?.types ?? []].includes('Files')) { e.preventDefault(); document.body.classList.add('o-dropping') } })
++for (const over of ['dragleave', 'drop']) document.addEventListener(over, () => document.body.classList.remove('o-dropping'))
+ document.addEventListener('drop', e => { if (e.dataTransfer?.files.length && !e.target.closest('input[type=file]')) { e.preventDefault(); picture([...e.dataTransfer.files]) } })
+ document.addEventListener('paste', e => {
+     const files = [...e.clipboardData?.files ?? []], sealed = files.length || e.target.closest?.('input, textarea') ? null : lockedText(e.clipboardData?.getData('text/plain') ?? '')
+@@ -75,10 +87,10 @@ async function picture(files) {
+     el.box.replaceChildren(); newBadges(); el.manual.value = ''; history.replaceState(null, '', location.pathname)
+     if (files.length > 1) return tell('That was more than one file. Choose the one picture that was sent to you.')
+     if (!isPicture(files[0])) return tell('That is not a picture. This page opens links, pictures and encrypted text.')
+-    status(el.prog, 'Reading the picture, in this browser…')
++    status(el.prog, 'Reading the picture, in this browser…'); showGiven(files[0])
+     await new Promise(ok => setTimeout(ok, 30))            // so that the line above is on the screen
+     let found
+-    try { found = await inPicture(files[0]) } catch (e) { return mine === round && tell(`${unread(e)} Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.`, 'picture') }
++    try { found = await inPicture(files[0]) } catch (e) { if (mine === round) showGiven(); return mine === round && tell(`${unread(e)} Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.`, 'picture') }
+     if (mine !== round) return
+     status(el.prog, '')
+     if (found.kind === 'access-key') return (await import('./access-take.js')).takeAccess({ send, box: el.box, sealed: found.sealed, current: () => mine === round }).catch(e => { if (mine === round) failed(el.prog, e) })
+@@ -88,6 +100,7 @@ async function picture(files) {
+ 
+ /** from: what is after the # in the address, or the locked text of a secret. noun: what it came from. */
+ async function run(from = location.hash, noun = from === location.hash ? 'link' : 'text') {
++    if (noun !== 'picture') showGiven()
+     const mine = ++round, current = () => mine === round, { fail } = voice(current)
+     const parsed = send.link.parseFragment(from)
+     missing(''); forget()
+@@ -126,7 +139,7 @@ async function secret(sealed, noun, current) {
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
+     let open = false
+     const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret' }
+-    forget = () => { forget = () => {}; text = ''; shown.textContent = ''; el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. What you got still opens it, until its end date.')) }
++    forget = () => { forget = () => {}; text = ''; shown.textContent = ''; showGiven(); el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. What you got still opens it, until its end date.')) }
+     show(!!as)                                              // what a test agent gets is no secret, and somebody is showing how it works
+     const ways = row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' }))
+     el.box.replaceChildren(h('h2', {}, 'It is open'), h('p', {}, as ? `The key of ${testAgent(as)} opened it, a test agent. Everybody has that key.` : [person ? 'Your key opened it, in this browser. ' : opens === 'open' ? 'It has no passphrase, so anyone else who has it can read it too. ' : '', 'It is hidden until you ask for it.']),
+diff --git a/website/assets/use-cases.css b/website/assets/use-cases.css
+index 1335b9af..2bb1fd5a 100644
+--- a/website/assets/use-cases.css
++++ b/website/assets/use-cases.css
+@@ -79,3 +79,37 @@
+ .u-gap > :is(p, ul, ol) { margin-bottom: 0; }
+ .u-text h3 { margin: 32px 0 10px; }
+ .u-text pre { margin: 0 0 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
++/* /open/ and /keys/ in the same look (issue 387): one box on the first screen, and the drawing large */
++.o-drop { background: var(--sg-tint); border: 2px dashed var(--sg-accent); border-radius: 16px; display: grid; gap: 10px; justify-items: center; padding: 26px 16px 18px; text-align: center; }
++.o-dropping .o-drop { background: var(--sg-panel); border-style: solid; }
++.u-panel .o-drop p { margin: 0; }
++.o-big { color: var(--sg-text-heading); font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
++.u-panel .o-drop .btn { border-radius: 14px; font-size: 1.12rem; font-weight: 700; min-height: 56px; padding: 12px 30px; }
++.o-form label { margin-top: 4px; }
++.o-line { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; }
++.u-panel .o-line input { margin: 0; min-height: 48px; width: 100%; }
++.u-panel .o-line .btn { min-height: 48px; }
++.on-phone { display: none; }
++@media (max-width: 700px), (hover: none) and (pointer: coarse) { .on-phone { display: inline; } .o-top .on-computer { display: none; } .u-panel .o-drop .btn { width: 100%; } .o-drop > p:nth-child(2) { width: 100%; } }
++.o-safe { align-items: center; border-top: 1px solid var(--sg-border); color: var(--sg-text-muted); display: flex; font-size: .98rem; gap: 10px; margin-top: 16px; padding-top: 14px; }
++.h .o-safe svg { color: var(--sg-accent); flex: none; width: 22px; }
++.o-given { border-radius: 4.5% / 3.6%; box-shadow: var(--sg-lift); display: block; height: auto; margin: 6px auto 18px; max-width: min(100%, 230px); width: 100%; }
++@media (min-width: 700px) { .o-given { max-width: 320px; } }
++.o-given[hidden] { display: none; }
++.o-has .o-drop, .o-has label[for=manual], .o-has .o-line { display: none; }
++.o-top:has(.o-has) .o-pics, .k-top:has(#save-public-picture) .o-pics { visibility: hidden; }
++.u-panel .opened { background: var(--sg-tint); border: 0; border-radius: 14px; color: var(--sg-text-heading); font-size: clamp(1.15rem, 1rem + .8vw, 1.5rem); font-weight: 700; padding: 18px 20px; }
++.o-pics { display: none; }
++@media (min-width: 980px) {
++    .o-pics { display: block; height: 330px; margin-top: 18px; position: relative; }
++    .o-pics img { border-radius: 4.5% / 3.6%; box-shadow: 0 26px 48px -10px #000c; height: auto; position: absolute; top: 14px; width: 210px; }
++    .o-pics img:nth-child(1) { left: 6px; transform: rotate(-8deg); } .o-pics img:nth-child(2) { left: 170px; top: 0; transform: rotate(5deg); }
++    .o-pics p { bottom: 0; color: var(--sg-on-stage-muted); left: 6px; position: absolute; }
++}
++.o-all { color: var(--sg-text-muted); overflow-x: auto; padding-bottom: 20px; } .o-all p { padding: 0 0 14px !important; }
++.k-top .u-panel > h2 { clip-path: inset(50%); height: 1px; margin: 0; overflow: hidden; position: absolute; width: 1px; }    /* the title says it */
++.k-top .u-panel h3 { margin-top: 0; }
++@media (min-width: 980px) { .k-top .o-pics { height: 360px; } .k-top .o-pics img { left: 6px; top: 8px; width: 240px; } }
++.k-rest { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
++.k-rest > h2 { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); margin-top: 26px; } .k-rest > h2:first-child { margin-top: 0; }
++.k-rest .btn { border-radius: 12px; font-size: 1rem; min-height: 48px; padding: 8px 18px; }
+diff --git a/website/pages/keys/index.html b/website/pages/keys/index.html
+index 4a5fce85..dc8f2d67 100644
+--- a/website/pages/keys/index.html
++++ b/website/pages/keys/index.html
+@@ -2,14 +2,22 @@
+ title: Keys
+ description: Your own key, made in this browser, so that people can send you something that only you can open. And the keyring on this device, with vault keys, read keys, the transfers you sent and access keys. Nothing here is uploaded.
+ policy: [server, keyring]
++look: product
++head: <link rel="stylesheet" href="/assets/use-cases.css">
+ ---
+-<h1>Keys</h1>
+-<p class="sg-lead">Your own key, so that people can send you something that only you can open. Below it, every other key that this browser keeps for you.</p>
++<section class="h-stage u-top k-top">
++<!-- part: hills -->
++<div class="h-wrap">
++<div class="u-words"><h1>Get secrets that only you can open</h1><p class="h-lead">Your browser makes a key, and a picture to give to people. What they send you with it opens only here.</p><p class="u-free">Free. No account, for you or for them.</p>
++<div class="o-pics" aria-hidden="true"><img src="/test-agents/crumb/public-key.png" alt="" width="1200" height="1500"><p>A picture like this one</p></div></div>
++<div class="u-side"><div class="u-panel" id="yours">
++<h2>Your key</h2>
+ <p id="kept" class="sg-note hidden" role="status"></p>
+-<h2 id="yours">Your key</h2>
+-<!-- part: key -->
+-<p>The keys of other people are in <a href="/contacts/">your contacts</a>. To try the whole way with nothing real, there are <a href="/test-agents/">test agents</a>.</p>
+-
++<!-- part: key level=2 -->
++</div>
++<p class="u-more">The keys of other people are in <a href="/contacts/">your contacts</a>. To try it with nothing real, there are <a href="/test-agents/">test agents</a>.</p></div>
++</div></section>
++<section class="h-sec"><div class="h-wrap k-rest">
+ <h2 id="keyring">The keyring on this device</h2>
+ <p>Every other key this site made or was given, in this browser. A vault key that is not written down is a vault that is lost, and a key pasted into a chat is a key that is kept by someone else.</p>
+ <div id="about-ring" class="sg-warn hidden"><strong>What this keyring is, and is not.</strong> Your own key above is not in it. The keyring is one JSON document in this browser's storage, in plaintext: anyone with this device and this profile can read it, and clearing site data deletes it. It is not synced and not uploaded. For keys that matter, export the document to a password manager. <a href="/learn/vaults-and-keys/">Vaults and keys</a> says where each kind of key should live.</div>
+@@ -28,4 +36,5 @@ policy: [server, keyring]
+ <h2 id="device">This device</h2>
+ <p>Did you use a computer that is not yours, or that you do not trust any more? One button takes out everything that Send keeps in this browser: your key, the keyring with your access key, your contacts, your badges, the design that you chose for the home page and the other settings. It asks first.</p>
+ <div id="this-device"></div>
++</div></section>
+ <script type="module" src="/assets/app/keys.js"></script>
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index 7120e1c9..f045f8ef 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -2,25 +2,38 @@
+ title: Open an encrypted file, link or picture
+ description: Open a picture with a secret in it, encrypted text, a link to a file, or a vault's read key. It is opened in your browser, and what is after the # of a link stays there. Opening needs no account and no token.
+ policy: [server, vault-files, drive]
++look: product
++head: <link rel="stylesheet" href="/assets/use-cases.css">
+ ---
+-<h1>Open</h1>
+-<p class="sg-lead">A picture, encrypted text or a link. It opens in your browser. It is free, with no account.</p>
+-<form id="manual-form" class="sg-form">
+-  <div class="give-picture">
+-    <p><strong>You got a picture?</strong> Choose it here<span class="on-computer">, drop it anywhere on this page, or paste it</span>.</p>
+-    <p class="row-actions"><button class="btn" type="button" id="choose-picture">Choose a picture</button><input type="file" id="open-picture" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose a picture" hidden></p>
+-    <p class="muted">Is it in a chat? Open the full picture there and save it. Choose the saved one here.</p>
+-    <p class="muted">A QR code on our pictures only ever leads to send.<wbr>sgit.ai<wbr>/open/ or send.<wbr>sgit.ai<wbr>/secret/. If it leads anywhere else, the picture is not from us: type nothing there.</p>
++<section class="h-stage u-top o-top">
++<!-- part: hills -->
++<div class="h-wrap">
++<div class="u-words"><h1>Open what you got</h1><p class="h-lead">Somebody sent you a picture, a link or a text? Give it to this page.</p><p class="u-free">Free. No account.</p>
++<div class="o-pics" aria-hidden="true"><img src="/assets/home/monarch.webp" alt="" width="480" height="600"><img src="/assets/home/saturn.webp" alt="" width="480" height="600"><p>It may look like one of these</p></div></div>
++<div class="u-side"><div class="u-panel">
++<form id="manual-form" class="sg-form o-form">
++  <div class="o-drop" id="give-here">
++    <p class="o-big"><span class="on-computer">Drop the picture here</span><span class="on-phone">You got a picture?</span></p>
++    <p><button class="btn" type="button" id="choose-picture">Choose a picture</button><input type="file" id="open-picture" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Choose a picture" hidden></p>
++    <p class="muted"><span class="on-computer">or paste it</span><span class="on-phone">Is it in a chat? Save it there first.</span></p>
+   </div>
+-  <label for="manual">You got a link or encrypted text? Paste it here</label>
+-  <input id="manual" type="text" class="mono" placeholder="A link or encrypted text" autocomplete="off" aria-describedby="manual-says manual-help">
++  <label for="manual">You got a link or a text? Paste it here</label>
++  <div class="o-line"><input id="manual" type="text" class="mono" placeholder="https://send.sgit.ai/open/…" autocomplete="off" aria-describedby="manual-says manual-help"><button class="btn secondary" type="submit" id="open-it">Open</button></div>
+   <p id="manual-says" class="field-says error" role="alert"></p>
+-  <p class="row-actions"><button class="btn secondary" type="submit" id="open-it">Open</button></p>
+-  <p id="manual-help" class="muted">You have only the address of a page? Look for a picture in the same chat, or ask for the full link. Something else? <a href="/learn/problems/">When something goes wrong</a>.</p>
+ </form>
++<canvas id="given" class="o-given" width="0" height="0" role="img" aria-label="The picture that you gave to this page" hidden></canvas>
+ <p id="progress" class="progress"></p>
+ <div id="open-box"></div>
+-<h2>What this page can open</h2>
++<p><button type="button" class="btn secondary" id="another" hidden>Open something else</button></p>
++<p class="o-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z"/></svg> It opens in your browser. We cannot read it.</p>
++</div>
++<p id="manual-help" class="u-more">Did you get only the address of a page? Look for a picture in the same chat. <a href="/learn/problems/">When something goes wrong</a></p></div>
++</div></section>
++<section class="h-sec"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Is it safe to open?</h2></div><div>
++<details><summary>Who sent it?</summary><p>We cannot say. If you are not sure, call the person that you think sent it, before you open it.</p></details>
++<details><summary>Where may a code on a picture lead?</summary><p>Only to send.<wbr>sgit.ai<wbr>/open/ or send.<wbr>sgit.ai<wbr>/secret/. If it leads anywhere else, the picture is not from us: type nothing there.</p></details>
++<details><summary>The picture does not open</summary><p>A chat may show a small copy. Open the full picture there, save it, and choose the saved one here.</p></details>
++<details id="can-open"><summary>What this page can open</summary><div class="o-all">
+ <p>A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the <code>#</code> to any server.</p>
+ <table tabindex="0" aria-label="What this page can open">
+ <thead><tr><th>Looks like</th><th>It is</th><th>What happens</th></tr></thead>
+@@ -38,4 +51,6 @@ policy: [server, vault-files, drive]
+ </tbody>
+ </table>
+ <p>A link made on <a href="https://send.sgraph.ai">send.sgraph.ai</a> opens here too, and the other way round: the formats are the same. <a href="/learn/qr-codes/">QR codes and friendly tokens</a>.</p>
++</div></details>
++</div></div></section>
+ <script type="module" src="/assets/app/open.js"></script>
