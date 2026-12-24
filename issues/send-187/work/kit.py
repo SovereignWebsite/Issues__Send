@@ -1,5 +1,5 @@
 """Render a local JSON story as SVG, PNG, PDF and a text alternative."""
-import argparse, json, os, re
+import argparse, hashlib, json, os, re
 from html import escape
 from pathlib import Path
 from PIL import ImageFont
@@ -46,14 +46,35 @@ def illustration(kind,brand):
         rect(-193,-91,386,191,10,m)
         for j in range(3):dot(-178+j*26,-118,7,t)
     def card():
-        rect(-187,-122,374,257,25,n)
-        rect(-193,-132,374,257,25,p)
-        rect(-171,-111,330,147,14,t)
-        dot(87,-56,36,g)
-        path('M-171 13L-74 -58L-10 -15L31 -38L159 15V34H-171Z',n)
-        for j in range(22):
-            for k in range(3):
-                rect(-170+15*j,53+15*k,14,14,1,[n,g,t,m][(j*j+3*k+j*k)%4])
+        # The drawing is the message: the marks are the wings themselves, and nothing stands below them.
+        rect(-124,-142,260,300,22,n)
+        rect(-130,-152,260,300,22,p)
+        rect(-114,-136,150,12,5,n)
+        dot(0,4,102,m)
+        put('<defs><clipPath id="wing"><path d="M8 -2C22 -58 62 -104 108 -98C124 -66 112 -20 84 0C104 24 100 72 66 92C34 88 14 46 8 6Z"/></clipPath></defs>')
+        for side in (1,-1):
+            put(f'<g transform="scale({side*.88} .88)">')
+            path('M4 -4C20 -64 64 -114 114 -106C134 -68 120 -18 94 1C114 28 108 80 68 101C30 96 10 48 4 8Z',n)
+            put('<g clip-path="url(#wing)">')
+            for j in range(9):
+                for k in range(14):
+                    v=hashlib.sha256(f'{j} {k} {side}'.encode()).digest()[0]%4
+                    if v:rect(9+12*j,-102+14.3*k,10.4,12.4,1,[n,g,t,p][v])
+            end();end()
+        rect(-5,-42,10,92,5,n);dot(0,-44,9,n)
+        for side in (1,-1):put(f'<path d="M0 -48Q{8*side} -84 {28*side} -94" fill="none" stroke="{n}" stroke-width="4" stroke-linecap="round"/>')
+        for x in (-108,108):
+            for y in (-108,112):dot(x,y,9,n);dot(x,y,4,g)
+        for j,c in enumerate([n,g,t,p]):
+            rect(-114+26*j,126,18,14,3,n);rect(-112+26*j,128,14,10,2,c)
+    def key():
+        path('M-94 -39H154L196 3L152 48H122V25H94V48H58V25H30V48H-94Z',n)
+        path('M-94 -26H148L176 2L146 32H136V11H80V32H72V11H16V32H-94Z',g)
+        rect(-82,-14,232,9,4,p)
+        dot(-114,4,104,n)
+        dot(-114,-3,90,g)
+        dot(-137,-3,39,n)
+        dot(-137,-3,25,m)
     def phone():
         rect(-79,-142,158,284,25,n)
         rect(-72,-151,144,284,22,p)
@@ -73,16 +94,10 @@ def illustration(kind,brand):
     for j in range(3):rect(67+18*j,332+j*16,159-42*j,5,3,m)
     for j in range(3):rect(699+16*j,315+j*17,123-24*j,5,3,g)
     if kind=='card':
-        group(455,200,1.18,-8);card();end()
+        group(455,198,1.17,-7);card();end()
     elif kind=='key':
         group(457,193,1.05,-22)
-        path('M-94 -39H154L196 3L152 48H122V25H94V48H58V25H30V48H-94Z',n)
-        path('M-94 -26H148L176 2L146 32H136V11H80V32H72V11H16V32H-94Z',g)
-        rect(-82,-14,232,9,4,p)
-        dot(-114,4,104,n)
-        dot(-114,-3,90,g)
-        dot(-137,-3,39,n)
-        dot(-137,-3,25,m)
+        key()
         end()
     elif kind=='open-padlock':
         group(462,201,1.19,-7)
@@ -99,7 +114,9 @@ def illustration(kind,brand):
         group(420,201,1.08,-10);page();end()
         group(539,245,.88,9);padlock();end()
     elif kind=='tab':
-        group(450,206);screen();group(0,0,.56,7);card();end();end()
+        group(450,206);screen();group(0,4,.6,7);card();end();end()
+    elif kind=='tab-key':
+        group(450,206);screen();group(14,4,.72,-22);key();end();end()
     elif kind=='device':
         group(450,203,1.11,-9);phone();group(0,-6,.46);padlock();end();end()
     elif kind=='cloud':
@@ -115,8 +132,8 @@ def illustration(kind,brand):
             for k in range(5):rect(35+25*k,y+19,12,42,5,n)
         end()
     elif kind=='copy':
-        for x,a in [(302,-12),(596,12)]:
-            group(x,201,.84,a);card();end()
+        for x,a in [(316,-9),(590,9)]:
+            group(x,203,1.02,a);card();end()
     elif kind=='check':
         group(434,180,.92,-7);page();end()
         put(f'<path stroke="{n}" stroke-width="42" stroke-linecap="round" d="M517 234L636 345"/>')

@@ -29,7 +29,7 @@ Set `CHROME` to a local Chromium executable if needed. Choose a new output folde
 | tall | 1080 × 1920 | Vertical film still |
 | wide | 1920 × 1080 | Landscape film still |
 
-Choose from choice, file, card, tab, device, cloud, server, copy, host, check, `key` and `open-padlock`. The headings use bold type, body copy uses regular. Start with one sentence of about 14 words per panel. Width depends on the letters and the format. If the kit rejects the length, shorten the wording. Read a 360 px preview before handover.
+Choose from choice, file, card, tab, `tab-key`, device, cloud, server, copy, host, check, `key` and `open-padlock`. Since 24 December, card, tab and copy show a card where the drawing itself is the message, as on send.sgit.ai since v0.1.32. The marks in the kit's drawing hold nothing. The headings use bold type, body copy uses regular. Start with one sentence of about 14 words per panel. Width depends on the letters and the format. If the kit rejects the length, shorten the wording. Read a 360 px preview before handover.
 
 ## Show what locks and what opens
 
