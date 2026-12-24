@@ -1,0 +1,122 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 725a0933..d1e9bd26 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -115,6 +115,7 @@ jobs:
+           - { file: openlock, part: openlock }      # the picture of the open lock, and no address with a key in it (Issues__Send #299)
+           - { file: open, part: open }
+           - { file: viewers, part: media }      # what somebody sent, shown on /open/ (Issues__Send #399)
++          - { file: viewers, part: back }
+           - { file: viewers, part: zip }
+           - { file: viewers, part: bomb }
+           - { file: viewers, part: gallery }
+diff --git a/tests/test_viewers.mjs b/tests/test_viewers.mjs
+index f9496718..acd80557 100644
+--- a/tests/test_viewers.mjs
++++ b/tests/test_viewers.mjs
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env node
+ /* test_viewers.mjs: what /open/ shows of a file that somebody sent, beyond a picture and a text (issue 399): movies, sound, zips and the pictures in them.
+- * Every file is made here, by the browser, by hand or by Python. PART chooses one: media, zip, bomb, gallery, writer, looks.
++ * Every file is made here, by the browser, by hand or by Python. PART chooses one: media, back, zip, bomb, gallery, writer, looks.
+  *   PART=media node --test tests/test_viewers.mjs */
+ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+@@ -114,6 +114,20 @@ if (part('media')) {
+     })
+ }
+ 
++if (part('back')) {
++    test('as people really do it: Back of a phone comes to the list, also with a link that opens once; the shadows of a Mac are no pictures; old names of a Windows', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, two = [{ name: 'Beach/one.gif', data: GIF }, { name: 'Beach/two.gif', data: GIF }, { name: 'Beach/._one.gif', data: 'made-up' }, { name: 'Beach/._two.gif', data: 'made-up' }]
++        await page.goto(origin + '/404.html'); const to = await link(zip(two), 'Beach.zip', { maxDownloads: 1 }); await page.goto(to); await page.click('#get', { timeout: WAIT })
++        await page.waitForFunction(() => document.querySelectorAll('.zip-tile img').length === 2, null, { timeout: WAIT }); assert.equal(await page.locator('.zip-tile').count(), 2); assert.match(await page.innerText('#zip-helpers'), /^2 files that a program added/)
++        const large = () => page.waitForSelector('#zip-one:not([hidden]) #zip-stage img', { timeout: WAIT }), small = () => page.waitForSelector('#zip-list:not([hidden])', { timeout: WAIT }), tile = n => page.locator('.zip-tile').nth(n)
++        await tile(0).click(); await large(); await page.click('#zip-next'); await says(page, '#zip-place', /2 of 2/); await page.goBack(); await small(); assert.equal(page.url(), to); assert.ok(await tile(1).evaluate(b => b === document.activeElement))
++        await tile(0).click(); await large(); await page.click('#zip-back'); await small(); await tile(1).click(); await large(); await page.keyboard.press('Escape'); await small()
++        await page.goForward(); await small(); await tile(0).click(); await large(); await page.goBack(); await small()             // no step is left behind, and none is there twice
++        await page.goBack(); await page.waitForURL('**/404.html')
++        await open(page, zip([{ name: Buffer.from([0x53, 0xc6, 0x6f, 0x20, 0x4a, 0x6f, 0xc6, 0x6f, 0x2e, 0x74, 0x78, 0x74]), data: 'made-up', flags: 0 }]), 'old.zip'); assert.deepEqual((await listed(page)).map(([n]) => n), ['São João.txt'])
++        assert.deepEqual(v.faults.filter(f => !/404/.test(f)), []); await v.context.close()
++    })
++}
+ if (part('zip')) {
+     test('a zip is a list with its folders; a press shows one file as if it had come alone, and there is a way back; Save all saves the zip', async () => {
+         const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, long = 'made-up words\n'.repeat(4000)
+diff --git a/website/assets/app/zip-look.js b/website/assets/app/zip-look.js
+index b57d98d1..e242cef0 100644
+--- a/website/assets/app/zip-look.js
++++ b/website/assets/app/zip-look.js
+@@ -27,7 +27,7 @@ export async function zipLook(bytes, name, lookAt) {
+ 
+     let turn = 0, shown = null, from = null, small = null, at = -1        // turn: a slow file says nothing any more when another one was asked for. from: the button that opened this one. at: which picture, or -1 when it came from the list
+     const says = h('p', { class: 'progress', id: 'zip-says', role: 'status' }), say = (text, bad) => { says.textContent = text; says.className = `progress${bad ? ' error' : ''}` }
+-    const title = h('h2', { id: 'zip-name', tabindex: '-1' }), stage = h('div', { id: 'zip-stage' }), back = button('Back', goBack, 'secondary', { id: 'zip-back' })
++    const title = h('h2', { id: 'zip-name', tabindex: '-1' }), stage = h('div', { id: 'zip-stage' }), back = button('Back', leave, 'secondary', { id: 'zip-back' })
+     const place = h('span', { id: 'zip-place', role: 'status' }), around = h('span', { class: 'zip-around' }, button('‹', () => step(-1), 'secondary', { id: 'zip-before', 'aria-label': 'Previous picture' }), place, button('›', () => step(1), 'secondary', { id: 'zip-next', 'aria-label': 'Next picture' }))
+     const one = h('div', { id: 'zip-one', hidden: true }, h('p', { class: 'row-actions' }, back, around), title, stage)
+     const list = h('div', { id: 'zip-files' }, listOf(all, show), zip.more > 0 && h('p', { class: 'muted' }, `And ${zip.more.toLocaleString('en-GB')} more. Save all to see them.`)), grid = h('div', { id: 'zip-pictures', hidden: true })
+@@ -54,25 +54,28 @@ export async function zipLook(bytes, name, lookAt) {
+         stage.append(...(look ? [look.node?.tagName === 'IMG' ? larger(look.node) : look.node, ...near, h('p', { class: 'muted', id: 'zip-kind' }, `${look.kind}, ${bytesLabel(data.length)}`), ...after, saveRow({ bytes: data, file: file.name, type: look.type, say, ids: ['zip-save', 'zip-share'] })]
+             : [h('p', { class: 'sg-warn', id: 'zip-why' }, `${why[1]} Go back and save all, and open the zip on your device.`)]).filter(Boolean))
+         both.hidden = true; one.hidden = false
++        if (first && !history.state?.zip) history.pushState({ zip: true }, '')          // so the Back of a phone comes to the list too, and does not leave the page
+         if (first || lost) title.focus({ preventScroll: true })
+         if (first) one.scrollIntoView({ block: 'nearest' })
+     }
+     /** The next picture, or the one before. After the last comes the first. A fast second press counts from the one that was asked for, and not from the one that still stands there. */
+     let asked = -1, wanted = 0
+     function step(by) { if (at < 0 || pictures.length < 2) return; wanted = ((turn === asked ? wanted : at) + by + pictures.length) % pictures.length; show(pictures[wanted], small.buttons[wanted]); asked = turn }
++    /** The button, and Escape: the same way as the Back of the browser, so no step is left behind. */
++    function leave() { if (one.hidden) return; if (history.state?.zip) history.back(); else goBack() }
+     function goBack() { if (one.hidden) return; turn++; put(); say(''); at = -1; one.hidden = true; both.hidden = false; from?.focus() }
+     const keys = e => {
+         if (one.hidden || !one.isConnected || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target === document.body || one.contains(e.target))) return
+-        if (e.key === 'Escape') goBack(); else if (/^Arrow(Left|Right)$/.test(e.key) && at >= 0 && !e.target.closest('audio, video, pre')) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1) }
++        if (e.key === 'Escape') leave(); else if (/^Arrow(Left|Right)$/.test(e.key) && at >= 0 && !e.target.closest('audio, video, pre')) { e.preventDefault(); step(e.key === 'ArrowLeft' ? -1 : 1) }
+     }
+-    document.addEventListener('keydown', keys)
++    document.addEventListener('keydown', keys); addEventListener('popstate', goBack)
+     let finger = null                                          // one finger, over a picture that is not made larger with two
+     stage.addEventListener('touchstart', e => { const t = e.touches; finger = t.length === 1 && at >= 0 && (visualViewport?.scale ?? 1) < 1.05 && e.target.closest('.file-picture') ? [t[0].clientX, t[0].clientY] : null }, { passive: true })
+     stage.addEventListener('touchend', e => { if (!finger || stage.querySelector('.file-larger--wide[aria-pressed=true]')) return;     // a larger one is moved with the finger
+         const [x, y] = finger, t = e.changedTouches[0], dx = t.clientX - x; finger = null; if (Math.abs(dx) > SWIPE && Math.abs(dx) > 2 * Math.abs(t.clientY - y)) step(dx > 0 ? -1 : 1) })
+ 
+     await see(pictures.length > 0 && pictures.length * 2 >= count)
+-    return { node, kind, all: true, close() { turn++; put(); small?.close(); document.removeEventListener('keydown', keys) } }
++    return { node, kind, all: true, close() { turn++; put(); small?.close(); document.removeEventListener('keydown', keys); removeEventListener('popstate', goBack) } }
+ }
+ 
+ /** The files, below the folder that they are in. A folder is folded when there are many files. */
+diff --git a/website/assets/app/zip.js b/website/assets/app/zip.js
+index 927756bd..a3bc0356 100644
+--- a/website/assets/app/zip.js
++++ b/website/assets/app/zip.js
+@@ -41,14 +41,15 @@ export function onlyOnce() {
+     }
+ }
+ 
+-/** The letters of an old zip, which does not say that its names are UTF-8 (code page 437, from 128 on). */
+-const OLD = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■\u00a0'
++/** The letters of an old zip, which does not say that its names are UTF-8: code page 850, from 128 on. A Windows in western Europe or Brazil writes it. Its letters are also
++ *  where the older 437 has them, and where 437 has lines and boxes, it has more letters: "São João". */
++const OLD = 'ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0'
+ const letters = (bytes, utf8) => {
+     try { return new TextDecoder('utf-8', { fatal: !utf8 }).decode(bytes) } catch { return Array.from(bytes, b => b < 128 ? String.fromCharCode(b) : OLD[b - 128]).join('') }      // many programs write UTF-8 and do not say so
+ }
+ 
+ /** Files that no person put in: the previews that the original Send adds to a zip (_gallery.<hash>/ and __gallery__<hash>/), and what a Mac or Windows leaves in a folder. */
+-const HELPER = /^(_gallery(\.[0-9a-f]+)?|__gallery__[0-9a-f]*|__MACOSX)\/|(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$/i
++const HELPER = /^(_gallery(\.[0-9a-f]+)?|__gallery__[0-9a-f]*|__MACOSX)\/|(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._[^/]*)$/i
+ 
+ /** The list of a zip: { files, more, helpers }. files: { path, name, size, stuck } for each, in the order of the zip. stuck: why it cannot be opened, or ''. more: how many are not
+  *  in the list, because there are too many. helpers: how many are left out because no person put them in. When there is nothing else, they are the list. bytes: the whole zip, a Uint8Array. */
+@@ -104,7 +105,7 @@ async function inflate(packed, size) {
+ /** Kinds that are packed already. Packing them again takes time and saves nothing. When the name is wrong the zip is only a little larger. */
+ const PACKED = /\.(png|jpe?g|webp|gif|heic|heif|avif|mp4|m4v|mov|webm|mkv|mp3|m4a|aac|og[ga]|flac|zip|gz|bz2|xz|7z|rar|docx|xlsx|pptx|odt|ods|odp|epub|apk|jar)$/i
+ /** What a Mac or Windows leaves in a folder. It is not sent: nobody wants it, and it can tell the names of files that are not in the folder any more. */
+-const LEFT_BEHIND = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini)$|^__MACOSX\//i
++const LEFT_BEHIND = /(^|\/)(\.DS_Store|Thumbs\.db|desktop\.ini|\._[^/]*)$|^__MACOSX\//i
+ 
+ /** Makes one zip, a Blob, from many files. Nothing is sent. files: [{ path, file }], path with its folders ("Beach/one.jpg"), file a File or a Blob. progress: called with
+  *  (bytes done, bytes in all). signal: of an AbortController, to stop. It throws a ZipError: 'many' over MOST_FILES, 'large' for a file over MOST_UNPACKED, 'whole' over
