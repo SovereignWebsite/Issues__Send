@@ -1,0 +1,206 @@
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index 04c7291e..f9066d22 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -8,7 +8,8 @@
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+-import { readFile, readdir } from 'node:fs/promises'
++import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
+ import { existsSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+@@ -95,6 +96,22 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         await paste(page, text); await page.waitForFunction(() => document.querySelector('#send-form input[value=file]').checked && document.querySelector('#picked').textContent.includes('notes.txt'))
+         assert.ok(await page.evaluate(() => { const r = document.querySelector('#picked').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }), 'the file is on the screen'); await quiet(v, text, ours)
+     })
++    test('as people really type (#385): a keyboard that puts letters together does not double the first one, also with the Tab key and before our code is there; nothing moves when it comes', async () => {
++        const phone = { viewport: { width: 390, height: 844 } }, letters = async (page, all, last) => { const c = await page.context().newCDPSession(page); for (const text of all) { await c.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length }); await page.waitForTimeout(50) } return () => c.send('Input.insertText', { text: last }) }
++        const ready = page => page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }), is = (page, text) => page.waitForFunction(t => document.querySelector('#secret-text').value === t && document.querySelector('#send-form').dataset.stage === 'secret', text, { timeout: WAIT })
++        for (const way of ['click', 'focus']) { const { page, context } = await visitor(phone); await page.goto(origin + '/'); const tops = () => page.evaluate(() => ['#drop', '#start-text'].map(x => Math.round(document.querySelector(x).getBoundingClientRect().top))), at = await tops(); await ready(page); assert.deepEqual(await tops(), at)
++            await page[way]('#start-text'); await (await letters(page, ['k', 'ka', 'か', 'かんじ'], '漢字'))(); await is(page, '漢字'); await page.keyboard.type('x9'); await is(page, '漢字x9'); await context.close() }
++        const { page, context } = await visitor(phone); let go; const wait = new Promise(ok => { go = ok }); await context.route('**/assets/app/send.js*', async r => { await wait; await r.continue() })
++        await page.goto(origin + '/'); await page.click('#start-text'); const end = await letters(page, ['h', 'he', 'hel'], 'hello'); go(); await ready(page); await end(); await is(page, 'hello'); await context.close()
++    })
++    test('a folder is said to be one, on the box and beside it, and is not taken as a file; an encrypted text of ours pasted into the secret opens; "Sign in" closes like a menu (#385)', async () => {
++        const v = await open(), { page } = v, c = await page.context().newCDPSession(page), dir = await mkdtemp(path.join(tmpdir(), 'folder-')); await writeFile(path.join(dir, 'a.txt'), 'made-up'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT })
++        for (const at of ['#drop', 'h1']) { const r = await page.locator(at).first().boundingBox(); for (const type of ['dragEnter', 'dragOver', 'drop']) await c.send('Input.dispatchDragEvent', { type, x: r.x + 40, y: r.y + 20, data: { items: [], files: [dir], dragOperationsMask: 1 } })
++            await page.waitForFunction(() => /This is a folder/.test(document.querySelector('#paste-says').textContent)); assert.equal(await page.locator('#picked li').count(), 0); assert.equal(await page.evaluate(() => document.querySelectorAll('.over, .h-dropping').length), 0); await page.evaluate(() => { document.querySelector('#paste-says').textContent = '' }) }
++        { const many = await open(); await many.page.setInputFiles('#file', [text, { ...text, name: 'more.txt' }]); await many.page.waitForFunction(() => /one file at a time[\s\S]*one zip file first/.test(document.querySelector('#many-note').textContent), null, { timeout: WAIT }); assert.ok(!await many.page.isVisible('#try-google'), 'no button that does nothing') }
++        const menu = () => page.evaluate(() => document.querySelector('#sign-in').open); for (const close of [() => page.keyboard.press('Escape'), () => page.click('h1')]) { await page.click('#sign-in > summary'); assert.ok(await menu()); await close(); assert.ok(!await menu()) }
++        await page.click('#start-text'); await page.evaluate(() => navigator.clipboard.writeText('s.' + 'A'.repeat(60))); await page.keyboard.press('ControlOrMeta+V'); await page.waitForSelector('#open-it', { timeout: WAIT }); assert.equal(await page.inputValue('#secret-text'), ''); await rm(dir, { recursive: true })
++    })
+     test('a picture that is not ours: it says so, and both ways on are there', async () => {
+         const v = await open(), { page } = v, f = { name: 'holiday.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 300; c.getContext('2d').fillRect(50, 50, 99, 99); return c.toDataURL().split(',')[1] }), 'base64') }
+         await drop(page, '#got', f); await answered(page); assert.match(await page.innerText('#got-picture'), /not one of our pictures[\s\S]*did not keep it, and nothing was sent/); assert.deepEqual(await page.locator('#got-picture button').allInnerTexts(), ['Go to the page that sends files', 'Choose another picture']); await quiet(v, f)
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index c8f8a3d7..bb46ebfb 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -5,7 +5,7 @@
+ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
+-import { start, end, visitor, says, send, api, origin, go, toOpen, openText, openAndSave, look, picture, WAIT, asSecret } from './browser.mjs'
++import { start, end, visitor, says, send, api, origin, go, toOpen, openText, openAndSave, saved, look, picture, WAIT, asSecret } from './browser.mjs'
+ 
+ let first, second, vault
+ const asked = (v, what) => v.sent.filter(r => r.startsWith('GET ') && r.includes(what)).length
+@@ -204,3 +204,14 @@ test('as people really do it: a link with a full stop or words around it, a whol
+     await go(page, link(await put(new Uint8Array(3), 'b.bin', { maxDownloads: 1 }))); await page.click('#get'); await says(page, '#progress', /opens only once, so it may be used up now/)
+     await v.context.close()
+ })
++
++test('a link that opens once: the browser asks before the only copy is gone, until it is saved. For any other link it never asks', async () => {
++    const box = new send.SendTransfers({ endpoint: api.base, accessToken: api.token }), bytes = new Uint8Array(20).fill(3), { payload, keyString } = await send.lockFile({ bytes, filename: 'once.txt' }), asks = []
++    for (const [most, save] of [[1, false], [1, true], [0, false]]) {
++        const v = await visitor(), { page } = v, r = await box.store({ payload, fileSizeBytes: bytes.length, ...(most ? { maxDownloads: most } : {}) }); let n = 0; page.on('dialog', d => { if (d.type() === 'beforeunload') n++ })
++        await page.goto(origin + '/404.html'); await page.goto(`${origin}/open/#${r.transferId}/${keyString}`); await page.click('#get', { timeout: WAIT }); await page.waitForSelector('#save-file', { timeout: WAIT })
++        if (save) await saved(page, () => page.click('#save-file'))
++        await page.goBack(); await page.waitForURL('**/404.html'); asks.push(n); await v.context.close()
++    }
++    assert.deepEqual(asks, [1, 0, 0])
++})
+diff --git a/website/assets/app/open-file.js b/website/assets/app/open-file.js
+index e2368cbb..3e2746bf 100644
+--- a/website/assets/app/open-file.js
++++ b/website/assets/app/open-file.js
+@@ -13,11 +13,11 @@ export function larger(picture) {
+     const b = h('button', { type: 'button', class: `file-larger${picture.naturalWidth > picture.naturalHeight ? ' file-larger--wide' : ''}`, 'aria-pressed': 'false', title: 'Larger, or as before', onclick: () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')) }, picture)
+     return b
+ }
+-/** The button Save, and Share where the browser can share files. label: what stands on Save. ids: of the two buttons. say: tells the person how it went. */
+-export function saveRow({ bytes, file, type, say, label = 'Save', ids = ['save-file', 'share-file'] }) {
+-    const files = () => [new File([bytes], file, { type })], share = async () => { try { await navigator.share({ files: files() }) } catch (e) { if (e.name !== 'AbortError') say('Your browser did not share it. Save it, and share the saved file.', 'error') } }
++/** The button Save, and Share where the browser can share files. label: what stands on Save. ids: of the two buttons. saved: called when it was saved or shared. say: tells the person how it went. */
++export function saveRow({ bytes, file, type, say, label = 'Save', ids = ['save-file', 'share-file'], saved = () => {} }) {
++    const files = () => [new File([bytes], file, { type })], share = async () => { try { await navigator.share({ files: files() }); saved() } catch (e) { if (e.name !== 'AbortError') say('Your browser did not share it. Save it, and share the saved file.', 'error') } }
+     let can = false; try { can = !!navigator.canShare?.({ files: files() }) } catch { /* it cannot */ }
+-    return row(button(label, () => { saveAs(bytes, file, type); say(`Saved as ${file}.`) }, '', { id: ids[0] }), can && button('Share', share, 'secondary', { id: ids[1] }))
++    return row(button(label, () => { saveAs(bytes, file, type); say(`Saved as ${file}.`); saved() }, '', { id: ids[0] }), can && button('Share', share, 'secondary', { id: ids[1] }))
+ }
+ 
+ /** head: writes the title and the sentence of the card. current: is the page still on this link? keyPart: what is after the slash, or nothing. bare: this link needs no key
+@@ -55,7 +55,9 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+     }
+     function show({ bytes, size, last }, name, look) {
+         const file = name || (look.type === 'text/plain' ? fallback.replace(/\.bin$/, '.txt') : fallback), say = (text, kind) => status(el.prog, text, kind)
+-        keep(look.close)
++        const ask = e => { e.preventDefault(); e.returnValue = '' }, saved = () => removeEventListener('beforeunload', ask)          // this link opens nothing any more, so the browser asks before the only copy is gone (issue 399)
++        if (last && !agent) addEventListener('beforeunload', ask)
++        keep(() => { saved(); look.close() })
+         const title = head('Here it is', '')
+         const says = notesOf(look), once = last && h('p', { class: 'sg-warn', id: 'last-time' }, 'This link does not open again. Save the file now if you want to keep it.')
+         el.box.replaceChildren(...[
+@@ -66,7 +68,7 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+                 : h('p', { id: 'got', class: look.node ? 'file-name' : 'file-name file-name--large' }, h('strong', {}, file), h('span', { class: 'muted' }, `${look.kind}, ${bytesLabel(bytes.length)}`)),
+             ...says.after,
+             once,
+-            !agent && saveRow({ bytes, file, type: look.type, say, label: look.all ? 'Save all' : 'Save' }),
++            !agent && saveRow({ bytes, file, type: look.type, say, label: look.all ? 'Save all' : 'Save', saved }),
+             h('p', { class: 'send-one' }, h('a', { href: '/send/', target: '_blank', rel: 'noopener' }, 'Send one yourself')),          // a new tab: what stands here would be lost
+         ].filter(Boolean))
+         status(el.prog, `It is open: ${file}, ${look.kind}, ${bytesLabel(bytes.length)}.`, 'ok')
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index 767cc994..194b5e12 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -34,6 +34,8 @@ export function googleWay({ send, cfg, el, showResult, redraw = () => {} }) {
+     }
+     $('#sign-in-google').addEventListener('click', () => { top.open = false; signIn().catch(() => {}) })
+     $('#signed-out').addEventListener('click', () => out.click())
++    document.addEventListener('click', e => { if (top.open && !top.contains(e.target)) top.open = false })      // as every menu: a press beside it, or Escape, closes it
++    document.addEventListener('keydown', e => { if (e.key === 'Escape' && top.open) { top.open = false; top.querySelector('summary').focus() } })
+     function draw(text, kind = '') {
+         const on = google.isSignedIn()
+         showMe().then(() => drawTop(on && shown === 'yes' ? me : null)); drawTop()
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 5e78fcf0..f5095796 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -150,7 +150,7 @@ function draw() {
+     const drive = google.radio.checked
+     // Tried on the real server: a vault takes no larger file than a link does. So a larger one is stopped here, and nobody waits for nothing.
+     const over = large && !drive, tell = many || over, wrong = over || (many && !toVault) || (many && !open)
+-    el.many.textContent = !tell ? '' : over ? `${many ? large.name : 'This file'} is ${bytesLabel(large.size)}. ${free ? `A free file has to be under ${free.megabytes} MB.` : 'A file has to be under 4 MB, also in a vault.'}` : free ? 'A free file goes alone. Put them in one zip file first. To send several together you need an access key of your own.' : (open ? 'Several files go into a vault. Its name is under "More choices".' : 'This works with one file at a time. Put them in one zip file first, or choose "Whoever has the link".')
++    el.many.textContent = !tell ? '' : over ? `${many ? large.name : 'This file'} is ${bytesLabel(large.size)}. ${free ? `A free file has to be under ${free.megabytes} MB.` : 'A file has to be under 4 MB, also in a vault.'}` : free ? 'A free file goes alone. Put them in one zip file first. To send several together you need an access key of your own.' : (open ? (cfg.token || !google.canSend() ? 'Several files go into a vault. Its name is under "More choices".' : 'Your own Google Drive takes one file at a time, with no access key. Put them in one zip file first, and choose that.') : 'This works with one file at a time. Put them in one zip file first, or choose "Whoever has the link".')
+     if (over) el.many.append(' ', helpLink('too-large'))
+     el.many.className = `${wrong ? 'error' : 'muted'}${tell ? '' : ' hidden'}`
+     for (const x of $$('#send-form [data-secret]')) { x.dataset.file ??= x.textContent; x.textContent = x.dataset[secret ? 'secret' : 'file'] }      // a file goes with a link, and a secret is a picture
+@@ -162,6 +162,7 @@ function draw() {
+     if (!secret && drive && !google.signedIn()) el.go.textContent = 'Sign in with Google and send'      // one press for both: the person said so with it (issue 385)
+     $('#google-what').classList.toggle('hidden', secret || !drive)
+     el.token.classList.toggle('hidden', secret || drive || !!free || !!cfg.token)
++    $('#try-google').classList.toggle('hidden', !google.canSend() || many)      // it takes one file
+     el.free?.classList.toggle('hidden', drive || !free)
+     if (secret && stageNow() === 'start') toStage('secret')      // something chose a secret already, an agent's key for example
+     const words = secret && who.opens() === 'passphrase' && $('#phrase').value, wl = $('#words-line')      // the six words stand with the secret, before the button (issue 385)
+@@ -186,7 +187,7 @@ function handOver(sealed, noun, forOne, fallback) {
+ }
+ /** A text in the box: a link or an encrypted text of ours opens; anything else is a secret to share. Nothing is opened before a press. */
+ function fromStart(text) {
+-    const t = text.trim(); if (!t) return
++    clearTimeout(soon); const t = text.trim(); if (!t) return
+     if (LINK.test(t) || LOCKED.test(t)) {
+         startText.value = ''; toStage('open')
+         openCard.replaceChildren(h('p', {}, LINK.test(t) ? 'This is a link of Send. It opens on its own page.' : 'This is an encrypted text of Send. It opens on its own page, which keeps nothing.'),
+@@ -196,8 +197,24 @@ function fromStart(text) {
+     startText.value = ''; const r = $('input[name=what][value=secret]'); r.checked = true; r.dispatchEvent(new Event('change'))
+     el.secret.value = text; count(); draw(); toStage('secret'); el.secret.focus(); el.secret.setSelectionRange(text.length, text.length)
+ }
+-startText.addEventListener('input', () => fromStart(startText.value))
+-if (navigator.clipboard?.read) pasteButton.classList.remove('hidden')        // a phone has no Ctrl and V
++// A keyboard that puts letters together (Japanese, Chinese, many phones) loses its place when the text moves to another field, and the first letter is then there twice. So a press
++// on the field goes to the real one before anything is typed, and a text that is still being put together moves only when it is ready, or when nothing more comes for a while.
++let soon = 0
++const whenReady = () => { clearTimeout(soon); soon = setTimeout(() => fromStart(startText.value), 1500) }
++startText.addEventListener('click', () => { if (stageNow() === 'start' && !startText.value) toSecret() })
++startText.addEventListener('input', e => { if (e.isComposing) whenReady(); else fromStart(startText.value) })
++startText.addEventListener('compositionend', () => fromStart(startText.value))
++el.secret.addEventListener('paste', e => {                // a link or an encrypted text of ours opens, also when it is pasted here
++    const text = (e.clipboardData?.getData('text/plain') || '').trim(); if (job.what || el.secret.value || !(LINK.test(text) || LOCKED.test(text))) return
++    e.preventDefault(); begin(); fromStart(text)
++})
++/** A browser gives a folder as a file that nobody can read. Said at once, and not after the sign-in. */
++document.addEventListener('drop', e => {
++    if (![...e.dataTransfer?.items ?? []].some(x => x.webkitGetAsEntry?.()?.isDirectory)) return
++    e.preventDefault(); e.stopImmediatePropagation(); el.zone.classList.remove('over'); document.documentElement.classList.remove('h-dropping')
++    status(stageNow() === 'start' ? pasteSays : el.prog, 'This is a folder, and a folder cannot be sent yet. Make one zip file of it, and drop that here.', 'error')
++}, true)
++if (navigator.clipboard?.read) pasteButton.classList.remove('waits'); else pasteButton.classList.add('hidden')        // a phone has no Ctrl and V
+ pasteButton.addEventListener('click', async e => {
+     e.preventDefault(); e.stopPropagation(); status(pasteSays, '')
+     try {
+@@ -436,4 +453,4 @@ draw()
+ arrive()
+ if (el.input.files.length) take([...el.input.files])   // chosen before this code was here, on a slow connection
+ if (what() === 'secret') toStage('secret')                  // a page for one job may have chosen it already
+-else if (startText.value.trim()) fromStart(startText.value)  // typed before this code was here
++else if (startText.value.trim()) { if (document.activeElement === startText) whenReady(); else fromStart(startText.value) }  // typed before this code was here, and perhaps not ready yet
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 04817884..6a3d2d2a 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -496,6 +496,7 @@ html[data-stage="secret"] .h-hand :is(img, .h-hand__say) { display: none; }
+ html[data-stage="secret"] .h-hand .h-preview { border-radius: 4.5% / 3.6%; box-shadow: 0 26px 48px -10px #000c; display: block; height: auto; width: 100%; }
+ #send-form #start-again { background: none; border: 0; color: var(--sg-accent); cursor: pointer; font: inherit; font-weight: 600; padding: var(--sg-sp-1) 0; text-decoration: underline; }
+ #send-form:not([data-stage="start"]) #paste-button { display: none; }
++#paste-button.waits { visibility: hidden; }          /* its place is kept, so that nothing moves under a finger when the code is there */
+ #send-form #paste-button { padding: var(--sg-sp-2) var(--sg-sp-5); }
+ #send-form .words-line { color: var(--sg-text); margin: var(--sg-sp-2) 0 0; }
+ #send-form .words-line b { color: var(--sg-text-heading); font-family: var(--sg-font-mono); }
+diff --git a/website/parts/send.html b/website/parts/send.html
+index c84ba903..eb6a5752 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -16,7 +16,7 @@
+ ||}}    <label id="drop" class="drop" for="file" tabindex="0">
+       <input id="file" type="file" multiple>
+       <span class="big">Drop or paste anything here</span>
+-      <span class="drop-row"><span class="drop-btn">Choose a file</span> <button type="button" class="btn secondary hidden" id="paste-button">Paste</button></span>
++      <span class="drop-row"><span class="drop-btn">Choose a file</span> <button type="button" class="btn secondary waits" id="paste-button">Paste</button></span>
+       <span class="hint" id="drop-hint">Under 4 MB for each file. Several files go into a vault.</span>
+     </label>
+     <p id="paste-says" class="field-says" role="status"></p>
