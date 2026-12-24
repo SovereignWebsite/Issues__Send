@@ -1,0 +1,108 @@
+diff --git a/tests/test_lock.mjs b/tests/test_lock.mjs
+index 2903ef9b..bc6926c2 100644
+--- a/tests/test_lock.mjs
++++ b/tests/test_lock.mjs
+@@ -152,6 +152,12 @@ describe('who can open it', { concurrency: 4 }, () => {
+         assert.match(await page.innerText('#token-notice'), /you need an access key[\s\S]*Share a secret instead/); assert.ok(await page.isVisible('#try-google')); await page.click('#try-secret'); assert.ok(await page.isVisible('#secret-text'))      // one sentence, then what works now (#385)
+         assert.ok(!await page.isVisible('#token-notice')); assert.ok(!await page.isVisible('#where-box')); assert.ok(await page.isEnabled('#go'))
+     })
++    test('the six words are on this page only: the browser asks before they are gone, until the person says that they told them; a link that carries its key asks nothing', async () => {
++        const v = await visitor({ accept: false, viewport: { width: 390, height: 844 } }), { page } = v; let asked = 0; page.on('dialog', d => { if (d.type() === 'beforeunload') asked++ })
++        await page.goto(origin + '/404.html'); await page.goto(origin + '/'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await page.click('#start-text'); await page.keyboard.type('made-up'); await page.click('#go', { timeout: WAIT }); await page.waitForSelector('#told-them', { timeout: WAIT })
++        const words = await page.innerText('.words'); await page.goBack({ timeout: 3000 }).catch(() => {}); assert.equal(asked, 1); assert.equal(await page.innerText('.words'), words, 'who says no still has them')
++        await page.click('#told-them'); await says(page, '#result', /You can close this page/); assert.equal(await page.locator('#told-them').count(), 0); await page.goBack(); await page.waitForURL('**/404.html'); assert.equal(asked, 1); await v.context.close()
++    })
+     test('a file, whoever has the link: as before', async () => {
+         const a = await visitor({ token: true }), { link } = await make(a, 'file', 'open'), b = await visitor()
+         assert.match(link, /\/open\/#[a-z0-9]{12}\/[\w-]{43}$/); assert.match(await a.page.innerText('#result'), /Whoever has this link can open it/)
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 702d7dff..f3898f17 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -8,7 +8,7 @@
+  *   data-decided="what who to"     which of these choices this job has made: site.css hides them
+  * One picture is looked at beside that, in this browser: it may hold a secret for this person, see picture.js. */
+ import { loadApi, settings, openUrl, canBeKey, keyWorks, freeKey } from './api.js'
+-import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, helpLink, fileDrop, entriesIn, qrOf } from './ui.js'
++import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, helpLink, fileDrop, entriesIn, qrOf, askFirst } from './ui.js'
+ import { tooLarge, writeAll } from './size.js'
+ import { isPicture, glance, ask, about, passOn } from './picture.js'
+ import { takeNote } from '../for.js'
+@@ -301,7 +301,8 @@ const chosenNow = () => ({ text: el.secret.value, days: Number($('#secret-days')
+ function feed(soon) { if (live && what() === 'secret' && !el.form.classList.contains('hidden')) live.set(chosenNow(), { soon }) }
+ if (job.what) for (const ev of ['focusin', 'input']) el.form.addEventListener(ev, e => { if (!e.target.closest('button, summary')) wakeUp() })          // not from a press on a button: the picture would come under the finger, and the press be lost
+ /** A secret counts once, when it goes out for the first time: copied, shared, saved or dragged. Never a draft. */
+-const out = () => { if (!counted) { counted = true; tally('secret.made') } }
++let taken = false          // did the picture that stands there leave this page, copied, shared, saved or dragged?
++const out = () => { taken = true; if (!counted) { counted = true; tally('secret.made') } }
+ /** What starts in the press itself, because some browsers only allow it there. The picture may still be on its way: then a promise goes in. */
+ function start(way) {
+     const card = live?.now() ? Promise.resolve(live.now()) : wake().then(l => l.ready()), file = live?.now()?.file; card.catch(() => {})
+@@ -405,6 +406,7 @@ async function makeSecret(how, gone) {
+         sides ? sides.box : '',
+         made.wrong ? '' : h('details', { class: 'as-text' }, h('summary', {}, 'They cannot see a picture, or it is for an AI agent?'), asText),
+         againRow())
++    taken = !!went?.ok; askFirst(heading, () => taken)          // a picture that nobody took is nowhere else
+     showIt(heading)
+ }
+ 
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index 0d22c31f..3f467d3a 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -109,6 +109,12 @@ export function qrOf(send, link) {
+     return h('div', { class: long ? 'qr qr--large' : 'qr' }, send.qr.toElement(link, { ecc: long ? 'L' : 'M', title: 'QR code of the link' }))
+ }
+ 
++/** The browser asks before somebody leaves, as long as `at` stands on the page and done() does not say yes: what stands there is nowhere else (issues 385 and 399). */
++export function askFirst(at, done) {
++    const ask = e => { if (!at.isConnected || done()) return removeEventListener('beforeunload', ask); e.preventDefault(); e.returnValue = '' }
++    addEventListener('beforeunload', ask)
++}
++
+ /** Small pieces that several pages build. */
+ export const button = (text, onclick, kind = 'secondary', more = {}) => h('button', { class: kind ? `btn ${kind}` : 'btn', type: 'button', onclick, ...more }, text)
+ export const copyButton = (text, label, kind = 'secondary', more = {}) => { const b = button(label, () => copy(text, b), kind, more); return b }
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index 69d88ed2..bb270079 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -1,6 +1,6 @@
+ /* who.js: "Who can open it?" on /send/, and on /keys/access-card/ without the first way. Whoever has the link or the picture, whoever also knows a passphrase, or one person with their key.
+  * read() gives what lock.js needs. The passphrase and the pasted key stay in this page: nothing here stores or sends them. */
+-import { $, $$, h, copy, fileDrop } from './ui.js'
++import { $, $$, h, askFirst, button, copy, fileDrop } from './ui.js'
+ import { recipientFrom } from './lock.js'
+ import { inPicture, isPicture, unread } from './picture.js'
+ import { allContacts, asRecipient, named, keepContact, changedKey, keepBoth, lookAlikes, alikeWarning, testAgent, testWarning, NOT_COMPARED } from './people.js'
+@@ -13,10 +13,7 @@ export const compareLine = to => h('p', {}, 'Compare this: ', h('strong', { clas
+ 
+ /** What the person has to know about who can open it, for the result of /send/ and of /keys/access-card/. how: what who.read() gave. thing: what they hand over. under: it stands under a title that says it already. */
+ export function whoLine(how, thing = 'link', { under = false } = {}) {
+-    if (how.opens === 'passphrase') return h('div', { class: 'sg-warn' },
+-        h('p', {}, under ? '' : h('strong', {}, 'Now tell them the passphrase, another way. '), `On a call or in person, and not in the same chat as the ${thing}. Whoever has both can open it.`),
+-        how.made ? h('p', { class: 'words', translate: 'no' }, how.passphrase) : h('p', {}, 'It is the passphrase that you typed.'),
+-        h('p', {}, 'This page does not keep it.'))
++    if (how.opens === 'passphrase') return withWords(how, thing, under)
+     if (how.opens === 'person' && testAgent(how.to.fingerprint)) return testWarning(how.to.fingerprint)
+     if (how.opens === 'person') return h('div', { class: 'sg-note' },
+         how.to.known && !how.to.compared && h('p', { class: 'not-compared' }, NOT_COMPARED),
+@@ -26,6 +23,18 @@ export function whoLine(how, thing = 'link', { under = false } = {}) {
+     return h('p', {}, 'Whoever has this link can open it. Give it only to the right person.')
+ }
+ 
++/** The words that we made are on this page only, and what they open may be in a chat already. So the browser asks before they are gone, until the person says that they told them. */
++function withWords({ made, passphrase }, thing, under) {
++    let told = false
++    const keeps = h('p', { role: 'status' }, 'This page does not keep it.'), yes = made && button('I have told them', () => { told = true; keeps.textContent = 'Good. You can close this page.'; keeps.tabIndex = -1; keeps.focus(); yes.remove() }, 'secondary', { id: 'told-them' })
++    const box = h('div', { class: 'sg-warn' },
++        h('p', {}, under ? '' : h('strong', {}, 'Now tell them the passphrase, another way. '), `On a call or in person, and not in the same chat as the ${thing}. Whoever has both can open it.`),
++        made ? h('p', { class: 'words', translate: 'no' }, passphrase) : h('p', {}, 'It is the passphrase that you typed.'),
++        keeps, made && h('p', { class: 'row-actions' }, yes))
++    if (made) askFirst(box, () => told)
++    return box
++}
++
+ export function whoCanOpen({ send, onChange, onEdit = () => {} }) {          // onEdit: the words or the key are others now (issue 406)
+     const words = $('#phrase'), shown = $('#phrase-show'), note = $('#phrase-note'), box = $('#their-key'), said = $('#their-key-says')
+     const pick = $('#contact'), keepBox = $('#keep-them'), keepName = $('#keep-name'), keepSays = $('#keep-says'), picture = $('#their-picture')
