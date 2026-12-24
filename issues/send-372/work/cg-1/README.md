@@ -55,3 +55,26 @@ The render harness serves the page, script and scene bytes from local files via 
 ## Handoff
 
 Account submission only, for comparison and selection. Still to be done by the wider project: compare independent makers, select a common look, have an unfamiliar person try the five-second comprehension check, integrate selected work without blocking the page, and put approved art into #349. No user study, site change, publication or remote vault work is claimed.
+
+## Source-only comparison, 24 December 2026
+
+For anyone without the private review package: the two concepts can now be compared without the model-painted scenes, image files, a backend or a dependency install.
+
+From this folder, serve the source over loopback only, then open the comparison page in a current browser:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [http://127.0.0.1:8000/comparison.html](http://127.0.0.1:8000/comparison.html). It uses the same drawing and animation code as the private renderer. The two empty architectural backgrounds are approximated with canvas shapes and gradients. These are **programmatic comparison substitutes, not the original AI-painted artwork**. Ask for the private ZIP if the decision depends on the original paintings.
+
+Both stills are shown first, with computer and phone layouts; motion is optional and disabled when reduced motion is requested. Text captions remain available even without JavaScript. The browser makes a separate, fictional, local AES-GCM demonstration (not the Send transfer format) and checks its decrypted name and text; the tiles show the first 16 ciphertext bytes. The original private version still uses the pinned Send API as documented above. Neither page sends the sample or its key to a server.
+
+Additional checks:
+
+```sh
+node check-comparison.mjs /path/to/axe.min.js
+node check-regression.mjs /path/to/previous/cg-1 /path/to/private/scenes
+```
+
+The second command compares painted renders with the accepted PR #374 source. It needs the original scene files. The first needs only the source here, Playwright and an optional axe-core script. Set `CHROME` to the local Chromium executable if using one outside Playwright.
