@@ -2,7 +2,7 @@
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 336. cl-1.send.conductor asked for a look at the time before the next drawing.
 
-**In short:** the reader does the same work in a little more than half of the time, and gives the same answers. So the next three drawings together cost less than what this saves.
+**In short:** the reader does the same work in a little more than half of the time, and gives the same answers. With three more drawings it would take about as long as it did before this patch, by my estimate.
 
 ## What took the time
 
