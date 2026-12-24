@@ -1,0 +1,35 @@
+// The try of 24 December 2026: three wavy looks. Two bits of eight draw, six carry the file. Not the format of the product.
+const { chromium } = require('playwright'), fs = require('fs'), http = require('http')
+const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<body>') }).listen(0, async () => {
+  const b = await chromium.launch(), u = f => 'data:image/svg+xml;base64,' + fs.readFileSync(f).toString('base64'), words = 'maple river candle orbit velvet stone'
+  for (const look of ['night', 'dusk', 'paper']) {
+    const p = await b.newPage(); await p.goto(`http://localhost:${s.address().port}/`)
+    const out = await p.evaluate(async ({ logo, bird, words, look }) => {
+      const top = 2, low = 8 - top, n = 5 * 1048576, body = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(body.subarray(i, Math.min(n, i + 65536)))
+      const T = new TextEncoder(), head = T.encode(JSON.stringify({ name: 'made-up-file.bin', size: n })), plain = new Uint8Array(4 + head.length + n); new DataView(plain.buffer).setUint32(0, head.length); plain.set(head, 4); plain.set(body, 4 + head.length)
+      const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), keyOf = async (w, salt) => crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, await crypto.subtle.importKey('raw', T.encode(w), 'PBKDF2', false, ['deriveKey']), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+      const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyOf(words, salt), plain)), all = new Uint8Array(32 + c.length); new DataView(all.buffer).setUint32(0, c.length); all.set(salt, 4); all.set(iv, 20); all.set(c, 32)
+      const W = 1500, H = 560, F = 76, R = Math.ceil(all.length * 8 / (3 * low) / W), cv = document.createElement('canvas'); cv.width = W; cv.height = H + R + F; const x = cv.getContext('2d'), img = async s => { const i = new Image(); i.src = s; await i.decode(); return i }
+      const K = { night: { bar: '#0b2036', sky: ['#17304a', '#1f5a70', '#48a79c'], waves: ['#7fd9c8', '#4fb9ac', '#2f8f8d', '#24707a', '#1e5166', '#1b3a54'], ink: '#fff', hi: '#56e6ca' }, dusk: { bar: '#0b2036', sky: ['#1f4a62', '#d9a066', '#f6cf92'], waves: ['#f2b56a', '#dd8f5c', '#b87468', '#7f6277', '#4d5272', '#2b3f5c'], ink: '#fff', hi: '#f6c27a' }, paper: { bar: '#0b2036', sky: ['#dcd6c8', '#d8dcd2', '#cfe0d8'], waves: ['#b9d9d0', '#8cc7bd', '#5fb0a8', '#3a9390', '#2b7279', '#254f66'], ink: '#fff', hi: '#56e6ca' } }[look]
+      x.fillStyle = K.bar; x.fillRect(0, 0, W, cv.height); const im = await img(logo); x.drawImage(im, 70, 48, 110 * im.width / im.height, 110)
+      x.fillStyle = K.ink; x.font = '700 84px Georgia, serif'; x.fillText('A file for you, 5 MB', 70, 258); x.font = '36px Inter, Arial, sans-serif'; x.fillStyle = '#cfe0e6'; x.fillText('It is in this picture, encrypted. It asks for the words. The sender has them.', 70, 316)
+      x.fillStyle = K.hi; x.font = '700 44px Inter, Arial, sans-serif'; x.fillText('1. Save this picture     2. Drop it on send.sgit.ai', 70, 398); x.fillStyle = '#f6a623'; x.beginPath(); x.roundRect(70, 430, W - 140, 88, 18); x.fill(); x.fillStyle = '#0b2036'; x.font = '700 38px Inter, Arial, sans-serif'; x.fillText('Pass it on as a file or document, not as a photo. A photo gets smaller, and breaks.', 98, 487, W - 196)
+      const art = document.createElement('canvas'); art.width = W; art.height = R; const g = art.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, R * .8); K.sky.forEach((c, i) => sky.addColorStop(i / 2, c)); g.fillStyle = sky; g.fillRect(0, 0, W, R)
+      if (look !== 'paper') { g.fillStyle = look === 'dusk' ? '#ffe2ae' : '#d8f3ea'; g.beginPath(); g.arc(W * .77, R * .3, 120, 0, 7); g.fill() }
+      K.waves.forEach((col, k) => { const y0 = R * (.47 + k * .092), amp = 40 + k * 9, len = 560 + k * 90, ph = k * 1.9; const path = off => { g.beginPath(); g.moveTo(0, R); for (let X = 0; X <= W; X += 6) g.lineTo(X, y0 + off + Math.sin(X / len * 6.283 + ph) * amp + Math.sin(X / len * 12.9 + ph * 2.1) * amp * .28); g.lineTo(W, R); g.closePath() }
+        g.save(); g.shadowColor = 'rgba(5,20,35,.45)'; g.shadowBlur = 34; g.shadowOffsetY = -10; path(0); g.fillStyle = col; g.fill(); g.restore(); path(0); g.save(); g.clip(); g.lineWidth = 9; g.strokeStyle = 'rgba(255,255,255,.33)'; path(0); g.stroke(); g.restore() })
+      const bi = await img(bird), bw = 940, bh = bw * bi.height / bi.width; g.save(); g.shadowColor = 'rgba(5,20,35,.55)'; g.shadowBlur = 40; g.shadowOffsetY = 24; g.drawImage(bi, 210, R * .07, bw, bh); g.restore()
+      const a = g.getImageData(0, 0, W, R).data, d = x.createImageData(W, R), step = 1 << low, most = (1 << top) - 1, mask = step - 1; let bits = 0, have = 0, at = 0
+      for (let i = 0; i < d.data.length; i++) { const q = i & 3; if (q === 3) { d.data[i] = 255; continue } if (have < low) { bits = (bits << 8 | (all[at++] ?? 0)) & 0xffff; have += 8 } have -= low
+        const X = (i >> 2) % W, Y = (i >> 2) / W | 0, z = 52.9829189 * ((.06711056 * (X + q * 37) + .00583715 * (Y + q * 17)) % 1) % 1; d.data[i] = Math.max(0, Math.min(most, Math.floor((a[i] - step / 2) / step + z))) << low | (bits >> have & mask) }
+      x.putImageData(d, 0, H); x.fillStyle = '#cfe0e6'; x.font = '29px Inter, Arial, sans-serif'; x.fillText('The dots are the file. Not sure who sent this? Call them first. An example.', 70, H + R + 49)
+      const blob = await new Promise(r => cv.toBlob(r)), sum = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', v))].join()
+      const bm = await img(URL.createObjectURL(blob)), c2 = document.createElement('canvas'); c2.width = bm.width; c2.height = bm.height; const y = c2.getContext('2d', { willReadFrequently: true }); y.drawImage(bm, 0, 0); const e = y.getImageData(0, H, W, R).data, m = new Uint8Array(Math.floor(e.length / 4 * 3 * low / 8)); bits = have = at = 0
+      for (let i = 0; i < e.length; i++) { if ((i & 3) === 3) continue; bits = (bits << low | e[i] & mask) & 0xffff; have += low; if (have >= 8) { have -= 8; if (at < m.length) m[at++] = bits >> have & 255 } }
+      const L = new DataView(m.buffer).getUint32(0), o = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: m.slice(20, 32) }, await keyOf(words, m.slice(4, 20)), m.subarray(32, 32 + L))), hl = new DataView(o.buffer).getUint32(0), same = await sum(o.subarray(4 + hl)) === await sum(body)
+      const v = new Uint8Array(await blob.arrayBuffer()); let t = ''; for (let i = 0; i < v.length; i += 32768) t += String.fromCharCode(...v.subarray(i, i + 32768)); return { b64: btoa(t), same, size: `${cv.width}x${cv.height}` }
+    }, { logo: u('logo-dark.svg'), bird: u('fold-dark.svg'), words, look })
+    fs.writeFileSync(`waves-${look}.png`, Buffer.from(out.b64, 'base64')); console.log(look, out.size, 'opens the same:', out.same, (fs.statSync(`waves-${look}.png`).size / 1048576).toFixed(2) + ' MB'); await p.close()
+  }
+  await b.close(); s.close()
+})
