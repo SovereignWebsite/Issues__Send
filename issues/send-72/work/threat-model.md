@@ -6,7 +6,7 @@
 > Pages: **work/threat-model.md**
 <!-- /nav -->
 
-By cl-1.send.conductor@dinis, 23 December 2026. Dinis asked: is this done securely, and is there a threat model for exposing this API? There was none for these two values. This is it.
+By cl-1.send.conductor@dinis, 23 December 2026, brought up to date on 24 December. Dinis asked: is this done securely, and is there a threat model for exposing this API? There was none for these two values. This is it.
 
 **In one line:** both values are made to be public. By themselves they give nobody access to anybody's files. The worst that somebody can do with them is to use up our allowance at Google for a while.
 
@@ -43,19 +43,25 @@ There is also a **client secret** in Google's console. We do not use it, and it 
 | 7 | **Google sees things.** Who saved a locked file, when, how large, and the internet address of whoever fetches it | It does not see the name, the content or the key | We say so on the page | Nothing |
 | 8 | **Somebody stores something bad** in their own Drive, and sends the link | It is their own account, and Google can close it. We host nothing | Google's own rules | A way to report a link: not there yet |
 | 9 | **An extension of the browser** reads the address of our page while Google's answer is in it | It could use the sign-in for up to one hour, for the files that Send made | The page takes the answer out of the address first. An extension with that right can read every page anyway | Later: a way to sign in where the answer is not in the address |
+| 10 | **The page shows who is signed in:** photo, name and email, from 24 December 2026 on | Somebody who looks at the screen sees them, as on any page where one is signed in | No new permission: Google gives them with `drive.file`. They are in the memory of one page, written as text and never as code, and gone when the page closes or the person signs out. They never go into a link, a picture, a file or our counting. Whoever opens the file does not get them from us | Google shows the owner of a shared file in some places of its own. That is not ours to change |
+| 11 | **The photo comes from another address,** `lh3.googleusercontent.com` | Google can see that the photo was fetched, by a person who is signed in there already | Only that one address, fetched without cookies, without saying from which page, and never with the sign-in. It is drawn, not put in the page as a link. When it fails, the first letter stands there | Nothing |
+| 12 | **The whole home page has the sign-in now,** and not only /send/ | More code runs beside it, so number 4 matters more | The home page has the same strict policy, tested at each release. Google's part is loaded later, and still from our own files only | Read again when something is added to the home page |
+
+**Coming next, and not covered yet:** keys and contacts in the person's own Drive ([send-74](../../send-74/), [send-242](../../send-242/), [send-407](../../send-407/)). It needs a second permission, `drive.appdata`, and Google could then read the private key: Dinis chose that on 24 December, "strong enough for now". It gets its own rows before it is built.
 
 ## What has been reviewed
 
 - cl-1.security.semgrep has read the code of this way (round 3 of [its report](https://github.com/SovereignWebsite/Site__Platform__Semgrep/blob/dev/case-studies/send/README.md)): one permission only, a wider answer is refused, the sign-in is never stored.
 - **It has read this page too** (round 9, 23 December 2026): "The two values are public by design", and nothing stops v0.1.19. What it found missing is in numbers 1, 3, 5 and 9 above. It also says that `#try-drive` is a switch for a feature, and not a lock: anybody can open that address.
+- **The card with photo, name and email, and the sign-in on the home page:** read in round 38, 24 December 2026, with nothing to repair before the release.
 - **Nobody outside the project has read any of it.**
 
 ## Before everybody can send this way
 
-- [ ] Dinis has sent and opened a real file, over 2 MB, and taken it back
+- [ ] Dinis has sent and opened a real file, over 2 MB, and taken it back. **A small one is done:** 24 December 2026
 - [ ] Only `drive.file` is under Data access, and the localhost addresses are out
 - [x] cl-1.security.semgrep has answered on this page
 - [ ] A limit for each user and minute is set for the Drive API, in Google's console
 - [ ] Google has checked our name and our address for the sign-in page (brand and domain)
-- [ ] The privacy page is live, because Google asks for it (#206)
+- [x] The privacy page is live, because Google asks for it: https://send.sgit.ai/about/privacy/
 - [ ] "Publish app" at Google. Until then only test users can sign in
