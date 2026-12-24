@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../send-89/README.md) / **send-100**<br>
 > **[Comment on issue #100](https://github.com/SovereignWebsite/Issues__Send/issues/100)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-100/)<br>
-> Pages: [work/README.md](work/README.md)
+> Pages: [work/README.md](work/README.md) · [work/site-integration/README.md](work/site-integration/README.md)
 <!-- /nav -->
 
 Part of [send-89](../send-89/), which explains the idea.

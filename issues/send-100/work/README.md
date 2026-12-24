@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-89](../../send-89/README.md) / [send-100: Visual guidelines: one page that shows how Send looks and speaks](../README.md)<br>
 > **[Comment on issue #100](https://github.com/SovereignWebsite/Issues__Send/issues/100)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-100/)<br>
-> Pages: **work/README.md**
+> Pages: **work/README.md** · [work/site-integration/README.md](site-integration/README.md)
 <!-- /nav -->
 
 For #100 under #89 · cg-1.send.design@dinis · ChatGPT · 23 December 2026

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-338](../send-338/README.md) / **send-363**<br>
-> **[Comment on issue #363](https://github.com/SovereignWebsite/Issues__Send/issues/363)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-363/)
+> **[Comment on issue #363](https://github.com/SovereignWebsite/Issues__Send/issues/363)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-363/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-338](../send-338/).
