@@ -1,0 +1,698 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 42403242..287756a3 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -121,6 +121,7 @@ jobs:
+           - { file: photo, part: pages }
+           - { file: photo, part: tool }      # /tools/photo-data/: see and remove what a photo says (Issues__Send #451)
+           - { file: sent, part: all }              # /sent/, what this browser sent (Issues__Send #448)
++          - { file: twin, part: all }              # the trial copy of the site, tools/twin.py (Issues__Send #311)
+           - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
+           - { file: photo, part: heic }      # the place comes off a HEIC photo in place; made-up files from pillow-heif (Issues__Send #450, security round 80)
+           - { file: keys_picture, part: all }      # the picture of a sent file, made again on /keys/ (Issues__Send #418)
+diff --git a/.gitignore b/.gitignore
+index b05094a3..e914fd9d 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -219,3 +219,6 @@ __marimo__/
+ 
+ # Streamlit
+ .streamlit/secrets.toml
++
++# The trial copy (tools/twin.py)
++/www-twin/
+diff --git a/tests/test_twin.mjs b/tests/test_twin.mjs
+new file mode 100644
+index 00000000..068056ee
+--- /dev/null
++++ b/tests/test_twin.mjs
+@@ -0,0 +1,76 @@
++/* test_twin.mjs: the trial copy of the whole site (tools/twin.py, Issues__Send #311), in Chromium. A file through "Google Drive", one through "our server", and
++ * a vault, all with the pages of the site as they are, and with nothing asked of anybody. Every name is made up.
++ *
++ *   SEND_API=<checkout> node --test tests/test_twin.mjs       www/ has to be built. AXE and SHOTS as in browser.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import http from 'node:http'
++import path from 'node:path'
++import { tmpdir } from 'node:os'
++import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
++import { execFileSync } from 'node:child_process'
++import * as M from './browser.mjs'
++import { page as local } from '../tools/serve.mjs'
++const { says, saved, picture, look, WAIT } = M
++
++let folder, server, at
++before(async () => {
++    await M.start(); folder = await mkdtemp(path.join(tmpdir(), 'send-twin-')); execFileSync('python3', [path.join(M.ROOT, 'tools/twin.py'), folder])
++    server = http.createServer(async (q, r) => { const p = await local(folder, q.url); r.writeHead(p ? 200 : 404, { 'content-type': p?.type ?? 'text/plain' }); r.end(p?.body) })
++    await new Promise(ok => server.listen(0, '127.0.0.1', ok)); at = `http://127.0.0.1:${server.address().port}`
++})
++after(async () => { server?.closeAllConnections(); server?.close(); await M.end(); if (folder) await rm(folder, { recursive: true }) })
++
++/** One browser. It has nothing of the settings that browser.mjs gives for the tests with a server: this copy needs none. */
++async function visitor(options) {
++    const v = await M.visitor(options); await v.context.addInitScript(() => { try { if (localStorage.getItem('send.sgit.ai.endpoint')?.startsWith('http://127')) localStorage.removeItem('send.sgit.ai.endpoint') } catch { /* a frame with no storage */ } })
++    v.quiet = () => { assert.deepEqual(v.sent.map(s => s.split(' ')).filter(([m, u]) => !(m === 'GET' && (u.startsWith(at + '/') || u.startsWith('blob:') || u.startsWith('https://api.send.sgit.ai/v')))).map(x => x.slice(0, 2)), [], 'nothing but the files of the copy, and the released code'); assert.deepEqual(v.faults, []) }
++    return v
++}
++const file = { name: 'made-up-plan.txt', mimeType: 'text/plain', buffer: Buffer.from('A made-up plan for the trial copy.\n'.repeat(40)) }
++const chosen = async (page, f = file) => { await page.goto(at + '/send/'); await page.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }); await page.setInputFiles('#file', f); await page.waitForSelector('#send-form[data-stage="file"]') }
++const google = async page => { await page.locator('#via-google').click(); await page.click('#go') }
++async function opens(page) {
++    await page.waitForSelector('#give-save', { timeout: WAIT }); await page.waitForFunction(() => /Ready/.test(document.querySelector('#file-live')?.innerText ?? ''), null, { timeout: WAIT }); const card = await saved(page, () => page.click('#give-save'))
++    const other = await page.context().newPage(); other.card = card.body; await other.goto(at + '/open/'); await other.waitForLoadState('networkidle'); await other.setInputFiles('#open-picture', picture(card.body, 'send-file.png')); return other
++}
++
++describe('the trial copy of Send', () => {
++    test('the real site knows nothing of it, and every page of the copy has the bar, the policy that shuts everything, and no counting', async () => {
++        const texts = async (dir, kind) => Promise.all((await readdir(dir, { recursive: true })).filter(f => kind.test(f)).map(async f => [f, await readFile(path.join(dir, f), 'utf8')]))
++        for (const [f, t] of await texts(M.WWW, /\.(html|m?js|css)$/)) assert.ok(!/\/twin\/|twin-bar/.test(t), f)
++        const pages = (await texts(folder, /\.html$/)).filter(([f]) => f !== 'twin/index.html'); assert.ok(pages.length > 80)
++        for (const [f, t] of pages) { assert.ok(t.includes(`content="connect-src 'none'"`) && t.includes('class="twin-bar"') && t.includes('/twin/first.js'), f); assert.ok(!/<script src="\/assets\/obs\//.test(t), f + ' counts'); assert.ok(t.indexOf("connect-src 'none'") < t.indexOf('<script'), f + ': the policy comes first') }
++        const code = await texts(path.join(folder, 'assets'), /\.m?js$/); for (const [f, t] of code) assert.equal(t, await readFile(path.join(M.WWW, 'assets', f), 'utf8'), f + ' is the same, byte for byte')
++    })
++    test('a file through Google Drive: the question in place of the window, "no" and "closed" as always, and it opens in another tab, byte for byte', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await chosen(page); assert.match(await page.innerText('.twin-bar'), /trial copy[\s\S]*Nothing leaves this browser/)
++        await google(page); await page.waitForSelector('.twin-google[open]'); await look(page, 'twin-google'); await page.click('[data-twin=no]'); await says(page, '#google-says', /did not agree/)
++        await page.click('#go'); await page.click('[data-twin=closed]'); await says(page, '#google-says', /looks closed/); await page.click('#go'); await page.click('[data-twin=yes]')
++        const other = await opens(page), got = await saved(other, () => other.click('#save-file', { timeout: WAIT })); assert.equal(got.name, file.name); assert.ok(got.body.equals(file.buffer)); await look(page, 'twin-sent')
++        await page.click('.take-back > summary'); await page.click('#take-back'); await says(page, '#result', /does not open any more/); await other.reload(); v.quiet(); await v.context.close()
++    })
++    test('a file through our server, with the made-up access key; "What you sent" checks it and stops it; a link that ended, with the clock ahead', async () => {
++        const v = await visitor(), { page } = v; await chosen(page); await page.locator('#via-transfer').click(); await page.click('#go'); const other = await opens(page); assert.ok((await saved(other, () => other.click('#save-file', { timeout: WAIT }))).body.equals(file.buffer))
++        await page.goto(at + '/sent/'); await page.click('#ask-all'); await says(page, '#progress', /^1 works/); await page.goto(at + '/twin/'); await page.selectOption('select[name=days]', '8'); await says(page, '#twin-says', /next page/); await look(page, 'twin-settings')
++        await other.goto(at + '/open/'); await other.waitForLoadState('networkidle'); await other.setInputFiles('#open-picture', picture(other.card, 'send-file.png')); await says(other, 'main', /ended/)
++        await page.goto(at + '/sent/'); await page.click('#ask-all'); await says(page, '#progress', /1 does not work any more/); await page.goto(at + '/twin/'); await page.selectOption('select[name=days]', '0'); await page.goto(at + '/sent/'); await page.click('[data-stop]'); await says(page, '#progress', /Stopped for everybody/); v.quiet(); await v.context.close()
++    })
++    test('a vault: made, a file put in it, and opened again', async () => {
++        const v = await visitor(), { page } = v; await page.goto(at + '/vaults/'); await page.waitForLoadState('networkidle'); await page.fill('#new-name', 'Made-up vault'); await page.click('#create'); await page.waitForSelector('#add-files', { timeout: WAIT }); await page.setInputFiles('#add-files', file); await page.click('#add'); await says(page, '#files', /made-up-plan\.txt/)
++        await page.goto(at + '/vaults/'); await page.getByRole('button', { name: 'Open' }).first().click(); await says(page, '#files', /made-up-plan\.txt/); const got = await saved(page, () => page.locator('#files button').first().click()); assert.ok(got.body.equals(file.buffer))
++        const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('send.twin.v1/v/')).length); assert.ok(kept > 0, 'it is in the twin'); v.quiet(); await v.context.close()
++    })
++    test('what goes wrong when somebody wants it: a full Drive, a server that does not answer, too much access', async () => {
++        const v = await visitor(), { page } = v, wrong = async name => { await page.goto(at + '/twin/'); for (const c of await page.locator('#twin-set input:checked').all()) await c.uncheck(); await page.check(`input[name=${name}]`); await chosen(page) }
++        await wrong('full'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /Your Google Drive is full/)
++        await wrong('wider'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#google-says', /more access than we asked for/)
++        await wrong('offline'); await page.locator('#via-transfer').click(); await page.click('#go'); await says(page, '#progress', /No connection to the server/); v.quiet(); await v.context.close()
++    })
++    test('nothing gets past it: the policy refuses what does not go through the door; and "Empty it" leaves nothing', async () => {
++        const v = await visitor(), { page } = v; await page.goto(at + '/send/'); await page.waitForLoadState('networkidle')
++        const tried = await page.evaluate(async () => { const f = document.createElement('iframe'); document.body.append(f); const plain = f.contentWindow.fetch; return { real: await plain('https://send.sgraph.ai/api/info/health').then(() => 'sent', () => 'refused'), door: await fetch('https://example.com/').then(() => 'sent', e => e.message) } })
++        assert.deepEqual(tried, { real: 'refused', door: 'Failed to fetch' }); await page.evaluate(() => localStorage.setItem('send.twin.v1/x', '1')); await Promise.all([page.waitForURL(at + '/'), page.click('[data-twin-empty]')]); await page.waitForLoadState('networkidle')
++        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => /twin\.v1|simulation/.test(k))), []); await v.context.close()
++    })
++})
+diff --git a/tools/serve.mjs b/tools/serve.mjs
+index 55b04e0d..cf643138 100644
+--- a/tools/serve.mjs
++++ b/tools/serve.mjs
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env node
+-/* serve.mjs: www/ on this machine, for trying things out:  node tools/serve.mjs [port]
++/* serve.mjs: www/ on this machine, for trying things out:  node tools/serve.mjs [port] [folder]
+  *
+  * The policy of the live pages allows no address on this machine, so that nothing on send.sgit.ai can talk to one. A page
+  * that this machine serves needs that: a Send server here, a copy of the API here, or the tests' pretend Google. So it is
+@@ -28,7 +28,7 @@ export async function page(www, url) {
+ }
+ 
+ if (process.argv[1] === import.meta.filename) {
+-    const www = path.resolve(import.meta.dirname, '../www'), port = Number(process.argv[2]) || 8000
++    const www = path.resolve(import.meta.dirname, '..', process.argv[3] ?? 'www'), port = Number(process.argv[2]) || 8000
+     http.createServer(async (q, r) => { const p = await page(www, q.url); r.writeHead(p ? 200 : 404, { 'content-type': p?.type ?? 'text/plain' }); r.end(p?.body ?? 'not found') })
+         .listen(port, '127.0.0.1', () => console.log(`http://127.0.0.1:${port}/`))
+ }
+diff --git a/tools/twin.py b/tools/twin.py
+new file mode 100644
+index 00000000..edc7f381
+--- /dev/null
++++ b/tools/twin.py
+@@ -0,0 +1,71 @@
++#!/usr/bin/env python3
++"""twin.py: the trial copy of the whole site, from www/ (Issues__Send #311).   python3 tools/twin.py [folder]      without a folder: www-twin/
++
++The same pages and the same code, byte for byte, with one policy and one script in front of each page (tools/twin/first.js). The script gives every request
++to Send and to Google to a twin that lives in the browser. The policy lets no page reach anything, so nothing real is ever asked, also by mistake.
++It counts nothing, no search engine keeps it, and a bar on every page says what it is. It needs an address of its own, so that it has a storage of its own:
++beside the real site, or on this machine:   python3 tools/build.py && python3 tools/twin.py && node tools/serve.mjs 8001 www-twin"""
++import re
++import shutil
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++POLICY = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">'          # beside the policy of the page: a browser applies both
++FIRST = '<script src="/twin/first.js"></script>\n<link rel="stylesheet" href="/twin/twin.css">\n<meta name="robots" content="noindex">\n'
++BAR = ('<aside class="twin-bar" aria-label="Trial copy">This is a trial copy of Send. Nothing leaves this browser, and a file that you send opens only here. '
++       '<a href="/twin/">What can go wrong</a> <button type="button" data-twin-empty>Empty it</button> <a href="https://send.sgit.ai/">Go to the real Send</a></aside>\n')
++CHARSET, BODY, MAP = re.compile(r'<meta charset="?utf-8"?>\n?'), re.compile(r'<body[^>]*>\n?(?:<a class="(?:sg|d)-skip"[^>]*>[^<]*</a>\n?)?'), re.compile(r'<script type="importmap">.*?</script>\n?', re.S)
++COUNTING = re.compile(r'<script src="/assets/obs/[^"]+"[^>]*></script>\n?')
++SETTINGS = '''<!doctype html>
++<html lang="en-GB"><head>
++<meta charset="utf-8">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
++<meta name="viewport" content="width=device-width, initial-scale=1">
++<title>What can go wrong, in the trial copy of Send</title>
++<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
++<script src="/assets/theme.js"></script>
++<link rel="stylesheet" href="/assets/themes.css"><link rel="stylesheet" href="/assets/site.css">
++</head><body>
++<div class="sg-page"><main id="main"><h1>What can go wrong</h1>
++<p class="sg-lead">Everything here is made up. Choose what should go wrong, and then use Send as always. <a href="/">Go to the first page</a></p>
++<form id="twin-set" class="twin-set" autocomplete="off">
++<h2>Our server</h2>
++<label>Its clock <select name="days"><option value="0">as it is</option><option value="2">2 days ahead</option><option value="8">8 days ahead</option><option value="31">31 days ahead</option></select></label>
++<label><input type="checkbox" name="slow"> Every answer takes two seconds</label>
++<label><input type="checkbox" name="offline"> It does not answer</label>
++<h2>Google Drive</h2>
++<label><input type="checkbox" name="full"> The Drive is full</label>
++<label><input type="checkbox" name="drop"> The connection is lost once, in a file of more than 2 MB</label>
++<label><input type="checkbox" name="wider"> Google gives more access than we asked for</label>
++<p id="twin-says" class="progress" role="status"></p>
++</form>
++<p class="muted">The two twins keep about 3 MB each, so take small files. The clock is the one of the server: the pages go by the clock of your device.</p></main></div>
++<script type="module" src="/twin/settings.mjs"></script>
++</body></html>
++'''
++
++
++def make(www, out):
++    if out.exists(): shutil.rmtree(out)
++    shutil.copytree(www, out)
++    shutil.copytree(ROOT / 'tools' / 'twin', out / 'twin')
++    (out / 'twin' / 'index.html').write_text(SETTINGS, encoding='utf-8')
++    for name in ('CNAME', 'sitemap.xml'): (out / name).unlink(missing_ok=True)
++    shutil.rmtree(out / 'count', ignore_errors=True)          # the frames of the counting
++    (out / 'robots.txt').write_text('User-agent: *\nDisallow: /\n', encoding='utf-8')
++    n = 0
++    for page in out.rglob('*.html'):
++        text = COUNTING.sub('', page.read_text(encoding='utf-8')); head, body, imports = CHARSET.search(text), BODY.search(text), MAP.search(text)
++        if not head or not body: raise SystemExit(f'{page}: no head or no body that this script knows')
++        first = imports.end() if imports else head.end()          # after the map with the hashes of the API: a browser takes no map once something was imported
++        text = text[:head.end()] + POLICY + '\n' + text[head.end():first] + FIRST + text[first:body.end()] + BAR + text[body.end():]
++        text = re.sub(r'<p class="counts">.*?</p>', '<p class="counts">This trial copy counts nothing.</p>', text, flags=re.S)
++        page.write_text(text, encoding='utf-8'); n += 1
++    return n
++
++
++if __name__ == '__main__':
++    www, out = ROOT / 'www', Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / 'www-twin'
++    if out == www.resolve(): raise SystemExit('that is the real site')
++    print(f'the trial copy: {make(www, out)} pages in {out}')
+diff --git a/tools/twin/door.mjs b/tools/twin/door.mjs
+new file mode 100644
+index 00000000..ae424c6c
+--- /dev/null
++++ b/tools/twin/door.mjs
+@@ -0,0 +1,54 @@
++/* door.mjs: where every request of the trial copy ends (first.js, Issues__Send #311). It knows two addresses: ours, for transfers and vaults, and Google's, for
++ * the files of one person. Each has a twin here: send.mjs by cl-2, drive.mjs by cg-1. Anything else is refused. Nothing in this file can reach a network. */
++import { twin } from './send.mjs'
++import { drive } from './drive.mjs'
++
++export const SETTINGS = 'twin.settings', DRIVE = 'https://www.googleapis.com', WHO = { displayName: 'You, in the trial copy', emailAddress: 'you@example.com', photoLink: '' }
++/** What somebody wants to go wrong: /twin/ writes it. It counts from the next page on, as each page reads it once. */
++export const chosen = () => { try { return JSON.parse(localStorage.getItem(SETTINGS)) ?? {} } catch { return {} } }
++const now = chosen()
++const send = twin({ clock: (Number(now.days) || 0) * 86400e3, slow: now.slow ? 2000 : 0, offline: !!now.offline })
++const google = drive({ driveFull: !!now.full, dropOnce: !!now.drop, signIn: now.wider ? 'wider' : 'accepted' })
++let token = ''
++
++export async function answer(address, init = {}) {
++    const url = new URL(address instanceof Request ? address.url : address, location.href), { method = 'GET', body, signal } = init, headers = new Headers(init.headers)
++    if (url.href === 'https://oauth2.googleapis.com/revoke') { token = ''; return google.request('/revoke', { method: 'POST' }) }
++    if (url.origin === DRIVE) return toGoogle(url, { method, body, signal, headers })
++    if (url.protocol === 'https:' && url.pathname.startsWith('/api/')) return send.request(url.pathname + url.search, { method, body, signal, headers })
++    throw new TypeError('Failed to fetch')
++}
++
++async function toGoogle(url, { method, body, signal, headers }) {
++    const asks = headers.get('authorization'), path = url.pathname.replace(/^\/(upload\/)?drive\/v3\//, (_, up) => up ? '/upload/' : '/drive/')
++    if (asks && asks !== 'Bearer ' + token) return Response.json({ error: { code: 401, errors: [{ reason: 'authError' }] } }, { status: 401 })
++    if (path === '/drive/about') return Response.json({ user: WHO })
++    url.searchParams.delete('key')          // the public key of our site
++    const keep = {}; for (const name of ['content-range', 'content-type']) if (headers.has(name)) keep[name] = headers.get(name)
++    const r = await google.request(path + url.search, { method, body, signal, headers: keep }), at = r.headers.get('location')
++    return at ? new Response(r.body, { status: r.status, headers: { location: DRIVE + '/upload/drive/v3/' + at.replace('/upload/', '') } }) : r
++}
++
++/** Google's own window, played by a question on the page. The answer goes back the way it does from /google/. */
++export function signIn(address, win) {
++    const state = address.searchParams.get('state'), back = new BroadcastChannel('send.sgit.ai.google.' + state), box = document.createElement('dialog'), title = document.createElement('h2'), text = document.createElement('p'), row = document.createElement('p')
++    const end = async how => {
++        box.close(); box.remove(); win.closed = true
++        if (how === 'closed') return back.close()
++        const { scope } = how === 'yes' ? await (await google.request('/sign-in', { method: 'POST' })).json() : {}
++        token = how === 'yes' ? 'made-up-' + crypto.randomUUID() : ''
++        back.postMessage(how === 'yes' ? { from: 'google', state, token, expires: '3599', scope } : { from: 'google', state, error: 'access_denied' }); setTimeout(() => back.close(), 1000)
++    }
++    box.className = 'twin-google'; title.id = 'twin-google'; box.setAttribute('aria-labelledby', title.id); title.textContent = 'Here Google asks you to sign in'
++    text.textContent = 'This is a trial copy, so no account is needed, and Google is not asked. Send would get the right to see and change only the files that it makes.'
++    row.className = 'row-actions'
++    for (const [how, words] of [['yes', 'Agree'], ['no', 'Say no'], ['closed', 'Close the window']]) { const b = document.createElement('button'); b.type = 'button'; b.className = how === 'yes' ? 'btn' : 'btn secondary'; b.textContent = words; b.dataset.twin = how; b.addEventListener('click', () => end(how)); row.append(b) }
++    box.append(title, text, row); box.addEventListener('cancel', e => { e.preventDefault(); end('closed') }); document.body.append(box); box.showModal()
++}
++
++/** Takes out everything that this copy keeps, and starts again. */
++export async function empty() {
++    localStorage.clear(); sessionStorage.clear()
++    for (const { name } of await indexedDB.databases?.().catch(() => []) ?? []) indexedDB.deleteDatabase(name)
++    location.href = '/'
++}
+diff --git a/tools/twin/drive.mjs b/tools/twin/drive.mjs
+new file mode 100644
+index 00000000..fec487e0
+--- /dev/null
++++ b/tools/twin/drive.mjs
+@@ -0,0 +1,173 @@
++// Local simulation for invented bytes only. No Google SDK or network transport.
++const origin = 'https://drive.invalid'
++const key = 'send.simulation.drive.v1'
++const unit = 256 * 1024
++const scope = 'https://www.googleapis.com/auth/drive.file'
++const problem = (code, reason) => Response.json(
++  { error: { code, errors: [{ reason }] } }, { status: code })
++const bad = () => problem(400, 'invalid')
++const missing = () => problem(404, 'notFound')
++const full = () => problem(403, 'storageQuotaExceeded')
++const empty = () => new Response(null, { status: 204 })
++const decode = text => Uint8Array.from(atob(text), c => c.charCodeAt(0))
++
++function encode(bytes) {
++  let text = ''
++  for (let i = 0; i < bytes.length; i += 8192)
++    text += String.fromCharCode(...bytes.subarray(i, i + 8192))
++  return btoa(text)
++}
++
++export function memory() {
++  const data = new Map()
++  return { getItem: k => data.get(k) ?? null, setItem: (k, v) => data.set(k, v),
++    removeItem: k => data.delete(k) }
++}
++
++// One simulated sender per instance. Only completed files are shared across tabs.
++export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 1024,
++  signIn = 'accepted', driveFull = false, dropOnce = false, removed = false,
++  blockSharing = false } = {}) {
++  if (!storage || !['accepted', 'refused', 'closed', 'wider'].includes(signIn)
++      || !Number.isSafeInteger(limit) || limit < 1) throw new TypeError('Invalid simulation settings')
++  const uploads = new Map()
++  let signedIn = false
++  // A dedicated Map keeps large Node fixtures as bytes. Browser storage stays text.
++  const binary = storage instanceof Map
++  const read = () => binary ? Object.fromEntries(storage) : JSON.parse(storage.getItem(key) ?? '{}')
++  function save(files, reply) {
++    if (binary) {
++      storage.clear()
++      for (const [id, file] of Object.entries(files)) storage.set(id, file)
++      return reply
++    }
++    try { storage.setItem(key, JSON.stringify(files)) }
++    catch (error) {
++      if (error.name === 'QuotaExceededError') return full()
++      throw error
++    }
++    return reply
++  }
++  function signOut() {
++    signedIn = false
++    uploads.clear()
++  }
++
++  async function chunk(id, request) {
++    const session = uploads.get(id)
++    if (!session) return missing()
++    if (request.method === 'DELETE') {
++      uploads.delete(id)
++      return empty()
++    }
++    if (request.method !== 'PUT') return bad()
++    const range = /^bytes (?:(\d+)-(\d+)|\*)\/(\d+)$/.exec(request.headers.get('Content-Range'))
++    if (!range) return bad()
++    const total = Number(range[3])
++    if (!total || (session.total && session.total !== total)) return bad()
++    if (total > limit || driveFull) return full()
++    if (session.done) return Response.json(session.done)
++    const from = Number(range[1]), end = Number(range[2]) + 1
++    if (range[1] !== undefined) {
++      if (from > session.kept || end > total || end <= from ||
++          (end !== total && (end - from) % unit)) return bad()
++      const bytes = new Uint8Array(await request.arrayBuffer())
++      if (bytes.length !== end - from) return bad()
++      request.signal.throwIfAborted()
++      session.total = total
++      session.bytes ??= new Uint8Array(total)
++      session.bytes.set(bytes, from)
++      session.kept = Math.max(session.kept, end)
++      if (dropOnce && session.kept < total) {
++        dropOnce = false
++        throw new TypeError('Simulated connection loss')
++      }
++    }
++    if (session.kept !== total) return new Response(null, { status: 308,
++      headers: session.kept ? { Range: 'bytes=0-' + (session.kept - 1) } : {} })
++    const hash = await crypto.subtle.digest('SHA-256', session.bytes)
++    request.signal.throwIfAborted()
++    if (!uploads.has(id)) return missing()
++    const files = read()
++    if (Object.values(files).reduce((n, f) => n + f.size, total) > limit) return full()
++    files[id] = { size: total, bytes: binary ? session.bytes : encode(session.bytes), shared: false, trashed: false }
++    const done = { id, sha256Checksum: Array.from(new Uint8Array(hash),
++      byte => byte.toString(16).padStart(2, '0')).join('') }
++    const response = save(files, Response.json(done))
++    if (response.ok) uploads.set(id, { total, done })
++    return response
++  }
++
++  async function request(path, init = {}) {
++    // Only normalised simulation routes and the two required headers.
++    if (typeof path !== 'string' || !/^\/(?!\/)/.test(path)) return bad()
++    const url = new URL(path, origin)
++    if (url.origin !== origin || url.hash || [...url.searchParams.keys()].some(
++      k => !['fields', 'alt', 'uploadType', 'upload_id'].includes(k))) return bad()
++    const req = new Request(url, init)
++    req.signal.throwIfAborted()
++    if ([...req.headers.keys()].some(h => !['content-range', 'content-type'].includes(h))) return bad()
++    const { method } = req
++    const { pathname, searchParams } = url
++    if (pathname === '/sign-in' && method === 'POST' && !req.body) {
++      signOut()
++      signedIn = signIn === 'accepted'
++      const granted = signedIn ? scope : signIn === 'wider' ? scope + ' https://www.googleapis.com/auth/drive' : ''
++      return Response.json({ outcome: signIn, scope: granted })
++    }
++    if (pathname === '/revoke' && method === 'POST' && !req.body) {
++      signOut()
++      return Response.json({})
++    }
++    const match = /^\/drive\/files\/([\w-]{20,80})(\/permissions(?:\/anyoneWithLink)?)?$/.exec(pathname)
++    const media = method === 'GET' && match && !match[2] && searchParams.get('alt') === 'media'
++    const size = method === 'GET' && match && !match[2] && searchParams.get('fields') === 'size'
++    if (!media && !size && !signedIn) return problem(401, 'authError')
++    if (pathname === '/upload/files' && searchParams.get('uploadType') === 'resumable') {
++      if (searchParams.has('upload_id')) return chunk(searchParams.get('upload_id'), req)
++      if (method !== 'POST') return bad()
++      const meta = await req.json().catch(() => null)
++      if (typeof meta?.name !== 'string' || meta.mimeType !== 'application/octet-stream') return bad()
++      if (driveFull) return full()
++      const id = 'sim_' + crypto.randomUUID()
++      uploads.set(id, { kept: 0 })
++      return Response.json({}, { headers: {
++        Location: '/upload/files?uploadType=resumable&upload_id=' + id } })
++    }
++    if (!match || removed) return missing()
++    const [, id, sub] = match
++    const body = req.body ? await req.json().catch(() => null) : null
++    const files = read(), file = files[id]
++    if (!file) return missing()
++    if (size) return file.shared ? Response.json({ size: String(file.size) }) : missing()
++    if (!sub && method === 'DELETE') {
++      delete files[id]
++      return save(files, empty())
++    }
++    if (media) return file.shared ? new Response(binary ? file.bytes : decode(file.bytes), {
++      headers: { 'Content-Type': 'application/octet-stream' } }) : missing()
++    if (sub === '/permissions') {
++      if (method === 'GET') {
++        const permissions = [{ id: 'owner1', type: 'user' }]
++        if (file.shared) permissions.push({ id: 'anyoneWithLink', type: 'anyone' })
++        return Response.json({ permissions })
++      }
++      if (method === 'POST') {
++        if (blockSharing) return problem(403, 'publishOutNotPermitted')
++        if (body?.type !== 'anyone' || body.role !== 'reader' || body.allowFileDiscovery !== false) return bad()
++        file.shared = true
++        return save(files, Response.json({ id: 'anyoneWithLink' }))
++      }
++    }
++    if (sub === '/permissions/anyoneWithLink' && method === 'DELETE' && file.shared) {
++      file.shared = false
++      return save(files, empty())
++    }
++    if (!sub && method === 'PATCH' && body?.trashed === true) {
++      file.trashed = true
++      return save(files, Response.json({ id }))
++    }
++    return bad()
++  }
++  return { request, reset() { signOut(); binary ? storage.clear() : storage.removeItem(key) } }
++}
+diff --git a/tools/twin/first.js b/tools/twin/first.js
+new file mode 100644
+index 00000000..dd577434
+--- /dev/null
++++ b/tools/twin/first.js
+@@ -0,0 +1,43 @@
++/* first.js: the first script on every page of the trial copy of Send (tools/twin.py, Issues__Send #311). It is on no page of send.sgit.ai.
++ *
++ * Every way out of a page goes through here: fetch, XMLHttpRequest, and the window for the sign-in with Google. door.mjs gives each request to the twin of
++ * our server or the twin of Google Drive, which keep everything in this browser. The pages do not know: their code is the same, byte for byte. If something
++ * went past this script, the policy above it stops it: this copy may reach nothing. */
++(function () {
++    'use strict'
++    var door = import('/twin/door.mjs')
++    window.fetch = function (address, init) { return door.then(function (d) { return d.answer(address, init) }) }
++
++    /** What assets/app/wire.js uses of it, for a request with bytes. */
++    window.XMLHttpRequest = function () {
++        var x = this, method, address, headers = {}, stop = new AbortController()
++        x.upload = {}; x.status = 0; x.response = null
++        x.open = function (m, a) { method = m; address = a }
++        x.setRequestHeader = function (name, value) { headers[name] = value }
++        x.getAllResponseHeaders = function () { return x.heads || '' }
++        x.abort = function () { stop.abort(); if (x.onabort) x.onabort() }
++        x.send = function (body) {
++            var size = body.size || body.length || 0
++            if (x.upload.onprogress) x.upload.onprogress({ loaded: size })
++            window.fetch(address, { method: method, headers: headers, body: body, signal: stop.signal }).then(function (r) {
++                x.status = r.status; x.heads = Array.from(r.headers, function (h) { return h.join(': ') }).join('\r\n')
++                return r.arrayBuffer().then(function (b) { x.response = b; if (!stop.signal.aborted) x.onload() })
++            }).catch(function () { if (!stop.signal.aborted) x.onerror() })
++        }
++    }
++
++    var open = window.open.bind(window)
++    window.open = function (address, name, how) {
++        if (!/^https:\/\/accounts\.google\.com\//.test(address)) return open(address, name, how)
++        var win = { closed: false, close: function () { win.closed = true } }          // a press needs an answer at once, and the question comes right after it
++        door.then(function (d) { d.signIn(new URL(address), win) })
++        return win
++    }
++
++    // The access key that opens nothing real, so that "Through Send" and vaults can be tried too
++    try {
++        var RING = 'send.sgit.ai.keyring.v1'
++        if (!localStorage.getItem(RING)) localStorage.setItem(RING, JSON.stringify({ version: 1, entries: [{ id: 'twin', kind: 'send-access-token', label: 'made up, for this trial copy', value: 'twin-key-that-opens-nothing-real', endpoint: 'https://send.sgraph.ai', created: new Date().toISOString() }] }))
++    } catch (e) { /* no storage: secrets as pictures still work */ }
++    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-twin-empty]')) door.then(function (d) { d.empty() }) })
++})()
+diff --git a/tools/twin/send.mjs b/tools/twin/send.mjs
+new file mode 100644
+index 00000000..572eaade
+--- /dev/null
++++ b/tools/twin/send.mjs
+@@ -0,0 +1,176 @@
++/* send.mjs: a twin of the SG/Send server that lives in one browser. Made-up files only. Nothing here can reach a network.
++ *
++ *   const { request, settings, reset } = twin()                  // keeps what it is given in local storage
++ *   const answer = await request('/api/info/health')             // a Response, as fetch gives it
++ *
++ * It speaks the addresses that the release v0.1.3 of our API uses: transfers, vaults, and its own health. The settings can be
++ * changed while it runs, and an instance has its own: another tab shares what is kept, and not the settings. */
++const PLACE = 'send.twin.v1/'
++const TRANSFER_ID = /^[a-z0-9]{8,32}$/i, VAULT_ID = /^[a-z0-9]{4,24}$/, HASH = /^[0-9a-f]{64}$/
++/** The only access key that a twin takes. A real one is refused, and it is neither kept nor written down. */
++export const TWIN_KEY = 'twin-key-that-opens-nothing-real'
++
++export const SETTINGS = {
++    usesLeft: null,         // how many more transfers the access key may create. null: no end
++    dayLimit: null,         // how many transfers everybody together may create in one day. null: no end
++    largest: 4_500_000,     // bytes in one request. The hosted service took 4.3 MB and refused 4.6 MB (issue 277)
++    space: 3_000_000,       // bytes that the twin keeps in all, because a browser gives about 5 MB of text
++    clock: 0,               // milliseconds that the clock is ahead: a link can end now
++    slow: 0,                // milliseconds that every answer waits
++    offline: false,         // no answer at all, as without a connection
++    fail: null,             // { path: '/api/transfers/upload/', status: 500 } answers that instead, for every address that starts so
++}
++
++/** A place to keep things that is gone with the page, for tests. It has the part of the shape of localStorage that the twin uses. */
++export function memory() {
++    const kept = new Map()
++    return { getItem: k => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, String(v)) }, removeItem: k => { kept.delete(k) }, key: i => [...kept.keys()][i] ?? null, get length() { return kept.size } }
++}
++
++const toText = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s) }
++const toBytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0))
++const sha256 = async text => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))), b => b.toString(16).padStart(2, '0')).join('')
++const say = (status, body) => Response.json(body, { status })
++const no = (status, detail) => say(status, { detail })
++const bytesOf = (body, headers = {}) => new Response(body, { headers: { 'content-type': 'application/octet-stream', ...headers } })
++
++export function twin({ storage = globalThis.localStorage, ...wanted } = {}) {
++    const settings = Object.seal({ ...SETTINGS })                              // a setting that does not exist is an error, not a silence
++    Object.assign(settings, wanted)
++    const now = () => Date.now() + settings.clock
++    const names = under => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(k => k?.startsWith(PLACE + under)).map(k => k.slice(PLACE.length))
++    const read = name => { const v = storage.getItem(PLACE + name); return v === null ? null : JSON.parse(v) }
++    const remove = name => { const there = storage.getItem(PLACE + name) !== null; storage.removeItem(PLACE + name); return there }
++    /** Keeps all of them or none: a browser that is full stops in the middle. */
++    function keep(entries) {
++        const before = entries.map(([name]) => [name, storage.getItem(PLACE + name)])
++        const undo = () => before.forEach(([name, old]) => old === null ? storage.removeItem(PLACE + name) : storage.setItem(PLACE + name, old))
++        try { for (const [name, value] of entries) storage.setItem(PLACE + name, JSON.stringify(value)) } catch (e) { undo(); if (e.name === 'QuotaExceededError') return false; throw e }
++        const size = names('').reduce((n, name) => n + storage.getItem(PLACE + name).length, 0)
++        if (size * 3 / 4 > settings.space) { undo(); return false }            // three bytes are four letters
++        return true
++    }
++    const full = () => no(507, 'the twin is full: this browser keeps only a few small files')
++
++    async function transfer({ method, headers, body }, verb, id) {
++        const known = headers.get('x-sgraph-access-token') === TWIN_KEY, at = 't/' + id, t = id ? read(at) : null
++        const route = `${method} ${verb}`
++        if (route === 'POST create') {
++            if (!known) return no(401, 'access token required')
++            let b; try { b = JSON.parse(new TextDecoder().decode(body) || '{}') } catch { return no(400, 'bad json') }
++            const asked = b.transfer_id, given = asked !== undefined && asked !== null && asked !== ''
++            if (given && !TRANSFER_ID.test(String(asked))) return no(400, 'invalid_transfer_id_format')
++            if (given && read('t/' + asked)) return no(409, 'transfer_id_exists')
++            const day = 'made/' + new Date(now()).toISOString().slice(0, 10), made = read(day) ?? 0
++            if (settings.usesLeft !== null && settings.usesLeft < 1) return no(401, 'access token has no uses left')
++            if (settings.dayLimit !== null && made >= settings.dayLimit) return no(429, 'the limit for today is reached')
++            const tid = given ? String(asked) : crypto.randomUUID().replaceAll('-', '').slice(0, 12)
++            const fresh = { transfer_id: tid, status: 'created', file_size_bytes: Number(b.file_size_bytes) || 0, content_type_hint: String(b.content_type_hint || 'application/octet-stream'),
++                max_downloads: Number(b.max_downloads) || 0, auto_delete: b.auto_delete !== false, expires_at: Number(b.expires_at) || 0, created_at: now(), download_count: 0, encrypted_size: 0 }
++            const erase = typeof b.delete_auth_hash === 'string' && HASH.test(b.delete_auth_hash) ? b.delete_auth_hash : null
++            if (!keep([['t/' + tid, { info: fresh, erase }], [day, made + 1]])) return full()
++            if (settings.usesLeft !== null) settings.usesLeft--
++            return say(200, { transfer_id: tid, upload_url: `/api/transfers/upload/${tid}`, expires_at: fresh.expires_at })
++        }
++        const forSender = ['POST upload', 'POST complete', 'DELETE delete'].includes(route)
++        if (!forSender && !['GET info', 'GET download', 'GET download-base64'].includes(route)) return no(404, 'not found')
++        if (forSender && !known) return no(401, 'access token required')
++        if (!t) return no(404, 'transfer not found')
++        const { info, erase } = t
++        if (verb === 'upload') {
++            Object.assign(info, { encrypted_size: body.length, status: 'uploaded' })
++            return keep([['f/' + id, toText(body)], [at, t]]) ? say(200, { transfer_id: id, status: 'uploaded', size: body.length }) : full()
++        }
++        if (verb === 'complete') {
++            if (read('f/' + id) === null) return no(400, 'nothing uploaded')
++            info.status = 'ready'
++            return keep([[at, t]]) ? say(200, { transfer_id: id, status: 'ready', download_url: `/d/${id}` }) : full()
++        }
++        if (verb === 'info') return say(200, { ...info, revocable: !!erase, ...settings.clock && { is_expired: !!info.expires_at && now() > info.expires_at } })          // the pages go by it, when a server says it; the one in the tests of the API does not
++        if (verb === 'delete') {
++            if (!erase) return no(403, 'deletion was not enabled for this transfer')
++            if (await sha256(headers.get('x-sgraph-transfer-delete-auth') ?? '') !== erase) return no(403, 'delete auth does not match')
++            remove(at); remove('f/' + id)
++            return say(200, { transfer_id: id, deleted: true })
++        }
++        if (info.status !== 'ready') return no(404, 'transfer not ready')
++        if (info.expires_at && now() > info.expires_at) return no(410, 'expired')
++        if (info.max_downloads && info.download_count >= info.max_downloads) return no(410, 'download limit reached')
++        info.download_count++
++        if (!keep([[at, t]])) return full()
++        const text = read('f/' + id)
++        return verb === 'download' ? bytesOf(toBytes(text)) : say(200, { transfer_id: id, size: info.encrypted_size, content_base64: text })
++    }
++
++    async function vault({ method, headers, body, query }, verb, vid, path) {
++        if (!VAULT_ID.test(vid ?? '')) return no(400, 'bad vault id')
++        const at = name => `v/${vid}/${name}`, route = `${method} ${verb}`, writeKey = headers.get('x-sgraph-vault-write-key') ?? ''
++        const owner = HASH.test(writeKey) ? await sha256(writeKey) : null      // before anything is read, so that nothing waits between a look and a change
++        /** null when this person may write. The first who writes to a vault owns it. */
++        const refused = () => {
++            if (headers.get('x-sgraph-access-token') !== TWIN_KEY) return no(401, 'access token missing or wrong')
++            if (!owner) return no(403, 'x-sgraph-vault-write-key missing')
++            const known = read('o/' + vid)
++            if (known && known !== owner) return no(403, 'write key does not match the one that created this vault')
++            return known || keep([['o/' + vid, owner]]) ? null : full()
++        }
++        if (route === 'GET read') {
++            const text = read(at(path))
++            return text === null ? no(404, 'not found') : bytesOf(toBytes(text), { 'cache-control': path.includes('-imm-') ? 'public, max-age=31536000, immutable' : 'no-store' })
++        }
++        if (route === 'PUT write') return refused() ?? (keep([[at(path), toText(body)]]) ? say(200, { status: 'ok', file_id: path }) : full())
++        if (route === 'DELETE delete') return refused() ?? say(200, { status: 'ok', deleted: remove(at(path)) })
++        if (route === 'POST batch') {
++            let ops; try { ops = JSON.parse(new TextDecoder().decode(body)).operations || [] } catch { return no(400, 'bad json') }
++            const stop = ops.some(o => o.op !== 'read') ? refused() : null
++            if (stop) return stop
++            const results = []
++            for (const { op, file_id, data, match } of ops) {
++                const there = read(at(file_id))
++                if (op === 'read') { results.push(there === null ? { status: 'not_found', file_id } : { status: 'ok', file_id, data: there }); continue }
++                if (op === 'write-if-match' && there !== (match ? match : null)) {
++                    results.push({ status: 'conflict', file_id, current: there, message: `CAS mismatch on ${file_id}` })
++                    return say(200, { status: 'conflict', results })           // nothing after it is done, and what came before it stays
++                }
++                if (op === 'delete') remove(at(file_id))
++                else if (!keep([[at(file_id), toText(toBytes(data))]])) return full()
++                results.push({ status: 'ok', file_id })
++            }
++            return say(200, { status: 'ok', results })
++        }
++        if (route === 'GET list') {
++            const files = names(at(query.get('prefix') ?? '')).map(k => k.slice(at('').length))
++            return say(200, { files, count: files.length })
++        }
++        if (verb === 'presigned') return no(400, 'presigned URLs are not available on this server')
++        if (route === 'GET public-info' || route === 'GET health') {
++            const { length } = names(at(''))
++            return length ? say(200, { vault_id: vid, files: length }) : no(404, 'vault not found')
++        }
++        return no(404, 'not found')
++    }
++
++    /** One request, with what fetch takes. It answers with a Response, or it fails as fetch does when nobody is there. */
++    async function request(path, init = {}) {
++        const { signal } = init, address = typeof path === 'string' && /^\/(?!\/)/.test(path) ? new URL(path, 'https://send.twin.invalid') : null
++        if (address?.host !== 'send.twin.invalid') throw new TypeError('The twin takes a path that starts with /, and nothing that leaves this browser')
++        signal?.throwIfAborted()
++        const asked = new Request(address, { method: init.method, headers: init.headers, body: init.body })
++        const body = new Uint8Array(await asked.arrayBuffer())
++        if (settings.slow) await new Promise(done => setTimeout(done, settings.slow))
++        signal?.throwIfAborted()
++        if (settings.offline) throw new TypeError('Failed to fetch')
++        if (settings.fail && address.pathname.startsWith(settings.fail.path)) return no(settings.fail.status, 'the twin was told to fail here')
++        if (body.length > settings.largest) return no(413, 'payload too large')
++        const { method, headers } = asked, [api, part, ...rest] = address.pathname.split('/').filter(Boolean), what = { method, headers, body, query: address.searchParams }
++        if (api !== 'api') return no(404, 'not found')
++        if (part === 'transfers') return transfer(what, ...rest)
++        if (part === 'vault') return vault(what, rest[0], rest[1], rest.slice(2).map(decodeURIComponent).join('/'))
++        if (part === 'presigned' && rest[0] === 'capabilities') return say(200, { direct: true, presigned: false, multipart: false })
++        if (method === 'GET' && part === 'info' && rest[0] === 'health') return say(200, { status: 'ok', time: new Date(now()).toISOString() })
++        if (method === 'GET' && part === 'info' && rest[0] === 'version') return say(200, { version: 'twin', release: 'v0.1.3' })
++        return no(404, part === 'health' ? 'Not Found' : 'not found')
++    }
++
++    return { request, settings, reset: () => names('').forEach(remove) }
++}
+diff --git a/tools/twin/settings.mjs b/tools/twin/settings.mjs
+new file mode 100644
+index 00000000..9cf0b98b
+--- /dev/null
++++ b/tools/twin/settings.mjs
+@@ -0,0 +1,8 @@
++/* settings.mjs: /twin/, what goes wrong in the trial copy when somebody wants to see it. */
++import { SETTINGS, chosen } from './door.mjs'
++const form = document.getElementById('twin-set'), says = document.getElementById('twin-says'), now = chosen()
++for (const x of form.elements) if (x.type === 'checkbox') x.checked = !!now[x.name]; else if (x.name) x.value = now[x.name] ?? '0'
++form.addEventListener('change', () => {
++    const next = {}; for (const x of form.elements) if (x.name && (x.type === 'checkbox' ? x.checked : x.value !== '0')) next[x.name] = x.type === 'checkbox' || x.value
++    localStorage.setItem(SETTINGS, JSON.stringify(next)); says.textContent = Object.keys(next).length ? 'Chosen. It counts on the next page that you open.' : 'All as usual again, from the next page on.'
++})
+diff --git a/tools/twin/twin.css b/tools/twin/twin.css
+new file mode 100644
+index 00000000..d3ef54a4
+--- /dev/null
++++ b/tools/twin/twin.css
+@@ -0,0 +1,6 @@
++/* The bar of the trial copy, and the question that plays Google's window. */
++.twin-bar { background: #ffd98c; color: #1b1400; font: 600 .95rem/1.4 system-ui, sans-serif; padding: .5rem 1rem; text-align: center; }
++.twin-bar a, .twin-bar button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0 .25rem; text-decoration: underline; }
++.twin-google { border: 1px solid; border-radius: 16px; max-width: min(30rem, 90vw); padding: 1.25rem; }
++.twin-google::backdrop { background: #000a; }
++.twin-set label { display: block; margin: .75rem 0; }
