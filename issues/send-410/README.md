@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-410**<br>
 > **[Comment on issue #410](https://github.com/SovereignWebsite/Issues__Send/issues/410)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-410/)<br>
-> Pages: [work/key-card/format-2.md](work/key-card/format-2.md)
+> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/key-card/format-2.md](work/key-card/format-2.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026: "I should be able to literally within 2 exchanges, no, maybe 3, have the full loop. So the first one is I should be able to send them an image and the link to say, hey, here's my public key. Can you open this up and send me your key? [...] And then my third message should be, here's the secret, here's the file. Here's something that only that you know came from me, and that is encrypted."

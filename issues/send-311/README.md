@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-311**<br>
 > **[Comment on issue #311](https://github.com/SovereignWebsite/Issues__Send/issues/311)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-311/)<br>
-> Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1-drive-tests/README.md](work/cg-1-drive-tests/README.md) · [work/cg-1-requests/README.md](work/cg-1-requests/README.md) · [work/cg-1-switch/README.md](work/cg-1-switch/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
+> Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1-drive-tests/README.md](work/cg-1-drive-tests/README.md) · [work/cg-1-requests/README.md](work/cg-1-requests/README.md) · [work/cg-1-send-tests/README.md](work/cg-1-send-tests/README.md) · [work/cg-1-switch/README.md](work/cg-1-switch/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/). The idea of a twin is on [twins.sgit.ai](https://twins.sgit.ai/what-is-a-twin/index.html): "an interface to reality, not a simulation of it". The one that works there is a copy of S3, and its test is that the program that uses it cannot tell the difference. This task asks for the same.

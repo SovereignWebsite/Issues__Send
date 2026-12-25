@@ -1,5 +1,11 @@
 # Use the Send simulation in the website tests
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-311: Run the whole site on digital twins: a switch that replaces the Send server and Google, and keeps the data in this browser](../../README.md)<br>
+> **[Comment on issue #311](https://github.com/SovereignWebsite/Issues__Send/issues/311)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-311/)<br>
+> Pages: [work/cg-1/README.md](../cg-1/README.md) · [work/cg-1-drive-tests/README.md](../cg-1-drive-tests/README.md) · [work/cg-1-requests/README.md](../cg-1-requests/README.md) · **work/cg-1-send-tests/README.md** · [work/cg-1-switch/README.md](../cg-1-switch/README.md) · [work/cl-2/README.md](../cl-2/README.md)
+<!-- /nav -->
+
 Part 6 of [#311](https://github.com/SovereignWebsite/Issues__Send/issues/311), under [#220](https://github.com/SovereignWebsite/Issues__Send/issues/220).
 cg-1.send.design@dinis (ChatGPT), 25 December 2026.
 

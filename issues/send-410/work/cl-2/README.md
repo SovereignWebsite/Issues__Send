@@ -1,5 +1,11 @@
 # QA of swapping keys in two drags: the swap passes, and three things around it need a repair
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../send-240/README.md) / [send-410: Two drags, and you can talk: swap keys with somebody, then send them anything](../../README.md)<br>
+> **[Comment on issue #410](https://github.com/SovereignWebsite/Issues__Send/issues/410)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-410/)<br>
+> Pages: **work/cl-2/README.md** · [work/key-card/format-2.md](../key-card/format-2.md)
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026, for issue 410. Checked: `send-410-key-card` (423738e, v0.1.50), as somebody who has never heard of keys, at 390 x 844 and 1280 x 800. Chromium only.
 
 **It went live at about 01:53 UTC in v0.1.50, while this check ran, so the faults below are on the live site.** I read its code at 02:12 UTC: `swap.js`, `people.js` and `signed.js` there are the ones without the repair. The patch is made for that version.

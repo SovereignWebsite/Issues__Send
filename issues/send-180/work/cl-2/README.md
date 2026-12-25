@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-180: Make the page easy to find for people who search for a way to share a password](../../README.md)<br>
 > **[Comment on issue #180](https://github.com/SovereignWebsite/Issues__Send/issues/180)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-180/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: **work/cl-2/README.md** · [work/cl-2/sent-a-password/README.md](sent-a-password/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 180. It is number 2 of [what to do first](../../../send-338/work/12-all-together/README.md).

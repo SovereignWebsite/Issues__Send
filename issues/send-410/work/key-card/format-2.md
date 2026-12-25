@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../send-240/README.md) / [send-410: Two drags, and you can talk: swap keys with somebody, then send them anything](../../README.md)<br>
 > **[Comment on issue #410](https://github.com/SovereignWebsite/Issues__Send/issues/410)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-410/)<br>
-> Pages: **work/key-card/format-2.md**
+> Pages: [work/cl-2/README.md](../cl-2/README.md) · **work/key-card/format-2.md**
 <!-- /nav -->
 
 Issues__Send #410. The card with which two people swap keys: "Here is my key. Send me yours", then "Answer with my key", then
