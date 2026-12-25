@@ -6,34 +6,33 @@
 > Pages: **work/README.md** · [work/cl-2/README.md](cl-2/README.md) · [work/cl-2/drive/README.md](cl-2/drive/README.md) · [work/cl-2/sent/README.md](cl-2/sent/README.md)
 <!-- /nav -->
 
-*Article draft for [#448](https://github.com/SovereignWebsite/Issues__Send/issues/448) · 25 December 2026*
+*Illustrated guide · SGit Send v0.1.66 · 25 December 2026 · [#448](https://github.com/SovereignWebsite/Issues__Send/issues/448)*
 
-You want to send a full-size photo in a chat. With this SGit Send option, a small picture travels through the chat. The original stays encrypted in your Google Drive. The other person can open it without a Google account.
+You want to send a full-size photo through chat. With the Google Drive option, the encrypted photo stays in your Drive. A small picture goes in the chat. It carries the address and key. The recipient can open the photo without a Google account.
 
-[Open the illustrated draft](phone.html) by saving the HTML file and opening it in a browser. The screens are simulations. The example picture opens nothing.
+Save [phone.html](phone.html) and open it in a browser for the illustrated version. The screens are simulations. The drawing opens nothing.
 
 ## On your phone
 
-1. Go to [SGit Send](https://send.sgit.ai/) and tap **Choose a file**. Choose your photo. For this example, imagine a photo called Harbour.jpg.
-2. Check the preview. Choose **In your own Google Drive** and sign in if asked. Check the account and who can open the file. In this example, anyone with the picture can open it. Use **More choices** before sending if you want extra protection.
-3. When the upload finishes, tap **Share the picture**. Choose the right conversation. The picture carries the address and key. Only share it with the person you intend.
-
-**Still on the “It is sent” screen?** The file has finished uploading. The other person still needs the picture.
+1. At [SGit Send](https://send.sgit.ai/), tap **Choose a file**. Pick your photo. Our example is a fictional Harbour.jpg.
+2. **Check the line under the photo.** By default Send removes hidden details such as the location, time and phone from supported JPEG, PNG and WebP photos. Expand the line to see what changed. **Send it as it is** keeps those details. If Send says a file will go as it is, including HEIC in this version, stop and choose a cleaned copy if you want those details removed.
+3. Choose **In your own Google Drive**. Check the account and **More choices**. In this example anyone with the picture can open the file. Choose **Sign in with Google and send** if prompted, or **Encrypt and send** if already signed in.
+4. **Saved in your Drive. Now share this picture** means the upload is done. The recipient still needs the picture. Tap **Share the picture** or **Save the picture** and attach it in the intended chat.
 
 ## On the other phone
 
-1. Save the small picture from the chat.
-2. Go to [SGit Send](https://send.sgit.ai/#got). Under **Did somebody send you something?**, tap **Choose a picture**. Select the picture you just saved.
-3. Look under **Here it is** for the full-size photo. Tap **Save** to keep the original, or **Share** to use it in another app.
+1. Copy the picture from chat. On [Send](https://send.sgit.ai/#got), find **Did somebody send you something?** Tap **Paste picture** if available. Allow pasting if your phone asks.
+2. If you cannot paste, save the picture from chat and tap **Choose a picture**. On [Open](https://send.sgit.ai/open/), the equivalent button is **Choose a picture or a file**.
+3. Under **Here it is**, check the full-size preview. Tap **Save the file** to keep the photo. If the sender kept hidden details and Send offers **Save it without this**, that button saves a cleaned copy.
 
-The first save keeps the picture that opens the file. The second keeps the photo itself.
+Saving the small picture keeps a way to open the photo. Saving the file keeps the photo itself.
 
-## If the chat has gone
+## If you need the picture again
 
-As the sender, open [Keys](https://send.sgit.ai/keys/) in the browser you used to send the photo. Find the active transfer and look for **Make the picture**. This needs a saved record. Pictures protected by six words or a particular recipient’s key cannot be recreated this way.
+In the browser you used to send it, open [What you sent](https://send.sgit.ai/sent/). Check the file, time and destination. Use **Share again** if offered. If you used a passphrase or sent to one person’s key, send the file again instead.
 
-## For reviewers
+**Forget it here** removes the local record. It does not stop access. For a Drive file, follow the Drive link and stop sharing there. A copy someone already saved stays with them.
 
-The last section of [the illustrated draft](phone.html) shows proposed changes to the account area, picture history, recipient paste and the upload confirmation. These controls are illustrations. See [the checks in #448](https://github.com/SovereignWebsite/Issues__Send/issues/448) for device testing.
+## Review notes
 
-Checked on 25 December 2026 against [the first-send guide](https://send.sgit.ai/learn/start/#file), [Open](https://send.sgit.ai/open/) and [the keyring controls](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1a471311a369ac683d822afd9452f5ec0b5db4b5/www/assets/app/keys.js#L49-L52). The draft passed offline Chromium layout checks at 320, 390, 430 and 1280 CSS pixels. No live transfer was made.
+Updated after [#449](https://github.com/SovereignWebsite/Issues__Send/pull/449). Checked against [the release](https://send.sgit.ai/version.json), [photo handling](https://send.sgit.ai/assets/app/send-look.js), [sharing](https://send.sgit.ai/assets/app/hand-over.js) and [history](https://send.sgit.ai/assets/app/sent.js) on 25 December 2026. Local Chromium simulations used invented data. No live transfer, Google sign-in or physical phone test.
