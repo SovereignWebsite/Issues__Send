@@ -44,13 +44,13 @@ The first two rows are a list by [Felix Krause](https://krausefx.com/blog/announ
 
 The issue asks for no guess by the name alone. For Share, Copy and the window of Google the page can ask, and does. **Whether saving works, no page can ask.** So the name decides only if the line and the question are there, and "Save" itself stays as it is. An icon on the phone has the same name as such an app on an iPhone, and is told apart.
 
-`inside.patch` goes on `send-51-swap` (86f3270) and on `send-51-keys` (59f6ee0). Then `python3 tools/build.py`. For the tests at GitHub, one line in `ci.yml`: `- { file: inside, part: all }`. In a usual browser it costs a few lines in `nav.js`, and nothing else loads. /secret/share/ is at its budget again.
+`inside.patch` goes on `send-51-swap` (86f3270) and on `send-51-keys` (59f6ee0). Then `python3 tools/build.py`. For the tests at GitHub, one line in `ci.yml`: `- { file: inside, part: all }`. In a usual browser it costs a few lines in `nav.js`, and nothing else loads. /secret/share/ is 20 bytes or so under its budget of 125 KB with it, and only because I made two comments in `nav.js` shorter. **The next sentence there breaks the gate, so that budget needs a decision.**
 
 **For security:** `inside.js` replaces `URL.createObjectURL` and the press of a link, only inside an app, to show the saved picture again. It sends nothing.
 
 **Not repaired:** /keys/ still says "You saved one" when the backup never arrived. It cannot know. And a picture that is held and saved goes to the photos: for a file in a picture, it has to be sent on as a document.
 
-**Tested with the patch on `send-51-swap`, all pass:** the gate; four new tests (ten names of browsers, a password, a file and a key, eight pages at 320 pixels, with the accessibility check); swap; home (home, look); policy; speed; contacts; open; the page of file pictures; secret (pictures); obs. The Google tests failed once and passed four times after that, with the same code, so one of them depends on the speed of the machine. After those runs one sentence was added, and the gate and the new tests ran again. On `send-51-keys` only the gate ran.
+**Tested with the patch on `send-51-swap`, all pass:** the gate; four new tests (ten names of browsers, a password, a file and a key, eight pages at 320 pixels, with the accessibility check); swap; home (home, look); policy; speed; contacts; open; the page of file pictures; secret (pictures); obs. The Google tests failed once and passed four times after that, with the same code, so one of them depends on the speed of the machine. After those runs one sentence was added and the lines in `nav.js` were made shorter. **Then on `send-51-keys`, all pass:** the gate; the new tests; swap; home (home); speed; google. On `send-51-swap`, the gate.
 
 ## For a person with phones: ten minutes
 
