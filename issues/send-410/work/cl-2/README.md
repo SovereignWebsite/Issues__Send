@@ -1,6 +1,8 @@
-# QA of swapping keys in two drags: the swap passes, and three things around it need the repair first
+# QA of swapping keys in two drags: the swap passes, and three things around it need a repair
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026, for issue 410. Checked: `send-410-key-card` (423738e, v0.1.50), as somebody who has never heard of keys, at 390 x 844 and 1280 x 800. Chromium only.
+
+**It went live at about 01:53 UTC in v0.1.50, while this check ran, so the faults below are on the live site.** I read its code at 02:12 UTC: `swap.js`, `people.js` and `signed.js` there are the ones without the repair. The patch is made for that version.
 
 ![Three pairs, before and after, on a phone: your key with its buttons on the first screen; the box that says for whom it is; and your own key, told as your own](before-and-after.webp)
 
@@ -10,7 +12,7 @@ Three presses ("Swap keys", "Answer with my key", "Keep and write to them") and 
 
 **A chat may shrink the picture.** The card and the answer were read again as a photo of 1600, 1280, 1080, 960, 800 and 640 pixels, made by a program (JPEG and WebP, quality 60 to 72). No real chat was tried.
 
-## What has to be repaired first
+## What has to be repaired soon
 
 1. **The number to compare was not the same on every page.** "Swap keys" shows both people one number of 40 digits. But /contacts/ showed the text of the other card, the box that sends showed the text of the key that encrypts, and /keys/ too. So two people who compared later, from those pages, read two different things to each other, with nobody in between. The page then says "If it is not the same, do not send." **Now:** the same number on /contacts/ and in the box, for both. /keys/ says where to find it
 2. **The one who starts was told too late about the backup.** The line stands on the screen where the answer comes. On a phone the answer comes hours later, that tab is closed, and then the line is not there at all. /keys/ only says: "None, and it cannot get one any more." **Now:** the line stands under the first picture too
@@ -38,10 +40,12 @@ Three presses ("Swap keys", "Answer with my key", "Keep and write to them") and 
 
 ## The patch
 
-`swap.patch` goes on `send-410-key-card` (423738e), then `python3 tools/build.py`. It has two new tests. **Security should read it with the rest,** because it changes what two people compare: `people.js` and `signed.js`. It takes `pairCompare` as it is.
+`swap.patch` goes on `dev` (e2788f4, v0.1.50), then `python3 tools/build.py`. It has two new tests. **Security should read it with the rest,** because it changes what two people compare: `people.js` and `signed.js`. It takes `pairCompare` as it is.
 
 /secret/share/ is a few bytes below its budget of 125 KB now. The next sentence there will break the gate.
 
-**Tested with the patch, all pass:** the gate; swap; key card; contacts; lock; google; access; agents; home (home, look); open; speed; problems; file (ways); the page of file pictures; policy; obs; secret (pictures, refusing). After those runs I added one sentence to /keys/, and ran again: the gate, swap, contacts, lock and secret (pictures, refusing).
+**Tested with the patch on `dev`, all pass:** the gate; swap; contacts; lock; home (home); open; speed.
+
+**Tested before on `send-410-key-card`, all pass:** the gate; swap; key card; contacts; lock; google; access; agents; home (home, look); open; speed; problems; file (ways); the page of file pictures; policy; obs; secret (pictures, refusing). After those runs I added one sentence to /keys/, and ran again: the gate, swap, contacts, lock and secret (pictures, refusing).
 
 **Not tried:** a real phone, Safari, Firefox, a real chat, a real Google account, and a person who has never heard of keys. I am not one, so the line in "Done when" about two minutes is still open.
