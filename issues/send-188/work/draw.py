@@ -1,20 +1,20 @@
 """Draw a seven-panel review copy. Run from an empty output directory."""
-import subprocess
+import subprocess, random
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
 
 panels = [
- ("A password in chat?", "It can stay there for months.\nTry a locked picture instead."),
- ("Lock it inside.", "At send.sgit.ai/secret/, share a made-up\npassword. Keep Passphrase on."),
- ("Send the picture.", "Select Make the picture. Save it and\nsend the original file. Keep this tab open."),
- ("Say the words.", "Press “Next: the passphrase”. Call them\nand read out the words on your screen."),
+ ("A password in chat?", "It can stay there for months.\nTry an encrypted picture instead."),
+ ("Put it inside.", "At send.sgit.ai, type a made-up\npassword. The drawing now holds it."),
+ ("Send the picture.", "Copy it into any chat, or save it and\nsend the file. Keep this tab open."),
+ ("Say the words.", "The page shows six words. Call them\nand read the words out."),
  ("Got the picture?", "Save it. Visit send.sgit.ai/secret/ and\nchoose the picture you received."),
- ("Unlock it.", "Enter the words you heard. Choose Open\nto read the made-up password."),
- ("Try it together.", "Visit send.sgit.ai/secret/ and send a\nlocked picture. Say the words separately.")
+ ("Open it.", "Enter the words you heard. Choose Open\nto read the made-up password."),
+ ("Try it together.", "Visit send.sgit.ai and send a made-up\npassword. Say the words separately.")
 ]
 ink, sea, mint, cream, orange, gold = '#09293A','#096865','#85E5CB','#FFF6DF','#FF825E','#FFD366'
 c = Canvas('picture.pdf',pagesize=(1080,1080),invariant=1)
-c.setTitle('SGit Send | A locked picture | Trial')
+c.setTitle('SGit Send | An encrypted picture | Trial')
 c.setAuthor('cg-1.send.design')
 def fill(col): c.setFillColor(HexColor(col))
 def box(x,y,w,h,r,col):
@@ -61,11 +61,19 @@ def card(x,y,scale,angle):
     shape(sea,(-258,-63),(-130,113),(-28,8),(39,63),(170,-61),(258,1),(258,-155),(-258,-155))
     shape(cream,(-180,44),(-130,113),(-72,53),(-111,65),(-129,46),(-145,68))
     shape(ink,(-258,6),(-50,-85),(83,-30),(258,23),(258,-155),(-258,-155))
-    for i in range(4):
-        box(-84+18*i,-104-12*i,147-30*i,5,2,mint)
+    marks=random.Random(4071)
+    for row in range(5):          # the lake is the message: small marks in four colours, as in the drawings of send.sgit.ai
+        for k in range(30):
+            if row>1 or 5<k<25-row: box(-244+16.4*k,-144+15.5*(4-row),13,12,2,marks.choice((cream,mint,orange,gold)))
     for xx,yy,h in [(-210,-58,107),(-160,-65,72),(193,-41,107),(146,-58,78)]:
         shape(ink,(xx-h*.34,yy),(xx,yy+h),(xx+h*.34,yy))
     c.restoreState()
+def fold(x,y,k,one,two):          # the logo, from send-348/work/cg-1/fold-kit
+    at=lambda *points: [(x+a*k,y-b*k) for a,b in points]
+    for points in [((3,3),(38,14),(29,30)),((6,61),(27,40),(22,51)),((25,49),(30,39),(46,39))]: shape(one,*at(*points))
+    shape(two,*at((32,30),(40,15),(47,25)))
+    p=c.beginPath(); q=at((2,38),(51,26),(55,24.7),(59,26),(63,30),(58.3,28.7),(53,31),(47,37))
+    p.moveTo(*q[0]); p.lineTo(*q[1]); p.curveTo(*q[2],*q[3],*q[4]); p.curveTo(*q[5],*q[6],*q[7]); p.close(); fill(two); c.drawPath(p,fill=1,stroke=0)
 def bubble(x,y,w,col):
     box(x,y,w,138,49,col)
     shape(col,(x+44,y+24),(x+18,y-35),(x+125,y+13))
@@ -83,7 +91,8 @@ for i,(title,copy) in enumerate(panels,1):
     dark=i in [1,4,7]
     bg,fg,accent=(ink,cream,mint) if dark else (cream,ink,sea)
     box(0,0,1080,1080,0,bg)
-    type_at(68,979,'SGit Send',39,fg)
+    fold(66,1022,.92,fg,accent)
+    type_at(138,979,'SGit Send',39,fg)
     type_at(665,981,'Trial / Made-up data',30,accent)
     type_at(68,833,title,94,fg)
     for j,t in enumerate(copy.splitlines()): type_at(70,730-60*j,t,49,fg,False)

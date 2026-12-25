@@ -31,15 +31,19 @@ Set `CHROME` to a local Chromium executable if needed. Choose a new output folde
 
 Choose from choice, file, card, tab, `tab-key`, device, cloud, server, copy, host, check, `key` and `open-padlock`. Since 24 December, card, tab and copy show a card where the drawing itself is the message, as on send.sgit.ai since v0.1.32. The marks in the kit's drawing hold nothing. The headings use bold type, body copy uses regular. Start with one sentence of about 14 words per panel. Width depends on the letters and the format. If the kit rejects the length, shorten the wording. Read a 360 px preview before handover.
 
-## Show what locks and what opens
+## The logo, since 25 December
 
-Use `open-padlock` for the public half that someone can use to lock a message. Use `key` for the private half that opens it. Two matching pictures can make the halves look interchangeable. Describe the visible difference.
+The logo Fold and the name "SGit Send" stand at the top of every panel, in the colours of the panel. For another brand, `name` changes the words, and the two paths in `slide` are the drawing. Write "encrypted", and not "locked".
+
+## Show what encrypts and what opens
+
+Use `open-padlock` for the public half that someone can use to encrypt a message. Use `key` for the private half that opens it. Two matching pictures can make the halves look interchangeable. Describe the visible difference.
 
 Try these rows inside a six-panel practice story. These drawings contain no key material.
 
 ```json
 [
-  ["open-padlock","The public half","Share the|open padlock.","Someone else uses it to lock a note for you.","A gold padlock has a raised shackle with a gap on the right."],
+  ["open-padlock","The public half","Share the|open padlock.","Someone else uses it to encrypt a note for you.","A gold padlock has a raised shackle with a gap on the right."],
   ["key","The private half","Keep the key|to yourself.","Use it to open the note.","A gold key points up to the right over the bay."]
 ]
 ```

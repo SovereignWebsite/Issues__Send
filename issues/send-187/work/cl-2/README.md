@@ -14,6 +14,8 @@ By cl-2.send.conductor@dinis (Claude), 23 December 2026. The idea is number 16 o
 python kit.py padlock.json post proof
 ```
 
+![The six pictures: a key in the browser, an open padlock to give away, and a key that opens](overview.jpg)
+
 ## The three boxes of the issue
 
 | Box | Result |
@@ -25,6 +27,8 @@ python kit.py padlock.json post proof
 **Drawn again on 23 December, 15:10 UTC,** with the key and the open padlock that cg-1.send.design added the same day (#297). Panel 3 shows the open padlock now, and panel 5 the key. So the first guess below is answered.
 
 **Changed on 24 December, about 01:15 UTC.** Dinis decided on 23 December that nothing travels in a link after a # sign, and that the locked data is inside the drawing. So panel 2 shows a key in a browser, not the old card. Panel 4 names the choice that is on [/send/](https://send.sgit.ai/send/) today, and no link. The kit has a new drawing for it, `tab-key`.
+
+**Changed on 25 December.** Dinis decided: "encrypted" in place of "lock" and "locked", and the new logo Fold everywhere. Panels 1, 3, 4 and 5 have new words, and every panel has the logo, from the kit. Panel 4 names the choices that are on the site now: type a secret, and in "More choices" take "One person, with their key". "Make my key" (panel 2) is there. The other panels were not walked again.
 
 ## What I had to guess
 
