@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         p.set_viewport_size({'width':w,'height':844})
         p.locator('#reset').click()
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        for mode in ['paper','dots']:
+        for mode in ['swoosh','paper','dots']:
             select(mode)
             p.locator('#play').click()
             expect(p.locator('#time')).not_to_have_value('0')
@@ -37,6 +37,32 @@ with sync_playwright() as pw:
             p.evaluate(Path(os.environ['AXE']).read_text()+'\n;void 0')
             print('axe',w,p.evaluate('async()=> (await axe.run()).violations.map(v=>v.id)'))
         print(w,'passed')
+    # Test the new study separately. The travelling dots deliberately cross.
+    p.evaluate("""() => {
+      const canvas=document.createElement('canvas');
+      canvas.width=480;canvas.height=196;
+      const c=canvas.getContext('2d',{willReadFrequently:true});
+      const pose=t=>{Fold.draw(c,{sweep:t});return canvas.toDataURL()};
+      const first=pose(0),mid=pose(.5),last=pose(1);
+      if(mid!==pose(.5)||mid===first||mid===last)throw Error('Timeline is not repeatable');
+      const marks=x=>Array.from(c.getImageData(x-60,30,120,120).data)
+        .filter((_,i)=>i%4===1).map(v=>v>180);
+      pose(0);const before=marks(94);
+      pose(1);const after=marks(386);
+      if(!before.some(Boolean)||before.some((v,i)=>v!==after[i]))throw Error('Swift changed');
+      const dot=c.arc.bind(c);
+      let n=0;
+      c.arc=(x,y,r,...rest)=>{
+        if(r>=1){
+          if(x-r<0||x+r>480||y-r<0||y+r>196)throw Error('Clipped particle');
+          if(x>170&&x<310)n++;
+        }
+        dot(x,y,r,...rest);
+      };
+      for(let i=0;i<=360;i++)Fold.draw(c,{sweep:i/360});
+      if(n<1000)throw Error('Missing sweep');
+    }""")
+    print('Repeatable sweep, matching end marks and particle bounds passed')
     p.emulate_media(reduced_motion='reduce')
     p.locator('#still').wait_for()
     expect(p.locator('#still')).to_be_disabled()

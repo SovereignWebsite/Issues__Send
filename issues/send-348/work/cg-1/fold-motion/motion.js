@@ -65,8 +65,10 @@ const Fold = (() => {
       ['#0b2036','M0 170L60 180 89 175 154 189 261 179 295 186 384 171 402 174 480 159V196H0Z']
     ]){c.fillStyle=colour;c.fill(new Path2D(path))}
   }
-  function draw(c,{split=0,travel=0,dots=false,returning=false,still=false}={}){
+  const swoosh=typeof makeSwoosh==='function' && makeSwoosh({parts,body,white,mint,smooth,clamp});
+  function draw(c,{sweep=null,split=0,travel=0,dots=false,returning=false,still=false}={}){
     c.save();c.scale(c.canvas.width/480,c.canvas.height/196);scenery(c);
+    if(swoosh&&sweep!==null&&!still){swoosh.draw(c,clamp(sweep));c.restore();return}
     c.translate(still?240:96+288*travel,92);
     c.scale(1.52,1.52);c.translate(-32,-32);
     if(still||split===0){
