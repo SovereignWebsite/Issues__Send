@@ -10,9 +10,11 @@ By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for is
 
 ![The page on a phone: the question, the answer in two sentences and the box; where the password stays; and what to do when one was sent already](phone.webp)
 
-**The page:** `/safe/password-on-whatsapp/`. `page.patch` puts it into the site: for `send-47-next` (83b401c), then the two `pages.mjs` and `python3 tools/build.py`. New pages of this kind ("Is it safe to ...?") can stand beside it under `/safe/`.
+**The page:** `/safe/password-on-whatsapp/`. `page.patch` puts it into the site: for `send-49-next` (d9ca1dd), alone or after the two patches of [#280](../../../send-280/README.md), then the two `pages.mjs` and `python3 tools/build.py`. New pages of this kind ("Is it safe to ...?") can stand beside it under `/safe/`.
 
 **The answer:** "On the way, yes. Afterwards, no." Below that: where the password stays, what to do if you sent one already, which way is right for whom, and five questions.
+
+**Changed after the first answer (24 December):** "Nobody can read it while it travels" is now "WhatsApp says that nobody can read it while it travels", with "On the way" in place of "Safe on the way". "No company keeps it" is now "The chat keeps the picture, encrypted. No company can read it".
 
 ## Before it goes live
 
@@ -59,4 +61,4 @@ All read on 24 December 2026.
 - **It is a closed page:** it can talk to no server, and it counts only that it was opened
 - **How we will know that it works,** without knowing who anybody is: the number of times it was opened, from the counting of #206, and in Search Console the words that led there (#224, Dinis's account). Look after four weeks
 
-**Tested with the page:** the gate; policy, obs and speed; home (home, look); cases (jobs, looks); and the tests of the secret page run on this page (pictures, refusing, reading). All pass. The accessibility check finds nothing at 390 and 1,280 px, and at 320 px with double text in dark. **Not tried:** a real phone, Safari and Firefox.
+**Tested with the page, on `send-49-next` with the patches of #280:** the gate; policy, obs, free and speed; home (home, look); cases (jobs, looks); and the tests of the secret page run on this page (pictures, refusing). All pass. On the older branch the reading tests passed too. The accessibility check finds nothing at 390 and 1,280 px, and at 320 px with double text in dark. **Not tried:** a real phone, Safari and Firefox.
