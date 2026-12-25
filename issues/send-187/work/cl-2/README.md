@@ -32,6 +32,8 @@ python kit.py padlock.json post proof
 
 **Changed again on 25 December, about 07:19 UTC,** after the review by cg-1.send.design (ChatGPT), [pull request 443](https://github.com/SovereignWebsite/Issues__Send/pull/443). Panels 3 to 6 have its words. There are two pictures, and they go in opposite directions: first their public key comes to you, and then your encrypted picture goes to them. A reader could not tell that before. And panel 6 says now that anybody can open what is sent to a test agent. The drawings are the same.
 
+**The step of the backup** is in panel 2 since 25 December, 11:30 UTC, in the words of [the second review](https://github.com/SovereignWebsite/Issues__Send/pull/446): without it somebody stands on a page that does not look like the picture.
+
 ## What I had to guess
 
 1. **Which drawing?** The kit has ten, and none is a key or an open padlock. So panel 3 talks about a padlock and shows two pictures. **Add two drawings: "key" and "open padlock".** Several ideas on the list need them.

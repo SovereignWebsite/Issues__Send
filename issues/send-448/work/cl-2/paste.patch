@@ -1,0 +1,253 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 701c9b6b..00c83f29 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -146,6 +146,7 @@ jobs:
+           - { file: demo, part: keys }
+           - { file: device, part: device }
+           - { file: inside, part: all }
++          - { file: paste, part: all }      # "Paste picture" where people open one (Issues__Send #448)
+           - { file: modes, part: data }
+           - { file: modes, part: live }
+           - { file: tools, part: make }
+diff --git a/tests/test_paste.mjs b/tests/test_paste.mjs
+new file mode 100644
+index 00000000..2a704f67
+--- /dev/null
++++ b/tests/test_paste.mjs
+@@ -0,0 +1,51 @@
++/* test_paste.mjs: "Paste picture" where people open one (Issues__Send #448), on the home page and on /open/, at the size of a phone. The clipboard is the one of Chromium: it cannot show what
++ * a real phone asks.   node --test tests/test_paste.mjs   (as test_contacts.mjs: SEND_API, AXE) */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import * as M from './browser.mjs'
++
++const P = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, SECRET = 'The made-up door code is 4071.'
++const PLACES = [['/', '#paste-got', '#got-picture'], ['/open/', '#paste-picture', '#progress']]
++const at = async (page, to) => { await M.go(page, to); await page.waitForLoadState('networkidle') }
++/** What the person copied in a chat. */
++const copy = (page, items) => page.evaluate(async items => navigator.clipboard.write([new ClipboardItem(Object.fromEntries(await Promise.all(Object.entries(items).map(async ([type, b64]) => [type, new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type })]))))]), items)
++const b64 = x => Buffer.from(x).toString('base64')
++let png, sealed
++
++before(async () => {
++    await M.start(); const v = await M.visitor(P), { page } = v; await page.goto(M.origin + '/'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: M.WAIT }); await page.fill('#start-text', SECRET)
++    await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: M.WAIT }); png = (await M.saved(page, () => page.click('#live-save'))).body
++    sealed = await page.evaluate(async b => { const { inPicture } = await import('/assets/app/picture.js'), got = await inPicture(new File([Uint8Array.from(atob(b), c => c.charCodeAt(0))], 'x.png', { type: 'image/png' })); return 's.' + btoa(String.fromCharCode(...got.bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }, b64(png)); await v.context.close()
++})
++after(M.end)
++
++describe('Paste picture', () => {
++    for (const [to, button, says] of PLACES) {
++        test(`${to}: a picture that was copied opens as one that was chosen, and so does its text`, async () => {
++            const v = await M.visitor(P), { page } = v
++            for (const items of [{ 'image/png': b64(png) }, { 'text/plain': b64(sealed) }]) { await at(page, to); await copy(page, items); await page.click(button); await page.waitForURL('**/secret/', { timeout: M.WAIT }); await page.waitForFunction(() => /Passphrase/.test(document.querySelector('main').innerText), null, { timeout: M.WAIT }) }
++            assert.deepEqual(v.faults, []); await v.context.close()
++        })
++        test(`${to}: another picture, a text, nothing, and a no: each has its sentence, "Choose a picture" stays, and nothing is sent`, async () => {
++            const v = await M.visitor(P), { page } = v; await at(page, to)
++            const photo = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 640, height: 480 }), x = c.getContext('2d'); x.fillStyle = '#486'; x.fillRect(0, 0, 640, 480); return c.toDataURL().split(',')[1] }), sent = v.sent.length
++            const told = async want => page.waitForFunction(([says, want]) => new RegExp(want).test(document.querySelector(says).textContent), [says, want], { timeout: M.WAIT })
++            await copy(page, { 'image/png': photo }); await page.click(button); await told('This is not one of our pictures'); assert.equal(new URL(page.url()).pathname, to)
++            await copy(page, { 'text/plain': b64('See you at eight') }); await page.click(button); await told('There is no picture in what you copied')
++            await page.evaluate(() => { navigator.clipboard.read = async () => [] }); await page.click(button); await told('There is no picture in what you copied')
++            await page.evaluate(() => { navigator.clipboard.read = async () => { throw new DOMException('no', 'NotAllowedError') } }); await page.click(button); await told('did not let the page read what you copied'); await M.look(page, 'refused')
++            assert.ok(await page.isVisible(to === '/' ? '#choose' : '#choose-picture')); assert.ok(!v.sent.slice(sent).some(x => !x.startsWith('GET ')), 'nothing was sent'); assert.deepEqual(v.faults, []); await v.context.close()
++        })
++    }
++    test('where a page cannot read what was copied there is no such button, and the old sentence stays', async () => {
++        const v = await M.visitor(P), { page } = v; await v.context.addInitScript(() => { delete Clipboard.prototype.read })
++        await at(page, '/'); assert.ok(await page.isHidden('#paste-got')); assert.equal(await page.innerText('#got-how'), 'Choose it here'); await at(page, '/open/'); assert.ok(await page.isHidden('#paste-picture')); assert.match(await page.innerText('.o-drop'), /Save it there first/); await v.context.close()
++    })
++    test('a file that is saved is not yet given: the title says so, the buttons are on the first screen of a phone, and the one who gets it presses "Save the file"', async () => {
++        const v = await M.visitor({ ...P, viewport: { width: 375, height: 667 }, token: true }), { page } = v; await page.goto(M.origin + '/'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: M.WAIT }); await page.setInputFiles('#file', { name: 'plan.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') })
++        await page.waitForSelector('#via-box:not(.hidden)', { timeout: M.WAIT }); await page.check('input[name=via][value=transfer]'); await page.click('#go'); await page.waitForSelector('#give-save', { timeout: M.WAIT }); await page.waitForFunction(() => /Ready/.test(document.querySelector('#file-card-says')?.textContent ?? ''), null, { timeout: M.WAIT })
++        assert.equal(await page.innerText('#result h2'), 'Saved on the server. Now share this picture'); const y = await page.evaluate(() => ['#give-save', '#file-live'].map(s => document.querySelector(s).getBoundingClientRect())); assert.ok(y[0].bottom <= 667 && y[0].bottom < y[1].top, `${y[0].bottom} ${y[1].top}`); await M.look(page, 'saved')
++        const card = (await M.saved(page, () => page.click('#give-save'))).body, w = await M.visitor(P); await at(w.page, '/open/'); await copy(w.page, { 'image/png': b64(card) }); await w.page.click('#paste-picture'); await w.page.waitForSelector('#save-file', { timeout: M.WAIT }); assert.equal(await w.page.innerText('#save-file'), 'Save the file')
++        assert.deepEqual([...v.faults, ...w.faults], []); await v.context.close(); await w.context.close()
++    })
++})
+diff --git a/tests/test_viewers.mjs b/tests/test_viewers.mjs
+index c8904257..d23186aa 100644
+--- a/tests/test_viewers.mjs
++++ b/tests/test_viewers.mjs
+@@ -187,7 +187,7 @@ sys.stdout.buffer.write(b.getvalue())`)
+     test('a zip that is none, a broken one, zip64, a part of one; the reader loads only for a zip', async () => {
+         const v = await visitor(), { page } = v, one = [{ name: 'a.txt', data: 'a' }], loaded = () => v.sent.filter(r => /\/assets\/app\/zip(-look)?\.js/.test(r)).length
+         await open(page, GIF, 'photos.zip'); assert.equal(await page.locator('img.file-picture').count(), 1); assert.match(await page.innerText('#lies'), /ends in \.zip, but it is not a zip/); await open(page, latin(EVIL), 'photos.zip'); assert.equal(await page.$eval('#file-text', x => x.textContent), EVIL); assert.equal(await page.locator('#lies').count(), 1)
+-        for (const name of ['report.docx', 'book.epub', 'game.jar']) { await open(page, zip(one), name); assert.equal(await page.locator('.zip').count(), 0); assert.match(await page.innerText('#got'), /Word document|E-book|Java program/); assert.equal(await page.innerText('#save-file'), 'Save') }
++        for (const name of ['report.docx', 'book.epub', 'game.jar']) { await open(page, zip(one), name); assert.equal(await page.locator('.zip').count(), 0); assert.match(await page.innerText('#got'), /Word document|E-book|Java program/); assert.equal(await page.innerText('#save-file'), 'Save the file') }
+         assert.equal(loaded(), 0)
+         for (const [bytes, kind] of [[latin('PK\x03\x04 and nothing more'), 'ZIP file, damaged'], [zip(one).subarray(0, -5), 'ZIP file, damaged'], [zip(one, { count: 9 }), 'ZIP file, damaged'], [zip(one, { tail: e => e.writeUInt32LE(9e6, 16) }), 'ZIP file, damaged'], [zip(one, { tail: e => e.writeUInt32LE(0xffffffff, 16) }), 'ZIP file, too large to open here'], [zip(one, { tail: e => e.writeUInt16LE(3, 4) }), 'ZIP file, only one part of it'], [zip([]), 'ZIP file with nothing in it']]) {
+             await open(page, bytes, 'x.zip'); assert.equal(await page.locator('.zip').count(), 0); assert.ok((await page.innerText('#got')).includes(kind + ','), kind); assert.ok(await page.isVisible('#save-file')) }
+diff --git a/website/assets/app/clip.js b/website/assets/app/clip.js
+new file mode 100644
+index 00000000..7d51557d
+--- /dev/null
++++ b/website/assets/app/clip.js
+@@ -0,0 +1,24 @@
++/* clip.js: what somebody copied, for "Paste picture" where people open one (Issues__Send #448). A phone has no Ctrl and V. It loads with the press, reads only then, and once.
++ * paste(on): on.files(files) gets the pictures. Without one, on.sealed(text) gets our encrypted text and on.link(link) a link of ours. on.say(sentence) says what is wrong.
++ * on.current() is false when something else was given in the meantime: then nothing happens. */
++async function copied() {
++    const files = []; let text = ''
++    for (const it of await navigator.clipboard.read()) {
++        const type = it.types.find(x => x.startsWith('image/'))
++        if (type) files.push(new File([await it.getType(type)], 'pasted.' + type.split('/')[1], { type }))
++        else if (it.types.includes('text/plain')) text += await (await it.getType('text/plain')).text()
++    }
++    return { files, text: files.length ? '' : text.trim() }
++}
++const NONE = 'There is no picture in what you copied. In the chat, hold your finger on the picture and choose Copy. Then press Paste once more. Or save the picture there, and choose the saved one here.'
++const REFUSED = 'This browser did not let the page read what you copied. Save the picture in the chat, and choose the saved one here.'
++
++export async function paste(on) {
++    let got; try { got = await copied() } catch { return on.current() && on.say(REFUSED) }
++    if (!on.current()) return
++    const sealed = got.text.replace(/\s+/g, '')
++    if (got.files.length) on.files(got.files)
++    else if (/^s\.[\w-]{40,}$/.test(sealed)) on.sealed(sealed)
++    else if (URL.canParse(got.text) && new URL(got.text).origin === location.origin && new URL(got.text).pathname === '/open/' && got.text.includes('#')) on.link(got.text)
++    else on.say(NONE)
++}
+diff --git a/website/assets/app/hand-over.js b/website/assets/app/hand-over.js
+index ec6b0898..b7772648 100644
+--- a/website/assets/app/hand-over.js
++++ b/website/assets/app/hand-over.js
+@@ -95,8 +95,8 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+     function draw() {
+         const now = who.how(), two = way === 'two', opens = now?.opens ?? who.opens()
+         twoLink.classList.toggle('hidden', !two)
+-        heading.textContent = two ? 'It is sent. Now give them a link and a picture' : 'It is sent. Now give them this picture'
+-        intro.textContent = two ? 'Send the link in one chat and the picture in another. Only somebody who has both can open the file.' : 'It holds the address of the encrypted file and its key.'
++        heading.textContent = `${address.startsWith('g.') ? 'Saved in your Drive' : 'Saved on the server'}. ${two ? 'Now share a link and a picture' : 'Now share this picture'}`          // nobody was told: "sent" sounded as if it was done (issue 448)
++        intro.textContent = two ? 'Nobody knows of it yet. Send the link in one chat and the picture in another. Only somebody who has both can open the file.' : 'Nobody knows of it yet. The picture holds the address of the encrypted file and its key.'
+         whoNow.textContent = `Who can open it: ${opens === 'person' ? 'one person, with their key' : `whoever has ${two ? 'both' : 'the picture'}${opens === 'passphrase' ? ', and the passphrase' : ''}`}`
+         drawGave()
+         const say = `${two ? 'Click the link that I send you, and drop this picture there.' : `Save this picture, and open it at ${location.host}.`} ${opens === 'passphrase' ? 'I tell you the words another way.' : opens === 'person' ? 'Only your key opens it.' : 'Please do not pass it on.'}`          // a line to go with it, as a secret has (#280)
+diff --git a/website/assets/app/home.js b/website/assets/app/home.js
+index 9ff86140..1cac32ee 100644
+--- a/website/assets/app/home.js
++++ b/website/assets/app/home.js
+@@ -63,6 +63,9 @@ function say(text, actions) {
+ try { if (JSON.parse(localStorage.getItem('send.sgit.ai.keyring.v1')).entries.some(x => x.kind === 'send-access-token')) document.querySelectorAll('.h-no-key').forEach(x => { x.hidden = true }) } catch { /* no keyring */ }
+ 
+ choose.hidden = false
++const pasteGot = byId('paste-got')          // only where the page can read what was copied, and only with the press (issue 448)
++if (pasteGot && navigator.clipboard?.read) { pasteGot.hidden = false; byId('got-how').textContent = 'Copy it in the chat and paste it here, or choose it' }
++pasteGot?.addEventListener('click', () => { const mine = ++latest; import('./clip.js').then(m => m.paste({ current: () => mine === latest, files: take, sealed: passOn, link: to => { location.href = to }, say: text => say(text, [another]) })) })
+ choose.addEventListener('click', () => input.click())
+ input.addEventListener('change', () => { if (input.files.length) take([...input.files]) })
+ 
+diff --git a/website/assets/app/open-file.js b/website/assets/app/open-file.js
+index 6de2e917..a1547679 100644
+--- a/website/assets/app/open-file.js
++++ b/website/assets/app/open-file.js
+@@ -13,7 +13,7 @@ export function larger(picture) {
+     return b
+ }
+ /** The button Save, and Share where the browser can share files. label: what stands on Save. ids: of the two buttons. saved: called when it was saved or shared. say: tells the person how it went. */
+-export function saveRow({ bytes, file, type, say, label = 'Save', ids = ['save-file', 'share-file'], saved = () => {} }) {
++export function saveRow({ bytes, file, type, say, label = 'Save the file', ids = ['save-file', 'share-file'], saved = () => {} }) {
+     const files = () => [new File([bytes], file, { type })], share = async () => { try { await navigator.share({ files: files() }); saved() } catch (e) { if (e.name !== 'AbortError') say('Your browser did not share it. Save it, and share the saved file.', 'error') } }
+     let can = false; try { can = !!navigator.canShare?.({ files: files() }) } catch { /* it cannot */ }
+     return row(button(label, () => { saveAs(bytes, file, type); say(`Saved as ${file}.`); saved() }, '', { id: ids[0] }), can && button('Share', share, 'secondary', { id: ids[1] }))
+@@ -80,7 +80,7 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+                 : h('p', { id: 'got', class: look.node ? 'file-name' : 'file-name file-name--large' }, h('strong', {}, file), h('span', { class: 'muted' }, `${look.kind}, ${bytesLabel(bytes.length)}`)),
+             ...says.after,
+             once,
+-            !agent && saveRow({ bytes, file, type: look.type, say, label: look.all ? 'Save all' : 'Save', saved }),
++            !agent && saveRow({ bytes, file, type: look.type, say, label: look.all ? 'Save all' : 'Save the file', saved }),
+             h('p', { class: 'send-one' }, h('a', { href: '/send/', target: '_blank', rel: 'noopener' }, 'Send one yourself')),          // a new tab: what stands here would be lost
+         ].filter(Boolean))
+         status(el.prog, `It is open: ${file}, ${look.kind}, ${bytesLabel(bytes.length)}.`, 'ok')
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 9420a404..19973e9a 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -1,10 +1,7 @@
+-/* open.js: with a link in the address this page is one card about that one thing, and without one it takes a picture, a link or a text
+- * (issues 387 and 393; the look is by cl-2.send.conductor). It opens whatever is after the # on this page: a transfer link (with or without its key), a friendly token,
+- * a file in the sender's own Google Drive (open-google.js; open-file.js has the card of every file), a read key (every file of a vault, read only) or a vault key. When the key is locked, unlock.js opens it first, with a
+- * passphrase or with the private key of this person. A secret is taken here too: from a picture, from a block of text, or from an old link, which nobody
+- * can make any more (issue 299). An access key in a picture is asked about by access-take.js (issue 343). For one person it opens here, where their key is. With a passphrase or no lock it goes on to /secret/, which can talk
+- * to nobody (issue 315, ../secret/pass-on.mjs). The key of a file comes in a picture too (issue 418, ../secret/file-card.mjs): with the address of the file in it, or as one half,
+- * and then the link is the other half and has no key. It is not put in the address. Nothing is uploaded; opening needs no token. */
++/* open.js: with a link in the address this page is one card about that one thing, and without one it takes a picture, a link or a text (issues 387 and 393). After the # it opens a transfer
++ * link, with or without its key, a friendly token, a file in the sender's own Google Drive (open-google.js), a read key or a vault key. open-file.js has the card of every file, and unlock.js opens a
++ * locked key first. A secret for one person opens here, where their key is. Any other goes on to /secret/, which can talk to nobody (issue 315, ../secret/pass-on.mjs). An access key in a picture:
++ * access-take.js. The key of a file in a picture (issue 418): with the address, or as one half, and then the link is the other half. Nothing is uploaded; opening needs no token. */
+ import { loadApi, settings } from './api.js'
+ import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
+ import { goTo } from '../for.js'
+@@ -102,6 +99,11 @@ document.addEventListener('paste', e => {
+     if (got.files.length || (!field(e) || !got.text) && (got.images.length || got.sealed) || !field(e) && lockedText(got.text)) { e.preventDefault(); takeGiven(got) }
+ })
+ 
++// issue 448
++const pastePicture = $('#paste-picture')
++if (navigator.clipboard?.read) { pastePicture.hidden = false; $('#paste-how').textContent = 'Is it in a chat? Copy it there, or save it.' }
++pastePicture.addEventListener('click', () => { const mine = ++round; import('./clip.js').then(m => m.paste({ current: () => mine === round, files: picture, sealed: give, link: to => { el.manual.value = to; form.requestSubmit() }, say: text => status(el.prog, text, 'error') })) })
++
+ if (chosen.files.length) fromInput()                      // chosen before this code was here, on a slow connection
+ else if (form.dataset.pressed) { status(el.prog, ''); form.requestSubmit() }
+ delete form.dataset.pressed
+diff --git a/website/assets/open.css b/website/assets/open.css
+index 034499bd..5d50de4b 100644
+--- a/website/assets/open.css
++++ b/website/assets/open.css
+@@ -25,7 +25,7 @@
+ .o-panel .o-line input { margin: 0; min-height: 48px; width: 100%; }
+ .o-panel .o-line .btn { min-height: 48px; }
+ .on-phone { display: none; }
+-@media (max-width: 700px), (hover: none) and (pointer: coarse) { .on-phone { display: inline; } .o-top .on-computer { display: none; } .o-panel .o-drop .btn { width: 100%; } .o-drop > p:nth-child(2) { width: 100%; } }
++@media (max-width: 700px), (hover: none) and (pointer: coarse) { .on-phone { display: inline; } .o-top .on-computer { display: none; } .o-panel .o-drop .btn { width: 100%; } .o-drop > p:nth-child(2) { display: grid; gap: 10px; width: 100%; } }
+ .o-safe { align-items: center; border-top: 1px solid var(--sg-border); color: var(--sg-text-muted); display: flex; font-size: .98rem; gap: 10px; }
+ .o-panel > .o-safe { margin-top: 16px; padding-top: 14px; }
+ .h .o-safe svg { color: var(--sg-accent); flex: none; width: 22px; }
+diff --git a/website/assets/send-file.css b/website/assets/send-file.css
+index 68888f51..9553a758 100644
+--- a/website/assets/send-file.css
++++ b/website/assets/send-file.css
+@@ -112,3 +112,11 @@
+ @media (max-width: 350px) { #send-form[data-stage="file"] #sign-in { display: none; } }          /* the main button signs in, and "Start again" keeps its place on the line */
+ @media (max-height: 600px) { #send-form[data-stage="file"] #picture > p.muted:only-child { display: none; } }          /* one of our pictures is known by itself: this line is only for the others */
+ @media (max-width: 759px) { #open-card .swap-picture :is(img, canvas) { height: auto; max-width: 7.5rem; } }          /* so that the buttons are seen with it; what is copied or saved keeps its size */
++/* on a phone the buttons stand above the large picture, so that nobody has to look for the next step (issue 448) */
++@media (max-width: 600px) {
++    #result .hand-out:has(#file-live) { display: flex; flex-direction: column; gap: 0; }
++    #result #result-main { display: contents; }
++    #result #result-main > * { margin: 0 0 var(--sg-sp-3); order: 3; }
++    #result #result-main > :nth-child(-n + 2) { order: 1; }
++    #result .hand-out > .as-picture { margin: 0 0 var(--sg-sp-3); order: 2; }
++}
+diff --git a/website/pages/index.html b/website/pages/index.html
+index af40f05b..62b3392b 100644
+--- a/website/pages/index.html
++++ b/website/pages/index.html
+@@ -17,8 +17,8 @@ api: yes
+ </div>
+ </div>
+ </div></section>
+-<div class="h-wrap"><div class="h-got" id="got"><div><b>Did somebody send you something?</b><p>Open the link, or paste it. A picture from Send? Choose it here<span class="h-wide">, or drop it on this page</span>.</p></div>
+-<div class="h-btns"><a class="h-btn h-btn--two" href="/open/">Open what I got</a><button class="h-btn h-btn--two" type="button" id="choose" hidden>Choose a picture</button><input type="file" id="got-file" accept="image/*" aria-label="Choose a picture" tabindex="-1" hidden></div>
++<div class="h-wrap"><div class="h-got" id="got"><div><b>Did somebody send you something?</b><p>Open the link, or paste it. A picture from Send? <span id="got-how">Choose it here</span><span class="h-wide">, or drop it on this page</span>.</p></div>
++<div class="h-btns"><a class="h-btn h-btn--two" href="/open/">Open what I got</a><button class="h-btn h-btn--two" type="button" id="paste-got" hidden>Paste picture</button><button class="h-btn h-btn--two" type="button" id="choose" hidden>Choose a picture</button><input type="file" id="got-file" accept="image/*" aria-label="Choose a picture" tabindex="-1" hidden></div>
+ <div id="got-picture" class="h-answer" role="status"></div></div></div>
+ <div class="h-hand" role="img" aria-label="Two pictures that Send made. Each has a password encrypted in it. In front, a dark card with the planet Saturn: the small marks of its wide ring are the encrypted message. Behind it, a light card with a butterfly: the marks of its wings are the message. A bubble says the words that open them, as on a call: maple river candle orbit velvet stone.">
+ <img class="h-hand__b" src="/assets/home/monarch.webp" alt="" width="520" height="650" decoding="async"><img class="h-hand__a" src="/assets/home/saturn.webp" alt="" width="720" height="900" decoding="async">
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index f4ff5efb..8c2a9967 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -17,8 +17,8 @@ head: <link rel="stylesheet" href="/assets/use-cases.css"><link rel="stylesheet"
+ <form id="manual-form" class="sg-form o-form">
+   <div class="o-drop">
+     <p class="o-big"><span class="on-computer">Drop the picture here</span><span class="on-phone">You got a picture?</span></p>
+-    <p><input type="file" id="open-picture" class="o-file" accept="image/png,image/jpeg,image/webp,image/gif,text/plain,.txt"><label class="btn" for="open-picture" id="choose-picture">Choose a picture</label></p>
+-    <p class="muted"><span class="on-computer">or paste it</span><span class="on-phone">Is it in a chat? Save it there first.</span></p>
++    <p><input type="file" id="open-picture" class="o-file" accept="image/png,image/jpeg,image/webp,image/gif,text/plain,.txt"><label class="btn" for="open-picture" id="choose-picture">Choose a picture</label> <button type="button" class="btn secondary" id="paste-picture" hidden>Paste picture</button></p>
++    <p class="muted"><span class="on-computer">or paste it</span><span class="on-phone" id="paste-how">Is it in a chat? Save it there first.</span></p>
+   </div>
+   <label for="manual">You got a link or a text? Paste it here</label>
+   <div class="o-line"><input id="manual" type="text" class="mono" placeholder="https://send.sgit.ai/open/…" autocomplete="off" aria-describedby="manual-says manual-help"><button class="btn secondary" type="submit" id="open-it">Open</button></div>
