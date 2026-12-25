@@ -17,7 +17,7 @@ It is live, and older than the last versions. No data goes anywhere: the page's 
 ## Done when
 
 - [x] No press is lost on these three pages
-- [ ] It is live, with v0.1.52
+- [x] It is live, with v0.1.56
 
 ## Fields
 
