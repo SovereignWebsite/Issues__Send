@@ -1,0 +1,401 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 99a103bc..8c93b608 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -120,6 +120,7 @@ jobs:
+           - { file: photo, part: module }      # the hidden data of a photo comes off before it is encrypted, read by Pillow (Issues__Send #450)
+           - { file: photo, part: pages }
+           - { file: photo, part: tool }      # /tools/photo-data/: see and remove what a photo says (Issues__Send #451)
++          - { file: sent, part: all }              # /sent/, what this browser sent (Issues__Send #448)
+           - { file: keys_picture, part: all }      # the picture of a sent file, made again on /keys/ (Issues__Send #418)
+           - { file: open, part: open }
+           - { file: viewers, part: media }      # what somebody sent, shown on /open/ (Issues__Send #399)
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+new file mode 100644
+index 00000000..aa8de26d
+--- /dev/null
++++ b/tests/test_sent.mjs
+@@ -0,0 +1,100 @@
++/* test_sent.mjs: /sent/, the files that this browser sent (Issues__Send #448, point 4). The list with no key in it, "Share again", why it
++ * cannot, "Forget it here" against "Stop it for everybody", and that the page asks nobody anything before a press. Every name is made up.
++ *
++ *   SEND_API=<checkout> node --test tests/test_sent.mjs         AXE=<axe-core> adds the accessibility check, SHOTS=<folder> keeps pictures */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import * as M from './browser.mjs'
++const { visitor, go, says, look, saved, picture, WAIT } = M
++before(M.start); after(M.end)
++
++const KEY = 'send.sgit.ai.keyring.v1', A = 'A'.repeat(43), FID = 'made-up-drive-file-0123456789abc'
++const kept = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)).entries, KEY)
++const item = (page, name) => page.locator('#sent li', { hasText: name })
++const toServer = v => v.sent.filter(s => s.includes(M.api.base))
++const clean = v => assert.deepEqual(v.faults, [])
++/** Sends one file through our server, as a person does. */
++async function sendOne(page, name, body, words = false) {
++    await M.toSend(page); await page.setInputFiles('#file', { name, mimeType: 'text/plain', buffer: Buffer.from(body) })
++    if (words) await M.choice(page, 'input[name=who][value=words]')
++    await page.click('#go'); await page.waitForSelector('#sent-note', { timeout: WAIT })
++}
++/** Puts entries in the list, as an earlier sending left them. */
++async function have(page, list) {
++    await page.goto(M.origin + '/sent/')
++    await page.evaluate(([k, base, list]) => { const d = JSON.parse(localStorage.getItem(k)) ?? { version: 1, entries: [] }; d.entries.push(...list.map((e, i) => ({ id: 't' + i, kind: 'send-transfer', endpoint: base, created: '2026-12-01T10:00:00.000Z', size: 2048, link: 'https://send.sgit.ai/open/', ...e }))); localStorage.setItem(k, JSON.stringify(d)) }, [KEY, M.api.base, list])
++    await page.reload(); await page.waitForSelector('#sent li')
++}
++
++describe('what this browser sent', () => {
++    test('nothing sent: it says so, offers one thing, and asks nobody', async () => {
++        const v = await visitor(), { page } = v; await go(page, '/sent/'); await says(page, '#sent', /sent no files yet/)
++        assert.equal(await page.locator('#ask-all').isVisible(), false); assert.equal(await page.locator('#sent a[href="/send/"]').count(), 1); assert.deepEqual(toServer(v), []); await look(page, 'sent-none'); clean(v); await v.context.close()
++    })
++    test('a sent file: from the page after the sending to the list; no key is shown; "Share again" gives the picture that opens it, byte for byte', async () => {
++        const v = await visitor({ token: true }), { page } = v, body = 'A made-up plan.\n'.repeat(30); await sendOne(page, 'plan.txt', body)
++        await page.click('#sent-note a[href="/sent/"]'); await says(page, '#sent', /plan\.txt/)
++        const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer'), [, key] = e.value.split('/'); assert.match(key, /^[\w-]{43}$/)
++        const html = await page.content(); for (const x of [key, e.deleteSecret, M.api.token]) assert.ok(!html.includes(x), 'no key and no secret is in the page')
++        assert.match(await item(page, 'plan.txt').innerText(), /Not checked[\s\S]*Sent on [\s\S]*It should work until /)
++        v.sent.length = 0; await page.reload(); await says(page, '#sent', /plan\.txt/); assert.deepEqual(toServer(v), [], 'the server is not asked before the press')
++        await item(page, 'plan.txt').getByRole('button', { name: 'Share again' }).click(); await says(page, '.keys-picture-box .progress', /Ready/); await look(page, 'sent-again')
++        const file = await saved(page, () => page.click('button[id^=save-picture-]')), w = await visitor(); await go(w.page, '/open/'); await w.page.setInputFiles('#open-picture', picture(file.body, 'send-file.png'))
++        assert.equal(String((await saved(w.page, () => w.page.click('#save-file', { timeout: WAIT }))).body), body)
++        await page.click('#ask-all'); await says(page, '#progress', /^1 works\./); assert.match(await item(page, 'plan.txt').innerText(), /It works until [\s\S]*Opened once/)
++        assert.ok(!toServer(v).some(s => s.includes(key)), 'the key goes to no server'); clean(v); clean(w); await w.context.close(); await v.context.close()
++    })
++    test('forget it here: the question says that it stops nothing, and the file still opens; no leaves it there', async () => {
++        const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'forget.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /forget\.txt/)
++        const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer')
++        v.accept = false; await page.click('[data-forget]'); assert.match(v.asked, /stops nothing/); assert.equal((await kept(page)).length, 2)
++        v.accept = true; await page.click('[data-forget]'); await says(page, '#progress', /Forgotten here: forget\.txt\. The file itself still works/); assert.deepEqual((await kept(page)).map(x => x.kind), ['send-access-token'])
++        assert.equal((await fetch(`${M.api.base}/api/transfers/info/${e.transferId}`)).status, 200, 'the server has it'); clean(v); await v.context.close()
++    })
++    test('stop it for everybody: the server deletes it, the list says so, and only "Forget it here" is left', async () => {
++        const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'stop.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /stop\.txt/)
++        const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer'), there = async () => { const r = await fetch(`${M.api.base}/api/transfers/info/${e.transferId}`); return r.ok && (await r.json()).status !== 'deleted' }
++        v.accept = false; await page.click('[data-stop]'); assert.match(v.asked, /cannot undo/); assert.equal(await there(), true)
++        v.accept = true; await page.click('[data-stop]'); await says(page, '#progress', /Stopped for everybody: stop\.txt/); assert.equal(await there(), false)
++        assert.match(await item(page, 'stop.txt').innerText(), /You stopped it on /); assert.deepEqual(await item(page, 'stop.txt').getByRole('button').allInnerTexts(), ['Forget it here']); await look(page, 'sent-stopped'); clean(v); await v.context.close()
++    })
++    test('stopped somewhere else: "Check if they still work" says that it is gone, and it cannot be shared again', async () => {
++        const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'else.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /else\.txt/); const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer')
++        await fetch(`${M.api.base}/api/transfers/delete/${e.transferId}`, { method: 'DELETE', headers: { 'x-sgraph-access-token': M.api.token, 'x-sgraph-transfer-delete-auth': e.deleteSecret } })
++        await page.click('#ask-all'); await says(page, '#progress', /0 work\. 1 does not work any more/); assert.match(await item(page, 'else.txt').innerText(), /Gone/); assert.equal(await page.locator('[data-again], [data-stop]').count(), 0); await v.context.close()
++    })
++    test('why not: six words, one person, a Google Drive, no access key, an end that is over, an old entry with no end noted', async () => {
++        for (const viewport of [{ width: 390, height: 844 }, { width: 320, height: 640 }]) {
++            const v = await visitor({ viewport }), { page } = v, soon = Date.now() + 5 * 86400e3
++            await have(page, [
++                { label: 'words.pdf (with a passphrase)', value: `id1/s.${A}`, transferId: 'id1', deleteSecret: 'd', ends: soon, most: 1 },
++                { label: 'person.pdf (for the key sha256:0011223344556677)', value: `id2/s.${A}`, transferId: 'id2', deleteSecret: 'd', ends: 0 },
++                { label: 'drive.pdf (in your Google Drive)', value: `g.${FID}/${A}`, where: 'google-drive', fileId: FID, endpoint: undefined },
++                { label: 'back.pdf (taken back)', value: `g.${FID}/${A}`, where: 'google-drive', fileId: FID, endpoint: undefined, link: null, revoked: '2026-12-02T10:00:00.000Z' },
++                { label: 'over.pdf', value: `id3/${A}`, transferId: 'id3', deleteSecret: 'd', ends: Date.now() - 86400e3 },
++                { label: 'a very long name of a made-up file that somebody gave no thought to (final) (2).pdf', value: `id4/${A}`, transferId: 'id4', deleteSecret: 'd' }])
++            const all = n => item(page, n).innerText(), has = (n, at) => item(page, n).locator(at).count()
++            assert.match(await all('words.pdf'), /^words\.pdf\n[\s\S]*or until it was opened once[\s\S]*cannot share it again[\s\S]*you need an access key for [\s\S]*it ends by itself/); assert.equal(await has('words.pdf', '[data-again], [data-stop]'), 0)
++            assert.match(await all('person.pdf'), /^person\.pdf\n[\s\S]*with no end date[\s\S]*for one person/)
++            assert.match(await all('drive.pdf'), /your Google Drive[\s\S]*until you take it back[\s\S]*open it in your Google Drive/); assert.equal(await has('drive.pdf', '[data-again]'), 1); assert.equal(await has('drive.pdf', `a[href="https://drive.google.com/file/d/${FID}/view"][rel~=noreferrer]`), 1)
++            assert.match(await all('back.pdf'), /You stopped it on 2 December 2026/); assert.match(await all('over.pdf'), /It ended on /); assert.equal(await has('over.pdf', '[data-again]'), 0)
++            assert.match(await all('(final) (2).pdf'), /We do not know its end date here/); assert.equal(await has('(final) (2).pdf', '[data-again]'), 1)
++            await look(page, 'sent-why-' + viewport.width); clean(v); await v.context.close()
++        }
++    })
++    test('many files: twenty first, and all with one press; a file that another tab removes goes here too', async () => {
++        const v = await visitor(), { page } = v; await have(page, Array.from({ length: 23 }, (_, i) => ({ label: `made-up-${i}.txt`, value: `id${i}/${A}`, transferId: `id${i}` })))
++        assert.equal(await page.locator('#sent li').count(), 20); await page.click('#show-all'); assert.equal(await page.locator('#sent li').count(), 23)
++        const other = await v.context.newPage(); await other.goto(M.origin + '/sent/'); await other.click('[data-forget] >> nth=0'); await says(page, '#how-many', /22 files/); clean(v); await v.context.close()
++    })
++    test('on a phone "Share the picture" comes first, and gives the picture to the sheet of the phone', async () => {
++        const v = await visitor({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } }), { page } = v; await v.context.addInitScript(() => { navigator.canShare = () => true; navigator.share = async d => { window.shared = [d.files[0].name, d.files[0].type] } })
++        await have(page, [{ label: 'phone.txt', value: `id1/${A}`, transferId: 'id1' }]); await page.click('[data-again]'); await says(page, '.keys-picture-box .progress', /Ready/)
++        assert.deepEqual(await page.locator('.keys-picture-box button').allInnerTexts(), ['Share the picture', 'Copy the picture', 'Save the picture'])
++        await page.click('button[id^=share-picture-]'); await says(page, '.keys-picture-box', /Picture shared/); assert.deepEqual(await page.evaluate(() => window.shared), ['send-file.png', 'image/png']); clean(v); await v.context.close()
++    })
++    test('a name that is HTML stays a name', async () => {
++        const v = await visitor(), { page } = v; await have(page, [{ label: '<img src=x onerror=alert(1)>.txt', value: `id1/${A}`, transferId: 'id1' }])
++        assert.equal(await page.locator('#sent img').count(), 0); assert.match(await page.innerText('#sent'), /<img src=x/); clean(v); await v.context.close()
++    })
++})
+diff --git a/website/assets/app/hand-over.js b/website/assets/app/hand-over.js
+index b7772648..6d91dc93 100644
+--- a/website/assets/app/hand-over.js
++++ b/website/assets/app/hand-over.js
+@@ -133,7 +133,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+     box.replaceChildren(h('div', { class: 'sent-top' }, look || '', h('div', {}, heading, h('p', { id: 'sent-name' }, h('strong', {}, file.name), ' ', h('span', { class: 'muted' }, bytesLabel(file.size))))), intro,
+             twoLink, h('div', { class: 'two hand-out' }, h('div', { class: 'as-picture' }, h('div', { class: 'live', id: 'file-live' }, image, says)), main),
+             sides,
+-            h('p', { class: 'muted', id: 'sent-note' }, note, ' Kept in ', h('a', { href: '/keys/' }, 'your keys'), ' on this device.'),
++            h('p', { class: 'muted', id: 'sent-note' }, note, ' It is in ', h('a', { href: '/sent/' }, 'the list of what you sent'), ', on this device.'),
+             h('details', { class: 'more', id: 'more-ways' }, h('summary', {}, 'More choices'), h('div', {}, drawings, oldLink)),
+             h('details', { class: 'take-back' }, h('summary', {}, 'Take it back, now or later'), back),
+             again)
+diff --git a/website/assets/app/keys-picture.js b/website/assets/app/keys-picture.js
+index 1074ef26..af7c3c16 100644
+--- a/website/assets/app/keys-picture.js
++++ b/website/assets/app/keys-picture.js
+@@ -1,4 +1,4 @@
+-/* keys-picture.js: the picture of a sent file, made again on /keys/ (Issues__Send #418). It loads when "Make the picture" is pressed.
++/* keys-picture.js: the picture of a sent file, made again on /keys/ (Issues__Send #418). It loads when "Make the picture" is pressed there, or "Share again" on /sent/ (#448).
+  *
+  * Only for a file that whoever has the picture can open: there the keyring keeps the key itself, "<address>/<key>", and the picture is the
+  * same one as at sending (the address and the key, ../secret/file-card.mjs, drawn by ../secret/live.mjs as hand-over.js does). For six words
+@@ -21,9 +21,14 @@ export function makePicture(e) {
+     live.set({ text: pack({ where: got.where, key: got.key }), days: 0, template: { id: TEMPLATE }, kind: { id: 'drawn', shape: 'drawn' }, artwork: { drawing: 0, mood: 0 }, words: null,
+         as: cardFor({ name: 'send-file.png', size: e.size ? short(e.size) : 'a file', place: google ? 'google' : 'send', until, part: false }) }, { soon: true })
+     const card = () => live.now() ? Promise.resolve(live.now()) : live.ready()
++    // On a phone: the sheet of the phone. It opens only from the press itself, so the button waits until the picture is there.
++    const share = matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File([], 'send-file.png', { type: 'image/png' })] }) && button('Share the picture', async () => {
++        const c = live.now(); if (!c) return status(did, 'The picture is not ready yet. Try again in a moment.')
++        try { await navigator.share({ files: [c.file] }); status(did, 'Picture shared.', 'ok') } catch (x) { status(did, x.name === 'AbortError' ? 'Nothing was shared.' : 'Your browser did not share it. Save the picture, and send it from your chat.', x.name === 'AbortError' ? '' : 'error') }
++    }, '', { id: `share-picture-${e.id}` })
+     const copy = !!(navigator.clipboard?.write && window.ClipboardItem) && button('Copy the picture', async () => {
+         try { const c = card(); await navigator.clipboard.write([new ClipboardItem({ 'image/png': c.then(x => x.file) })]); status(did, 'Picture copied. Paste it in the chat.', 'ok') } catch { status(did, 'Not copied. Save the picture.', 'error') }
+-    }, '', { id: `copy-picture-${e.id}` })
+-    const save = button('Save the picture', async () => { try { const c = await card(); saveAs(c.file, c.file.name, 'image/png'); status(did, 'Picture saved. Send it in any chat.', 'ok') } catch { status(did, 'There is no picture to save.', 'error') } }, copy ? 'secondary' : '', { id: `save-picture-${e.id}` })
+-    return { node: h('div', { class: 'keys-picture-box' }, h('p', {}, 'Whoever has this picture can open the file. Give it only to the right person.'), image, says, row(copy, save), did), close: () => live.clear() }
++    }, share ? 'secondary' : '', { id: `copy-picture-${e.id}` })
++    const save = button('Save the picture', async () => { try { const c = await card(); saveAs(c.file, c.file.name, 'image/png'); status(did, 'Picture saved. Send it in any chat.', 'ok') } catch { status(did, 'There is no picture to save.', 'error') } }, share || copy ? 'secondary' : '', { id: `save-picture-${e.id}` })
++    return { node: h('div', { class: 'keys-picture-box' }, h('p', {}, 'Whoever has this picture can open the file. Give it only to the right person.'), image, says, row(share, copy, save), did), close: () => live.clear() }
+ }
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 4034e962..98e82214 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -1,7 +1,7 @@
+ /* open.js: with a link in the address this page is one card about that one thing, and without one it takes a picture, a link or a text (issues 387 and 393). After the # it opens a transfer
+  * link, with or without its key, a friendly token, a file in the sender's own Google Drive (open-google.js), a read key or a vault key. open-file.js has the card of every file, and unlock.js opens a
+  * locked key first. A secret for one person opens here, where their key is. Any other goes on to /secret/, which can talk to nobody (issue 315, ../secret/pass-on.mjs). An access key in a picture:
+- * access-take.js. The key of a file in a picture (issue 418): with the address, or as one half, and then the link is the other half. Nothing is uploaded; opening needs no token. */
++ * access-take.js. The key of a file in a picture (issue 418): with the address, or as one half, and then the link is the other half. Nothing is uploaded. */
+ import { loadApi, settings } from './api.js'
+ import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
+ import { goTo } from '../for.js'
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index 721636f1..42a2bedd 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -107,7 +107,7 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+         })
+         return [h('p', {}, 'This stops the sharing and puts the encrypted file in the bin of your Drive. It cannot undo a copy that somebody already has.'),
+             h('p', {}, back), tells,
+-            h('p', { class: 'muted' }, 'Do you want to do it later? Open your Google Drive, find ', h('span', { class: 'mono' }, name), ', stop sharing it, and delete it. The address and the key are kept in ', h('a', { href: '/keys/' }, 'your keys'), ' on this device.')]
++            h('p', { class: 'muted' }, 'Do you want to do it later? Open your Google Drive, find ', h('span', { class: 'mono' }, name), ', stop sharing it, and delete it. It is in ', h('a', { href: '/sent/' }, 'the list of what you sent'), ', on this device.')]
+     }
+     drawTop()      // "Sign in" is in the bar from the start
+     return { MOST: google.MAX_BYTES, radio, show, send: sendIt, canSend: google.canSend, signedIn: google.isSignedIn, signIn }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index a7a36e16..e14e2c1f 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -514,9 +514,9 @@ async function sendTransfer(file, how, view) {
+     tally('file.sent', sizeBand(file.size))
+     status(el.prog, `Sent: ${bytesLabel(all)} of ciphertext. The server has the bytes, not the name, not the key.`, 'ok')
+     // The keyring is plain text. For a locked key it holds what was handed over, and never the bare key: hand-over.js changes it when the person chooses another way.
+-    const label = how => file.name + lockedHow(how), entry = cfg.ring.add({ kind: send.KEYRING_KINDS.TRANSFER, label: label(how), value: `${id}/${locked.keyPart}`, transferId: id, link: send.link.transferLink({ openUrl: openUrl(), transferId: id }), deleteSecret, endpoint: cfg.endpoint, size: file.size })
++    const label = how => file.name + lockedHow(how), entry = cfg.ring.add({ kind: send.KEYRING_KINDS.TRANSFER, label: label(how), value: `${id}/${locked.keyPart}`, transferId: id, link: send.link.transferLink({ openUrl: openUrl(), transferId: id }), deleteSecret, endpoint: cfg.endpoint, size: file.size, ends: expiresAt, most: Number($('#downloads').value) })
+     return { address: id, place: 'send', until: untilLine(expiresAt || null).replace(/^Our page opens it/, 'It works'), note: days ? `It works for ${days} day${days > 1 ? 's' : ''}.` : 'It has no end date.', locked, entry, label,
+-        back: h('p', { class: 'muted' }, 'It is in ', h('a', { href: '/keys/' }, 'your keys'), free ? ' on this device. To stop it before it ends, you need an access key of your own.' : ' on this device. You can stop it there. Press "Revoke transfer".') }
++        back: h('p', { class: 'muted' }, 'It is in ', h('a', { href: '/sent/' }, 'your list'), free ? ' on this device. To stop it before it ends, you need an access key of your own.' : ' on this device. You can stop it there.') }
+ }
+ 
+ async function sendVault(picked, view) {
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+new file mode 100644
+index 00000000..5e0b2662
+--- /dev/null
++++ b/website/assets/app/sent.js
+@@ -0,0 +1,96 @@
++/* sent.js: /sent/, the files that this browser sent (Issues__Send #448, point 4). It reads the keyring on this device and nothing else.
++ *
++ * Nothing leaves the browser when the page opens. "Check if they still work" asks our server about each file by its address, never with its
++ * key, and that counts as no download. Google is not asked. No key is shown here: /keys/ does that. "Forget it here" and "Stop it for
++ * everybody" are two buttons with two questions, because the first one stops nothing. */
++import { loadApi, settings } from './api.js'
++import { $, h, button, status, failed, bytesLabel } from './ui.js'
++
++const FIRST = 20, DAY = { dateStyle: 'long' }, day = t => new Date(t).toLocaleDateString('en-GB', DAY), time = t => new Date(t).toLocaleString('en-GB', { ...DAY, timeStyle: 'short' })
++const send = await loadApi(), cfg = settings(send), ring = cfg.ring, K = send.KEYRING_KINDS
++const el = { box: $('#sent'), prog: $('#progress'), askRow: $('#ask-row'), ask: $('#ask-all') }
++const told = new Map()                 // what the server said, by the id of the entry; only while this page is open
++let shown = FIRST
++
++const google = e => e.where === 'google-drive', host = e => new URL(e.endpoint).host
++const files = () => ring.list({ kind: K.TRANSFER })
++const keyFor = e => ring.list({ kind: K.ACCESS_TOKEN }).find(t => t.endpoint === e.endpoint)?.value
++/** The policy of this page names the server of Settings and those with an access key (policy.js). No other one can be asked. */
++const reachable = e => !google(e) && !!e.transferId && (e.endpoint === cfg.endpoint || !!keyFor(e))
++/** The name as the person knows it, without what the keyring adds for itself. */
++const nameOf = e => e.label.replace(/ \((?:taken back|in your Google Drive)\)$/, '').replace(/ \((?:with a passphrase|for the key [^()]*)\)$/, '')
++const bare = e => /^[\w-]{43}$/.test(e.value.split('/')[1] ?? '')
++
++/** One of: stopped, ended, gone, works, open (nobody asked yet), with the sentence for the person. */
++function stateOf(e) {
++    if (e.revoked) return ['stopped', 'Stopped', `You stopped it on ${day(e.revoked)}. Nothing opens it any more.`]
++    if (google(e)) return ['open', 'In your Drive', 'It works until you take it back in your Google Drive. We cannot look there.']
++    const s = told.get(e.id)
++    if (s?.gone) return ['gone', 'Gone', 'The server does not have it any more. Nothing opens it.']
++    if (s?.ended) return ['ended', 'Ended', 'It ended, or it was opened as often as it may be.']
++    const ends = s?.ends ?? e.ends
++    if (ends && ends < Date.now()) return ['ended', 'Ended', `It ended on ${day(ends)}.`]
++    const until = ends ? `until ${time(ends)}` : ends === 0 ? 'with no end date' : ''
++    if (s?.works) return ['works', 'Works', `It works ${until || 'now'}. ${!s.count ? 'Nobody opened it yet' : s.count === 1 ? 'Opened once' : `Opened ${s.count} times`}${s.most ? `, of ${s.most} at most` : ''}.`]
++    if (s?.silent) return ['open', 'Not known', 'The server did not answer. Try again later.']
++    return ['open', 'Not checked', until ? `It should work ${until}${e.most ? `, or until it was opened ${e.most === 1 ? 'once' : `${e.most} times`}` : ''}.` : 'We do not know its end date here. Check if it still works.']
++}
++
++function draw() {
++    const all = files()
++    el.askRow.classList.toggle('hidden', !all.some(e => reachable(e) && !e.revoked))
++    if (!all.length) return el.box.replaceChildren(h('p', { id: 'none' }, 'This browser sent no files yet, or somebody removed the list. '), h('p', {}, h('a', { class: 'btn', href: '/send/' }, 'Send a file')))
++    el.box.replaceChildren(h('h2', { id: 'how-many' }, all.length === 1 ? 'One file' : `${all.length} files, the newest first`), h('ul', { class: 'list sent-list' }, all.slice(0, shown).map(one)),
++        all.length > shown && button(`Show all ${all.length}`, () => { shown = Infinity; draw() }, 'secondary', { id: 'show-all' }) || '')
++}
++
++function one(e) {
++    const [state, word, says] = stateOf(e), name = nameOf(e), alive = !['stopped', 'ended', 'gone'].includes(state), place = h('div', { class: 'keys-picture-place' })
++    let made = null
++    const again = alive && bare(e) && button('Share again', async () => {
++        if (made) { made.close(); made = null; place.replaceChildren(); again.setAttribute('aria-expanded', 'false'); return }
++        again.disabled = true
++        try { made = (await import('./keys-picture.js')).makePicture(e); if (made) { place.replaceChildren(made.node); again.setAttribute('aria-expanded', 'true') } } catch (err) { failed(el.prog, err) }
++        again.disabled = false
++    }, '', { 'data-again': e.id, 'aria-expanded': 'false' })
++    const why = [], stop = alive && !google(e) && e.deleteSecret && keyFor(e) && button('Stop it for everybody', () => stopIt(e, name, stop), 'danger', { 'data-stop': e.id })
++    if (alive && !bare(e)) why.push('You cannot share it again from here. It was encrypted with a passphrase or for one person, and this browser keeps only the encrypted key. Send the file again.')
++    if (alive && google(e)) why.push(['To stop it for everybody, ', h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(e.fileId)}/view`, target: '_blank', rel: 'noopener noreferrer' }, 'open it in your Google Drive'), '. Stop sharing it there, or delete it.'])
++    else if (alive && !stop) why.push(!e.deleteSecret ? 'You cannot stop it from here.' : [`To stop it for everybody, you need an access key for ${host(e)}. Put it in `, h('a', { href: '/settings/' }, 'Settings'), '. ', e.ends ? 'Or wait: it ends by itself.' : ''])
++    return h('li', { 'data-state': state }, h('h3', {}, name), h('p', { class: 'sent-line' }, h('span', { class: `sg-status ${alive ? 'sg-status-trial' : 'sg-status-absent'}` }, word), ' ', h('span', { class: 'muted' }, [`Sent on ${day(e.created)}`, e.size && bytesLabel(e.size), google(e) ? 'your Google Drive' : host(e)].filter(Boolean).join(' · '))),
++        h('p', {}, says), why.map(w => h('p', { class: 'muted' }, w)),
++        h('div', { class: 'row-actions' }, again, button('Forget it here', () => forget(e, name, alive), 'secondary', { 'data-forget': e.id }), stop), place)
++}
++
++function forget(e, name, alive) {
++    if (!confirm(`Forget "${name}" on this device?${alive ? ' It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.' : ''}`)) return
++    ring.remove(e.id); draw(); status(el.prog, `Forgotten here: ${name}.${alive ? ' The file itself still works.' : ''}`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })
++}
++
++async function stopIt(e, name, pressed) {
++    if (!confirm(`Stop "${name}" for everybody? The server deletes the encrypted file, and no picture opens it any more. You cannot undo this. What somebody saved already stays with them.`)) return
++    pressed.disabled = true
++    try {
++        await new send.SendTransfers({ endpoint: e.endpoint, accessToken: keyFor(e) }).remove(e.transferId, e.deleteSecret)
++        ring.update(e.id, { revoked: new Date().toISOString(), deleteSecret: null })
++        draw(); status(el.prog, `Stopped for everybody: ${name}. The server deleted it.`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })
++    } catch (err) { failed(el.prog, err); el.prog.scrollIntoView({ block: 'nearest' }); pressed.disabled = false }
++}
++
++async function ask(e) {
++    try {
++        const i = await new send.SendTransfers({ endpoint: e.endpoint }).info(e.transferId), ends = i.expires_at > 0 ? i.expires_at : 0, most = i.max_downloads || 0, count = i.download_count ?? 0
++        if (i.status === 'deleted') return { gone: true }
++        return (i.is_expired ?? (ends && Date.now() > ends)) || i.status === 'exhausted' || (most && count >= most) ? { ended: true } : { works: true, ends, most, count }
++    } catch (x) { return x.code === 'ENOTFOUND' ? { gone: true } : x.code === 'EGONE' ? { ended: true } : { silent: true } }
++}
++
++el.ask.addEventListener('click', async () => {
++    const all = files().filter(e => reachable(e) && !e.revoked), n = { works: 0, over: 0, silent: 0 }
++    el.ask.disabled = true; status(el.prog, 'Asking the server…')
++    for (const e of all) { const s = await ask(e); told.set(e.id, s); n[s.works ? 'works' : s.silent ? 'silent' : 'over']++ }
++    draw(); el.ask.disabled = false
++    status(el.prog, [`${n.works} ${n.works === 1 ? 'works' : 'work'}.`, n.over && `${n.over} ${n.over === 1 ? 'does' : 'do'} not work any more.`, n.silent && `For ${n.silent} the server did not answer.`].filter(Boolean).join(' '), n.silent ? 'error' : 'ok')
++})
++addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') draw() })          // sent, stopped or removed in another tab
++draw()
+diff --git a/website/assets/secret/carry.mjs b/website/assets/secret/carry.mjs
+index 68518730..039e706e 100644
+--- a/website/assets/secret/carry.mjs
++++ b/website/assets/secret/carry.mjs
+@@ -1,7 +1,7 @@
+ /* carry.mjs: what else a picture can hold. Beside a sealed secret that is a public key, an access key that is locked (access-card.mjs), the key of a file that was sent
+  * (file-card.mjs), and the private key of a test agent, which is published on purpose. The strip then starts with the mark of the text form, "to." or "private.",
+  * and after it stand the bytes of that text. The first byte of a sealed secret is its version and type, 17, 18 or 19 today,
+- * and never a letter. So a reader knows which of them it has before it does anything with it. */
++ * and never a letter. So a reader knows which it has. */
+ /** The most bytes of text in a secret from /send/. The cells of the strip are still 6 pixels wide then, so a chat may make the picture smaller
+  *  and save it again as JPEG: tests/test_agents.mjs does that. */
+ export const ROOM = 1500
+diff --git a/website/assets/secret/given.mjs b/website/assets/secret/given.mjs
+index a4814ae8..7740833c 100644
+--- a/website/assets/secret/given.mjs
++++ b/website/assets/secret/given.mjs
+@@ -2,7 +2,7 @@
+  * text that our own pages put beside a picture (drag.mjs). A browser gives a file along for most pictures, and not always when they come from another window.
+  *
+  * The HTML is from a stranger. It never becomes a page or an element: one strict pattern takes the address of a picture out of it, and only an address that holds the picture
+- * itself, or one that this browser made for our own site. An address of a server is not looked at, so nothing is ever asked of one.
++ * itself, or one that this browser made for our own site. An address of a server is not looked at.
+  * The pattern stops at the next < and after 4,096 letters, so that long HTML made to be slow is still answered at once. */
+ export const OWN = 'application/x-send-encrypted'
+ const ADDRESS = /<img\b[^<>]{0,4096}?\ssrc\s{0,9}=\s{0,9}["']?(data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*|blob:[\w:/.-]+)(?=["'\s>])/gi
+diff --git a/website/data/features.json b/website/data/features.json
+index 5e4b6890..02814822 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -445,6 +445,12 @@
+           "since": "v0.1.52",
+           "evidence": "`assets/app/keys-picture.js`, `assets/app/keys.js`"
+         },
++        {
++          "feature": "What you sent, at /sent/: the files that this browser sent, with the day, the place and if each one still works. Share the picture again, forget the file here, or stop it for everybody. No key is shown, and the list goes nowhere",
++          "status": "trial",
++          "since": "v0.1.62",
++          "evidence": "`assets/app/sent.js`, `/sent/`, `tests/test_sent.mjs` (Issues__Send #448)"
++        },
+         {
+           "id": "contacts",
+           "feature": "Contacts: the public keys of the people you send to, in this browser only, each with a name, its fingerprint, where it came from, the date and whether you compared it. Add one from a link, a pasted key or a picture; rename, remove, export and import as one file, after which they count as not compared. A private key is refused, and a changed key is a warning. A name that looks like one that is there is a warning too, with both keys; that uses a small table of Latin, Cyrillic and Greek letters, and not the full list of Unicode",
+diff --git a/website/pages/keys/index.html b/website/pages/keys/index.html
+index 408aca23..8e29bed3 100644
+--- a/website/pages/keys/index.html
++++ b/website/pages/keys/index.html
+@@ -12,6 +12,7 @@ pictures: own
+ <p>The keys of other people are in <a href="/contacts/">your contacts</a>. To try the whole way with nothing real, there are <a href="/test-agents/">test agents</a>.</p>
+ 
+ <h2 id="keyring">The keyring on this device</h2>
++<p>Do you look for a file that you sent? <a href="/sent/">What you sent</a> lists them, with no keys to see.</p>
+ <p>Every other key this site made or was given, in this browser. A vault key that is not written down is a vault that is lost, and a key pasted into a chat is a key that is kept by someone else.</p>
+ <div id="about-ring" class="sg-warn hidden"><strong>What this keyring is, and is not.</strong> Your own key above is not in it. The keyring is one JSON document in this browser's storage, in plaintext: anyone with this device and this profile can read it, and clearing site data deletes it. It is not synced and not uploaded. For keys that matter, export the document to a password manager. <a href="/learn/vaults-and-keys/">Vaults and keys</a> says where each kind of key should live.</div>
+ <div id="keys"></div>
+diff --git a/website/pages/sent/index.html b/website/pages/sent/index.html
+new file mode 100644
+index 00000000..48640b25
+--- /dev/null
++++ b/website/pages/sent/index.html
+@@ -0,0 +1,22 @@
++---
++title: What you sent
++description: The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, forget a file here, or stop it for everybody. The list stays in this browser.
++policy: [server, keyring]
++pictures: own
++---
++<h1>What you sent</h1>
++<p class="sg-lead">The files that you sent from this browser. The list stays here. It is on no other device, and we cannot see it.</p>
++<p id="ask-row" class="row-actions hidden"><button type="button" id="ask-all" class="btn secondary">Check if they still work</button></p>
++<p id="progress" class="progress" role="status"></p>
++<div id="sent"><p>Looking in this browser…</p></div>
++<noscript><p>This page needs JavaScript, because the list is kept only in your browser.</p></noscript>
++
++<h2 id="two-things">Forget it here, or stop it for everybody</h2>
++<ul>
++<li><strong>Forget it here</strong> takes the file out of this list. The file still works for whoever has the picture.</li>
++<li><strong>Stop it for everybody</strong> deletes the encrypted file on our server. Then no picture opens it. What somebody saved before that stays with them.</li>
++</ul>
++<h2 id="not-here">What is not in this list</h2>
++<p>A secret that you typed, and a file that is whole inside its picture. This browser keeps nothing of them, so we cannot show them, and nobody can stop them. Files in a vault are in <a href="/vaults/">Vaults</a>.</p>
++<p>Whoever uses this browser can see this list, and can open the files. The keys are under <a href="/keys/">Keys</a>. There you can also save them, or remove everything from this browser.</p>
++<script type="module" src="/assets/app/sent.js"></script>
+diff --git a/website/site.json b/website/site.json
+index 5beec5a7..642cb316 100644
+--- a/website/site.json
++++ b/website/site.json
+@@ -68,6 +68,10 @@
+           "title": "Your key, and the keyring",
+           "href": "/keys/"
+         },
++        {
++          "title": "What you sent",
++          "href": "/sent/"
++        },
+         {
+           "title": "Your contacts",
+           "href": "/contacts/"
