@@ -1,5 +1,11 @@
 # The photo tool, read by a second program, and one gap closed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../../../send-304/README.md) / [send-451: A tool that shows, changes and removes the hidden data of a photo](../../README.md)<br>
+> **[Comment on issue #451](https://github.com/SovereignWebsite/Issues__Send/issues/451)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-451/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026, for issues 450 and 451.
 
 ![The tool with four made-up photos: names of people in one, a place in another, other data in the third, and nothing in the last](cards.webp)

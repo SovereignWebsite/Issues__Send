@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../send-304/README.md) / **send-451**<br>
-> **[Comment on issue #451](https://github.com/SovereignWebsite/Issues__Send/issues/451)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-451/)
+> **[Comment on issue #451](https://github.com/SovereignWebsite/Issues__Send/issues/451)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-451/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 25 Dec 2026: "image metadata viewer, editor and removal is a good tool to add to the site"

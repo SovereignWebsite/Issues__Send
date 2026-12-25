@@ -1,5 +1,11 @@
 # "What you sent": point 4 of issue 448
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-418](../../../../send-418/README.md) / [send-448: On a phone, send a photo through Drive and open it from a picture](../../../README.md)<br>
+> **[Comment on issue #448](https://github.com/SovereignWebsite/Issues__Send/issues/448)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-448/)<br>
+> Pages: [work/README.md](../../README.md) · [work/cl-2/README.md](../README.md) · **work/cl-2/sent/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026.
 
 ![On a phone: the page What you sent, with three made-up files. Each one has its day, its size, its place, how long it works, and its buttons](phone.webp)
