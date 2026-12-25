@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../send-304/README.md) / **send-415**<br>
-> **[Comment on issue #415](https://github.com/SovereignWebsite/Issues__Send/issues/415)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-415/)
+> **[Comment on issue #415](https://github.com/SovereignWebsite/Issues__Send/issues/415)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-415/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 24 Dec 2026, on the tools: "for all of them, do you have [...] the next step for SG Send? [...] imagine somebody goes, oh, I want to create a password [...] have an option to generate a UID, a GUID, because in fact, in the past, I've used websites to do that for me [...] it would be cool to have there literally the mode, the component, and this is why everything should be components, because in that tool, I should be able to use the components, for example, to generate the image or send the file or save it as a file or save it somewhere. In my Google Drive."

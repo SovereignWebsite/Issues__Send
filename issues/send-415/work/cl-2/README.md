@@ -1,5 +1,11 @@
 # From the tools on to Google Drive, or through our server: the rest of issue 415
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../../../send-304/README.md) / [send-415: Every tool ends in sending: what you made goes on as a picture, a file, a link or into your Drive](../../README.md)<br>
+> **[Comment on issue #415](https://github.com/SovereignWebsite/Issues__Send/issues/415)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-415/)<br>
+> Pages: **work/cl-2/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026.
 
 ![At 320 pixels: the new part under the picture of a password, and the box on the home page with the password in it. The password and the words are made up](tools.webp)
