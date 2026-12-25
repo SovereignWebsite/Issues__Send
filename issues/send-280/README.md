@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../send-164/README.md) / **send-280**<br>
 > **[Comment on issue #280](https://github.com/SovereignWebsite/Issues__Send/issues/280)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-280/)<br>
-> Pages: [work/file-picture/format-1.md](work/file-picture/format-1.md)
+> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/file-picture/format-1.md](work/file-picture/format-1.md)
 <!-- /nav -->
 
 Part of [send-164](../send-164/). Its brother for a secret is [send-170](../send-170/).

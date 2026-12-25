@@ -1,5 +1,11 @@
 # QA of a file inside a picture: pass, with one repair before people get such pictures
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-280: Send a file as a picture that only one person can open](../../README.md)<br>
+> **[Comment on issue #280](https://github.com/SovereignWebsite/Issues__Send/issues/280)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-280/)<br>
+> Pages: **work/cl-2/README.md** · [work/file-picture/format-1.md](../file-picture/format-1.md)
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 24 December 2026, for issue 280. Checked: `send-48-next` (c2fd6eb, v0.1.48), with fresh eyes on a phone and then with what people do. Chromium only.
 
 ![Before: a photo of our picture, dropped on the home page, is offered to be sent on with Google Drive. After: the page says that the file is gone, and what to ask the sender for](before-and-after.webp)
