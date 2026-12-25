@@ -1,0 +1,276 @@
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index ca14f319..d0c2ea16 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -186,6 +186,28 @@ describe('two browsers side by side: three messages, two drags', () => {
+         await dora.page.click('#swap-answer'); await dora.page.click('#swap-replace', { timeout: WAIT }); assert.equal(await dora.page.innerText('#swap-replaced'), 'Kept as Ana Made-Up, not compared yet.')
+         await mal.context.close(); await dora.context.close()
+     })
++    test('your own card is told as your own, and nobody is kept; the number to compare is one number on every page of the two', async () => {
++        const count = page => page.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).length), before = await count(ana.page)
++        await home(ana.page); await give(ana.page, 'my-key-card.png', card); await ana.page.waitForSelector('#swap-own', { timeout: WAIT })
++        assert.match(await ana.page.innerText('#swap-own'), /^This is your own key\. Send this picture to the other person/); assert.equal(await ana.page.locator('#swap-answer').count(), 0); assert.equal(await count(ana.page), before)
++        const number = async ({ page }, name) => { await page.goto(origin + '/contacts/'); return (await page.locator('.person', { hasText: name }).locator('.compare').first().innerText()).replace(/\s+/g, ' ') }, wanted = benPair.replace(/^To compare:/, '').trim().replace(/\s+/g, ' ')
++        assert.match(wanted, /^(\d{5} ){7}\d{5}$/); assert.equal(await number(ana, benName), wanted); assert.equal(await number(ben, 'Ana Made-Up'), wanted)
++        await ana.page.click(`button[aria-label="Send to ${benName}"]`); await ana.page.waitForFunction(w => document.querySelector('#their-key-says .compare')?.textContent === w, wanted, { timeout: WAIT })
++        await home(ana.page); await give(ana.page, 'my-answer.png', answer); await ana.page.click('#swap-keep', { timeout: WAIT })
++        await ana.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); assert.equal(await ana.page.innerText('#to-notice'), `For ${benName}. Type a secret or choose a file. Only they can open it.`)
++        await ana.page.evaluate(() => { const r = document.querySelector('input[name=who][value=open]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) }); await ana.page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // the line goes with the person
++    })
++    test('the backup is offered with the card already, and stays when the name changes; a name that is too long says so; a key card given to another page is named', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await home(page); await page.click('#swap-keys'); await page.waitForSelector('#swap-picture img', { timeout: WAIT })
++        assert.equal(await page.innerText('h1'), 'Swap keys with somebody'); const at = await page.locator('#swap-picture ~ .swap-side .row-actions .btn').first().boundingBox(); assert.ok(at.y + at.height <= 844, `the first button is on the first screen: ${at.y + at.height}`)
++        await page.fill('#swap-name', 'ж'.repeat(40)); await page.waitForFunction(() => /too long/.test(document.querySelector('#swap-says')?.textContent), null, { timeout: WAIT })
++        await page.click('#swap-save-backup'); await page.waitForSelector('#swap-backup .words', { timeout: WAIT }); const words = await page.innerText('#swap-backup .words')
++        await page.fill('#swap-name', 'Dora Made-Up'); await page.waitForSelector('#swap-picture img[alt*="Dora Made-Up"]', { timeout: WAIT }); assert.equal(await page.innerText('#swap-backup .words'), words)
++        await page.click('#start-again'); assert.notEqual(await page.innerText('h1'), 'Swap keys with somebody')
++        await page.goto(origin + '/contacts/'); await page.setInputFiles('#key-picture', { name: 'c.png', mimeType: 'image/png', buffer: card }); await page.waitForFunction(() => /This is a key card/.test(document.querySelector('main').innerText), null, { timeout: WAIT })
++        await page.goto(origin + '/secret/'); await page.waitForLoadState('networkidle'); await page.locator('input[type=file]').first().setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: card }); await page.waitForFunction(() => /This is a key card/.test(document.querySelector('main').innerText), null, { timeout: WAIT })
++        assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('an answer given to a third browser is refused with its sentence', async () => {
+         const carl = await visitor(); await home(carl.page); await carl.page.click('#swap-keys'); await carl.page.waitForSelector('#swap-picture img', { timeout: WAIT })
+         await home(carl.page); await give(carl.page, 'my-answer.png', answer)
+diff --git a/website/assets/app/contacts.js b/website/assets/app/contacts.js
+index a7714fbd..c77df193 100644
+--- a/website/assets/app/contacts.js
++++ b/website/assets/app/contacts.js
+@@ -59,7 +59,7 @@ async function takePicture(files) {
+         const found = await inPicture(files[0])
+         if (mine !== latest) return
+         if (found.kind === 'public-key') return await take(found.text, 'a picture')
+-        wrong(found.kind === 'private-key' ? PRIVATE : found.kind === 'access-key' ? 'This is an access key for sending files, and not the key of a person. Settings takes it.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the key of a person. The page Open takes it.' : 'There is a secret in this picture, and not a key. Open it on the page Open.')
++        wrong(found.kind === 'private-key' ? PRIVATE : found.kind === 'access-key' ? 'This is an access key for sending files, and not the key of a person. Settings takes it.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the key of a person. The page Open takes it.' : found.kind === 'card' || found.kind === 'answer' ? 'This is a key card, or the answer to one. Drop it in the box at the top of the home page: it keeps the person for you.' : 'There is a secret in this picture, and not a key. Open it on the page Open.')
+     } catch (e) { if (mine === latest) wrong(unread(e, 'no key')) }
+ }
+ $('#add-form').addEventListener('submit', e => e.preventDefault())
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 0ec0fe23..495c8bef 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -58,6 +58,7 @@ export async function myKey({ send, box, counted = () => {}, saved = () => {}, j
+                 h('p', { class: 'mono link-box', id: 'receive-key', tabindex: '0', role: 'region', 'aria-label': 'Your public key as text' }, k.publicText), row(copyKey)),
+             row(button('secondary', 'Try it: send yourself something', () => goTo(k.publicText, page), { id: 'try-it' })), facts(k),
+             compareLine(k), h('p', {}, 'Read this to the person who sends you something, on a call for example. If they see the same, they have your key and not somebody else\'s.'),
++            k.card && h('p', { id: 'swapped-compare' }, 'Did you swap keys with them? Then compare the number beside their name in ', h('a', { href: '/contacts/' }, 'your contacts'), '. They see the same one.'),
+             h('p', { class: 'muted' }, job.message ? `Open the answer in this browser: your key is here. ${AGAIN}` : LOSE),
+             remove(k))
+     }
+diff --git a/website/assets/app/people.js b/website/assets/app/people.js
+index 78851f14..d7e3144c 100644
+--- a/website/assets/app/people.js
++++ b/website/assets/app/people.js
+@@ -52,7 +52,7 @@ export const allContacts = async () => (await contacts.list()).sort((a, b) => a.
+ export const removeContact = fingerprint => contacts.remove(fingerprint)
+ export async function markCompared(c) {          // with a key card, what was compared is that card (both of its keys), and it is named by its id (issue 410)
+     let comparedCard = null
+-    if (c.card) try { const id = (await (await import('../secret/key-card.mjs')).readCard(Uint8Array.from(atob(c.card.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0)))).id; comparedCard = [...id].map(b => b.toString(16).padStart(2, '0')).join('') } catch { /* then the key that encrypts only */ }
++    if (c.card) try { comparedCard = await (await import('./signed.js')).cardId(c.card) } catch { /* then the key that encrypts only */ }
+     return contacts.put({ ...c, compared: new Date().toISOString(), comparedCard })
+ }
+ 
+@@ -60,17 +60,15 @@ export async function markCompared(c) {          // with a key card, what was co
+ export async function asRecipient(send, c) {
+     const r = await recipientFrom(send, c.publicText)
+     if (r.fingerprint !== c.fingerprint) fail('EFINGERPRINT', 'This contact is damaged in this browser. Remove it, and add it again.')
+-    if (c.card) try {          // a contact from a key card (issue 410): the text to compare is over both of its keys, and its key that encrypts is the one above
+-        const read = await (await import('../secret/key-card.mjs')).readCard(Uint8Array.from(atob(c.card.replace(/-/g, '+').replace(/_/g, '/')), x => x.charCodeAt(0)))
+-        if (read.fingerprint === r.fingerprint) r.compare = read.compare
+-    } catch { /* then the text of the key that encrypts, as before */ }
+-    return { ...r, label: c.name, known: true, compared: !!c.compared }
++    return { ...r, ...await comparing(r, c), label: c.name, known: true, compared: !!c.compared }
+ }
++/** What the two compare: for a contact from a key card (issue 410) signed.js says it, else it is the text of the key that encrypts. */
++const comparing = (r, c) => c.card ? import('./signed.js').then(m => m.comparing(r, c)).catch(() => ({})) : {}
+ 
+ /** The contact with this key, as a recipient, or the same recipient with no name. */
+ export async function named(r) {
+     const c = await contacts.get(r.fingerprint).catch(() => null)
+-    return c ? { ...r, label: c.name, known: true, compared: !!c.compared } : r
++    return c ? { ...r, ...await comparing(r, c), label: c.name, known: true, compared: !!c.compared } : r
+ }
+ 
+ /** Stops at a name that another key has, or that looks like one, until the person has seen both keys. both: they said to keep both. */
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 0551dea8..31c286f9 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -290,7 +290,8 @@ function begin() {
+ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+ const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
+-const sendTo = text => { begin(); who.choose(text); startText.focus() }
++const sendTo = text => { begin(); startText.focus(); return who.choose(text) }
++
+ $('#swap-keys').addEventListener('click', () => swapOpen(m => m.showCard({ send, box: openCard })))
+ /** A contact with a key card gets a secret signed by this browser's key that signs: signed.js. */
+ let signedFor = '', finding = null          // finding: the signer is looked up, and no picture is made until it is known, so that none goes out unsigned by mistake
+diff --git a/website/assets/app/signed.js b/website/assets/app/signed.js
+index 25a4cc2f..e9107b29 100644
+--- a/website/assets/app/signed.js
++++ b/website/assets/app/signed.js
+@@ -18,6 +18,16 @@ const card = () => import('../secret/key-card.mjs')
+ export function cutName(name, most = 255) { let s = String(name ?? ''); while (enc(s).length > most) s = [...s].slice(0, -1).join(''); return s }
+ const mineWithCards = async () => (await myKeys.list()).filter(k => k.signingKey && k.card)
+ 
++/** The id of a card, as hex: what "compared" belongs to. cardB64: as it is kept with a contact. */
++export const cardId = async cardB64 => [...(await (await card()).readCard(fromB64(cardB64))).id].map(x => x.toString(16).padStart(2, '0')).join('')
++/** For people.js: what the two compare. It is one number for the two of them, the same as in "Swap keys" and on the other person's screen (pair: true).
++ *  Without a card of mine it is the text of their card. r: the recipient that was read from the contact; its key that encrypts has to be the one of the card. */
++export async function comparing(r, contact) {
++    const kc = await card(), theirs = await kc.readCard(fromB64(contact.card)), [mine] = await mineWithCards()
++    if (theirs.fingerprint !== r.fingerprint) return {}
++    return mine ? { compare: (await kc.pairCompare(await kc.readCard(fromB64(mine.card)), theirs)).join(' '), pair: true } : { compare: theirs.compare }
++}
++
+ /** For send.js, when one person is chosen: a signer when they are a contact with a card of version 2 and this browser has a key that signs,
+  *  else null. wrap(text, template) gives what seal() locks: { text, template: 'signed' }. */
+ export async function signerFor(send, fingerprint) {
+@@ -82,5 +92,5 @@ export function fromLine(h, s, opened = '') {          // opened: how it was ope
+         s.repeat && h('p', {}, 'You opened this same message before. It may be a copy that somebody sent again.'),
+         s.odd && h('p', {}, 'The time in it is not right: later than now, or before their last message.'),
+         (s.state === 'named' || s.state === 'compared') && h('details', {}, h('summary', {}, 'What this means'), h('p', {}, opened, s.together ? 'The keys belong together: the number in your answer came back with it. ' : '',
+-            s.state === 'compared' ? 'You compared the key with them.' : 'Compare the text on their card with them, on a call or in person, to be sure that it is them.')))
++            s.state === 'compared' ? 'You compared the key with them.' : 'Compare the number beside their name in your contacts with them, on a call or in person, to be sure that it is them.')))
+ }
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 79eb9bd2..ceca9aaa 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -49,6 +49,7 @@ const cardOf = async (send, entry, name) => kc.makeCard({ encryptKey: (await sen
+ const STEPS = { asker: ['Your key', 'Their answer', 'Write to them'], answerer: ['Their key', 'Your answer', 'Write to them'] }
+ function screen(place, { step, role, title, intro }, ...rest) {
+     const stage = document.querySelector('#stage-title'); if (stage) stage.textContent = 'Swap keys'
++    const [top, lead] = document.querySelectorAll('.h-hero__w [data-start]'); if (lead) { top.textContent = 'Swap keys with somebody'; lead.textContent = 'Two pictures, and then you can send each other anything, encrypted.' }          // home.js puts them back with the next stage
+     place.replaceChildren(h('ol', { class: 'swap-steps', 'aria-label': 'Where you are' }, ...STEPS[role].map((t, i) => h('li', i + 1 === step ? { class: 'now', 'aria-current': 'step' } : {}, `${i + 1} ${t}`))),
+         h('h2', { tabindex: '-1', id: 'swap-title' }, title), intro ? h('p', { class: 'swap-intro' }, intro) : '', ...rest)
+     place.querySelector('#swap-title').focus()
+@@ -77,15 +78,16 @@ export async function showCard({ send, box }) {
+     const says = h('p', { class: 'progress', role: 'status', id: 'swap-says' })
+     screen(box, { step: 1, role: 'asker', title: 'Your key, as a picture' }, says); status(says, 'Making your key, in this browser…')
+     let k = await mine(send), read = await kc.readCard(fromB64(k.card)), round = 0
++    const backup = backupLine(send)          // here too: their answer comes hours later, and then this tab is closed and the key can be saved no more
+     const name = h('input', { id: 'swap-name', type: 'text', value: k.name, maxlength: '40', autocomplete: 'off', spellcheck: 'false' }), side = h('div', { class: 'swap-place' })
+     async function draw() {
+         const mineNow = ++round, made = await makePicture({ which: 'drawKeyCard', bytes: kc.toStrip(kc.CARD, fromB64(k.card)), name: k.name, compare: read.compare, filename: 'my-key-card.png', image: true })
+-        if (mineNow === round) side.replaceChildren(beside(made, { share: 'share-card', copy: 'copy-card', save: 'save-card' }, says, nameBox, messageBox))
++        if (mineNow === round) side.replaceChildren(beside(made, { share: 'share-card', copy: 'copy-card', save: 'save-card' }, says, nameBox, messageBox, backup))
+     }
+     let soon = 0
+     name.addEventListener('input', () => { clearTimeout(soon); soon = setTimeout(async () => {
+         const wanted = name.value.trim(); if (!wanted || wanted === k.name) return
+-        try { const card = await cardOf(send, k, wanted); k = { ...k, name: wanted, card: b64(card) }; await myKeys.put(k); status(says, ''); name.removeAttribute('aria-invalid'); await draw(); name.focus() } catch (e) { status(says, e.message, 'error'); name.setAttribute('aria-invalid', 'true') }
++        try { if (new TextEncoder().encode(wanted.normalize('NFC')).length > 64) throw new Error('This name is too long for the card. Take a shorter one.'); const card = await cardOf(send, k, wanted); k = { ...k, name: wanted, card: b64(card) }; await myKeys.put(k); status(says, ''); name.removeAttribute('aria-invalid'); await draw(); name.focus() } catch (e) { status(says, e.message, 'error'); name.setAttribute('aria-invalid', 'true') }
+     }, 400) })
+     const google = document.querySelector('#google-name')?.textContent?.trim(), offer = google && google !== k.name && button(`Use ${google}`, () => { name.value = google; name.dispatchEvent(new Event('input')) }, 'secondary', { id: 'swap-google-name' })
+     const message = 'Here is my key. Open the picture at send.sgit.ai, and send me yours.'
+@@ -157,6 +159,7 @@ function backupLine(send) {
+ export async function cardGiven({ send, bytes, place }) {
+     await styled()
+     let read; try { read = await kc.readCard(bytes) } catch (e) { place.replaceChildren(h('p', { class: 'sg-warn', id: 'swap-wrong' }, e.message)); return }
++    for (const k of await myKeys.list().catch(() => [])) if (k.card && await idOf(k.card) === hexOf(read.id)) return place.replaceChildren(h('p', { class: 'sg-note', id: 'swap-own' }, h('strong', {}, 'This is your own key.'), ' Send this picture to the other person. When their answer comes, drop it here.'))
+     const says = h('p', { class: 'progress', role: 'status', id: 'swap-says' }), { title, other, warn } = await about(read)
+     let kept = null, expect = {}
+     const keep = async () => { if (kept) return kept; const r = await keepAs(send, read, bytes, expect, !!other); if (r.conflict) throw new Error('First choose above whether this card takes the place of the one that you have.'); return kept = r.contact }
+@@ -186,6 +189,14 @@ export async function answerOld({ send, text, place }) {
+     } catch (e) { status(says, e.message, 'error') }
+ }
+ 
++/** The box chooses them, and a line above it says for whom it is, until another person or another way is chosen. */
++async function writeTo(sendTo, c) {
++    await sendTo(c.publicText); const line = document.querySelector('#to-notice'), form = document.querySelector('#send-form'); if (!line || !form) return
++    line.replaceChildren(h('strong', {}, `For ${c.name}.`), ' Type a secret or choose a file. Only they can open it.'); line.classList.remove('hidden')
++    const still = () => { if (form.querySelector('#contact').value === c.fingerprint && form.querySelector('input[name=who][value=person]').checked) return; line.classList.add('hidden'); form.removeEventListener('change', soon) }, soon = () => setTimeout(still, 50)
++    form.addEventListener('change', soon)
++}
++
+ /** 3. Their answer, given to the box where you asked. sendTo(publicText): the box chooses them, for the next message. */
+ export async function answerGiven({ send, bytes, place, sendTo }) {
+     await styled()
+@@ -203,7 +214,7 @@ export async function answerGiven({ send, bytes, place, sendTo }) {
+     const keep = async () => { if (kept) return kept; const r = await keepAs(send, got.card, got.bytes, extra, !!other); if (r.conflict) throw new Error('First choose above whether this card takes the place of the one that you have.'); return kept = r.contact }
+     const go = button(`Keep ${name} and write to them`, async () => {
+         go.disabled = true
+-        try { const r = kept ? { contact: kept } : await keepAs(send, got.card, got.bytes, extra, !!other); if (r.conflict) { go.replaceWith(replaceBox(r.conflict, got.bytes, extra, c => { kept = c; sendTo(c.publicText) })); return } kept = r.contact; sendTo(kept.publicText) } catch (e) { status(says, e.message, 'error'); go.disabled = false }
++        try { const r = kept ? { contact: kept } : await keepAs(send, got.card, got.bytes, extra, !!other); if (r.conflict) { go.replaceWith(replaceBox(r.conflict, got.bytes, extra, c => { kept = c; writeTo(sendTo, c) })); return } kept = r.contact; writeTo(sendTo, kept) } catch (e) { status(says, e.message, 'error'); go.disabled = false }
+     }, '', { id: 'swap-keep' })
+     screen(place, { step: 2, role: 'asker', title, intro: 'Their answer, with their key. What you send them now is encrypted for them. A secret, and a file as one picture, are signed by you too.' }, warn || '', row(go), says, await compareBox({ read: got.card, me, keep, done: () => { place.querySelector('#swap-title').textContent = `${name}, compared` } }), backupLine(send))
+ }
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index b17b0786..c2ef1528 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -70,7 +70,7 @@ export function whoCanOpen({ send, onChange, onEdit = () => {} }) {          //
+         recipient = r
+         const test = testWarning(r.fingerprint)
+         say(box, said, 'ok', test || '', r.known && alikeWarning({ fingerprint: r.fingerprint }, lookAlikes(people, { name: r.label, fingerprint: r.fingerprint })) || '', 'This is the key ', h('strong', { class: 'mono', id: 'their-print' }, r.fingerprint), r.label ? ` of ${r.label}` : '',
+-            '. ', !test && r.known && !r.compared ? h('strong', { class: 'not-compared' }, NOT_COMPARED + ' ') : '', ...(test ? [] : [compareLine(recipient), r.compared ? 'You compared it with them.' : 'Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.']))
++            '. ', !test && r.known && !r.compared ? h('strong', { class: 'not-compared' }, NOT_COMPARED + ' ') : '', ...(test ? [] : [compareLine(recipient), r.compared ? 'You compared it with them.' : r.pair ? 'Read it to each other, on a call for example. They see the same number beside your name in their contacts. If it is not the same, do not send.' : 'Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.']))
+         pick.value = r.known ? r.fingerprint : ''
+         keepBox.classList.toggle('hidden', !!r.known); keepSays.replaceChildren(); keepSays.className = 'field-says'; keepName.value = testAgent(r.fingerprint); onEdit()
+     }
+@@ -109,7 +109,7 @@ export function whoCanOpen({ send, onChange, onEdit = () => {} }) {          //
+         waiting = inPicture(file).then(found => {
+             if (mine !== latest) return
+             if (found.kind === 'public-key') { box.value = found.text; return take('a picture') }
+-            say(box, said, 'error', found.kind === 'private-key' ? 'That was a picture of a private key. We kept nothing. A private key is only for its owner. Ask for the picture of the public key.' : found.kind === 'access-key' ? 'This is an access key for sending files, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.' : 'There is a secret in this picture, and not a key.')
++            say(box, said, 'error', found.kind === 'private-key' ? 'That was a picture of a private key. We kept nothing. A private key is only for its owner. Ask for the picture of the public key.' : found.kind === 'access-key' ? 'This is an access key for sending files, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'card' || found.kind === 'answer' ? 'This is a key card, or the answer to one. Start again, and drop it in the box itself: it keeps the person for you.' : 'There is a secret in this picture, and not a key.')
+         }, e => { if (mine === latest) say(box, said, 'error', unread(e, 'no key')) })
+     }
+ 
+diff --git a/website/assets/secret/key-card.mjs b/website/assets/secret/key-card.mjs
+index c521c85b..5f5ad26d 100644
+--- a/website/assets/secret/key-card.mjs
++++ b/website/assets/secret/key-card.mjs
+@@ -34,7 +34,7 @@ export const SAY = {
+     keys: 'This card holds a kind of key that we do not use.',
+     name: 'The name on this card has letters that a page cannot show safely.',
+     date: 'This card is dated in the future. Check the clock of this device, or ask for the card again.',
+-    forOther: 'This answer was made for another key, not for yours. Nothing was opened.',
++    forOther: 'This answer was made for another key, not for yours. Nothing was opened. Did you make it yourself? Then send it to the one who asked.',
+     answer: 'This answer is damaged, or it was changed. Nothing was opened.',
+     record: 'This message is not signed, or its signature does not fit.',
+     notForMe: 'This signed message was meant for somebody else.',
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index c0b0efb0..3a2329f0 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -292,6 +292,7 @@ const PROBLEMS = {
+     EDAMAGED: ['There may be a code in this picture, but we could not read it.', 'A part may be missing, or the picture may be too small. Open the picture large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.'],
+     EPUBLIC: ['This is the picture of a public key, and not of a secret.', 'With it you can encrypt something for its owner. Give it to the page that sends, or keep it in your contacts.'],
+     EPRIVATE: ['This is the picture of a PRIVATE key, and not of a secret.', 'We did not keep it. A private key is only for its owner, so show it to nobody. Only the keys of our test agents are public on purpose.'],
++    ESWAP: ['This is a key card, and not a secret.', 'Go to the home page.'],
+     EFILE: ['This picture opens a file, and not a secret to read.', 'Go to the page Open on this site, and choose the picture there.'],
+     EACCESS: ['This is an access key for sending files, and not a secret to read.', 'Go to Settings on this site, and choose the picture there.'],
+     ENEWER: ['This picture was made with a newer version of our page.', 'Load this page again, and choose the picture once more. If that does not help, ask the sender for a new one.'],
+@@ -334,7 +335,7 @@ async function take(files, beside) {
+     const turn = round
+     await new Promise(ok => setTimeout(ok, 30))                 // so that the line above is on the screen
+     let bytes, code, picture
+-    try { picture = await loadPicture(files[0]); if (turn === round) { picture.show($('given'), 900); showGiven() } bytes = await readPicture(picture); code = { 'public-key': 'EPUBLIC', 'private-key': 'EPRIVATE' }[whatIs(bytes).kind] } catch (e) { code = e.code ?? 'EBROKEN' }
++    try { picture = await loadPicture(files[0]); if (turn === round) { picture.show($('given'), 900); showGiven() } bytes = await readPicture(picture); code = { 'public-key': 'EPUBLIC', 'private-key': 'EPRIVATE', card: 'ESWAP', answer: 'ESWAP' }[whatIs(bytes).kind] } catch (e) { code = e.code ?? 'EBROKEN' }
+     if (picture && ['ENONE', 'EDAMAGED'].includes(code) && Math.max(picture.width, picture.height) < 500) code = 'ESMALL'
+     picture?.close()
+     if (turn !== round) return
+diff --git a/website/assets/send-file.css b/website/assets/send-file.css
+index f3a368ef..7e307310 100644
+--- a/website/assets/send-file.css
++++ b/website/assets/send-file.css
+@@ -92,3 +92,4 @@
+ @media (max-width: 759px) { #open-card .swap-side > p.muted { display: none; } }          /* "Or drag the picture": not on a narrow screen */
+ #open-card .swap-pair { display: inline-grid; font-family: var(--sg-font-mono); gap: 0 .7em; grid-template-columns: repeat(8, auto); vertical-align: top; }
+ @media (max-width: 759px) { #open-card .swap-pair { grid-template-columns: repeat(4, auto); } }          /* the number to read aloud: 8 groups of 5 digits, two rows of four on a phone */
++@media (max-width: 759px) { #open-card .swap-picture :is(img, canvas) { height: auto; max-width: 9rem; } }          /* so that the buttons are seen with it; what is copied or saved keeps its size */
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 7ea79847..4997811c 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -516,7 +516,7 @@ html[data-stage="secret"] .h-hand > :is(img, .h-hand__say) { display: none; }
+ #send-form .sign-menu p { font-size: var(--sg-fs-small); margin: 0; }
+ #send-form .signed-as { align-items: center; display: flex; gap: var(--sg-sp-2); margin-left: auto; }
+ #send-form .signed-as canvas { border-radius: 50%; height: 28px; width: 28px; }
+-#send-form .signed-as .link, #send-form .g-me + * .link { background: none; border: 0; color: var(--sg-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
++#send-form #swap-keys, #send-form .signed-as .link, #send-form .g-me + * .link { background: none; border: 0; color: var(--sg-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+ 
+ /* step one of the review of hand-in three (#385) */
+ #send-form[data-stage="file"] #drop { display: none; }
