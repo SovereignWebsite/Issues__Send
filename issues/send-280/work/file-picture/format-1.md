@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-280: Send a file as a picture that only one person can open](../../README.md)<br>
 > **[Comment on issue #280](https://github.com/SovereignWebsite/Issues__Send/issues/280)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-280/)<br>
-> Pages: **work/file-picture/format-1.md**
+> Pages: [work/cl-2/README.md](../cl-2/README.md) · **work/file-picture/format-1.md**
 <!-- /nav -->
 
 Issues__Send #280. A file inside one lossless PNG, up to 20 MB, made and read in the browser, with no server. The code is
