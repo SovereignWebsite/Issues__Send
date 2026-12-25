@@ -23,7 +23,7 @@ By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on 
 
 | Piece | Text |
 |---|---|
-| 187 | You do not need to agree a password first. They make a key and give you one half, like an open padlock. You encrypt the secret with it, and only their half opens it. On a call, compare the keys, so that you know it is really theirs. It is a beta: made-up secrets only. Drawn with the help of AI. |
+| 187 | You do not need to agree a password first. They send you a picture with their public key. You encrypt the secret with it, and send a picture back that only they can open. On a call, compare the keys, so that you know it is really theirs. It is a beta: made-up secrets only. Drawn with the help of AI. |
 | 188 | A password in a chat can stay there for months. We are trying another way: encrypt it inside a picture, send the picture, and say the words on a call. It is a trial, so use a made-up password. Drawn with the help of AI. |
 | 189 | What can Send see? For a file on our server: its size, the time, the downloads and a scrambled internet address, and not what is in it. For a password in a picture: nothing. The last pictures show how to check it yourself. Drawn with the help of AI. |
 | 190 | Where should your file live? In a picture, in your own Google Drive, on our server or in a vault. Your browser encrypts it first, whichever way you choose. It is a beta: made-up files only. Drawn with the help of AI. |

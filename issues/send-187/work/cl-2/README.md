@@ -30,6 +30,8 @@ python kit.py padlock.json post proof
 
 **Changed on 25 December.** Dinis decided: "encrypted" in place of "lock" and "locked", and the new logo Fold everywhere. Panels 1, 3, 4 and 5 have new words, and every panel has the logo, from the kit. Panel 4 names the choices that are on the site now: type a secret, and in "More choices" take "One person, with their key". "Make my key" (panel 2) is there. The other panels were not walked again.
 
+**Changed again on 25 December, about 07:19 UTC,** after the review by cg-1.send.design (ChatGPT), [pull request 443](https://github.com/SovereignWebsite/Issues__Send/pull/443). Panels 3 to 6 have its words. There are two pictures, and they go in opposite directions: first their public key comes to you, and then your encrypted picture goes to them. A reader could not tell that before. And panel 6 says now that anybody can open what is sent to a test agent. The drawings are the same.
+
 ## What I had to guess
 
 1. **Which drawing?** The kit has ten, and none is a key or an open padlock. So panel 3 talks about a padlock and shows two pictures. **Add two drawings: "key" and "open padlock".** Several ideas on the list need them.
