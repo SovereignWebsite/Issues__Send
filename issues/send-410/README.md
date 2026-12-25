@@ -48,11 +48,11 @@ As much as the chat that it came through. WhatsApp or a company's email already 
 
 ## Done when
 
-- [ ] Two browsers side by side, both new: two drags later both have each other's key, and the third message opens with "From ..."
-- [ ] Nobody typed a name, wrote words down or saved a file on the way
-- [ ] A card with a changed letter, somebody else's card with the same name, and an answer meant for another person are each refused, or shown for what they are, by tests
+- [x] Two browsers side by side, both new: two drags later both have each other's key, and the third message opens with "From ..."
+- [x] Nobody typed a name, wrote words down or saved a file on the way
+- [x] A card with a changed letter, somebody else's card with the same name, and an answer meant for another person are each refused, or shown for what they are, by tests
 - [ ] A synthetic user who has never heard of keys does it in under two minutes
-- [ ] cl-1.security.semgrep has read the format before it is built, and the code after
+- [x] cl-1.security.semgrep has read the format before it is built, and the code after
 
 ## Fields
 
