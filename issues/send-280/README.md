@@ -38,9 +38,9 @@ Dinis, 23 Dec 2026: "a new issue to send files using images? With a public key, 
 ## Done when
 
 - [ ] A table says how much a picture can carry, for each way of sending it, from real tries
-- [ ] A small file goes in a picture from one browser to another, and comes out the same, byte for byte, with its name
-- [ ] A larger file goes behind a picture, for one person
-- [ ] With another key it does not open, and a test proves it
+- [x] A small file goes in a picture from one browser to another, and comes out the same, byte for byte, with its name
+- [x] A larger file goes behind a picture, for one person
+- [x] With another key it does not open, and a test proves it
 - [ ] The page says before you start which of the two it will be, and whether you can take it back
 
 ## Fields

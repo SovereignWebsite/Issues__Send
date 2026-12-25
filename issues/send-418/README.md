@@ -45,12 +45,12 @@ Drop the picture on the home page, and the file is asked for and shown, with the
 ## Done when
 
 - [ ] A photo from a phone is seen before, during and after sending
-- [ ] Cancel stops at each moment, and nothing stays in the Drive
+- [x] Cancel stops at each moment, and nothing stays in the Drive
 - [ ] A file of 50 MB shows a bar that moves, and says the truth
 - [ ] The picture opens the file on another device, also after a chat made it smaller, in ways A and B, with words and for one person
-- [ ] The link of way B alone, and the picture of way B alone, open nothing
-- [ ] No address holds a key, unless somebody chose the old link
-- [ ] Security has read the new kind of picture
+- [x] The link of way B alone, and the picture of way B alone, open nothing
+- [x] No address holds a key, unless somebody chose the old link
+- [x] Security has read the new kind of picture
 
 Many files, a folder: the same, because they are one zip. A link through Send, with an access key: the same picture.
 
