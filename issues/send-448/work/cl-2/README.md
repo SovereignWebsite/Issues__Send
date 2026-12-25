@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-418](../../../send-418/README.md) / [send-448: On a phone, send a photo through Drive and open it from a picture](../../README.md)<br>
 > **[Comment on issue #448](https://github.com/SovereignWebsite/Issues__Send/issues/448)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-448/)<br>
-> Pages: [work/README.md](../README.md) · **work/cl-2/README.md** · [work/cl-2/sent/README.md](sent/README.md)
+> Pages: [work/README.md](../README.md) · **work/cl-2/README.md** · [work/cl-2/drive/README.md](drive/README.md) · [work/cl-2/sent/README.md](sent/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026, for points 1 and 2 of issue 448.
