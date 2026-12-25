@@ -15,7 +15,7 @@ Before, one had to press "As a picture" and scroll past it to find the file and 
 
 Plain text stands apart, closed, and only under "A file".
 
-On a phone of 390 pixels, "Use Google Drive" is now about 280 pixels below the top of that part, before any press. The issue measured 1,386, after one.
+On a phone of 390 pixels, the bottom of "Use Google Drive" is now about 330 pixels from the top of that part, before any press, with an access key in the browser. The issue measured 1,386, after one.
 
 ## The patch
 
