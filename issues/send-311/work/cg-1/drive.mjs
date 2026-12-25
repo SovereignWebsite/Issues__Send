@@ -32,8 +32,15 @@ export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 10
       || !Number.isSafeInteger(limit) || limit < 1) throw new TypeError('Invalid simulation settings')
   const uploads = new Map()
   let signedIn = false
-  const read = () => JSON.parse(storage.getItem(key) ?? '{}')
+  // A dedicated Map keeps large Node fixtures as bytes. Browser storage stays text.
+  const binary = storage instanceof Map
+  const read = () => binary ? Object.fromEntries(storage) : JSON.parse(storage.getItem(key) ?? '{}')
   function save(files, reply) {
+    if (binary) {
+      storage.clear()
+      for (const [id, file] of Object.entries(files)) storage.set(id, file)
+      return reply
+    }
     try { storage.setItem(key, JSON.stringify(files)) }
     catch (error) {
       if (error.name === 'QuotaExceededError') return full()
@@ -83,7 +90,7 @@ export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 10
     if (!uploads.has(id)) return missing()
     const files = read()
     if (Object.values(files).reduce((n, f) => n + f.size, total) > limit) return full()
-    files[id] = { size: total, bytes: encode(session.bytes), shared: false, trashed: false }
+    files[id] = { size: total, bytes: binary ? session.bytes : encode(session.bytes), shared: false, trashed: false }
     const done = { id, sha256Checksum: Array.from(new Uint8Array(hash),
       byte => byte.toString(16).padStart(2, '0')).join('') }
     const response = save(files, Response.json(done))
@@ -114,7 +121,8 @@ export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 10
     }
     const match = /^\/drive\/files\/([\w-]{20,80})(\/permissions(?:\/anyoneWithLink)?)?$/.exec(pathname)
     const media = method === 'GET' && match && !match[2] && searchParams.get('alt') === 'media'
-    if (!media && !signedIn) return problem(401, 'authError')
+    const size = method === 'GET' && match && !match[2] && searchParams.get('fields') === 'size'
+    if (!media && !size && !signedIn) return problem(401, 'authError')
     if (pathname === '/upload/files' && searchParams.get('uploadType') === 'resumable') {
       if (searchParams.has('upload_id')) return chunk(searchParams.get('upload_id'), req)
       if (method !== 'POST') return bad()
@@ -131,7 +139,12 @@ export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 10
     const body = req.body ? await req.json().catch(() => null) : null
     const files = read(), file = files[id]
     if (!file) return missing()
-    if (media) return file.shared ? new Response(decode(file.bytes), {
+    if (size) return file.shared ? Response.json({ size: String(file.size) }) : missing()
+    if (!sub && method === 'DELETE') {
+      delete files[id]
+      return save(files, empty())
+    }
+    if (media) return file.shared ? new Response(binary ? file.bytes : decode(file.bytes), {
       headers: { 'Content-Type': 'application/octet-stream' } }) : missing()
     if (sub === '/permissions') {
       if (method === 'GET') {
@@ -156,5 +169,5 @@ export function drive({ storage = globalThis.localStorage, limit = 3 * 1024 * 10
     }
     return bad()
   }
-  return { request, reset() { signOut(); storage.removeItem(key) } }
+  return { request, reset() { signOut(); binary ? storage.clear() : storage.removeItem(key) } }
 }
