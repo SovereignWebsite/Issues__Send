@@ -4,7 +4,7 @@ const context=document.querySelector('canvas').getContext('2d');
 const stages=[...document.querySelectorAll('li')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const still=()=>reduced.matches||get('still').checked;
-let mode='paper', frame=0, run=0, channel, current={}, busy=false;
+let mode='swoosh', frame=0, run=0, channel, current={}, busy=false;
 function display(pose,step,title,detail){
   current=pose;
   Fold.draw(context,{...pose,still:still()});
@@ -13,6 +13,12 @@ function display(pose,step,title,detail){
   if(get('detail').textContent!==detail)get('detail').textContent=detail;
 }
 function preview(t){
+  if(mode==='swoosh'){
+    const step=t<.33?0:t<.944?1:2;
+    display({sweep:t},step,['Send','Encrypted','Open'][step],
+      t===0?'Ready for a simulated journey.':t<.24?'The wings fold in.':t<.68?'The dots mix in flight.':t<.944?'The dots regroup and the wings unfold.':'Simulation complete.');
+    return;
+  }
   const step=t<.34?0:t<.96?1:2;
   display({...Fold.pose(t),dots:mode==='dots'},step,
     ['Send','Encrypted','Open'][step],
