@@ -1,0 +1,267 @@
+diff --git a/tests/pretend-google.mjs b/tests/pretend-google.mjs
+index 7757b9d9..8ee21553 100644
+--- a/tests/pretend-google.mjs
++++ b/tests/pretend-google.mjs
+@@ -17,6 +17,8 @@ export async function pretend(o = {}, { origin, cleanup }) {
+         const no = (status, reason) => answer(status, { error: { code: status, message: reason, errors: [{ reason }] } })
+         if (q.method === 'OPTIONS') { r.writeHead(200, { ...cors, 'access-control-allow-methods': 'DELETE,GET,PATCH,POST,PUT', 'access-control-allow-headers': q.headers['access-control-request-headers'] || '' }); return r.end() }
+         const upload = u.searchParams.get('upload_id'), session = u.pathname === '/upload/files' && q.method === 'PUT' && g.sessions.get(upload)
++        /** o.stumble: { start, share, open }: how often Google answers 503 there before it works. o.late503: the share arrives all the same. o.off: an organisation that lets no app in. */
++        const stumbles = what => o.stumble?.[what] > 0 && !!o.stumble[what]--
+         try {
+             for await (const c of q) {
+                 chunks.push(c); got += c.length
+@@ -51,17 +53,20 @@ export async function pretend(o = {}, { origin, cleanup }) {
+         if (q.method === 'GET' && u.searchParams.get('alt') === 'media') {                                                       // the public address: a key, and no sign-in
+             assert.equal(u.searchParams.get('key'), KEY); assert.ok(!bearer && !q.headers.cookie)
+             if (o.public) return no(...o.public)
++            if (stumbles('open')) return no(503, 'backendError')
+             return f && f.permissions.some(p => p.type === 'anyone') ? answer(200, f.data, { 'content-type': 'application/octet-stream' }) : no(404, 'notFound')     // also from the bin, as Google does
+         }
+         if (q.method === 'GET' && u.searchParams.get('fields') === 'size') { assert.equal(u.searchParams.get('key'), KEY); assert.ok(!bearer); return f && f.permissions.some(p => p.type === 'anyone') ? answer(200, { size: String(f.data.length) }) : no(404, 'notFound') }          // is it still there? (#418)
+         if (!g.tokens.has(bearer)) return no(401, 'authError')
+         if (q.method === 'DELETE' && !sub) { if (o.noDelete) return no(403, 'insufficientFilePermissions'); if (!g.files.delete(id)) return no(404, 'notFound'); g.deleted++; r.writeHead(204, cors); return r.end() }          // Cancel: for good (#418)
+         if (u.pathname === '/upload/files' && q.method === 'POST') {
++            if (o.off) return no(403, 'domainPolicy')
++            if (stumbles('start')) return no(503, 'backendError')
+             if (o.full) return no(403, 'storageQuotaExceeded')
+             const sid = randomBytes(8).toString('hex'); g.sessions.set(sid, { name: JSON.parse(body).name, size: o.size, data: Buffer.alloc(o.size ?? 0), kept: 0 }); return answer(200, {}, { location: `${g.base}/upload/files?uploadType=resumable&upload_id=${sid}` })
+         }
+         if (!f) return no(404, 'notFound')
+-        if (sub && q.method === 'POST') { if (o.noSharing) return no(403, 'publishOutNotPermitted'); const p = JSON.parse(body); assert.deepEqual(p, { type: 'anyone', role: 'reader', allowFileDiscovery: false }); f.permissions.push({ id: 'anyoneWithLink', type: 'anyone' }); return answer(200, { id: 'anyoneWithLink' }) }
++        if (sub && q.method === 'POST') { const late = stumbles('share'); if (late && !o.late503) return no(503, 'backendError'); if (o.noSharing) return no(403, 'publishOutNotPermitted'); const p = JSON.parse(body); assert.deepEqual(p, { type: 'anyone', role: 'reader', allowFileDiscovery: false }); f.permissions.push({ id: 'anyoneWithLink', type: 'anyone' }); if (late) return no(503, 'backendError'); return answer(200, { id: 'anyoneWithLink' }) }
+         if (sub && q.method === 'GET') return answer(200, { permissions: f.permissions })
+         if (sub && q.method === 'DELETE') { f.permissions = f.permissions.filter(p => p.id !== sub.split('/')[2]); r.writeHead(204, cors); return r.end() }
+         if (q.method === 'PATCH') { if (o.noBin) return no(403, 'insufficientFilePermissions'); assert.deepEqual(JSON.parse(body), { trashed: true }); f.trashed = true; return answer(200, { id }) }
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index cd43d9d4..fe763244 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -209,6 +209,24 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         g.o.noSharing = true; await page.click('#go'); await says(page, '#progress', /did not let this file be shared by link[\s\S]*in the bin/); assert.ok([...g.files.values()].every(f => f.trashed)); g.o.noSharing = false
+         g.o.drops = 1000; await page.click('#go'); await says(page, '#progress', /The connection was lost. Carrying on/); await page.click('#send-cancel'); await says(page, '#progress', /Stopped. Nothing was saved/); assert.equal(g.files.size, 2); assert.ok(await page.isHidden('#result')); assert.deepEqual(v.faults, [])
+     })
++    test('Google answers 503 at the start, at the sharing and at the opening: Send tries twice more, says so, and makes one file and one share; after the third it stops; never after a 4xx (#473)', async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file), stumble: { start: 2, share: 1 }, late503: true }), a = await visitor(g), { page } = a; await ready(a, file); await signIn(a)
++        assert.ok(!a.sent.some(s => /google-help/.test(s)), 'its code does not load before it is needed'); await page.evaluate(() => { window.said = []; new MutationObserver(() => said.push(document.querySelector('#progress').textContent)).observe(document.querySelector('#progress'), { childList: true, subtree: true, characterData: true }) })
++        const link = await send(a), starts = g.log.filter(r => r.method === 'POST' && r.url.startsWith('/upload')).length, shares = g.log.filter(r => r.method === 'POST' && /permissions/.test(r.url)).length
++        assert.ok((await page.evaluate(() => said)).includes('Google has a problem. Trying again.')); assert.equal(starts, 3); assert.equal(shares, 1, 'the first share had arrived, so there is no second'); assert.equal(g.files.size, 1); const [f] = g.files.values(); assert.equal(f.permissions.filter(p => p.type === 'anyone').length, 1)
++        g.o.stumble = { open: 2 }; const b = await visitor(g); await b.page.goto(link); await b.page.waitForSelector('#get'); await b.page.click('#get'); await says(b.page, '#progress', /^Google has a problem\. Trying again\.$/); await b.page.waitForSelector('#save-file', { timeout: 20000 }); assert.equal(g.log.filter(r => /alt=media/.test(r.url) && r.method === 'GET').length, 3)
++        g.o.stumble = { open: 3 }; await b.page.goto('about:blank'); await b.page.goto(link); await b.page.waitForSelector('#get'); await b.page.click('#get'); await says(b.page, '#progress', /Google has a problem at this moment \(503\)\. Wait a few minutes/)
++        g.o.late503 = false; g.o.stumble = { share: 2 }; await page.click('#again'); await page.setInputFiles('#file', file); await page.waitForSelector('#send-form[data-stage="file"]'); await page.click('#go'); await page.waitForSelector('#result:not(.hidden)', { timeout: 20000 }); assert.equal(g.files.size, 2); assert.ok([...g.files.values()].every(f => f.permissions.filter(p => p.type === 'anyone').length === 1))
++        g.o.stumble = null; g.o.off = true; const n = g.log.length; await page.click('#again'); await page.setInputFiles('#file', file); await page.waitForSelector('#send-form[data-stage="file"]'); await page.click('#go'); await says(page, '#progress', /^Your organisation does not let Send use its Google Drive\. A personal account may work\./); assert.equal(g.log.slice(n).filter(r => r.method === 'POST').length, 1, 'never again after a 4xx')
++        assert.deepEqual([...a.faults, ...b.faults], [])
++    })
++    test('Cancel while it waits to try again: nothing is sent, and nothing is left (#473)', async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file), stumble: { start: 9 } }), v = await visitor(g), { page } = v; await ready(v, file); await signIn(v); await page.click('#go'); await says(page, '#progress', /Trying again/); const at = Date.now(); await page.click('#send-cancel'); await says(page, '#progress', /^Stopped\. Nothing was saved/); assert.ok(Date.now() - at < 2500); assert.equal(g.files.size, 0); assert.deepEqual(v.faults, [])
++    })
++    test('the page about problems has every sentence for what Google answers (#473)', async () => {
++        const words = await readFile(path.join(WWW, 'assets/app/google-help.js'), 'utf8'), html = await readFile(path.join(WWW, 'learn/problems/index.html'), 'utf8'), part = html.slice(html.indexOf('<h3 id="google">')).split(/<h[23] id=/)[1].replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/\s+/g, ' ')
++        const said = [...words.matchAll(/return \['[\w-]+', '([^']+)'\]/g)].map(m => m[1]); assert.ok(said.length >= 8); for (const s of [...said, 'Google has a problem. Trying again.', 'Google has a problem at this moment (503).']) assert.ok(part.includes(s), s)
++    })
+     test('opening goes wrong: a removed file, a busy Google, a marked file, our own key refused, a damaged link', async () => {
+         const g = await pretendGoogle(), { page, faults } = await visitor(g), id = '1' + 'a'.repeat(32), go = async hash => { await page.goto('about:blank'); await page.goto(`${origin}/open/#${hash}`) }
+         await go(`g.${id}/${'k'.repeat(43)}`); await page.waitForSelector('#get')
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 0a20d586..285c2731 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -150,7 +150,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         await page.fill('#custom', api.base); await page.click('#server-part [type=submit]'); await says(page, '#progress', /^Saved/); assert.ok(await page.evaluate(() => { const r = document.querySelector('#progress').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }), 'the answer is on the screen')
+     })
+     test('the page: a place for each problem, a list of them at the top, and the ways to it', async () => {
+-        const { page } = await visitor(), ids = ['full-link', 'picture', 'paste', 'passphrase', 'ended', 'key', 'other-key', 'access-key', ...FREE ? ['no-free'] : [], 'too-large', 'too-long', 'photo', 'lost-link', 'wrong-person', 'connection', 'cleared']; await go(page, '/learn/problems/')
++        const { page } = await visitor(), ids = ['full-link', 'picture', 'paste', 'passphrase', 'ended', 'key', 'other-key', 'access-key', ...FREE ? ['no-free'] : [], 'too-large', 'too-long', 'photo', 'google', 'lost-link', 'wrong-person', 'connection', 'cleared']; await go(page, '/learn/problems/')
+         assert.deepEqual(await page.locator('main h3').evaluateAll(all => all.map(x => x.id)), ids); assert.deepEqual(await page.locator('main ul').evaluateAll(all => all.slice(0, 3).flatMap(u => [...u.querySelectorAll('a')].map(a => a.getAttribute('href')))), ids.map(i => '#' + i))
+         for (const p of ['/open/', '/learn/']) { await go(page, p); assert.equal(await page.locator('main a[href="/learn/problems/"]').count(), 1, p) }
+         assert.equal(await page.locator('footer').getByRole('link', { name: 'When something goes wrong' }).getAttribute('href'), '/learn/problems/')
+diff --git a/website/assets/app/google-help.js b/website/assets/app/google-help.js
+new file mode 100644
+index 00000000..722ab905
+--- /dev/null
++++ b/website/assets/app/google-help.js
+@@ -0,0 +1,30 @@
++/* google-help.js: when Google says no, or not now (Issues__Send #473). google.js loads it at the first answer that is not good, and never before.
++ *   refusal(r)  ->  [why, words]: a short word for the code, and the sentence for the person. The page about problems has the same sentences
++ *   again(r, ask, { wait, done, signal })  ->  the last answer. After a 500, 502, 503 or 504 Google asks to try once more, a little later: twice here, after 1 and 3 seconds.
++ *      Never after a 4xx. wait(): the page says that it tries again. done(): did the first one arrive all the same? Then its answer, and nothing is asked twice */
++export async function refusal(r) {
++    let e = {}
++    try { e = (await r.json()).error || {} } catch { /* not JSON */ }
++    const reason = String(e.errors?.[0]?.reason || '')
++    if (r.status === 401) return ['signed-out', 'Your sign-in with Google has ended. Sign in again.']
++    if (reason === 'domainPolicy') return ['work', 'Your organisation does not let Send use its Google Drive. A personal account may work.']
++    if (reason === 'storageQuotaExceeded') return ['full', 'Your Google Drive is full, so the file was not saved. Make some room there, then send it again.']
++    if (reason === 'downloadQuotaExceeded') return ['busy', 'Too many people fetched this file, so Google has stopped giving it out for now. Try again tomorrow, or ask the sender to send it another way.']
++    if (r.status === 429 || /RateLimitExceeded$|^dailyLimit|^quotaExceeded$/i.test(reason)) return ['busy', 'Google is getting too many requests at this moment. Wait a few minutes, then try again.']
++    if (reason === 'cannotDownloadAbusiveFile') return ['marked', 'Google has marked this file as harmful and does not give it out. Ask the sender about it.']
++    if (r.status === 400 && /API key/i.test(e.message || '') || /^(keyInvalid|accessNotConfigured|ipRefererBlocked)$/.test(reason)) return ['our-key', 'Google did not accept this site. That is our mistake, not yours, and the file is still there.']
++    if (r.status === 404 || r.status === 410) return ['gone', 'This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.']
++    if (LATER.has(r.status)) return ['later', `Google has a problem at this moment (${r.status}). Wait a few minutes, then try again.`]
++    return ['refused', `Google refused this (${r.status}${/^[A-Za-z]{1,60}$/.test(reason) ? ', ' + reason : ''}).`]
++}
++
++const LATER = new Set([500, 502, 503, 504]), PAUSES = [1000, 3000]
++export async function again(r, ask, { wait, done, signal } = {}) {
++    for (const ms of PAUSES) {
++        if (!LATER.has(r.status)) break
++        wait?.()
++        await new Promise(ok => { const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); ok() }, { once: true }) })
++        r = await done?.() || await ask()
++    }
++    return r
++}
+diff --git a/website/assets/app/google.js b/website/assets/app/google.js
+index fca3d5e0..c16ae430 100644
+--- a/website/assets/app/google.js
++++ b/website/assets/app/google.js
+@@ -103,26 +103,17 @@ export async function signOut() {
+ 
+ const OFFLINE = 'Google could not be reached. Check your connection and try again.'
+ 
+-async function refusal(r) {
+-    let e = {}
+-    try { e = (await r.json()).error || {} } catch (x) { /* not JSON */ }
+-    const reason = String((e.errors && e.errors[0] && e.errors[0].reason) || '')
+-    if (r.status === 401) { token = null; return new GoogleError('signed-out', 'Your sign-in with Google has ended. Sign in again.') }
+-    if (reason === 'storageQuotaExceeded') return new GoogleError('full', 'Your Google Drive is full, so the file was not saved. Make some room there, then send it again.')
+-    if (reason === 'downloadQuotaExceeded') return new GoogleError('busy', 'Too many people fetched this file, so Google has stopped giving it out for now. Try again tomorrow, or ask the sender to send it another way.')
+-    if (r.status === 429 || /RateLimitExceeded$|^dailyLimit|^quotaExceeded$/i.test(reason)) return new GoogleError('busy', 'Google is getting too many requests at this moment. Wait a few minutes, then try again.')
+-    if (reason === 'cannotDownloadAbusiveFile') return new GoogleError('marked', 'Google has marked this file as harmful and does not give it out. Ask the sender about it.')
+-    if (r.status === 400 && /API key/i.test(e.message || '') || /^(keyInvalid|accessNotConfigured|ipRefererBlocked)$/.test(reason)) return new GoogleError('our-key', 'Google did not accept this site. That is our mistake, not yours, and the file is still there.')
+-    if (r.status === 404 || r.status === 410) return new GoogleError('gone', 'This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.')
+-    return new GoogleError('refused', `Google refused this (${r.status}${/^[A-Za-z]{1,60}$/.test(reason) ? ', ' + reason : ''}).`)
+-}
++/** What to say of a bad answer, and trying again after a 5xx: google-help.js, loaded only then (issue 473). */
++const help = () => import('./google-help.js').catch(() => fail('offline', OFFLINE))
++async function refusal(r) { if (r.status === 401) token = null; return new GoogleError(...await (await help()).refusal(r)) }
++const twice = async (ask, how) => { const r = await ask(); return how && r.status > 499 ? (await help()).again(r, ask, how) : r }
+ 
+-async function call(url, { headers = {}, ...init } = {}) {
++async function call(url, { headers = {}, again, ...init } = {}) {
+     const t = live()
+     if (!t) fail('signed-out', 'Your sign-in with Google has ended. Sign in again.')
+     let r
+-    try { r = await fetch(url, { ...init, credentials: 'omit', headers: { ...headers, Authorization: 'Bearer ' + t } }) }
+-    catch (e) { fail(e.name === 'AbortError' ? 'stopped' : 'offline', e.name === 'AbortError' ? STOPPED : OFFLINE) }
++    try { r = await twice(() => fetch(url, { ...init, credentials: 'omit', headers: { ...headers, Authorization: 'Bearer ' + t } }), again) }
++    catch (e) { if (e.why) throw e; fail(e.name === 'AbortError' ? 'stopped' : 'offline', e.name === 'AbortError' ? STOPPED : OFFLINE) }
+     if (!r.ok) throw await refusal(r)
+     return r
+ }
+@@ -158,7 +149,7 @@ export async function put(bytes, { onProgress = () => {}, signal } = {}) {
+     const total = bytes.length
+     if (total > MAX_BYTES + ROOM) fail('large', 'This way takes files of up to 100 MB for now.')
+     const name = driveName(), { wire } = await import('./wire.js')          // not with the page: opening needs none of it
+-    const start = await call(`${GOOGLE.upload}/files?uploadType=resumable&fields=id,sha256Checksum`, { ...asJson('POST', { name, mimeType: 'application/octet-stream' }), signal })
++    const start = await call(`${GOOGLE.upload}/files?uploadType=resumable&fields=id,sha256Checksum`, { ...asJson('POST', { name, mimeType: 'application/octet-stream' }), signal, again: { signal, wait: () => onProgress(0, total, 'google') } })          // a start that arrived twice makes no file: only its bytes do
+     const session = start.headers.get('Location') || ''       // it works with no token, so it is treated like one
+     if (!session.startsWith(new URL(GOOGLE.upload).origin + '/')) fail('refused', 'Google did not say where to send the file. Try again.')
+     let at = 0, asking = false, failures = 0, last = false          // last: the end of the file was on its way at least once, so the file can be there
+@@ -221,8 +212,9 @@ const pause = (ms, signal) => new Promise(ok => {
+ })
+ 
+ /** Anyone who has the link may fetch the locked file. It cannot be found by searching. */
+-export async function share(fileId) {
+-    try { await call(`${file(fileId)}/permissions?fields=id`, asJson('POST', { type: 'anyone', role: 'reader', allowFileDiscovery: false })) }
++export async function share(fileId, wait) {
++    const all = `${file(fileId)}/permissions?fields=`, done = async () => { const r = await call(all + 'permissions(id,type)').catch(() => null); return r && ((await r.json()).permissions || []).some(p => p.type === 'anyone') && new Response('{}') }
++    try { await call(all + 'id', { ...asJson('POST', { type: 'anyone', role: 'reader', allowFileDiscovery: false }), again: { wait, done } }) }
+     catch (e) {
+         if (e.why !== 'refused') throw e
+         fail('not-shared', 'Google did not let this file be shared by link. With a work or school account, the organisation can switch this off. A personal account may work.')
+@@ -248,10 +240,10 @@ export async function about(fileId) {
+     return { size: Number((await r.json()).size) || 0 }
+ }
+ /** The locked bytes of a shared file. Only this site's public key goes with the request, never a token or a cookie. */
+-export async function get(fileId, { onProgress = () => {} } = {}) {
++export async function get(fileId, { onProgress = () => {}, wait } = {}) {
+     if (!configured()) fail('off', 'This link leads to a file in somebody\'s Google Drive. Send cannot open those yet.')
+     let r
+-    try { r = await fetch(`${file(fileId)}?alt=media&key=${encodeURIComponent(GOOGLE.apiKey)}`, { credentials: 'omit', cache: 'no-store' }) } catch (e) { fail('offline', OFFLINE) }
++    try { r = await twice(() => fetch(`${file(fileId)}?alt=media&key=${encodeURIComponent(GOOGLE.apiKey)}`, { credentials: 'omit', cache: 'no-store' }), { wait }) } catch (e) { fail('offline', OFFLINE) }
+     if (!r.ok) throw await refusal(r)
+     if (/^text\/html/.test(r.headers.get('Content-Type') || '')) fail('marked', 'Google sent a warning page in place of the file. Ask the sender to send it another way.')
+     const parts = [], reader = r.body.getReader()
+diff --git a/website/assets/app/open-google.js b/website/assets/app/open-google.js
+index 7ac3229d..ae540a78 100644
+--- a/website/assets/app/open-google.js
++++ b/website/assets/app/open-google.js
+@@ -18,7 +18,7 @@ export async function openGoogle({ send, el, link: { fileId, key }, current, bro
+         noKey: () => status(el.prog, 'Type or paste the key first. The sender has it.', 'error'),
+         async get(keyString) {
+             status(el.prog, 'Getting it from the sender\'s Google Drive…')          // said before Google is asked: the words on a picture are from whoever made it
+-            locked ??= await google.get(fileId, { onProgress: n => { if (current()) status(el.prog, `Getting it from Google: ${bytesLabel(n)}`) } })
++            locked ??= await google.get(fileId, { wait: () => { if (current()) status(el.prog, 'Google has a problem. Trying again.') }, onProgress: n => { if (current()) status(el.prog, `Getting it from Google: ${bytesLabel(n)}`) } })
+             if (current()) status(el.prog, 'Opening it in this browser…')
+             return { ...await send.openFile(locked, keyString), size: locked.length, stored: locked }
+         } })
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index 3d892e1f..ae1309c8 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -71,7 +71,7 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+         view.bytes(0, locked.payload.length)
+         const { fileId, name } = await google.put(locked.payload, { signal, onProgress: view.bytes })
+         view.step('complete')
+-        try { await google.share(fileId) } catch (e) {
++        try { await google.share(fileId, () => view.bytes(1, 1, 'google')) } catch (e) {
+             if (signal.aborted) await google.undo(fileId, name)
+             const { binned } = await google.remove(fileId).catch(() => ({}))
+             throw new Error(`${e.message} ${binned ? 'We put the encrypted file in the bin of your Drive.' : `The encrypted file is still in your Drive, as "${name}". Nobody else has a link to it.`}`)
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 2a859a1b..18038197 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -406,7 +406,7 @@ function watch() {
+         signal: stop.signal,
+         step: name => { if (!stop.signal.aborted) say(STEPS[name] ?? 'Sending') },
+         // The numbers change often. A screen reader hears that it is sending, and reads the bar when the person asks for it
+-        bytes(n, all, lost) { if (stop.signal.aborted) return; el.prog.setAttribute('aria-live', lost ? 'polite' : 'off'); say(lost ? 'The connection was lost. Carrying on from where it stopped.' : n >= all ? 'Almost there' : `Sending, ${megabytes(n, all)}`, all ? n / all : 0) },
++        bytes(n, all, lost) { if (stop.signal.aborted) return; el.prog.setAttribute('aria-live', lost ? 'polite' : 'off'); say(lost ? lost === 'google' ? 'Google has a problem. Trying again.' : 'The connection was lost. Carrying on from where it stopped.' : n >= all ? 'Almost there' : `Sending, ${megabytes(n, all)}`, all ? n / all : 0) },
+         made(f) { if (!stop.signal.aborted) say(`Making the picture, ${Math.floor(f * 100)}%`, f) },
+         last() { cancel.disabled = true },
+         end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = TITLES.file },
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index 97ee910c..1dc79a7d 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -24,6 +24,7 @@ Find what you see. Each answer says why it happens and what to do. Sometimes not
+ ||}}- [The file is too large](#too-large)
+ - [The text is too long for a picture](#too-long)
+ - [It says something about the place where a photo was taken](#photo)
++- [Google says no, or not now](#google)
+ - [I lost the picture or the link](#lost-link)
+ - [I sent it to the wrong person](#wrong-person)
+ 
+@@ -234,6 +235,30 @@ Phones write into a photo where and when it was taken, and with what. Before you
+ 
+ **You opened a photo, and see** "This photo says where it was taken. Think before you pass it on." The sender left it in. "Save it without this" gives you a copy that does not say it.
+ 
++### Google says no, or not now {#google}
++
++This is about a file in somebody's own Google Drive.
++
++**You send, and see** one of these:
++
++- "Google has a problem. Trying again." We ask twice more, by ourselves. You need not do anything.
++- "Google has a problem at this moment (503)." It did not work the third time either. Wait a few minutes, and send it again. The number can be another one.
++- "Your organisation does not let Send use its Google Drive. A personal account may work." Whoever looks after your work or school account decides that. Press "Drive connected", then "Use another account".
++- "Google did not let this file be shared by link. With a work or school account, the organisation can switch this off. A personal account may work."
++- "Your Google Drive is full, so the file was not saved. Make some room there, then send it again."
++- "Your sign-in with Google has ended. Sign in again." It lasts an hour.
++
++**You send or open, and see** "Google is getting too many requests at this moment. Wait a few minutes, then try again." That is all there is to do.
++
++**You open a file, and see** one of these:
++
++- "This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again."
++- "Too many people fetched this file, so Google has stopped giving it out for now. Try again tomorrow, or ask the sender to send it another way."
++- "Google has marked this file as harmful and does not give it out. Ask the sender about it."
++- "Google did not accept this site. That is our mistake, not yours, and the file is still there." Please tell us.
++
++**Does it not help?** On [Send](/send/) you can choose "In a picture". That needs no Google, for a file of up to 20 MB.
++
+ ### I lost the picture or the link {#lost-link}
+ 
+ **You sent a file:** open [What you sent](/sent/) in the browser that you used. Press "Share again" beside the file, and you have the same picture once more. Is there no such button? Then the page says why. Send the file again.

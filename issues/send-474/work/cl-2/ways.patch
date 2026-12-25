@@ -1,0 +1,310 @@
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index fe763244..e11bddb6 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -178,8 +178,8 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+     })
+     test('a passphrase from the tools goes through the own Google Drive: six words are chosen already, nothing is sent before the press, and it opens elsewhere (#415)', async () => {
+         const g = await pretendGoogle({}), a = await visitor(g, { viewport: { width: 390, height: 844 } }), b = await visitor(g), { page } = a
+-        await page.goto(origin + '/tools/passphrase/'); await page.click('#as-picture'); await page.waitForSelector('#tool-on-google'); assert.equal(await page.locator('#tool-on-transfer').count(), 0, 'no access key: no way through our server')
+-        const made = await page.textContent('#made'), first = await page.textContent('#tool-words b'); await page.click('#tool-on-google'); await page.waitForURL(origin + '/'); await page.waitForSelector('#send-form[data-stage="file"]'); await page.waitForFunction(() => document.querySelector('input[name=who][value=passphrase]').checked && document.querySelector('#phrase').value)
++        await page.goto(origin + '/tools/passphrase/'); await page.click('#as-google'); await page.waitForSelector('#tool-continue'); assert.ok(await page.isHidden('#as-transfer'), 'no access key: no way through our server')
++        const made = await page.textContent('#made'), first = await page.textContent('#tool-words b'); await page.click('#tool-continue'); await page.waitForURL(origin + '/'); await page.waitForSelector('#send-form[data-stage="file"]'); await page.waitForFunction(() => document.querySelector('input[name=who][value=passphrase]').checked && document.querySelector('#phrase').value)
+         assert.ok(await page.isChecked('input[name=via][value=google]')); assert.match(await page.innerText('#picked'), /passphrase\.txt/); const words = await page.inputValue('#phrase'); assert.equal(words.split(' ').length, 6); assert.notEqual(words, first, 'words of its own')
+         assert.deepEqual(elsewhere(a), [], 'nothing left the browser yet'); const left = await kept(a); for (const x of [made, first, 'photo-in', 'pass-on']) assert.ok(!left.includes(x), 'left behind: ' + x)
+         const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); await p.click('#yes'); const link = await oldLink(page); for (const s of [...a.sent, ...g.log.map(r => r.url + r.body)]) for (const x of [made, words]) assert.ok(!s.includes(x) && !s.includes(encodeURIComponent(x)))
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index 92b78247..3a980983 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -232,7 +232,7 @@ describe('hand on: what a tool made goes on, and the tools still reach no server
+     }
+     for (const [name, file] of [['password', 'send-password.png'], ['passphrase', 'send-passphrase.png']]) test(`/tools/${name}/: one press shows the live picture with it, six words open it on another device, and a new one is in the picture at once`, async () => {
+         const v = await tool(name), { page } = v; await page.waitForLoadState('networkidle'); const before = v.sent.length, made = await text(page, 'made')
+-        await page.click('#as-picture'); await page.waitForSelector('#tool-card[data-state=ready]', { timeout: WAIT }); assert.ok(await page.isHidden('#as-picture'))
++        await page.click('#as-picture'); await page.waitForSelector('#tool-card[data-state=ready]', { timeout: WAIT }); assert.ok(await page.isHidden('#as-picture')); assert.ok(await page.isHidden('#save-tool-file'), 'one way at a time')
+         const words = await page.textContent('#tool-words b'); assert.equal(words.split(' ').length, 6); const picture = await saved(page, () => page.click('#save-tool-card')); assert.equal(picture.name, file)
+         assert.deepEqual(v.sent.slice(before).filter(r => !ours(r)), [], 'only our own code was fetched; nothing left the page'); assert.ok(!v.sent.some(r => /^(POST|PUT)/.test(r)))
+         assert.equal(await page.evaluate(() => fetch('/icon').then(() => 'sent', () => 'refused')), 'refused', 'the policy still refuses every connection')
+@@ -246,10 +246,11 @@ describe('hand on: what a tool made goes on, and the tools still reach no server
+     test('"Save as a file": encrypted with the six words, and /open/ takes the file; plain only when asked, and it says so (#415, second slice)', async () => {
+         const v = await tool('password'), { page } = v; await page.waitForLoadState('networkidle'); const before = v.sent.length, made = await text(page, 'made')
+         await page.click('#as-picture'); await page.waitForSelector('#tool-card[data-state=ready]', { timeout: WAIT }); const words = await page.textContent('#tool-words b')
++        const to = async way => { await page.click('#tool-change'); await page.click('#as-' + way) }; await to('file'); assert.equal(await page.textContent('#tool-words b'), words, 'the words stay'); assert.ok(await page.isHidden('#tool-live'))
+         const file = await saved(page, () => page.click('#save-tool-file')); assert.equal(file.name, 'send-password.txt'); const body = file.body.toString(); assert.ok(!body.includes(made) && !body.includes(words.split(' ')[0] + ' ' + words.split(' ')[1]), 'neither the password nor the words are in it'); assert.match(body, /^A secret for send\.sgit\.ai, encrypted\. 6 words open it/)
+         const o = await visitor(); await go(o.page, '/open/'); await o.page.setInputFiles('#open-picture', { name: file.name, mimeType: 'text/plain', buffer: file.body }); await o.page.waitForURL(/\/secret\/$/, { timeout: WAIT })
+         await o.page.waitForSelector('#ask:not([hidden])', { timeout: WAIT }); await o.page.fill('#phrase', words); await o.page.click('#ask-button'); await o.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await o.page.textContent('#read-text'), made, 'the file opens on /open/, with the words'); await o.context.close()
+-        await page.click('#another'); assert.equal(await page.textContent('#tool-card-did'), `The file that you saved opens with: ${words}`, 'it names what was taken (#452)'); await page.waitForSelector('#tool-card[data-state=ready]', { timeout: WAIT }); const both = await page.textContent('#tool-words b'); await saved(page, () => page.click('#save-tool-file')); await saved(page, () => page.click('#save-tool-card')); await page.click('#another'); assert.equal(await page.textContent('#tool-card-did'), `The picture and the file that you took open with: ${both}`)
++        await page.click('#another'); assert.equal(await page.textContent('#tool-card-did'), `The file that you saved opens with: ${words}`, 'it names what was taken (#452)'); await page.waitForSelector('#tool-card[data-state=ready]', { state: 'attached', timeout: WAIT }); const both = await page.textContent('#tool-words b'); await saved(page, () => page.click('#save-tool-file')); await to('picture'); assert.equal(await page.textContent('#tool-words b'), both, 'and also after something was taken'); await saved(page, () => page.click('#save-tool-card')); await to('file'); await page.click('#another'); assert.equal(await page.textContent('#tool-card-did'), `The picture and the file that you took open with: ${both}`)
+         { const w = await visitor({ viewport: { width: 320, height: 568 } }), p = w.page; await go(p, '/open/'); await p.waitForLoadState('networkidle'); assert.equal(await p.getByText('Choose a picture or a file', { exact: true }).count(), 1); assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+             await p.setInputFiles('#open-picture', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('see you at eight') }); await says(p, '#progress', /There is no message from Send in this file/); await p.setInputFiles('#open-picture', { name: file.name, mimeType: 'text/plain', buffer: file.body }); await p.waitForFunction(() => /Passphrase/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); await w.context.close() }
+         await page.click('.t-plain summary'); assert.match(await page.innerText('.t-plain'), /Not encrypted: whoever finds the file can read it/); const flat = await saved(page, () => page.click('#save-tool-plain')); assert.equal(flat.name, 'plain-password.txt'); assert.equal(flat.body.toString(), await text(page, 'made') + '\n')
+@@ -267,22 +268,33 @@ describe('hand on: what a tool made goes on, and the tools still reach no server
+         const forBen = await saved(page, () => page.click('#save-tool-card')); await go(ben.page, '/open/'); await ben.page.setInputFiles('#open-picture', { name: 'p.png', mimeType: 'image/png', buffer: forBen.body })
+         await ben.page.waitForSelector('#signed-by', { timeout: WAIT }); assert.match(await ben.page.innerText('#signed-by'), /^Signed by a key that is not in your contacts/, 'signed: Ben has no contact for Ana yet'); await ben.page.waitForFunction(m => document.querySelector('#secret-text')?.textContent === m, made, { timeout: WAIT })
+         await page.setInputFiles('#tool-key-picture', { name: 'cid.png', mimeType: 'image/png', buffer: cidPicture }); await says(page, '#tool-person-says', /^For the owner of this key\. Not signed: you have not swapped keys with them\./); await page.waitForSelector('#tool-card[data-state=ready]', { timeout: WAIT })
+-        const forCid = await saved(page, () => page.click('#save-tool-file')); assert.match(forCid.body.toString(), /^A secret for send\.sgit\.ai, encrypted for one person\. Only their key opens it\./)
++        await page.click('#tool-change'); await page.click('#as-file'); assert.match(await page.innerText('#tool-person-says'), /^For the owner of this key/, 'the person stays'); const forCid = await saved(page, () => page.click('#save-tool-file')); assert.match(forCid.body.toString(), /^A secret for send\.sgit\.ai, encrypted for one person\. Only their key opens it\./)
+         await go(cid.page, '/open/'); await cid.page.setInputFiles('#open-picture', { name: forCid.name, mimeType: 'text/plain', buffer: forCid.body }); await cid.page.waitForFunction(m => document.querySelector('#secret-text')?.textContent === m, made, { timeout: WAIT }); assert.equal(await cid.page.locator('#signed-by').count(), 0, 'not signed')
+         assert.deepEqual(v.faults.filter(f => !/Content Security Policy/.test(f)), []); for (const x of [v, ben, cid]) await x.context.close()
+     })
+     test('through our server, for whoever has an access key: a password goes on to the box, for the person who was chosen, or with six words that stay when the way is changed (#415, third slice)', async () => {
+         const ben = await visitor(); await go(ben.page, '/keys/'); const theirs = await ben.page.evaluate(async () => { const { loadApi } = await import('/assets/app/api.js'), send = await loadApi(), e = await (await import('/assets/app/swap.js')).mine(send); return { publicText: e.publicText, fingerprint: e.fingerprint } })
+         const v = await tool('password', { token: true, viewport: { width: 320, height: 700 } }), { page } = v, picture = Buffer.from(await page.evaluate(async ([text, print]) => { const [papers, { toBytes }] = await Promise.all([import('/assets/secret/papers.mjs'), import('/assets/secret/carry.mjs')]), c = document.createElement('canvas'); papers.drawPublic(c, { bytes: toBytes(text), print }); return c.toDataURL().split(',')[1] }, [theirs.publicText, theirs.fingerprint]), 'base64')
+-        const start = async () => { await page.click('#as-picture'); await page.waitForSelector('#tool-on-transfer', { timeout: WAIT }) }, boxed = async who => { await page.waitForURL(origin + '/', { timeout: WAIT }); await page.waitForFunction(w => document.querySelector('#send-form')?.dataset.stage === 'file' && document.querySelector('input[name=who]:checked').value === w, who, { timeout: WAIT }); assert.ok(await page.isChecked('input[name=via][value=transfer]')) }
+-        const uploads = () => v.sent.filter(r => /^(POST|PUT)/.test(r)); await start(); await look(page, 'tool-on'); await page.click('#tool-on-transfer'); await boxed('passphrase'); assert.deepEqual(uploads(), [], 'nothing is sent before the press'); assert.match(await page.innerText('#picked'), /password\.txt/)
++        const start = async () => { await page.click('#as-transfer'); await page.waitForSelector('#tool-continue', { timeout: WAIT }) }, boxed = async who => { await page.waitForURL(origin + '/', { timeout: WAIT }); await page.waitForFunction(w => document.querySelector('#send-form')?.dataset.stage === 'file' && document.querySelector('input[name=who]:checked').value === w, who, { timeout: WAIT }); assert.ok(await page.isChecked('input[name=via][value=transfer]')) }
++        const uploads = () => v.sent.filter(r => /^(POST|PUT)/.test(r)); await start(); await look(page, 'tool-on'); await page.click('#tool-continue'); await boxed('passphrase'); assert.deepEqual(uploads(), [], 'nothing is sent before the press'); assert.match(await page.innerText('#picked'), /password\.txt/)
+         await page.locator('#via-google').click(); assert.ok(await page.isChecked('input[name=who][value=passphrase]'), 'another way does not take the words away'); await look(page, 'tool-on-box')
+-        await go(page, '/tools/password/'); await page.waitForSelector('[data-tool]:not([hidden])'); await start(); await page.check('input[name=tool-who][value=person]'); await page.click('#tool-on-transfer'); await says(page, '#tool-on-says', /Choose first who it is for/)
+-        await page.setInputFiles('#tool-key-picture', { name: 'ben.png', mimeType: 'image/png', buffer: picture }); await says(page, '#tool-person-says', /^For the owner of this key/); const made = await text(page, 'made'); await page.click('#tool-on-transfer'); await boxed('person'); await says(page, '#to-notice', /can be opened only by them/)
++        await go(page, '/tools/password/'); await page.waitForSelector('[data-tool]:not([hidden])'); await start(); await page.check('input[name=tool-who][value=person]'); await page.click('#tool-continue'); await says(page, '#tool-on-says', /Choose first who it is for/)
++        await page.setInputFiles('#tool-key-picture', { name: 'ben.png', mimeType: 'image/png', buffer: picture }); await says(page, '#tool-person-says', /^For the owner of this key/); const made = await text(page, 'made'); await page.click('#tool-continue'); await boxed('person'); await says(page, '#to-notice', /can be opened only by them/)
+         await page.waitForFunction(() => document.querySelector('#their-print')?.textContent, null, { timeout: WAIT }); assert.equal(await page.textContent('#their-print'), theirs.fingerprint); assert.deepEqual(uploads(), []); await page.click('#go'); await page.waitForSelector('#give-save', { timeout: WAIT }); await page.waitForFunction(() => /Ready/.test(document.querySelector('#file-card-says')?.textContent ?? document.querySelector('#file-live')?.innerText ?? ''), null, { timeout: WAIT })
+         const card = await saved(page, () => page.click('#give-save')); await go(ben.page, '/open/'); await ben.page.setInputFiles('#open-picture', { name: 'f.png', mimeType: 'image/png', buffer: card.body }); const file = await saved(ben.page, () => ben.page.click('#save-file', { timeout: WAIT })); assert.equal(file.name, 'password.txt'); assert.equal(String(file.body), made)
+         assert.ok(!v.sent.some(r => r.includes(made)), 'the password is in no request'); assert.deepEqual([...v.faults, ...ben.faults], []); await v.context.close(); await ben.context.close()
+     })
++    test('all the ways stand side by side: with the keyboard, at every width and with larger letters; one at a time, and "Change" goes back to the same button with the same password (#474)', async () => {
++        for (const name of ['password', 'passphrase']) for (const width of [320, 390, 820, 1280]) {
++            const v = await tool(name, { viewport: { width, height: 844 } }), { page } = v, made = await text(page, 'made'), ways = page.locator('#routes button:visible'); assert.deepEqual(await ways.allInnerTexts(), ['Make a picture', 'Save a file', 'Use Google Drive'], 'no access key: no way through our server')
++            assert.ok(!v.sent.some(s => /hand-on|live\.mjs|google\.js/.test(s)), 'nothing heavy loads before a press');
++            await page.focus('#as-google'); await page.keyboard.press('Enter'); await page.waitForSelector('#tool-continue', { timeout: WAIT }); assert.equal(await page.evaluate(() => document.activeElement.id), 'tool-route'); assert.equal(await page.innerText('#tool-route'), 'Through your Google Drive')
++            for (const x of ['#tool-live', '#tool-words', '#save-tool-card', '#save-tool-file', '.t-plain', '#routes']) assert.ok(await page.isHidden(x), x + ' is out of the way'); await look(page, `ways-${name}-${width}`)
++            await page.evaluate(() => { document.documentElement.style.fontSize = '200%' }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'larger letters do not scroll sideways')
++            await page.focus('#tool-change'); await page.keyboard.press('Enter'); assert.equal(await page.evaluate(() => document.activeElement.id), 'as-google'); assert.equal(await text(page, 'made'), made); assert.deepEqual(v.sent.filter(r => /^(POST|PUT)/.test(r)), []); await v.context.close()
++        }
++        const inside = await tool('password', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]' }); assert.deepEqual(await inside.page.locator('#routes button:visible').allInnerTexts(), ['Make a picture', 'Save a file'], 'inside another app Google has no way'); await inside.context.close()
++    })
+     test('/tools/read-a-key/: one press takes a public key to /send/, with its owner chosen, by the note of this tab and not in the address', async () => {
+         const maker = await tool('key-pair'); await makePair(maker.page); const pub = await text(maker.page, 'public'); await maker.context.close()
+         const v = await tool('read-a-key'), { page } = v; await page.fill('#one-text', pub); await page.waitForSelector('#on-send:not([hidden])', { timeout: WAIT })
+diff --git a/website/assets/tools/common.mjs b/website/assets/tools/common.mjs
+index 30aaf4df..8ea45da9 100644
+--- a/website/assets/tools/common.mjs
++++ b/website/assets/tools/common.mjs
+@@ -35,14 +35,20 @@ export function stepper(input, changed) {
+     return () => now
+ }
+ 
+-/** "As a picture" (#415): the press loads hand-on.mjs, which shows the live picture with what was made. made(): what is made now.
++/** "Send or save it" (#415, #474): the ways stand side by side, and a press on one loads hand-on.mjs, which shows that one. made(): what is made now.
+  *  Gives changed(), to call after each new result, and clear(), for when the page is left. */
+-export function asPicture(button, place, made, name) {
++export function handOn(routes, place, made, name) {
+     let part = null
+-    button.addEventListener('click', async () => {
+-        button.disabled = true
+-        try { part ??= (await import('./hand-on.mjs')).asPicture(place, { name }); part.set(made()); button.hidden = true; place.querySelector('#tool-card-says')?.focus?.() }
+-        catch { button.disabled = false; place.textContent = 'The picture could not be made in this browser. Copy the text instead.' }
++    const at = route => routes.querySelector('#as-' + route), all = [...routes.querySelectorAll('button')]
++    at('google').hidden = !!document.documentElement.dataset.inside          // Google refuses its sign-in inside another app
++    try { const here = localStorage.getItem('send.sgit.ai.endpoint'); at('transfer').hidden = !JSON.parse(localStorage.getItem('send.sgit.ai.keyring.v1')).entries.some(x => x.kind === 'send-access-token' && (!here || x.endpoint === here)) } catch { /* no access key in this browser */ }
++    for (const b of all) b.addEventListener('click', async () => {
++        for (const x of all) x.disabled = true
++        try {
++            part ??= (await import('./hand-on.mjs')).handOn(place, { name, back: route => { place.hidden = true; routes.hidden = false; at(route).focus() } })
++            part.set(made()); routes.hidden = true; place.hidden = false; part.show(b.id.slice(3))
++        } catch { place.hidden = false; place.replaceChildren(Object.assign(document.createElement('p'), { className: 't-msg', textContent: 'This did not load. Load the page again.' })) }
++        for (const x of all) x.disabled = false
+     })
+     return { changed: () => part?.set(made()), clear: () => part?.clear() }
+ }
+diff --git a/website/assets/tools/hand-on.mjs b/website/assets/tools/hand-on.mjs
+index 2338d346..203d1b49 100644
+--- a/website/assets/tools/hand-on.mjs
++++ b/website/assets/tools/hand-on.mjs
+@@ -1,9 +1,9 @@
+ /* hand-on.mjs: "Send or keep it", the part under the result of a tool (Issues__Send #415, the first slice). It is loaded at the first press, so the page of a tool
+  * stays as small as it was, and it is the same for every tool. The second slice adds "Save as a file" and "For one person" to the picture.
+  *
+- *   asPicture(place, { name })   the live picture of Send (../secret/live.mjs) with what was just made in it, encrypted and opened by six words that stand beside it.
+- *                                Copy, drag or save it; it opens on /open/. Gives { set(text), clear() }: set() after every new result, clear() when the page is left.
+- *                                Below it, the third slice: on to the box that sends, for the own Google Drive, or our server when this browser has an access key.
++ *   handOn(place, { name, back })   one way at a time, show('picture' | 'file' | 'google' | 'transfer'), and "Change" (#474). For the picture: the live picture of Send (../secret/live.mjs) with what was just made in it, encrypted and opened by six words that stand beside it.
++ *                                Copy, drag or save it; it opens on /open/. Gives { set(text), show(way), clear() }: set() after every new result, clear() when the page is left.
++ *                                The last two go on to the box that sends, for the own Google Drive, or our server when this browser has an access key.
+  *   toKeys(sealed)               the backup of a key pair, encrypted with its words, goes on to /keys/, which asks for the words
+  *   toSend(der)                  a public key that was read goes on to /send/, with its owner chosen
+  *
+@@ -20,7 +20,11 @@ const WORDS = 6, DAYS = 7, KIND = { id: 'drawn', shape: 'drawn' }, ART = { drawi
+ const SAYS = { making: 'Making it', ready: 'Ready. This picture opens it, with the words.', long: 'Too long for a picture', error: 'There is no picture' }
+ const canCopy = () => !!(navigator.clipboard?.write && window.ClipboardItem)
+ 
+-export function asPicture(place, { name = 'send-secret.png' } = {}) {
++/** What stands on top of each way. */
++const TITLES = { picture: 'A picture', file: 'A file', google: 'Through your Google Drive', transfer: 'Through our server' }
++
++export function handOn(place, { name = 'send-secret.png', back = () => {} } = {}) {
++    let route = 'picture'
+     const image = h('img', { id: 'tool-card', alt: 'The picture with what you made, encrypted', width: '1200', height: '1500' }), says = h('p', { class: 'live-says', id: 'tool-card-says' })
+     const did = h('p', { class: 't-says', id: 'tool-card-did', role: 'status' }), fresh = () => randomWords(WORDS).join(' ')
+     let words = fresh(), taken = false, told = true, took = new Set()          // words that went out with one picture never open another one
+@@ -37,7 +41,7 @@ export function asPicture(place, { name = 'send-secret.png' } = {}) {
+     save.addEventListener('click', async () => { try { const c = await card(); saveAs(c.file, c.file.name, 'image/png'); gone('picture'); did.textContent = 'Picture saved. Send it in any chat.' } catch { did.textContent = 'There is no picture yet.' } })
+ 
+     // ---------- save as a file: the same encrypted text as the picture, which /open/ takes; plain only when the person says so ----------
+-    const file = h('button', { type: 'button', class: 'btn secondary', id: 'save-tool-file' }, 'Save as a file'), plain = h('button', { type: 'button', class: 'btn secondary', id: 'save-tool-plain' }, 'Save it, not encrypted')
++    const file = h('button', { type: 'button', class: 'btn', id: 'save-tool-file' }, 'Save the file'), plain = h('button', { type: 'button', class: 'btn secondary', id: 'save-tool-plain' }, 'Save it, not encrypted')
+     const txt = name.replace(/\.png$/, '.txt'), save8 = (lines, as) => saveAs(new TextEncoder().encode(lines.join('\n')), as, 'text/plain')
+     file.addEventListener('click', async () => {
+         try {
+@@ -57,7 +61,7 @@ export function asPicture(place, { name = 'send-secret.png' } = {}) {
+         h('label', { class: 't-label', for: 'tool-key-picture' }, 'Or the picture of their key'), keyFile, personSays)
+     const who = h('fieldset', { id: 'tool-who' }, h('legend', {}, 'Who opens it?'), h('div', { class: 't-pick' }, radio('words', 'Whoever has the six words', 'and the picture or the file', true), radio('person', 'One person', 'with their key: a contact, or the picture of their key', false)))
+     who.addEventListener('change', async e => {
+-        forOne = e.target.value === 'person'; forWhom.hidden = !forOne; wordsLine.hidden = forOne; said.hidden = forOne || told
++        forOne = e.target.value === 'person'; forWhom.hidden = !forOne; draw()
+         if (forOne && !contact.options.length) await fillContacts()
+         feed()
+     })
+@@ -69,9 +73,10 @@ export function asPicture(place, { name = 'send-secret.png' } = {}) {
+         if (!all.length) personSays.textContent = 'You have no contacts in this browser. Give the picture of their key.'
+     }
+     // ---------- on to the box that sends: a small text file, encrypted on the way (../app/photo-in.js). Nothing is sent before the person presses there ----------
+-    const on = h('div', { class: 't-on', hidden: true }), onSays = h('p', { class: 't-says', id: 'tool-on-says', role: 'status' })
++    const onSays = h('p', { class: 't-says', id: 'tool-on-says', role: 'status' }), go = h('button', { type: 'button', class: 'btn', id: 'tool-continue' }, 'Continue to Send'); go.addEventListener('click', () => goOn(route))
+     async function goOn(way) {
+         if (!text) return
++        if (way === 'google' && !(await import('../app/google.js').catch(() => null))?.canSend()) { onSays.textContent = 'Google Drive does not work here. Take another way.'; return }
+         if (forOne && !person) { onSays.textContent = 'Choose first who it is for.'; return contact.focus() }
+         const file = new File([text], name.replace(/^send-|\.png$/g, '') + '.txt', { type: 'text/plain' })
+         try {
+@@ -80,12 +85,6 @@ export function asPicture(place, { name = 'send-secret.png' } = {}) {
+             if (to) (await import('../for.js')).goTo(to, '/'); else location.href = '/'
+         } catch { onSays.textContent = 'Your browser did not let us take it there. Save it as a file, and choose that file on Send.' }
+     }
+-    import('../app/google.js').then(g => {
+-        const way = (value, words) => { const b = h('button', { type: 'button', class: 'btn secondary', id: `tool-on-${value}` }, words); b.addEventListener('click', () => goOn(value)); return b }
+-        const key = (() => { try { const at = localStorage.getItem('send.sgit.ai.endpoint'); return JSON.parse(localStorage.getItem('send.sgit.ai.keyring.v1')).entries.some(x => x.kind === 'send-access-token' && (!at || x.endpoint === at)) } catch { return false } })()
+-        const ways = [g.canSend() && way('google', 'Through my Google Drive'), key && way('transfer', 'Through our server')].filter(Boolean); if (!ways.length) return
+-        on.replaceChildren(h('h3', {}, 'Or send it as a file that you can take back'), h('p', {}, 'It goes on to the home page of Send. You see it there, and nothing is sent before you press. Six new words open it, or the person that you chose.'), h('div', { class: 'h-btns' }, ...ways), onSays); on.hidden = false
+-    }).catch(() => {})          // without it the picture and the file are still here
+     let round = 0
+     /** Who it is for: nothing is made for them until it is known whether it is signed, so that nothing goes out unsigned by mistake. */
+     async function choose(get) {
+@@ -104,12 +103,21 @@ export function asPicture(place, { name = 'send-secret.png' } = {}) {
+ 
+     function feed() { if (text) live.set(forOne ? { text, words: null, person, sign, days: DAYS, template: { id: '' }, kind: KIND, artwork: ART } : { text, words, days: DAYS, template: { id: '' }, kind: KIND, artwork: ART }, { soon: true }) }
+ 
+-    place.replaceChildren(who, forWhom, h('div', { class: 'live', id: 'tool-live' }, image, says), wordsLine,
+-        h('div', { class: 'h-btns' }, copy || '', save, file, said), did,
+-        h('details', { class: 't-plain' }, h('summary', {}, 'Save it as plain text instead'), h('p', {}, 'Not encrypted: whoever finds the file can read it. Only for a place that is safe already, such as your password manager.'), h('p', {}, plain)),
+-        h('p', { class: 'muted' }, `Whoever has the picture or the file opens it at send.sgit.ai, for ${DAYS} days: with the words, or with their key when it is for one person. It was encrypted in this browser, and nothing was sent.`), on)
++    // ---------- one way at a time (issue 474). "Change" goes back to all of them, and what was made and chosen stays ----------
++    const title = h('h3', { id: 'tool-route', tabindex: '-1' }), change = h('button', { type: 'button', class: 'btn secondary', id: 'tool-change' }, 'Change'); change.addEventListener('click', () => back(route))
++    const picture = h('div', { class: 'live', id: 'tool-live' }, image, says), taking = h('div', { class: 'h-btns' }, copy || '', save, file, said)
++    const flat = h('details', { class: 't-plain' }, h('summary', {}, 'Save it as plain text instead'), h('p', {}, 'Not encrypted: whoever finds the file can read it. Only for a place that is safe already, such as your password manager.'), h('p', {}, plain))
++    const note = h('p', { class: 'muted' }), on = h('div', { id: 'tool-on' }, h('p', {}, 'It goes on to the home page of Send, as a small file. You see it there, and nothing is sent before you press. You can take it back later. Six new words open it, or the person that you chose.'), h('div', { class: 'h-btns' }, go), onSays)
++    function draw() {
++        const here = route === 'picture' || route === 'file'; title.textContent = TITLES[route]; who.querySelector('small').textContent = here ? `and the ${route}` : 'and the picture that you get there'
++        picture.hidden = save.hidden = route !== 'picture'; if (copy) copy.hidden = save.hidden; file.hidden = flat.hidden = route !== 'file'
++        taking.hidden = did.hidden = note.hidden = !here; on.hidden = here; wordsLine.hidden = !here || forOne; said.hidden = !here || forOne || told; onSays.textContent = ''
++        note.textContent = `Whoever has the ${route} opens it at send.sgit.ai, for ${DAYS} days: with the words, or with their key when it is for one person. It was encrypted in this browser, and nothing was sent.`
++    }
++    place.replaceChildren(h('div', { class: 't-route' }, title, change), who, forWhom, picture, wordsLine, taking, did, flat, note, on)
+     return {
+-        set: next => { text = next; did.textContent = taken ? `The ${took.size > 1 ? 'picture and the file that you took open' : took.has('file') ? 'file that you saved opens' : 'picture that you took opens'} with: ${words}` : /^The (picture|file) /.test(did.textContent) ? did.textContent : ''; if (taken) { words = line.textContent = fresh(); taken = false; took.clear() } feed() },
++        set: next => { if (next === text) return; text = next; did.textContent = taken ? `The ${took.size > 1 ? 'picture and the file that you took open' : took.has('file') ? 'file that you saved opens' : 'picture that you took opens'} with: ${words}` : /^The (picture|file) /.test(did.textContent) ? did.textContent : ''; if (taken) { words = line.textContent = fresh(); taken = false; took.clear() } feed() },
++        show: to => { route = to; draw(); title.focus({ preventScroll: true }); title.scrollIntoView({ block: 'nearest' }) },
+         clear: () => { text = ''; live.clear() },
+     }
+ }
+diff --git a/website/assets/tools/passphrase.mjs b/website/assets/tools/passphrase.mjs
+index 65867278..8f5d75b1 100644
+--- a/website/assets/tools/passphrase.mjs
++++ b/website/assets/tools/passphrase.mjs
+@@ -1,11 +1,11 @@
+ /* passphrase.mjs: /tools/passphrase/. Random words from the list of the Send API, and their strength from the real length of that list. */
+-import { $, copy, say, leaving, stepper, asPicture } from './common.mjs'
++import { $, copy, say, leaving, stepper, handOn } from './common.mjs'
+ import { strength } from './chance.mjs'
+ import { randomWords, WORD_COUNT } from './api.mjs'
+ 
+ let made = [], picture = null
+ const words = stepper($('count'), make)
+-picture = asPicture($('as-picture'), $('hand-on'), () => $('made').textContent, 'send-passphrase.png')          // "As a picture" (#415)
++picture = handOn($('routes'), $('hand-on'), () => $('made').textContent, 'send-passphrase.png')          // "Send or save it" (#415, #474)
+ 
+ const between = () => ({ space: ' ', hyphen: '-', stop: '.', none: '' })[document.querySelector('input[name=between]:checked').value]
+ function draw() { $('made').textContent = made.join(between()); say($('says'), ''); picture?.changed() }
+diff --git a/website/assets/tools/password.mjs b/website/assets/tools/password.mjs
+index e937b316..47d1a607 100644
+--- a/website/assets/tools/password.mjs
++++ b/website/assets/tools/password.mjs
+@@ -1,10 +1,10 @@
+ /* password.mjs: /tools/password/. One password is there when the page opens. */
+-import { $, copy, say, leaving, stepper, asPicture } from './common.mjs'
++import { $, copy, say, leaving, stepper, handOn } from './common.mjs'
+ import { alphabets, password, passwords, strength } from './chance.mjs'
+ 
+ const boxes = [...document.querySelectorAll('input[name=kind]')], chosen = () => boxes.filter(b => b.checked).map(b => b.value)
+ const length = stepper($('length'), make)
+-const picture = asPicture($('as-picture'), $('hand-on'), () => $('made').textContent, 'send-password.png')          // "As a picture" (#415)
++const picture = handOn($('routes'), $('hand-on'), () => $('made').textContent, 'send-password.png')          // "Send or save it" (#415, #474)
+ 
+ function make() {
+     const sets = alphabets(chosen(), $('alike').checked), s = strength(passwords(length(), sets), 'password', 'Make it longer.')
+diff --git a/website/assets/tools/tools.css b/website/assets/tools/tools.css
+index 7d0e2ff4..1f6c18ee 100644
+--- a/website/assets/tools/tools.css
++++ b/website/assets/tools/tools.css
+@@ -104,4 +104,7 @@
+ .t-pictures figure { margin: 0; max-width: 100% }
+ .t-pictures img { max-width: min(100%, 24rem); height: auto; display: block }
+ @media (max-width: 30rem) { .t-lines { grid-template-columns: 1fr } }
+-.t-on { border-top: 1px solid var(--sg-border); margin-top: 1.5rem; padding-top: 1.25rem; }
++.t-route { align-items: center; display: flex; flex-wrap: wrap; gap: .5rem 1rem; justify-content: space-between; margin-bottom: 1rem; }
++.t-route h3 { margin: 0; }
++#hand-on > :not(:first-child) { margin-top: 12px; }
++#routes[hidden], #hand-on [hidden] { display: none; }
+diff --git a/website/data/features.json b/website/data/features.json
+index ae620984..bfbed7b5 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -683,6 +683,12 @@
+           "since": "v0.1.74",
+           "evidence": "`assets/tools/hand-on.mjs`, `assets/app/photo-in.js`, `tests/test_tools.mjs`, `tests/test_google.mjs` (Issues__Send #415)"
+         },
++        {
++          "feature": "\"Send or save it\", under a password or a passphrase: a picture, a file, the own Google Drive, and our server with an access key stand side by side, one at a time, with \"Change\"",
++          "status": "trial",
++          "since": "v0.2.2",
++          "evidence": "`assets/tools/hand-on.mjs`, `assets/tools/common.mjs`, `tests/test_tools.mjs` (Issues__Send #474)"
++        },
+         {
+           "id": "tool-hand-on-file-person",
+           "feature": "A password or a passphrase from the tools as a file, encrypted with the six words, which `/open/` takes; as plain text only when the person asks, and it says so. Or for one person: a contact, or the picture of their key, signed when they swapped keys (Issues__Send #415, second slice)",
+diff --git a/website/pages/tools/passphrase/index.html b/website/pages/tools/passphrase/index.html
+index 4b3449d5..2374cc47 100644
+--- a/website/pages/tools/passphrase/index.html
++++ b/website/pages/tools/passphrase/index.html
+@@ -29,9 +29,9 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css">
+ </div></fieldset>
+ </div>
+ </div>
+-<div class="t-next"><h2>Is it for somebody else?</h2>
+-<p>Do not put it in a chat as it is. Make it a picture: it is encrypted in this browser, and six words open it. Nothing is sent.</p>
+-<p><button type="button" class="btn secondary" id="as-picture">As a picture</button></p>
++<div class="t-next"><h2>Send or save it</h2>
++<p>Do not put it in a chat as it is. Each of these encrypts it in this browser first, and nothing is sent before you say so.</p>
++<div class="h-btns" id="routes"><button type="button" class="btn secondary" id="as-picture">Make a picture</button> <button type="button" class="btn secondary" id="as-file">Save a file</button> <button type="button" class="btn secondary" id="as-google">Use Google Drive</button> <button type="button" class="btn secondary" id="as-transfer" hidden>Through our server</button></div>
+ <div id="hand-on" class="t-hand-on"></div></div>
+ </div>
+ <section class="t-how"><h2>How it is made</h2>
+diff --git a/website/pages/tools/password/index.html b/website/pages/tools/password/index.html
+index 23d857d7..3a83de55 100644
+--- a/website/pages/tools/password/index.html
++++ b/website/pages/tools/password/index.html
+@@ -30,9 +30,9 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css">
+ <div class="t-pick"><label><input type="checkbox" id="alike" autocomplete="off"><span><b>Leave out letters that look alike</b> <small>No <span class="mono" translate="no">I l 1 O 0 o</span>. Good when somebody has to type it.</small></span></label></div>
+ </div>
+ </div>
+-<div class="t-next"><h2>Is it for somebody else?</h2>
+-<p>Do not put it in a chat as it is. Make it a picture: it is encrypted in this browser, and six words open it. Nothing is sent.</p>
+-<p><button type="button" class="btn secondary" id="as-picture">As a picture</button></p>
++<div class="t-next"><h2>Send or save it</h2>
++<p>Do not put it in a chat as it is. Each of these encrypts it in this browser first, and nothing is sent before you say so.</p>
++<div class="h-btns" id="routes"><button type="button" class="btn secondary" id="as-picture">Make a picture</button> <button type="button" class="btn secondary" id="as-file">Save a file</button> <button type="button" class="btn secondary" id="as-google">Use Google Drive</button> <button type="button" class="btn secondary" id="as-transfer" hidden>Through our server</button></div>
+ <div id="hand-on" class="t-hand-on"></div></div>
+ </div>
+ <section class="t-how"><h2>How it is made</h2>
