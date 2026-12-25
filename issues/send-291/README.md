@@ -20,7 +20,7 @@ Dinis, 23 Dec 2026: "we should have a full-blown documented site", and this is a
 | Understand how it works | [/learn/](https://send.sgit.ai/learn/) | Checked on 25 Dec: it knew only the way through our server. Put right for v0.1.56 (1d5587ec) |
 | Is it safe? | [/learn/security/](https://send.sgit.ai/learn/security/) | Checked on 25 Dec: five things were missing or old. Put right for v0.1.54 (e4ebbf10) |
 | Let my agent use it | [/use/agents/](https://send.sgit.ai/use/agents/) | There. [send-267](../send-267/) tests it |
-| The code for my own page | [api.send.sgit.ai/start/](https://api.send.sgit.ai/start/), [/docs/](https://api.send.sgit.ai/docs/) | There, on another site |
+| The code for my own page | [api.send.sgit.ai/start/](https://api.send.sgit.ai/start/), [/docs/](https://api.send.sgit.ai/docs/) | Tried on 25 Dec, word for word, in the trial copy of [#311](../send-311/): sending, opening, a friendly token and a vault all work as written (v0.1.3). To add: how to get an access token, which the page asks for and does not explain |
 | The REST API | Swagger, without descriptions | Missing: [send-289](../send-289/) |
 | My own server, on AWS or elsewhere | sgit.ai, about the older server | Old: [send-290](../send-290/) |
 | Vaults and the command line | [sgit.ai/docs](https://sgit.ai/docs/index.html) | There. Link, do not copy |
