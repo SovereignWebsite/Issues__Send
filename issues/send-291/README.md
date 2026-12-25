@@ -24,7 +24,7 @@ Dinis, 23 Dec 2026: "we should have a full-blown documented site", and this is a
 | The REST API | Swagger, without descriptions | Missing: [send-289](../send-289/) |
 | My own server, on AWS or elsewhere | sgit.ai, about the older server | Old: [send-290](../send-290/) |
 | Vaults and the command line | [sgit.ai/docs](https://sgit.ai/docs/index.html) | There. Link, do not copy |
-| When something goes wrong | [/learn/problems/](https://send.sgit.ai/learn/problems/) | There since v0.1.18. Somebody else has to try it |
+| When something goes wrong | [/learn/problems/](https://send.sgit.ai/learn/problems/) | Checked on 25 Dec: it did not know the lines about photos, "What you sent", or a "Paste picture" that finds nothing. Put right for v0.1.69 (076946b0). Somebody else has to try it |
 
 ## One round
 
