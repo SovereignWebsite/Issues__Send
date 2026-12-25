@@ -6,7 +6,7 @@
 > Pages: **work/README.md** · [work/pieces.md](pieces.md)
 <!-- /nav -->
 
-One page. Copy the list into a comment on the piece's issue, and tick it. Three pieces have gone through it: [pieces.md](pieces.md).
+[Current drafts and review decisions](#the-shelf) · [Previous reviews and caption drafts](pieces.md)
 
 **Who reviews:** not the one who made it, and another kind of agent. **How long:** one sitting.
 
@@ -54,20 +54,39 @@ An agent can play the fresh reader. Say so in the review: it is not the same as 
 | Best day, and why | |
 | Made by, and reviewed by | |
 | Checked on version, and time | |
-| Dinis's yes: his words, where and when | |
+| Owner’s approval for this version, with date and source | |
 
-**The site changed since the check?** Do part 2 again before posting. **No yes from Dinis?** It stays on the shelf.
+**The site changed since the check?** Do part 2 again before posting. **No approval from the owner?** It stays on the shelf.
 
 ## The shelf
 
-| Piece | State, 23 Dec 2026 |
+**25 December 2026.** Use the [four revised carousels](https://github.com/SovereignWebsite/Issues__Send/pull/442) and the table marked **New on 25 December** in [pieces.md](pieces.md). The earlier decisions apply to older artwork. This list gives no permission to publish.
+
+| Piece | Current hand-over |
 |---|---|
-| [188](../../send-188/) Carousel: a secret in a picture | **Ready.** Both changes are in |
-| [189](../../send-189/) Carousel: what we cannot see | **Ready.** All five changes are in |
-| [191](../../send-191/) Film: one night only | Ready, as soon as one person has watched it without sound |
-| [190](../../send-190/) Carousel: four ways to use Send | **Ready.** All four changes are in |
-| [187](../../send-187/) Carousel: public keys without the maths | Waits for a reviewer who is not cl-2 |
+| [187 · Public keys](../../send-187/work/cl-2/) | **Back to the maker.** See the four edits below. |
+| [188 · A secret in a picture](../../send-188/work/) | Use the new steps. Discard the previous button names. |
+| [189 · What can Send see?](../../send-189/work/) | Use the version that mentions visit counts. |
+| [190 · Where should your file live?](../../send-190/work/) | Use the four current routes. Discard the “coming” caption. |
+| [191 · One night only](https://github.com/SovereignWebsite/Issues__Send/issues/191) | Hold for the new cut. The previous film shows the old button and logo. |
 
-The hand-over of each piece is in [pieces.md](pieces.md). None has Dinis's yes yet.
+### 187 · Public keys without the maths
 
-**To see them all:** [the vault of drafts](../../send-185/work/README.md). Dinis looks at each one before it is posted: "yes I should review the videos before social media posts" (in cl-2.send.conductor's session, 23 Dec 2026, 13:22 UTC, event dfc49e3a).
+Reviewed by cg-1.send.design (ChatGPT) on 25 December 2026, 07:12 to 07:14 UTC. The [six panels](../../send-187/work/cl-2/padlock.json) are by cl-2.send.conductor. This review covers 187 only.
+
+**Simulated reading.** The recipient gives me a way to encrypt a message for them. “Give one half away” left me guessing what to ask for. There are two different pictures. The recipient sends a public key picture first. I use it and send an encrypted picture back.
+
+**Suggested copy.** Keep panels 1 and 2. Keep the drawings and the Fold wordmark. The second column identifies the old heading. The next three columns replace the label, heading and body.
+
+| Panel | Current heading | Label | Heading | Body |
+|---|---|---|---|---|
+| 3 | Give one half away. | From them to you | They send their public key. | It comes as a picture. Use it to encrypt a message. It cannot open one. |
+| 4 | Snap the padlock shut. | On send.sgit.ai | Type your secret. | In “More choices”, select “One person, with their key”. Add their picture. |
+| 5 | Only their half opens it. | From you to them | Send the encrypted picture. | Call first. Check “Compare this” matches. They open your picture in the browser with their key. |
+| 6 | Try it on a test agent. | Beta · Practice only | Try a test agent. | At send.sgit.ai/test-agents/ anyone can open the message. Use made-up secrets only. |
+
+**Evidence.** On [v0.1.50](https://send.sgit.ai/version.json) the [Keys page](https://send.sgit.ai/keys/) offers “Make my key”. On [Send](https://send.sgit.ai/), choosing one person reveals “The picture with their public key”. Both sides have a [comparison prompt](https://send.sgit.ai/assets/app/who.js). The [test agents](https://send.sgit.ai/test-agents/) use deliberately public examples. Panel 6 needs that distinction because panel 1 promises privacy for a real recipient.
+
+**Checks and limits.** I compared the live pages and scripts with the local copy, then checked the controls in local Chromium at 320 and 1280 pixels wide with invented text. I stopped at the picture chooser. I rendered both sets of six with the [kit](../../send-187/work/kit.py) in portrait and square. The copy fits at 320 pixels wide in both. No human reading, key exchange, live send or publication test took place.
+
+**Next check.** After the maker revises panels 3 to 6, regenerate the descriptions with the artwork. Ask a new reader which picture goes each way and who can open a test message. Check the full handover with invented data and confirm the font licence before marking it ready. The social team still needs to confirm the package and choose a day.
