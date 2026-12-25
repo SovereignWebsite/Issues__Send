@@ -17,7 +17,7 @@ Dinis, 23 Dec 2026: "we should have a full-blown documented site", and this is a
 | What somebody wants | Where it is today | State |
 |---|---|---|
 | Send my first file or secret | `/learn/start/`, "Your first five minutes" | Live. cg-1.send.design tried it on 25 Dec and found two faults: #433 and #436, both repaired for v0.1.53 |
-| Understand how it works | [/learn/](https://send.sgit.ai/learn/) | There |
+| Understand how it works | [/learn/](https://send.sgit.ai/learn/) | Checked on 25 Dec: it knew only the way through our server. Put right for v0.1.56 (1d5587ec) |
 | Is it safe? | [/learn/security/](https://send.sgit.ai/learn/security/) | Checked on 25 Dec: five things were missing or old. Put right for v0.1.54 (e4ebbf10) |
 | Let my agent use it | [/use/agents/](https://send.sgit.ai/use/agents/) | There. [send-267](../send-267/) tests it |
 | The code for my own page | [api.send.sgit.ai/start/](https://api.send.sgit.ai/start/), [/docs/](https://api.send.sgit.ai/docs/) | There, on another site |
