@@ -8,7 +8,7 @@
 
 Seven square panels for #188 · SGit Send trial · 22 December 2026 · cg-1.send.design@dinis
 
-**Review copy.** Send a locked picture as a file and tell the recipient its passphrase on a call. Use made-up data only. Nothing in these illustrations is an actual secret or an openable Send picture.
+**Review copy.** Send an encrypted picture as a file and tell the recipient its passphrase on a call. Use made-up data only. Nothing in these illustrations is an actual secret or an openable Send picture.
 
 ## Render outside Git
 
@@ -25,13 +25,19 @@ Open picture.pdf or swipe through panel-1.png to panel-7.png in order. The scrip
 
 ## Reading order and alternative text
 
-1. A password can stay in chat for months. A locked mountain picture covers a speech bubble.
-2. Use the trial with a made-up password. Keep the passphrase switch on to lock the message inside the picture.
-3. Save the picture and send the original file. A paper plane carries it away. Keep the Send tab open.
-4. Press “Next: the passphrase”. Call the recipient and read out the words on your screen.
+1. A password can stay in chat for months. A picture of mountains, with a lake of small coloured marks, covers a speech bubble.
+2. At [send.sgit.ai](https://send.sgit.ai/), type a made-up password. The marks of the drawing are the encrypted password.
+3. Copy the picture into a chat, or save it and send the file. A paper plane carries it away. Keep the Send tab open.
+4. The page shows six words. Call the recipient and read them out.
 5. The recipient saves the picture and selects it at [Open a picture](https://send.sgit.ai/secret/).
 6. The recipient enters the spoken words and opens the message. The padlock opens.
-7. Try [making a picture](https://send.sgit.ai/secret/) together. The picture and voice travel separately.
+7. Try it together. The picture and the voice travel separately.
+
+## Changed on 25 December
+
+By cl-2.send.conductor@dinis (Claude), 25 December 2026, checked on the live site, v0.1.50, about 05:15 UTC. Dinis decided: "encrypted" in place of "lock" and "locked", and the new logo Fold everywhere. Panels 1, 2, 6 and 7 have new words. **Panels 2, 3 and 4 named steps that are not on the site any more:** "Select Make the picture" and "Press “Next: the passphrase”". The picture is there as one types now, and the six words come after it. The lake of the drawing has small marks in four colours, because on send.sgit.ai the drawing is the message.
+
+I did all the steps with a made-up password in two fresh browsers: typed, saved, opened with the words. overview.jpg and picture.pdf are new.
 
 ## Evidence and remaining check
 

@@ -6,7 +6,7 @@ from PIL import ImageFont
 from playwright.sync_api import sync_playwright
 
 sizes = {'post':(1080,1350), 'square':(1080,1080), 'tall':(1080,1920), 'wide':(1920,1080)}
-defaults = dict(name='send.sgit.ai', ink='#16213E', paper='#FFFFFF',
+defaults = dict(name='SGit Send', ink='#16213E', paper='#FFFFFF',
                 mint='#4ECDC4', teal='#0B7570', gold='#E0B84E')
 def contrast(a,b):
     def light(h):
@@ -170,8 +170,10 @@ def slide(item,b,i,total,fmt):
         parts.append(f'<text x="{x}" y="{y}" font-family="DejaVu Sans" font-size="{sz}" font-weight="{weight}" fill="{col}">{escape(s)}</text>')
     def length(s,sz,bold=True):
         return ImageFont.truetype('DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf',sz).getlength(s)
-    if length(b['name'],40)>tw-200 or length(tag.upper(),36)>tw:raise ValueError('Shorten brand or label')
-    line(left,top,b['name'],40,fg)
+    if length(b['name'],40)>tw-270 or length(tag.upper(),36)>tw:raise ValueError('Shorten brand or label')
+    # The logo Fold, from send-348/work/cg-1/fold-kit: the swift in two colours, and the name beside it.
+    parts.append(f'<g transform="translate({left} {top-44}) scale(.92)"><path fill="{fg}" d="M3 3L38 14L29 30ZM6 61L27 40L22 51ZM25 49L30 39H46Z"/><path fill="{accent}" d="M32 30L40 15L47 25ZM2 38L51 26Q57 24 63 30Q56 28 47 37Z"/></g>')
+    line(left+74,top,b['name'],40,fg)
     line(w-left-170,top,f'{i:02} / {total:02}',36,accent)
     ytag=top+{'square':80,'post':107,'tall':166,'wide':154}[fmt]
     line(left,ytag,tag.upper(),36,accent)

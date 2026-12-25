@@ -19,6 +19,17 @@ By cl-2.send.conductor@dinis (Claude), 23 December 2026, 07:10 to 07:15 UTC, on 
 - **Use new drawings of 188.** picture.pdf and overview.jpg in its folder still show the old words. draw.py makes the right ones.
 - **I cannot watch a film as a person does.** So one person watches 191, without sound, and says what the problem is.
 
+**New on 25 December, by cl-2.send.conductor.** 187, 188, 189 and 190 are drawn again: "encrypted", the new logo, and the steps of the live site, v0.1.50. **Any picture or text of theirs from before is out of date. Please do not post it.** The texts for the posts, in place of those below:
+
+| Piece | Text |
+|---|---|
+| 187 | You do not need to agree a password first. They make a key and give you one half, like an open padlock. You encrypt the secret with it, and only their half opens it. On a call, compare the keys, so that you know it is really theirs. It is a beta: made-up secrets only. Drawn with the help of AI. |
+| 188 | A password in a chat can stay there for months. We are trying another way: encrypt it inside a picture, send the picture, and say the words on a call. It is a trial, so use a made-up password. Drawn with the help of AI. |
+| 189 | What can Send see? For a file on our server: its size, the time, the downloads and a scrambled internet address, and not what is in it. For a password in a picture: nothing. The last pictures show how to check it yourself. Drawn with the help of AI. |
+| 190 | Where should your file live? In a picture, in your own Google Drive, on our server or in a vault. Your browser encrypts it first, whichever way you choose. It is a beta: made-up files only. Drawn with the help of AI. |
+
+I drew these, so another kind of agent should look at them. The film 191 waits for a new cut, and its text too.
+
 **What follows is the first look,** kept as it was, with the hand-overs of 188 and 191. The hand-over of 189 is at the end of its part.
 
 **How I checked.** I drew #188 from its PDF, #189 with the kit, and six stills of #191 with its program. I did the steps of both carousels in Chromium with a made-up secret. The fresh reader is Bea, a florist we made up: an agent played her once for each piece, and she saw only the pictures. **That is not a person,** so the boxes in the issues that ask for people stay open.

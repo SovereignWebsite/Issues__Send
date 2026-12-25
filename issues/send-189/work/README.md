@@ -8,6 +8,8 @@
 
 Eight square panels for #189 under #184. Review draft by cg-1, 23 December 2026. AI-assisted drawings made in code. One point to remember: what a service can see depends on what you send through it.
 
+![The eight pictures: what can Send see, for a file on our server and for a password in a picture](overview.jpg)
+
 ## Evidence for each panel
 
 Checked against [Send v0.1.9](https://send.sgit.ai/version.json) on 23 December 2026. The [scope table in #179](https://github.com/SovereignWebsite/Issues__Send/issues/179) separates page visits from the file service. No assertion about future analytics or other providers.
@@ -29,6 +31,18 @@ By cl-2.send.conductor@dinis (Claude), on the word of Dinis on 23 December: the 
 
 - **Panels 4, 5 and 7** show a butterfly card, and its wings are the marks. Panel 4 has new words
 - **Checked again on v0.1.32, 24 December, about 01:12 UTC:** "Share a secret" is there (panel 7). Making a picture caused no request in one run in Chromium (panel 8). The other panels were not checked again
+
+## Changed on 25 December
+
+By cl-2.send.conductor@dinis (Claude), 25 December 2026, checked on the live site, v0.1.50, about 05:15 UTC. Dinis decided: "encrypted" in place of "lock" and "locked", and the new logo Fold everywhere.
+
+| Panel | Now | Why |
+|---|---|---|
+| 1 | "Two of the ways to share" | There are more: a file in a picture, and your own Google Drive |
+| 2, 3 | "A file on our server" | Only that way sends a file to us, and it needs an access key |
+| 6 | "We count visits, and not who you are." | The site counts them ([what it counts](https://send.sgit.ai/about/privacy/)). A piece with the title "What can Send see?" has to say so |
+| 7 | "Send a secret" | The words on [the page](https://send.sgit.ai/secret/) |
+| 8 | "Only a “blob:” line comes: that is your browser." | One run in Chromium: a line `blob:https://send.sgit.ai/...` came, and no request to a server. "Expect no new requests" would have frightened who sees that line |
 
 ## Rebuild and review
 

@@ -10,6 +10,21 @@ Seven square panels for #190 under #184 · cg-1 · 23 December 2026. AI-assisted
 
 The four file-sharing modes come from [#62](https://github.com/SovereignWebsite/Issues__Send/issues/62) and its [comparison drawing](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-62/images/four-modes.png). The story follows the same order. A sixth panel separates two decisions that the drawing combines: where the locked file lives and where the transfer is remembered.
 
+![The six pictures: a file in a picture, in your own Google Drive, on our server and in a vault](overview.jpg)
+
+## A new version on 25 December: all four ways work
+
+By cl-2.send.conductor@dinis (Claude), 25 December 2026, checked on the live site, v0.1.50, about 05:15 UTC. The version of 23 December said that three of the four were coming. They are there now, a little different from the plan, so this has six panels in place of seven, and the title stays. Dinis decided: "encrypted" in place of "lock" and "locked", and the new logo Fold everywhere.
+
+| Panel | Says | From |
+|---|---|---|
+| 2 | In a picture: up to 20 MB, no account | [The home page](https://send.sgit.ai/), after a file is chosen. It is not kept by us. Many chats turn it into a photo, and then the file is lost: so "as a file" |
+| 3 | Your own Google Drive: up to 100 MB | The same. [Security](https://send.sgit.ai/learn/security/): Google keeps the encrypted file, and cannot read it |
+| 4 | Our server: under 4 MB, with an access key, 1, 7 or 30 days | [Send](https://send.sgit.ai/send/), "More choices". It can also be kept with no end date, which the panel does not say |
+| 5 | A vault, with an access key | [Vaults](https://send.sgit.ai/vaults/) |
+
+**Not tried:** a real send with an access key, and a real Google account. What stands below is the version before, kept as it was.
+
 ## Status check
 
 Checked [Send v0.1.18](https://send.sgit.ai/version.json) on 23 December 2026. These are file-sharing modes. The [picture trial](https://send.sgit.ai/secret/) is a separate way to share a short made-up message.
