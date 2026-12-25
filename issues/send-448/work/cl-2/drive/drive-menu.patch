@@ -1,0 +1,343 @@
+diff --git a/tests/pretend-google.mjs b/tests/pretend-google.mjs
+index 46922249..7757b9d9 100644
+--- a/tests/pretend-google.mjs
++++ b/tests/pretend-google.mjs
+@@ -1,6 +1,6 @@
+ /* pretend-google.mjs: a Google on this machine, for test_google.mjs and test_file.mjs: a sign-in page, uploads in pieces that can lose the connection, sharing, the public address, the bin,
+  * and deleting. Nothing here reaches the real one. pretend(o, { origin, cleanup }): o says what goes wrong. size: of the encrypted file, when the test wants to be sure of it. slow: milliseconds
+- * for each piece. late: milliseconds before it says that it has the whole file. noDelete, noBin, noSharing, full, damaged, drops, public: what it refuses. g.log has every request. */
++ * for each piece. late: milliseconds before it says that it has the whole file. account: another person who signs in, { displayName, emailAddress }. noAbout: it does not say who. noDelete, noBin, noSharing, full, damaged, drops, public: what it refuses. g.log has every request. */
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+ import { createHash, randomBytes } from 'node:crypto'
+@@ -8,7 +8,7 @@ import { createHash, randomBytes } from 'node:crypto'
+ export const SCOPE = 'https://www.googleapis.com/auth/drive.file', CLIENT = 'made-up.apps.googleusercontent.com', KEY = 'made-up-public-key', UNIT = 256 * 1024
+ 
+ export async function pretend(o = {}, { origin, cleanup }) {
+-    const g = { o, log: [], tokens: new Set(), revoked: [], files: new Map(), sessions: new Map(), dropped: 0, deleted: 0 }
++    const g = { o, log: [], tokens: new Set(), revoked: [], files: new Map(), sessions: new Map(), who: new Map(), dropped: 0, deleted: 0 }
+     const s = http.createServer(async (q, r) => {
+         const chunks = []; let got = 0
+         const u = new URL(q.url, 'http://x'), entry = { method: q.method, url: q.url, headers: q.headers, body: Buffer.alloc(0) }; g.log.push(entry)
+@@ -31,12 +31,13 @@ export async function pretend(o = {}, { origin, cleanup }) {
+         const body = entry.body = Buffer.concat(chunks), bearer = (q.headers.authorization || '').replace('Bearer ', '')
+         if (u.pathname === '/auth') {
+             const p = u.searchParams, back = answers => p.get('redirect_uri') + '#' + new URLSearchParams({ state: o.state ?? p.get('state'), ...answers })
+-            const token = 'pretend-token-' + randomBytes(12).toString('hex'); g.tokens.add(token); g.ask = p; g.token = token
++            const token = 'pretend-token-' + randomBytes(12).toString('hex'); g.tokens.add(token); g.ask = p; g.token = token; if (o.account) g.who.set(token, o.account)
+             const yes = back({ access_token: token, token_type: 'Bearer', expires_in: '3599', scope: o.scope ?? SCOPE })
+             r.writeHead(200, { 'content-type': 'text/html', 'cross-origin-opener-policy': o.cut ? 'same-origin' : 'unsafe-none' })
+             return r.end(`<!doctype html><title>Pretend Google</title><a id="yes" href="${yes.replace(/&/g, '&amp;')}">Agree</a> <a id="no" href="${back({ error: 'access_denied' }).replace(/&/g, '&amp;')}">Cancel</a>`)
+         }
+-        if (u.pathname === '/drive/about') { assert.equal(u.searchParams.get('fields'), 'user(displayName,emailAddress,photoLink)'); return g.tokens.has(bearer) ? answer(200, { user: { displayName: 'Maren Tulipfield', emailAddress: 'maren@example.com', photoLink: o.photo ?? '' } }) : no(401, 'authError') }      // who is signed in, for the card (#385)
++        if (u.pathname === '/drive/about' && o.noAbout) return no(403, 'insufficientPermissions')
++        if (u.pathname === '/drive/about') { assert.equal(u.searchParams.get('fields'), 'user(displayName,emailAddress,photoLink)'); return g.tokens.has(bearer) ? answer(200, { user: g.who.get(bearer) ?? { displayName: 'Maren Tulipfield', emailAddress: 'maren@example.com', photoLink: o.photo ?? '' } }) : no(401, 'authError') }      // who is signed in, for the card (#385)
+         if (u.pathname === '/revoke') { const t = new URLSearchParams(String(body)).get('token'); g.tokens.delete(t); g.revoked.push(t); return answer(200, {}) }
+         if (session) {
+             const m = /^bytes (?:(\d+)-(\d+)|\*)\/(\d+)$/.exec(q.headers['content-range'] || ''); assert.ok(m && !bearer)
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index 97fc4522..f0f4462d 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -105,7 +105,7 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         assert.equal(await page.innerText('#go'), 'Sign in with Google and send'); assert.ok(await page.isHidden('#google-sign-in'), 'one main button')
+         const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); await p.click('#yes')      // one press, then it encrypts and sends by itself
+         const link = await oldLink(page); assert.match(link, /#g\.[\w-]+/); const steps = await page.evaluate(() => window.__steps); assert.deepEqual(steps, [['file.sent', 'under-1mb']], 'a file through Google Drive counts as the other ways'); assert.ok(!/maren|google|tulips/i.test(JSON.stringify(steps))); await look(page, `${at}-3-link`)
+-        await page.click('#again'); await says(page, '#signed-name', /Maren Tulipfield/); assert.equal(await page.innerText('#google-mail'), 'maren@example.com'); assert.ok(await page.isVisible('#signed-as')); assert.ok(await page.isHidden('#sign-in'))
++        await page.click('#again'); await says(page, '#signed-name', /Maren Tulipfield/); assert.equal(await page.innerText('#signed-as > summary'), 'Drive connected'); assert.ok(await page.isHidden('#sign-in')); await page.click('#signed-as > summary'); assert.equal(await page.innerText('#signed-mail'), 'maren@example.com'); await look(page, `${at}-4-menu`); await page.keyboard.press('Escape'); assert.ok(await page.isHidden('#signed-out'))
+         assert.ok(!(await kept(a)).includes('maren'), 'the name stays in the memory of the page'); await look(page, `${at}-4-signed-in`)
+         const b = await visitor(g); await b.page.goto(link); await b.page.waitForSelector('#get'); const d = await openAndSave(b.page); assert.ok((await readFile(await d.path())).equals(file.buffer), 'byte for byte')
+         assert.deepEqual(a.faults, []); assert.deepEqual(b.faults, [])
+@@ -138,7 +138,7 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         await a.page.click('.take-back > summary').then(() => a.page.click('#take-back')); await says(a.page, '#result', /does not open any more. The encrypted file is in the bin/); const [f] = g.files.values(); assert.ok(f.trashed && !f.permissions.some(p => p.type === 'anyone'))
+         const order = g.log.filter(r => ['DELETE', 'PATCH'].includes(r.method)).map(r => r.method); assert.deepEqual(order, ['DELETE', 'PATCH'], 'the sharing stops first')
+         await b.page.reload(); await asText(b.page); await b.page.fill('#key', key); await b.page.click('#get'); await says(b.page, '#progress', /not shared any more[\s\S]*taken it back/)
+-        await a.page.click('#signed-out'); await says(a.page, '#google-says', /ended at Google too/); assert.deepEqual(g.revoked, [g.token]); assert.equal(await a.page.innerText('#go'), 'Sign in with Google and send', 'signed out: the one button signs in again (#385)')
++        await a.page.click('#signed-as > summary'); await a.page.click('#signed-out'); await says(a.page, '#google-says', /ended at Google too/); assert.deepEqual(g.revoked, [g.token]); assert.equal(await a.page.innerText('#go'), 'Sign in with Google and send', 'signed out: the one button signs in again (#385)')
+         await a.page.goto(origin + '/keys/'); await a.page.waitForSelector('#keys h3'); assert.match(await a.page.innerText('#keys'), /taken back/); assert.deepEqual([...a.faults, ...b.faults], [])
+     })
+     test('with a passphrase: the words are asked for before anything is fetched, and the bare key is nowhere', async () => {
+@@ -157,6 +157,23 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         assert.match(await a.page.innerText('#result'), /Only the owner of the key[\s\S]*Compare this/); await page.goto(link); await page.waitForSelector('#get-row:not(.hidden), #get:visible'); const d = await openAndSave(page); assert.ok((await readFile(await d.path())).equals(file.buffer))
+         await c.page.goto(link); await c.page.waitForSelector('#no-key'); assert.ok(await c.page.isHidden('#get')); assert.deepEqual(elsewhere(c), []); assert.deepEqual([...a.faults, ...b.faults, ...c.faults], [])
+     })
++    for (const [width, height] of [[320, 640], [1280, 900]]) test(`"Drive connected", ${width} px: who it is, before one sends; another account takes its place, and a "no" leaves the first; it is in no link and kept nowhere; disconnect (#448)`, async () => {
++        const file = fileOf(900), long = 'a-very-long-made-up-address-of-somebody-with-many-tulips@accounts.example.com', g = await pretendGoogle({ size: lockedSize(file) }), v = await visitor(g, { viewport: { width, height } }), { page } = v
++        await page.goto(origin + '/send/'); await page.waitForSelector('input[name=where][value=google]:enabled', { state: 'attached' }); assert.ok(!v.sent.some(s => /drive-menu/.test(s)), 'the menu does not load before the sign-in'); await signIn(v)
++        await page.setInputFiles('#file', file); await page.waitForSelector('#send-form[data-stage="file"]'); await says(page, '#google-mail', /^maren@example\.com$/); assert.match(await page.innerText('#google-me'), /^It goes to the Drive of maren@example\.com$/)
++        const open = () => page.click('#signed-as > summary'), item = id => page.locator('#signed-as #' + id), other = async press => { await open(); const [p] = await Promise.all([page.waitForEvent('popup'), item('other-account').click()]); await p.waitForSelector(press); assert.equal(g.ask.get('prompt'), 'select_account'); await p.click(press) }
++        await other('#no'); await says(page, '#google-says', /did not agree/); assert.ok(await page.isVisible('#signed-as'), 'the first account stays'); assert.equal(await page.innerText('#google-mail'), 'maren@example.com')
++        g.o.account = { displayName: 'Tulip Collector of the Whole Made-Up North', emailAddress: long }; await other('#yes'); await says(page, '#google-mail', new RegExp(`^${long}$`)); await says(page, '#google-says', /go to a-very-long[\s\S]*ends by itself within the hour/); assert.deepEqual(g.revoked, [])
++        await open(); assert.equal(await item('signed-mail').innerText(), long); const href = await item('drive-files').getAttribute('href'); assert.match(href, /^https:\/\/drive\.google\.com\/drive\/search\?q=%22Send%2C%20encrypted%20file%22$/); await look(page, `menu-${width}`)
++        const box = await page.locator('#signed-as .sign-menu').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= width, 'the whole menu is on the screen'); await page.mouse.click(5, height - 5); assert.ok(await item('signed-out').isHidden(), 'a press beside it closes it')
++        await page.click('#go'); await page.waitForSelector('#result:not(.hidden)'); assert.ok(g.log.some(r => r.method === 'POST' && r.url.startsWith('/upload') && r.headers.authorization === 'Bearer ' + g.token), 'it went with the new sign-in')
++        assert.ok(!/maren|tulip-collector|a-very-long/i.test((await kept(v)) + v.sent.map(s => s.split(' ')[1]).join()), 'the account is kept nowhere, and in no address')
++        await page.click('#again'); await open(); await item('signed-out').click(); await page.waitForSelector('#sign-in:not(.hidden)'); assert.deepEqual(g.revoked, [g.token]); assert.equal(await page.evaluate(() => document.activeElement.parentElement.id), 'sign-in'); assert.ok(await page.isHidden('#google-me')); assert.deepEqual(v.faults, [])
++    })
++    test('Google does not say who it is: the menu says so, no line names an account, and sending works (#448)', async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file), noAbout: true }), v = await visitor(g), { page } = v; await ready(v, file); await signIn(v); await page.click('#signed-as > summary'); await says(page, '#signed-mail', /did not say which account/)
++        assert.ok(await page.isHidden('#google-me')); await page.keyboard.press('Escape'); assert.equal(await page.evaluate(() => document.activeElement.parentElement.id), 'signed-as'); await page.click('#go'); await page.waitForSelector('#result:not(.hidden)'); assert.deepEqual(v.faults, [])
++    })
+     test('sign-in that goes wrong: denied, an answer nobody asked for, more access than asked, less than asked, a window that is blocked', async () => {
+         const g = await pretendGoogle({ size: 1 }), v = await visitor(g), { page } = v; await ready(v)
+         const out = async words => { await says(page, '#google-says', words); assert.ok(await page.isVisible('#sign-in')); assert.ok(!(await kept(v)).includes(g.token)) }
+diff --git a/website/assets/app/drive-menu.js b/website/assets/app/drive-menu.js
+new file mode 100644
+index 00000000..e177a3e1
+--- /dev/null
++++ b/website/assets/app/drive-menu.js
+@@ -0,0 +1,28 @@
++/* drive-menu.js: "Drive connected", in the bar of the box (Issues__Send #448, point 3). It loads after a sign-in with Google, and never before.
++ * It says which account the files go to, and has what one can do with it: see the files, use another account, disconnect. The name, the address and the photo
++ * are in the memory of this page only (google.js), and in no link: so the link to Drive cannot say which account it means, and the menu says that. */
++import { h, button } from './ui.js'
++import { styled } from './send-look.js'
++
++/** Drive's own search for the name that Send gives to its files, driveName() in google.js. */
++const FILES = `https://drive.google.com/drive/search?q=${encodeURIComponent('"Send, encrypted file"')}`
++
++/** as: the <details> in the bar. to: the line beside the way, with the address in it. other(), leave(): what the two buttons do. Gives show(), for every time that somebody is signed in. */
++export async function driveMenu({ google, as, to, other, leave }) {
++    const canvas = h('canvas', { width: '96', height: '96', 'aria-hidden': 'true' }), name = h('b', { id: 'signed-name' }), mail = h('span', { id: 'signed-mail', translate: 'no' }), x = canvas.getContext('2d')
++    const press = (words, does, id, look = 'secondary') => button(words, async () => { as.open = false; await does() }, look, { id })
++    as.querySelector('.sign-menu').replaceChildren(h('div', { class: 'who-is' }, canvas, h('span', {}, name, mail)),
++        h('p', {}, 'Your files go here. Send sees only the files that it made.'),
++        h('a', { class: 'btn secondary', id: 'drive-files', href: FILES, target: '_blank', rel: 'noopener noreferrer' }, 'See them in Drive'), press('Use another account', other, 'other-account'), press('Disconnect', leave, 'signed-out'),
++        h('p', { class: 'muted' }, 'Drive can open with another account, if you have several. To disconnect removes no file.'))
++    let shown = null, round = 0
++    await styled()          // its look is in ../send-file.css
++    return async () => {
++        const mine = ++round, who = await google.whoAmI().catch(() => null); if (mine !== round || who && who === shown) return
++        shown = who; name.textContent = who?.name || 'Signed in with Google'; mail.textContent = who?.email || (who ? '' : 'Google did not say which account it is.')
++        to.classList.toggle('hidden', !who?.email); to.querySelector('b').textContent = who?.email ?? ''
++        const photo = await google.photoOf(who?.photo); if (shown !== who) return
++        x.clearRect(0, 0, 96, 96); if (photo) return x.drawImage(photo, 0, 0, 96, 96)
++        x.fillStyle = getComputedStyle(as).getPropertyValue('--sg-accent') || 'teal'; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.font = '600 48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((who?.name || who?.email || 'G').slice(0, 1).toUpperCase(), 48, 52)
++    }
++}
+diff --git a/website/assets/app/google.js b/website/assets/app/google.js
+index ed7a269d..e35b6989 100644
+--- a/website/assets/app/google.js
++++ b/website/assets/app/google.js
+@@ -55,14 +55,14 @@ export const isSignedIn = () => !!live()
+ /**
+  * Call it straight from a click: a browser blocks a window that opens later. Google's page can cut the tie between the
+  * two windows, so the answer comes over a BroadcastChannel whose name holds the random state: only the page that asked
+- * hears it. For the same reason a window can look closed while the person is still typing in it. So onClosed is a hint
+- * for the page, and the answer still counts when it comes.
++ * hears it. So a window can look closed while the person still types in it: onClosed is a hint, and the answer still counts.
++ * another: Google asks which account.
+  */
+-export function signIn({ onClosed = () => {} } = {}) {
++export function signIn({ onClosed = () => {}, another = false } = {}) {
+     if (!configured()) return Promise.reject(new GoogleError('off', 'Google Drive is not switched on here yet.'))
+     if (waiting) waiting(new GoogleError('again', 'A newer sign-in took over.'))
+     const state = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')
+-    const ask = new URLSearchParams({ client_id: GOOGLE.clientId, redirect_uri: location.origin + '/google/', response_type: 'token', scope: SCOPE, state })
++    const ask = new URLSearchParams({ client_id: GOOGLE.clientId, redirect_uri: location.origin + '/google/', response_type: 'token', scope: SCOPE, state, ...another && { prompt: 'select_account' } })
+     const win = window.open(`${GOOGLE.signIn}?${ask}`, 'send-google', 'popup,width=520,height=680')
+     if (!win) return Promise.reject(new GoogleError('blocked', 'Your browser blocked the Google window. Allow pop-up windows for this site, then sign in again.'))
+     return new Promise((resolve, reject) => {
+@@ -86,7 +86,7 @@ function keep(m) {
+     if (!m.error && got.some(s => s !== SCOPE)) { if (m.token) revoke(m.token); fail('wide', 'Google gave more access than we asked for. We refused it and gave it back. Nothing was sent.') }        // /google/ gives it back too
+     if (m.error || !m.token) fail('refused', `Google did not sign you in${/^[a-z_]{1,40}$/.test(m.error || '') ? ` (${m.error})` : ''}. Try again.`)
+     if (!got.length) { revoke(m.token); fail('narrow', 'Google did not give the permission to save a file, so Send cannot use your Drive. Sign in again, and agree to it.') }
+-    token = m.token
++    token = m.token; me = null
+     ends = Date.now() + Math.min(Number(m.expires) || 3600, 3600) * 1000
+ }
+ 
+@@ -131,14 +131,16 @@ const file = id => { if (!isFileId(id)) fail('id', 'That is not the id of a file
+ 
+ // --- the sender's side -----------------------------------------------------------------------------------------------
+ 
+-/** Who is signed in, for the card on the page (issue 385): { name, email, photo }. Drive's about.get works with drive.file, so no
+- *  new permission. It stays in this module's memory, as the token does: never in storage, a note, a log or an address. */
++/** Who is signed in (issue 385): { name, email, photo }. Drive's about.get needs no more than drive.file. It stays in this module's memory, as the
++ *  token does: never in storage, a log or an address. */
+ let me = null
+ const PHOTO = /^https:\/\/lh3\.googleusercontent\.com\/[\w\-\/=.~]{1,1000}$/
+-export async function whoAmI() {
++export function whoAmI() {          // me: the promise, one for each sign-in
+     if (me) return me
+-    const u = (await (await call(`${GOOGLE.drive}/about?fields=${encodeURIComponent('user(displayName,emailAddress,photoLink)')}`)).json()).user || {}
+-    return me = { name: String(u.displayName || '').slice(0, 80), email: String(u.emailAddress || '').slice(0, 120), photo: PHOTO.test(u.photoLink || '') ? u.photoLink : '' }
++    const mine = me = call(`${GOOGLE.drive}/about?fields=${encodeURIComponent('user(displayName,emailAddress,photoLink)')}`).then(r => r.json()).then(({ user: u = {} }) =>
++        ({ name: String(u.displayName || '').slice(0, 80), email: String(u.emailAddress || '').slice(0, 120), photo: PHOTO.test(u.photoLink || '') ? u.photoLink : '' }))
++    mine.catch(() => { if (me === mine) me = null })
++    return mine
+ }
+ /** The photo as a picture to draw, fetched from that one host with no cookies, no referrer and never the token. null when it fails. */
+ export async function photoOf(address) {
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index 42a2bedd..1797f0ab 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -11,50 +11,48 @@ import { count as tally, sizeBand } from '../obs/count.js'
+ /** again(...what): shows this in place of the result, with the box for the next file under it. */
+ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+     const radio = $('input[name=where][value=google]')
+-    const box = $('#google-options'), button = $('#google-sign-in'), out = $('#google-sign-out'), says = $('#google-says'), card = $('#google-me')
++    const box = $('#google-options'), button = $('#google-sign-in'), out = $('#google-sign-out'), says = $('#google-says'), to = $('#google-me')
+     if (google.canSend()) { $('#google-coming').remove(); $('#try-google').classList.remove('hidden') } else if (document.documentElement.dataset.inside) $('#google-coming').textContent = 'not inside another app'
+ 
+-    /** Signed in: photo, name and e-mail, from this page's memory. If the photo or the call fails, the first letter, and the sending goes on. */
+-    let shown = '', me = null
+-    async function showMe() {
+-        const on = google.isSignedIn(); card.classList.toggle('hidden', !on); if (!on) { shown = ''; return }
+-        if (shown) return; shown = 'asking'
+-        const who = me = await google.whoAmI().catch(() => ({ name: '', email: '', photo: '' })), canvas = $('#google-photo'), x = canvas.getContext('2d')
+-        $('#google-name').textContent = who.name || 'Signed in with Google'; $('#google-mail').textContent = who.email; shown = 'yes'
+-        const photo = await google.photoOf(who.photo)
+-        x.clearRect(0, 0, canvas.width, canvas.height)
+-        if (photo) x.drawImage(photo, 0, 0, canvas.width, canvas.height)
+-        else { x.fillStyle = getComputedStyle(card).getPropertyValue('--sg-accent') || 'teal'; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.font = '600 48px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText((who.name || who.email || 'G').slice(0, 1).toUpperCase(), 48, 52) }
+-    }
+-    /** "Sign in" at the top of the box: Google first, and an access key. Signed in, who it is, and Sign out. All of it only while Google is switched on. */
+-    const top = $('#sign-in'), as = $('#signed-as')
+-    function drawTop(who) {
++    /** "Sign in" at the top of the box: Google first, and an access key. Signed in: "Drive connected", with its menu, drive-menu.js. All of it only while Google is switched on. */
++    const top = $('#sign-in'), as = $('#signed-as'); let menu = null
++    function drawTop() {
+         const on = google.isSignedIn(), can = google.canSend()
+         top.classList.toggle('hidden', on); as.classList.toggle('hidden', !can || !on); $('#sign-in-google').classList.toggle('hidden', !can)      // "Sign in" is there from the start; Google in it only while it is switched on
+-        if (who) { $('#signed-name').textContent = who.name || who.email || 'Signed in with Google'; const from = $('#google-photo'), to = $('#signed-photo'); to.getContext('2d').drawImage(from, 0, 0, to.width, to.height) }
++        if (!on) { as.open = false; to.classList.add('hidden'); return }
++        menu ??= import('./drive-menu.js').then(m => m.driveMenu({ google, as, to, other, leave: async () => { await leave(); top.querySelector('summary').focus() } })); menu.then(show => show()).catch(() => { menu = null })
+     }
+     $('#sign-in-google').addEventListener('click', () => { top.open = false; signIn().catch(() => {}) })
+-    $('#signed-out').addEventListener('click', () => out.click())
+-    document.addEventListener('click', e => { if (top.open && !top.contains(e.target)) top.open = false })      // as every menu: a press beside it, or Escape, closes it
+-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && top.open) { top.open = false; top.querySelector('summary').focus() } })
++    for (const m of [top, as]) {          // as every menu: a press beside it, or Escape, closes it
++        document.addEventListener('click', e => { if (m.open && !m.contains(e.target)) m.open = false })
++        document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.open) { m.open = false; m.querySelector('summary').focus() } })
++    }
+     function draw(text, kind = '') {
+         const on = google.isSignedIn()
+-        showMe().then(() => drawTop(on && shown === 'yes' ? me : null)); drawTop()
++        drawTop()
+         button.classList.toggle('hidden', on)
+         out.classList.toggle('hidden', !on)
+         status(says, text ?? '', kind)
+     }
+ 
+-    async function signIn() {
++    async function signIn(another = false) {
+         draw('Waiting for the Google window…')
+-        try { await google.signIn({ onClosed: () => draw('The Google window looks closed. If you closed it, sign in again. If it is still open, carry on there.') }); draw(undefined, 'ok'); redraw() }
++        try { await google.signIn({ another, onClosed: () => draw('The Google window looks closed. If you closed it, sign in again. If it is still open, carry on there.') }); draw(undefined, 'ok'); redraw() }
+         catch (e) { if (e.why !== 'again') { draw(e.message, 'error'); throw e } }
+     }
+-    button.addEventListener('click', () => signIn().catch(() => {}))
+-    out.addEventListener('click', async () => {
++    /** Another account: Google asks which one. Until it answers, and when it does not, the one from before stays. */
++    async function other() {
++        const before = (await google.whoAmI().catch(() => ({}))).email
++        try { await signIn(true) } catch { return as.querySelector('summary').focus() }
++        const now = (await google.whoAmI().catch(() => ({}))).email; as.querySelector('summary').focus()
++        if (now) draw(now === before ? 'It is the same account as before.' : `Your files go to ${now} now. The sign-in of the other account ends by itself within the hour.`, 'ok')
++    }
++    async function leave() {
+         const ended = await google.signOut()
+-        redraw(); draw(ended ? 'Signed out. The sign-in has ended at Google too.' : 'Signed out here. Google did not confirm it, so the sign-in ends there by itself within the hour.')      // the box first, then what Google said
+-    })
++        redraw(); draw(ended ? 'Disconnected. The sign-in has ended at Google too.' : 'Disconnected here. Google did not confirm it, so the sign-in ends there by itself within the hour.')      // the box first, then what Google said
++    }
++    button.addEventListener('click', () => signIn().catch(() => {}))
++    out.addEventListener('click', leave)
+ 
+     /** on: this place is chosen. one: there is one file, or none yet. */
+     function show({ on, one }) {
+diff --git a/website/assets/send-file.css b/website/assets/send-file.css
+index 55d412b5..31cb517a 100644
+--- a/website/assets/send-file.css
++++ b/website/assets/send-file.css
+@@ -130,3 +130,12 @@
+ #photo-data [hidden] { display: none; }
+ #photo-data ul { margin: 2px 0 0; padding-left: 1.2em; }
+ #send-form[data-sending] #photo-data { display: none; }
++
++/* "Drive connected" and its menu, ../app/drive-menu.js (issue 448). Open, it is over the box below, which makes room */
++#send-form .sign-menu .btn { text-align: center; }
++#send-form .who-is { align-items: center; display: flex; gap: var(--sg-sp-2); }
++#send-form .who-is canvas { border-radius: 50%; flex: none; height: 40px; width: 40px; }
++#send-form .who-is span { display: block; min-width: 0; overflow-wrap: anywhere; }
++#google-me { margin: 0; overflow-wrap: anywhere; }
++.h-hero:has(.sign-in[open]) { z-index: 3; }
++.h-hero:has(.sign-in[open]) ~ * .h-got { margin-top: 0; }
+diff --git a/website/assets/site.css b/website/assets/site.css
+index b29fc793..ae73272e 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -486,9 +486,6 @@ details.under { display: block; }
+ #send-form .cards b { color: var(--sg-text-heading); display: block; }
+ #send-form .cards small { color: var(--sg-text-muted); display: block; font-size: var(--sg-fs-small); }
+ @media (min-width: 700px) { #send-form .cards { grid-template-columns: 1fr 1fr; } #send-form .cards legend { grid-column: 1 / -1; } }
+-#send-form .g-me { align-items: center; display: flex; gap: var(--sg-sp-3); margin-bottom: var(--sg-sp-2); }
+-#send-form .g-me canvas { border-radius: 50%; flex: none; height: 40px; width: 40px; }
+-#send-form .g-me small { color: var(--sg-text-muted); display: block; }
+ #send-form .g-what summary { color: var(--sg-accent); cursor: pointer; }
+ .h-box #result { background: none; border: 0; padding: 0; }
+ @media (max-width: 600px) { .h-box #result :is(#copy-picture, #share-picture, .row-actions > .btn:first-child) { box-sizing: border-box; width: 100%; } }
+@@ -514,9 +511,7 @@ html[data-stage="secret"] .h-hand > :is(img, .h-hand__say) { display: none; }
+ #send-form .sign-in > summary::-webkit-details-marker { display: none; }
+ #send-form .sign-menu { background: var(--sg-bg); border: 1px solid var(--sg-border); border-radius: var(--sg-radius); box-shadow: var(--sg-lift); display: grid; gap: var(--sg-sp-2); padding: var(--sg-sp-3); position: absolute; right: 0; top: calc(100% + 6px); width: min(18rem, 80vw); z-index: 5; }
+ #send-form .sign-menu p { font-size: var(--sg-fs-small); margin: 0; }
+-#send-form .signed-as { align-items: center; display: flex; gap: var(--sg-sp-2); margin-left: auto; }
+-#send-form .signed-as canvas { border-radius: 50%; height: 28px; width: 28px; }
+-#send-form #swap-keys, #send-form .signed-as .link, #send-form .g-me + * .link { background: none; border: 0; color: var(--sg-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
++#send-form #swap-keys { background: none; border: 0; color: var(--sg-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+ 
+ /* step one of the review of hand-in three (#385) */
+ #send-form[data-stage="file"] #drop { display: none; }
+@@ -526,7 +521,7 @@ html[data-stage="secret"] .h-hand > :is(img, .h-hand__say) { display: none; }
+ #send-form .change { color: var(--sg-accent); cursor: pointer; display: none; font-weight: 600; text-decoration: underline; }
+ #send-form[data-stage="file"] .change { display: inline; }
+ #send-form .cards label { align-items: center; padding: var(--sg-sp-2) var(--sg-sp-3); }
+-#send-form #google-sign-in, #send-form #google-me { display: none !important; }
++#send-form #google-sign-in, #send-form #google-sign-out { display: none !important; }
+ #send-form #google-options { background: none; border: 0; margin: 0; padding: 0; }
+ #send-form #google-what { margin-top: var(--sg-sp-2); }
+ html[data-stage]:not([data-stage="start"]) .h-got { display: none; }
+diff --git a/website/data/features.json b/website/data/features.json
+index f6ad45b4..8700eb8a 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -458,6 +458,12 @@
+           "since": "v0.1.64",
+           "evidence": "`assets/app/sent.js`, `/sent/`, `tests/test_sent.mjs` (Issues__Send #448)"
+         },
++        {
++          "feature": "\"Drive connected\", after a sign-in with Google: which account the files go to, before one sends, a way to the files in Drive, another account, and Disconnect. It loads after the sign-in, and the account is kept nowhere",
++          "status": "trial",
++          "since": "v0.1.67",
++          "evidence": "`assets/app/drive-menu.js`, `assets/app/send-google.js`, `tests/test_google.mjs` (Issues__Send #448)"
++        },
+         {
+           "id": "contacts",
+           "feature": "Contacts: the public keys of the people you send to, in this browser only, each with a name, its fingerprint, where it came from, the date and whether you compared it. Add one from a link, a pasted key or a picture; rename, remove, export and import as one file, after which they count as not compared. A private key is refused, and a changed key is a warning. A name that looks like one that is there is a warning too, with both keys; that uses a small table of Latin, Cyrillic and Greek letters, and not the full list of Unicode",
+diff --git a/website/parts/send.html b/website/parts/send.html
+index 5b5c3801..db0eca9b 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -2,7 +2,7 @@
+ <noscript><p class="sg-warn">This box needs JavaScript, because it encrypts in your browser. Switch it on and load the page again.</p></noscript>
+ 
+ <form id="send-form" class="sg-form" autocomplete="off" novalidate data-stage="start" data-empty="yes">
+-  <div class="stage-bar"><p class="stage-title" id="stage-title">Start here</p><details id="sign-in" class="sign-in"><summary>Sign in</summary><div class="sign-menu"><button type="button" class="btn hidden" id="sign-in-google">Sign in with Google</button> <a class="btn secondary" href="/settings/">I have an access key</a><p class="muted">Send has no accounts. Google keeps your file in your own Drive; an access key is for our server.</p></div></details><span id="signed-as" class="signed-as hidden"><canvas id="signed-photo" width="64" height="64" aria-hidden="true"></canvas><span id="signed-name"></span> <button type="button" class="link" id="signed-out">Sign out</button></span><button type="button" class="link hidden" id="start-again">Start again</button></div>
++  <div class="stage-bar"><p class="stage-title" id="stage-title">Start here</p><details id="sign-in" class="sign-in"><summary>Sign in</summary><div class="sign-menu"><button type="button" class="btn hidden" id="sign-in-google">Sign in with Google</button> <a class="btn secondary" href="/settings/">I have an access key</a><p class="muted">Send has no accounts. Google keeps your file in your own Drive; an access key is for our server.</p></div></details><details id="signed-as" class="sign-in hidden"><summary>Drive connected</summary><div class="sign-menu"></div></details><button type="button" class="link hidden" id="start-again">Start again</button></div>
+   <fieldset id="what-box" class="tabs hidden">
+     <legend class="tabs-legend">What do you send?</legend>
+     <div class="tabs-row">
+@@ -36,8 +36,8 @@
+       <p id="have-key" class="have-key-line"><a href="/settings/" target="_blank" rel="noopener">I have an access key</a></p>
+     </fieldset>
+     <div id="google-options" class="card hidden">
+-        <div id="google-me" class="g-me hidden"><canvas id="google-photo" width="96" height="96" aria-hidden="true"></canvas><span><b id="google-name"></b> <small id="google-mail"></small></span></div>
+-        <p class="row-actions"><button id="google-sign-in" class="btn" type="button">Sign in with Google</button> <button id="google-sign-out" class="btn secondary hidden" type="button">Sign out</button></p>
++        <p id="google-me" class="hidden">It goes to the Drive of <b id="google-mail" translate="no"></b></p>
++        <p class="row-actions"><button id="google-sign-in" class="btn" type="button">Sign in with Google</button> <button id="google-sign-out" class="btn secondary hidden" type="button">Disconnect</button></p>
+         <p id="google-says" class="progress" role="status"></p>
+       </div>
+     <div id="token-notice" class="sg-warn hidden">
