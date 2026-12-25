@@ -41,7 +41,7 @@ So the short text cannot be the same everywhere. **"We record nothing" is true f
 
 ## To decide
 
-- [ ] **Do we count the country?** From the time zone of the browser, it is a guess, and no address is needed. From the address it is better, but something of ours has to see the address first
+- [x] **We count the country, from the time zone** (Dinis, 25 Dec 2026: "Yes turn country on"). From the time zone of the browser, it is a guess, and no address is needed. From the address it is better, but something of ours has to see the address first
 - **Decided: we see whether a device comes back, over months,** with a random number that it keeps (Dinis, 22 Dec 2026), [send-201](../send-201/). So we do not say "no tracking" any more. What we say is still far less than others collect
 - **Decided: we count where visits come from** (Dinis, 22 Dec 2026), and it is named in the text. How, and what is cut away, is [send-202](../send-202/)
 - **All the numbers** and what each one means are in [send-200](../send-200/). One sealed note for each secret made, with the mode and the template, also shows how many switch the passphrase off
