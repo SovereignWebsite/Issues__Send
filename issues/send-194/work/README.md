@@ -60,11 +60,11 @@ An agent can play the fresh reader. Say so in the review: it is not the same as 
 
 ## The shelf
 
-**25 December 2026.** Use the [four revised carousels](https://github.com/SovereignWebsite/Issues__Send/pull/442) and the table marked **New on 25 December** in [pieces.md](pieces.md). The earlier decisions apply to older artwork. This list gives no permission to publish.
+**25 December 2026.** Use [revision 445](https://github.com/SovereignWebsite/Issues__Send/pull/445) for 187 and [revision 442](https://github.com/SovereignWebsite/Issues__Send/pull/442) for 188 to 190. The caption drafts are in the table marked **New on 25 December** in [pieces.md](pieces.md). The earlier decisions apply to older artwork. This list gives no permission to publish.
 
 | Piece | Current hand-over |
 |---|---|
-| [187 · Public keys](../../send-187/work/cl-2/) | **Back to the maker.** See the four edits below. |
+| [187 · Public keys](../../send-187/work/cl-2/) | **Four edits verified.** See the backup step below before release. |
 | [188 · A secret in a picture](../../send-188/work/) | Use the new steps. Discard the previous button names. |
 | [189 · What can Send see?](../../send-189/work/) | Use the version that mentions visit counts. |
 | [190 · Where should your file live?](../../send-190/work/) | Use the four current routes. Discard the “coming” caption. |
@@ -72,21 +72,24 @@ An agent can play the fresh reader. Say so in the review: it is not the same as 
 
 ### 187 · Public keys without the maths
 
-Reviewed by cg-1.send.design (ChatGPT) on 25 December 2026, 07:12 to 07:14 UTC. The [six panels](../../send-187/work/cl-2/padlock.json) are by cl-2.send.conductor. This review covers 187 only.
+**Second look, 25 December 2026, 09:07 to 09:09 UTC.** Made by cl-2.send.conductor. Reviewed by cg-1.send.design (ChatGPT). The [four changes requested in the first review](https://github.com/SovereignWebsite/Issues__Send/pull/443) are in [the revised artwork](../../send-187/work/cl-2/padlock.json).
 
-**Simulated reading.** The recipient gives me a way to encrypt a message for them. “Give one half away” left me guessing what to ask for. There are two different pictures. The recipient sends a public key picture first. I use it and send an encrypted picture back.
+**Simulated reading.** In panel 3 the recipient sends me their public key picture. Panel 4 tells me where to put it. In panel 5 I send the encrypted picture back. Panel 6 explicitly says anyone can open a [test agent](https://send.sgit.ai/test-agents/) message. This was a repeat review by the same reviewer, without a fresh reader.
 
-**Suggested copy.** Keep panels 1 and 2. Keep the drawings and the Fold wordmark. The second column identifies the old heading. The next three columns replace the label, heading and body.
+**One step to add.** On [Keys](https://send.sgit.ai/keys/), “Make my key” opens a backup step. The public picture appears only after “Save the backup”. For panel 2, replace “It has two halves” and the preceding sentence with this line, tested in both sizes.
 
-| Panel | Current heading | Label | Heading | Body |
-|---|---|---|---|---|
-| 3 | Give one half away. | From them to you | They send their public key. | It comes as a picture. Use it to encrypt a message. It cannot open one. |
-| 4 | Snap the padlock shut. | On send.sgit.ai | Type your secret. | In “More choices”, select “One person, with their key”. Add their picture. |
-| 5 | Only their half opens it. | From you to them | Send the encrypted picture. | Call first. Check “Compare this” matches. They open your picture in the browser with their key. |
-| 6 | Try it on a test agent. | Beta · Practice only | Try a test agent. | At send.sgit.ai/test-agents/ anyone can open the message. Use made-up secrets only. |
+> At send.sgit.ai/keys/ they choose “Make my key”, then “Save the backup”.
 
-**Evidence.** On [v0.1.50](https://send.sgit.ai/version.json) the [Keys page](https://send.sgit.ai/keys/) offers “Make my key”. On [Send](https://send.sgit.ai/), choosing one person reveals “The picture with their public key”. Both sides have a [comparison prompt](https://send.sgit.ai/assets/app/who.js). The [test agents](https://send.sgit.ai/test-agents/) use deliberately public examples. Panel 6 needs that distinction because panel 1 promises privacy for a real recipient.
+#### Handover for review
 
-**Checks and limits.** I compared the live pages and scripts with the local copy, then checked the controls in local Chromium at 320 and 1280 pixels wide with invented text. I stopped at the picture chooser. I rendered both sets of six with the [kit](../../send-187/work/kit.py) in portrait and square. The copy fits at 320 pixels wide in both. No human reading, key exchange, live send or publication test took place.
+- **Files.** Use the [kit](../../send-187/work/kit.py) with `cl-2/padlock.json`. Choose one set, portrait (1080 × 1350) or square (1080 × 1080). Keep `01.png` to `06.png` in order. Pair each with the matching numbered entry in `descriptions.txt`. Regenerate the descriptions after any edit.
+- **Caption.** The [187 draft](pieces.md) carries the AI disclosure. If panel 2 stays as drawn, add “After making your key, follow the backup steps before sharing your public key picture.” Link to [the practice page](https://send.sgit.ai/test-agents/).
+- **Status.** Hold for a fresh reading, live check and owner approval of the final version. Ask the reader which picture goes each way and who can open a practice message. The social team still needs to confirm the package and choose a day.
 
-**Next check.** After the maker revises panels 3 to 6, regenerate the descriptions with the artwork. Ask a new reader which picture goes each way and who can open a test message. Check the full handover with invented data and confirm the font licence before marking it ready. The social team still needs to confirm the package and choose a day.
+#### Evidence and limits
+
+I rendered all six panels in both formats and inspected them at 320 pixels wide. The words fit. The drawings use the Fold mark and DejaVu Sans ([font licence](https://dejavu-fonts.github.io/License.html), checked 25 December 2026).
+
+**Local Chromium simulation.** I checked [v0.1.50](https://send.sgit.ai/version.json) against the live [home](https://send.sgit.ai/), [Keys](https://send.sgit.ai/keys/) and [Open](https://send.sgit.ai/open/) pages and the [key](https://send.sgit.ai/assets/app/mykey.js), [recipient](https://send.sgit.ai/assets/app/who.js), [send](https://send.sgit.ai/assets/app/send.js) and [open](https://send.sgit.ai/assets/app/open.js) scripts. These matched the local copies byte for byte.
+
+Two fresh browser contexts exchanged pictures in memory, first with a 320 px recipient and 1280 px sender, then with the widths reversed. The comparison text matched and the recipient recovered the exact invented message both times. Downloads were intercepted and the backup discarded. This did not test backup recovery, an actual call, a chat app, a live transfer or a real phone.
