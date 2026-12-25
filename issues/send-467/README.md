@@ -18,7 +18,7 @@ Read in the code of both, 25 December 2026: ours v0.1.69, the original as dev.se
 | Code | Known by its name, as characters | The same, as text |
 | CSV | As a table, and as source | As text |
 | **PDF** | In the page, and to present | A name and Save |
-| E-mail (.eml) | Shown | As text |
+| E-mail (.eml) | Known by its name; we found no view of it in its code | As text |
 | HTML | As a page in a closed frame, and as source | As text, on purpose |
 | **Zip and folder** | **A tree at the side, files in tabs** | A list, one file at a time |
 | **Gallery** | **Cards for every kind of file,** with small pictures and the first words of a document; large view with arrows, print, information | Only the pictures of a zip, large one after another |
