@@ -1,0 +1,1440 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 22535914..20207676 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -144,6 +144,7 @@ jobs:
+           - { file: pages, part: all }             # every page at 320 px: one title, no sideways slide, wide tables with the keyboard
+           - { file: rest, part: all }              # the page "Use the REST API": its commands and programs, run as they stand there (Issues__Send #289)
+           - { file: media, part: all }             # /admin/media/: see, approve and download what was made for Send (Issues__Send #501)
++          - { file: examples, part: all }          # /examples/: files in pictures, to open here and to download (Issues__Send #493)
+           - { file: twin, part: all }              # the trial copy of the site, tools/twin.py (Issues__Send #311)
+           - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
+           - { file: photo, part: heic }      # the place comes off a HEIC photo in place; made-up files from pillow-heif (Issues__Send #450, security round 80)
+diff --git a/tests/test_examples.mjs b/tests/test_examples.mjs
+new file mode 100644
+index 00000000..0b262916
+--- /dev/null
++++ b/tests/test_examples.mjs
+@@ -0,0 +1,98 @@
++/* test_examples.mjs: /examples/, files and messages in pictures, to open, to drag and to download, and /open/?example=<name> (Issues__Send #493). The whole pictures of the files are in a
++ * public vault. Here there is a vault of this test on the server in memory: with a picture that Send makes now, and a small one for the others. The messages are the real ones, from the site.
++ * tools/examples/check.mjs asks the real vault, every day.
++ *
++ *   node --test tests/test_examples.mjs          See browser.mjs for what it needs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { ROOT, WAIT, start, end, api, send, visitor, go, toSend, choice, look, says, saved } from './browser.mjs'
++
++import { MESSAGES } from '../tools/examples/files.mjs'
++
++const { examples, messages } = JSON.parse(await readFile(path.join(ROOT, 'website/data/examples.json'), 'utf8')), NOTES = Buffer.from('# Six days\n\nBring a **warm** jacket.\n')
++const files = Object.fromEntries(examples.map(e => [e.id, Buffer.from('made up: ' + e.id)])), sum = b => createHash('sha256').update(b).digest('hex'); let key
++async function inPicture() {
++    const { context, page } = await visitor(); await toSend(page); await page.setInputFiles('#file', { name: 'notes.md', mimeType: 'text/markdown', buffer: NOTES }); await page.check('input[name=via][value=picture]'); await choice(page, 'input[name=who][value=open]')
++    await page.click('#go'); await page.waitForSelector('#give-save', { timeout: WAIT }); const { body } = await saved(page, () => page.click('#give-save')); await context.close(); return body
++}
++before(async () => {
++    await start(); files.notes = await inPicture()
++    const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')).release, lib = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin, 'tests/_lib.mjs')
++    ;(await import(lib)).loadVaultLibrary(); await send.vault.ready()
++    const made = await send.vault.createVault(send.vault.client({ endpoint: api.base, accessToken: api.token }), { name: 'made up' }); key = made.readKey
++    for (const [id, b] of Object.entries(files)) await send.vault.writeFile(made.vault, '/', id + '.png', new Uint8Array(b))
++    await send.vault.publish(made.vault)
++})
++after(end)
++/** A visitor whose /open/ knows the vault of this test. wrong: the name of an example whose picture is not the one on the list. */
++async function one({ wrong, ...options } = {}) {
++    const v = await visitor(options), sums = Object.fromEntries(Object.entries(files).map(([id, b]) => [id, id === wrong ? '0'.repeat(64) : sum(b)]))
++    await v.context.route('**/assets/app/example-list.js', r => r.fulfill({ contentType: 'text/javascript', body: `export const KEY = ${JSON.stringify(key)}, SUMS = ${JSON.stringify(sums)}, MESSAGES = ${JSON.stringify(messages.map(m => m.id))}` })); v.sums = sums; return v
++}
++const list = async v => { await go(v.page, '/examples/'); await v.page.waitForLoadState('networkidle'); await v.page.evaluate(([k, s]) => Object.assign(document.querySelector('#media').dataset, { key: k, sums: s }), [key, JSON.stringify(Object.fromEntries(Object.entries(v.sums).map(([id, s]) => [`/${id}.png`, s])))]) }
++
++/** What a browser gives along when a picture is dragged from another window of the site: its address, and no file. */
++const drop = (page, src, at = 'body') => page.evaluate(async ([src, at]) => { const d = new DataTransfer(), to = document.querySelector(at); d.setData('text/uri-list', src); d.setData('text/html', `<img src="${src}" alt="x">`); for (const k of ['dragenter', 'dragover', 'drop']) { to.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: d })); if (k !== 'drop') await new Promise(ok => setTimeout(ok, 300)) } }, [new URL(src, page.url()).href, at])
++const read = async (page, want) => { await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await page.evaluate(() => document.querySelector('#read-text').textContent), want) }
++
++test('every example is there once, with what is inside it and its ways, and nothing is asked of a server before a press', async () => {
++    const v = await one(), { page } = v; await list(v)
++    assert.deepEqual(await page.locator('.m-one').evaluateAll(a => a.map(x => x.id)), [...examples, ...messages].map(e => 'x-' + e.id)); assert.deepEqual(messages.map(m => m.id), MESSAGES.map(m => m.id))
++    for (const e of [...examples, ...messages]) { const at = page.locator('#x-' + e.id); assert.ok((await at.innerText()).includes(e.file ?? e.says), e.id); for (const a of ['.h-btn', '.x-art']) assert.equal(await at.locator(a).getAttribute('href'), `/open/?example=${e.id}`) }
++    assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); assert.deepEqual(v.faults, [])
++    for (const [title, href] of [['Use cases', '/use-cases/'], ['Examples', '/examples/']]) assert.equal(await page.locator(`nav.site a.nl[href="${href}"]`).innerText(), title)
++    await v.context.close()
++})
++test('what is dragged from the page is the picture, and not the link around it', async () => {
++    const v = await one(), { page } = v; await list(v)
++    await page.evaluate(() => { const t = document.createElement('div'); t.id = 'here'; document.body.append(t); Object.assign(t.style, { position: 'fixed', right: 0, top: '80px', width: '200px', height: '200px', zIndex: 999 }); t.ondragover = e => e.preventDefault(); t.ondrop = e => { e.preventDefault(); window.got = e.dataTransfer.getData('text/html') } })
++    for (const [id, file] of [['photo', 'send-example-photo'], ['monarch', 'monarch']]) { await page.locator(`#x-${id} .x-art img`).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await page.dragAndDrop(`#x-${id} .x-art img`, '#here'); assert.ok((await page.evaluate(() => window.got)).includes(`/assets/examples/${file}.webp"`), id) }
++    await v.context.close()
++})
++for (const m of MESSAGES) test(`a message, ${m.id}: pressed, dragged and saved, it is read`, async () => {
++    const v = await one(), { page } = v; await list(v); await page.locator(`#x-${m.id} .x-art`).click(); await read(page, m.secret)
++    for (const at of ['/open/', '/secret/']) { await go(page, at); await page.waitForLoadState('networkidle'); await drop(page, `/assets/examples/${m.id}.webp`); await read(page, m.secret) }
++    await list(v); const got = await saved(page, () => page.locator(`#x-${m.id} .m-get`).click()); assert.equal(got.name, `send-${m.id}.webp`)
++    await go(page, '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: got.name, mimeType: 'image/webp', buffer: got.body }); await read(page, m.secret)
++    assert.deepEqual(v.sent.filter(s => s.includes(api.base)), [], 'no server has a part in it'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('the small picture of a file opens the whole one: dragged to Open, to the page for secrets and to the home page, and also when it was saved', async () => {
++    const v = await one(), { page } = v, there = async () => { await page.waitForSelector('#save-file', { timeout: WAIT }); assert.match(await page.locator('#got').innerText(), /notes\.md/) }
++    for (const at of ['/open/', '/secret/', '/']) { await go(page, at); await page.waitForLoadState('networkidle'); await drop(page, '/assets/examples/send-example-notes.webp'); await there() }
++    const small = { name: 'send-example-notes (1).webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/examples/send-example-notes.webp')) }
++    for (const [at, box] of [['/open/', '#open-picture'], ['/secret/', '#file']]) { await go(page, at); await page.waitForLoadState('networkidle'); await page.setInputFiles(box, small); await there() }
++    for (const e of examples) { await go(page, '/open/'); await page.waitForLoadState('networkidle'); const to = page.waitForRequest(r => r.url().endsWith(`/open/?example=${e.id}`), { timeout: WAIT }); await drop(page, `/assets/examples/send-example-${e.id}.webp`); await to }
++    await v.context.close()
++})
++test('"Open it here" opens it as if it had been chosen: the file is shown and saved, and the address is clean', async () => {
++    const v = await one(), { page } = v; await list(v); await page.locator('#x-notes').getByRole('link', { name: /^Open it here/ }).click(); await page.waitForSelector('#save-file', { timeout: WAIT })
++    await page.getByRole('heading', { name: 'Six days' }).waitFor({ timeout: WAIT }); const got = await saved(page, () => page.click('#save-file')); assert.equal(got.name, 'notes.md'); assert.deepEqual(got.body, NOTES)
++    assert.equal(new URL(page.url()).search, ''); assert.deepEqual(v.sent.filter(s => /^(POST|PUT|DELETE)/.test(s) && s.includes(api.base)), []); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('"Download" saves the same picture', async () => {
++    const v = await one(), { page } = v; await list(v); const got = await saved(page, () => page.locator('#x-notes').getByRole('button').click()); assert.equal(got.name, 'send-notes.png'); assert.deepEqual(got.body, files.notes); await says(page, '#x-notes .m-says', /Saved as/); await v.context.close()
++})
++test('a picture that is not the one on our list is not opened and not saved; an unknown name says so; and a server that does not answer too', async () => {
++    const v = await one({ wrong: 'notes' }), { page } = v; let saves = 0; page.on('download', () => saves++)
++    await go(page, '/open/?example=notes'); await says(page, '#progress', /did not come/); assert.equal(await page.locator('#save-file').count(), 0)
++    await list(v); await page.locator('#x-notes').getByRole('button').click(); await says(page, '#x-notes .m-says', /not the one on our list/); assert.equal(saves, 0)
++    for (const name of ['nothing', '__proto__', 'constructor', '%3Cb%3E']) { await go(page, '/open/?example=' + name); await says(page, '#progress', /no example with that name/) }
++    await v.context.route(`${api.base}/**`, r => r.abort()); await go(page, '/open/?example=notes'); await says(page, '#progress', /did not come/); await v.context.close()
++})
++test('somebody who chose a picture of their own while an example comes gets their own', async () => {
++    const v = await one(), { page } = v; let go1; const wait = new Promise(ok => { go1 = ok }); await v.context.route(`${api.base}/**`, async r => { await wait; await r.continue() })
++    await go(page, '/open/?example=notes'); await says(page, '#progress', /Getting the example/); await page.setInputFiles('#open-picture', { name: 'mine.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/examples/saturn.webp')) }); await read(page, MESSAGES[0].secret)
++    go1(); await page.waitForTimeout(2500); assert.equal(new URL(page.url()).pathname, '/secret/'); await v.context.close()
++})
++test('the check of the list stops what does not fit', () => {
++    const wrong = change => execFileSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools'); import examples_page as x\nd = x.load()\n${change}\nprint('\\n'.join(x.problems(d)))`], { cwd: ROOT }).toString().trim()
++    assert.equal(wrong('pass'), ''); for (const [change, want] of [["d['key'] = 'other'", /another vault/], ["d['examples'][0]['sha256'] = '0' * 64", /same pictures/], ["d['examples'].append(d['examples'][0])", /twice/], ["d['examples'][0]['id'] = 'new'", /no words for people/], ["d['examples'].pop()", /no example uses it/], ["d['messages'].pop()", /same messages/]]) assert.match(wrong(change), want, change)
++})
++for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right: ${name}, ${colorScheme}`, async () => {
++    const v = await visitor({ viewport, colorScheme }); await go(v.page, '/examples/'); await v.page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode() } }); await look(v.page, `examples-${name}-${colorScheme}`)
++    if (name === 'computer') assert.ok((await v.page.locator('nav.site').boundingBox()).height < 80, 'the bar at the top is one line'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index 51a5bba1..52e6933f 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -154,10 +154,17 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         const v = await open(), { page } = v, f = { name: 'holiday.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 300; c.getContext('2d').fillRect(50, 50, 99, 99); return c.toDataURL().split(',')[1] }), 'base64') }
+         await drop(page, '#got', f); await answered(page); assert.match(await page.innerText('#got-picture'), /not one of our pictures[\s\S]*did not keep it, and nothing was sent/); assert.deepEqual(await page.locator('#got-picture button').allInnerTexts(), ['Go to the page that sends files', 'Choose another picture']); await quiet(v, f)
+     })
+-    test('the six cards are drawn by the code of /secret/, and our own reader finds nothing in them', async () => {
+-        const v = await open(), { page } = v; await page.locator('.h-cards').scrollIntoViewIfNeeded(); await page.waitForSelector('.h-cards[data-drawn]', { timeout: WAIT })
+-        const same = await page.evaluate(async () => { const { drawArt } = await import('/assets/secret/drawn/engine.mjs'); return [...document.querySelectorAll('[data-drawing]')].map(c => { const d = document.createElement('canvas'); d.width = c.width; d.height = c.height; drawArt(d, { drawing: Number(c.dataset.drawing), mood: Number(c.dataset.mood), bytes: 90 }); return d.toDataURL() === c.toDataURL() }) }); assert.deepEqual(same, Array(6).fill(true))
+-        const shot = { name: 'cards.png', mimeType: 'image/png', buffer: await page.locator('.h-cards').screenshot() }; await drop(page, '#got', shot); await answered(page); assert.doesNotMatch(await page.innerText('#got-picture'), /one of our pictures, with/); await quiet(v)
++    test('the six cards are real examples: each opens with a press, and one that is dragged on this page or saved opens too', async () => {
++        const v = await open(), { page } = v, cards = await page.locator('.h-cards .h-card').evaluateAll(a => a.map(x => [x.getAttribute('href'), x.querySelector('img').getAttribute('src')])); assert.equal(cards.length, 6)
++        const read = async () => { await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.textContent('#read-text'), /\S{4}/) }
++        for (const [n, [href, src]] of cards.entries()) { const [, id] = /^\/open\/\?example=(\w+)$/.exec(href); assert.equal(src, `/assets/examples/${id}.webp`); await page.goto(origin + '/'); await page.locator('.h-cards .h-card').nth(n).click(); await read() }
++        await page.goto(origin + '/'); await page.evaluate(async src => { const d = new DataTransfer(), to = document.querySelector('#got'); d.setData('text/html', `<img src="${new URL(src, location)}" alt="x">`); for (const k of ['dragenter', 'dragover', 'drop']) { to.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: d })); if (k !== 'drop') await new Promise(ok => setTimeout(ok, 300)) } }, cards[0][1]); await read()
++        await page.goto(origin + '/'); await drop(page, '#got', { name: 'saved.webp', mimeType: 'image/webp', buffer: await readFile(path.join(WWW, cards[1][1])) }); await read(); await v.context.close()
++    })
++    test('a file that comes before the code of the box: the page says at once that it goes on, and then it does (#541)', async () => {
++        const { context, page } = await visitor(); let go1; const wait = new Promise(ok => { go1 = ok }); await context.route('**/assets/app/send.js', async r => { await wait; await r.fallback() })
++        await page.goto(origin + '/'); await page.waitForSelector('#choose:not([hidden])', { timeout: WAIT }); await drop(page, 'h1', text); assert.match(await page.innerText('#paste-says'), /^One moment/); go1()
++        await page.waitForFunction(() => /notes\.txt/.test(document.querySelector('#picked')?.innerText), null, { timeout: WAIT }); await page.waitForFunction(() => !document.querySelector('#paste-says').innerText, null, { timeout: WAIT }); await context.close()
+     })
+     test('the pictures at the top are real: each one opens on /secret/ with the words beside it, and both are light', async () => {
+         const { page } = await visitor(); await page.goto(origin + '/'); const words = await page.innerText('.h-hand__say b'), files = await page.locator('.h-hand img').evaluateAll(a => a.map(i => i.getAttribute('src'))); assert.equal(files.length, 2); assert.match(await page.getAttribute('.h-hand', 'aria-label'), new RegExp(`message[\\s\\S]*${words}`)); let size = 0
+@@ -264,7 +271,7 @@ const check = async (page, name) => {
+ describe('look: the menu, no sideways scroll, axe clean', { concurrency: 4, skip: skip('look') }, () => {
+     for (const colorScheme of ['light', 'dark']) for (const width of [390, 820, 1280]) test(`home, admin, send and a page of words, ${colorScheme}, ${width} px`, async () => {
+         const { page } = await open({ colorScheme, viewport: { width, height: 900 } }), at = `${width}-${colorScheme}`
+-        await page.locator('.h-cards').scrollIntoViewIfNeeded(); await page.waitForSelector('.h-cards[data-drawn]', { timeout: WAIT }); await page.evaluate(() => scrollTo(0, 0)); await check(page, `home-${at}`)
++        await page.evaluate(async () => { for (const i of document.querySelectorAll('.h-cards img')) { i.loading = 'eager'; await i.decode() } }); await page.evaluate(() => scrollTo(0, 0)); await check(page, `home-${at}`)
+         await drop(page, '#got', text); await answered(page); for (const d of await page.locator('details').all()) await d.evaluate(x => { x.open = true }); await check(page, `home-answer-${at}`)
+         for (const p of ['admin', 'admin/join', 'admin/requests', 'send', 'learn/security', 'use/pricing', 'use/agents', 'use/agents/picture']) { await page.goto(`${origin}/${p}/`); await check(page, `${p.replace('/', '-')}-${at}`) }
+     })
+@@ -328,7 +335,7 @@ describe('look: the menu, no sideways scroll, axe clean', { concurrency: 4, skip
+     for (const width of [1160, 1280]) test(`on a computer, ${width} px: Escape closes a sub-menu and stays at its title, and no sub-menu lies over what has the focus (issue 273)`, async () => {
+         const { page } = await visitor({ viewport: { width, height: 800 } }), press = k => page.keyboard.press(k), last = page.locator('.ni-theme .nl'); await page.goto(origin + '/')
+         await page.locator('.nl', { hasText: 'Send' }).focus(); await press('Tab'); let f = await focus(page); assert.ok(f.subs === 1 && f.seen, JSON.stringify(f)); await press('Escape'); f = await focus(page); assert.ok(f.subs === 0 && f.what.startsWith('Send') && f.seen, JSON.stringify(f))
+-        await press('Tab'); f = await focus(page); assert.ok(f.subs === 1 && f.what.startsWith('Keys') && f.seen, 'the next one opens as before: ' + JSON.stringify(f))
++        for (let i = 0; i < 3; i++) await press('Tab'); f = await focus(page); assert.ok(f.subs === 1 && f.what.startsWith('Keys') && f.seen, 'the next one opens as before: ' + JSON.stringify(f))
+         // the mouse rests on a title while the keyboard goes on
+         await page.locator('.nl', { hasText: 'Send' }).hover(); await page.waitForSelector('.sub a[href="/vaults/"]'); await last.focus(); for (let i = 0; i < 6 && (f = await focus(page)).inMenu; i++) await press('Tab'); assert.ok(!f.inMenu && f.subs === 0 && f.seen, JSON.stringify(f))
+         await page.mouse.move(5, 700); await page.locator('.nl', { hasText: 'Send' }).hover(); await page.waitForSelector('.sub a[href="/vaults/"]'); await press('Escape'); assert.equal((await focus(page)).subs, 0)
+diff --git a/tests/test_media.mjs b/tests/test_media.mjs
+index df04bffe..abe7a525 100644
+--- a/tests/test_media.mjs
++++ b/tests/test_media.mjs
+@@ -60,6 +60,17 @@ test('only one kind, and all of them again; and a file that does not come says s
+     await v.context.route(`${api.base}/**`, r => r.abort()); const b = page.locator('#m-372-mine').getByRole('button', { name: 'Play, wide' }); await b.click(); await says(page, '#m-372-mine .m-says', /It did not come/)
+     await v.context.unroute(`${api.base}/**`); await b.click(); await page.locator('#m-372-mine video').waitFor({ timeout: WAIT }); await v.context.close()
+ })
++test('the links to the parts go with what is shown: for every kind the number is right and the place is there, with the keyboard too, and All brings back what was there (#527)', async () => {
++    const v = await open(), { page } = v, state = () => page.evaluate(() => [...document.querySelectorAll('.m-jump li')].map(li => { const a = li.querySelector('a'), part = document.querySelector(a.getAttribute('href')); return { to: part.id, link: li.checkVisibility(), part: part.checkVisibility(), says: Number(a.querySelector('b').textContent), are: [...part.querySelectorAll('.m-one')].filter(x => x.checkVisibility()).length } }))
++    const was = await state(), names = await page.locator('#kinds button').allInnerTexts(); assert.ok(was.every(x => x.link && x.part && x.says === x.are), JSON.stringify(was)); assert.ok(names.length > 2)
++    for (const name of names.slice(1)) {
++        await page.locator('#kinds').getByRole('button', { name, exact: true }).click(); const now = await state()
++        for (const x of now) { assert.equal(x.link, x.part, `${name}: ${x.to}`); assert.equal(x.part, x.are > 0, `${name}: ${x.to}`); if (x.link) assert.equal(x.says, x.are, `${name}: ${x.to}`) }
++        const link = page.locator('.m-jump a:visible').last(), to = await link.getAttribute('href'); await link.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(150); assert.ok(await page.locator(to).evaluate(e => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.top < innerHeight && r.bottom > 0 }), `${name}: ${to}`)
++    }
++    const chosen = page.locator('#kinds [aria-pressed=true]'); await chosen.hover(); await page.waitForTimeout(300); const colour = () => chosen.evaluate(b => getComputedStyle(b).backgroundColor), under = await colour(); await page.mouse.move(2, 2); await page.waitForTimeout(300); assert.equal(under, await colour(), 'the chosen one is still dark under the mouse, so its light words are readable')
++    await page.locator('#kinds').getByRole('button', { name: names[0], exact: true }).click(); assert.deepEqual(await state(), was); assert.deepEqual(v.faults, []); await v.context.close()
++})
+ test('a file in the vault that is not the one on our list is not shown and not saved', async () => {
+     const v = await open({ wrong: ['372-how-send-works/words/tall.mp4'] }), film = v.page.locator('#m-372-words'); let saves = 0; v.page.on('download', () => saves++)
+     await film.getByRole('button', { name: 'Play, tall' }).click(); await says(v.page, '#m-372-words .m-says', /not the one on our list/); assert.equal(await film.locator('video').count(), 0)
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index 8f3ee369..a35f9744 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -215,3 +215,12 @@ test('a link that opens once: the browser asks before the only copy is gone, unt
+     }
+     assert.deepEqual(asks, [1, 0, 0])
+ })
++
++for (const how of ['drop', 'paste']) test(`a picture that comes before the code of the page (${how}): it stays, the page says so at once, and it is read once when the code is there (#541)`, async () => {
++    const v = await visitor(), { page } = v, picture = await readFile(new URL('../website/assets/examples/balloon.webp', import.meta.url)); let go1; const wait = new Promise(ok => { go1 = ok })
++    await v.context.route('https://api.send.sgit.ai/**', async r => { await wait; await r.fallback() }); await page.goto(origin + '/open/', { waitUntil: 'commit' }); await page.waitForSelector('footer'); await page.evaluate(() => { window.reads = 0; new MutationObserver(() => { if (/^Reading/.test(document.querySelector('#progress').textContent)) window.reads++ }).observe(document.querySelector('#progress'), { childList: true, characterData: true, subtree: true }) })
++    const taken = await page.evaluate(([b64, how]) => { const d = new DataTransfer(), at = document.querySelector('h1'); d.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'picture.webp', { type: 'image/webp' })); if (how === 'paste') return !document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); return ['dragover', 'drop'].every(k => !at.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: d }))) }, [picture.toString('base64'), how])
++    assert.ok(taken, 'the browser does not show the picture in place of the page'); assert.match(await page.innerText('#progress'), /^One moment/)
++    go1(); await page.waitForFunction(() => window.reads > 0, null, { timeout: WAIT }); const reads = await page.evaluate(() => window.reads); assert.equal(reads, 1)
++    await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.textContent('#read-text'), /MARROW/); await v.context.close()
++})
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 8ee60533..6b439dff 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -114,6 +114,9 @@ describe('two browsers side by side: three messages, two drags', () => {
+         await shot(page, '1280-5-opened'); await checkAxe(page, 'opened')
+         assert.deepEqual(ana.faults, []); assert.deepEqual(ben.faults, [])
+     })
++    test('her card, chosen under "Did somebody send you something?" on the home page: it goes on in the box at the top, and does not send one to the page where one is (#541)', async () => {
++        const { page } = ben; await home(page); await page.setInputFiles('#got-file', { name: 'card.png', mimeType: 'image/png', buffer: card }); await page.waitForSelector('#swap-have, #swap-answer', { timeout: WAIT }); assert.equal(await page.innerText('#got-picture'), '')
++    })
+     test('her card a second time: "You have them already", and one press writes to her', async () => {
+         const { page } = ben
+         assert.ok(await mineCardOf(page, 'Ana Made-Up'), 'Ben keeps with Ana the card of his that he answered with')
+diff --git a/tools/check.py b/tools/check.py
+index 6c6d7e68..e3d8cc67 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -112,8 +112,8 @@ class Gate:
+ 
+     def media(self):
+         """Every piece on /admin/media/ has its files, its licence, and says so when AI helped (Issues__Send #501)."""
+-        import media
+-        for what in media.problems(*media.load()): self.fail(what)
++        import examples_page, media
++        for what in media.problems(*media.load()) + examples_page.problems(examples_page.load()): self.fail(what)
+ 
+     def links(self):
+         print('== links, twins, llms.txt, origins')
+diff --git a/tools/examples/check.mjs b/tools/examples/check.mjs
+new file mode 100644
+index 00000000..db974617
+--- /dev/null
++++ b/tools/examples/check.mjs
+@@ -0,0 +1,11 @@
++/* check.mjs: are the examples of /examples/ in the public vault, and are they the ones on our list? For every day, and not for the gate: it needs the network (Issues__Send #493).
++ *
++ *   SEND_API=<a checkout of api.send.sgit.ai> node tools/examples/check.mjs */
++import { createHash } from 'node:crypto'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++const ROOT = path.resolve(import.meta.dirname, '../..'), json = async f => JSON.parse(await readFile(path.join(ROOT, f), 'utf8')), { release } = await json('tools/api.json')
++const at = path.resolve(process.env.SEND_API ?? path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', release), { vault } = await import(path.join(at, 'send/send-api.js')), { key, examples } = await json('website/data/examples.json')
++;(await import(path.join(at, 'tests/_lib.mjs'))).loadVaultLibrary(); await vault.ready(); const box = await vault.openReadOnly(vault.client({ endpoint: 'https://send.sgraph.ai' }), key); let bad = 0
++for (const e of examples) await vault.readFile(box, '/', `${e.id}.png`).then(b => { if (createHash('sha256').update(new Uint8Array(b)).digest('hex') !== e.sha256) throw new Error('not the picture that the list has') }).catch(x => { bad++; console.error(`${e.id}: ${x.message}`) })
++console.log(`${examples.length} examples, ${bad} wrong`); process.exit(bad ? 1 : 0)
+diff --git a/tools/examples/files.mjs b/tools/examples/files.mjs
+new file mode 100644
+index 00000000..c7719dbd
+--- /dev/null
++++ b/tools/examples/files.mjs
+@@ -0,0 +1,89 @@
++/* files.mjs: the made-up files of the examples (Issues__Send #493): a trip, a small company, a contract. Every name, place and number is invented. CC BY 4.0. */
++import { SCENES } from './scenes.mjs'
++const DAYS = [['Mon 4 May', 'Train to the coast', 'train', '09:12'], ['Tue 5 May', 'The harbour and the market', 'harbour', ''], ['Wed 6 May', 'Walk to the lighthouse', 'lighthouse', '10:00'], ['Thu 7 May', 'Beach day', 'beach', ''], ['Fri 8 May', 'A canoe on the lake', 'lake', '08:30'], ['Sat 9 May', 'Back home', 'train', '16:40']]
++export const NOTES = `# Six days in Port Marrow
++
++We leave on **Monday at 9:12**. Bring a warm jacket: the evenings at the harbour are cold.
++
++| Day | What we do | From |
++|---|---|---|
++${DAYS.map(([d, w, , t]) => `| ${d} | ${w} | ${t || 'when we wake up'} |`).join('\n')}
++
++## Still to do
++
++- [x] Train tickets
++- [x] The room above the bakery, two nights paid
++- [ ] Ask Tilda if we can have the canoe on Friday
++- [ ] Buy a map, because the phones do not work at the lake
++
++## If something goes wrong
++
++1. Call Maren: she has the second key
++2. The bakery opens at **6:00**, and they know us
++
++> The door code changes on Wednesday. It is not in these notes. Maren sends it, encrypted.
++
++\`Port Marrow\` is not on any map. We made it up, for this example.
++`
++export const TICKETS = `Day,What,For how many,Each,Together,Paid
++2027-05-04,Train to Port Marrow,3,18.50,55.50,yes
++2027-05-05,Boat around the harbour,3,12.00,36.00,yes
++2027-05-06,Lighthouse,3,4.00,12.00,no
++2027-05-07,Two umbrellas on the beach,1,15.00,15.00,no
++2027-05-08,"Canoe, half a day",2,22.00,44.00,no
++2027-05-09,Train home,3,18.50,55.50,yes
++`
++export const MAP = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 640" width="900" height="640"><title>A map of Port Marrow, which does not exist</title><rect width="900" height="640" fill="#bfe0ea"/><path d="M0 0H900V210C820 250 760 230 700 290C640 350 560 330 500 380C420 440 330 410 260 470C180 530 90 510 0 560z" fill="#e9dfc2"/><path d="M0 0H620C560 90 440 110 360 180C280 250 160 230 0 310z" fill="#c4d8a6"/><ellipse cx="190" cy="120" rx="96" ry="52" fill="#8cc3d6"/><path d="M0 380C160 330 250 330 380 260S620 130 900 90" fill="none" stroke="#fff" stroke-width="16"/><path d="M0 380C160 330 250 330 380 260S620 130 900 90" fill="none" stroke="#8a8f98" stroke-width="4" stroke-dasharray="14 10"/><path d="M430 250C450 300 470 330 500 372" fill="none" stroke="#d98a2e" stroke-width="7"/><path d="M430 250C350 220 280 180 250 140" fill="none" stroke="#5c8f4e" stroke-width="7" stroke-dasharray="4 12" stroke-linecap="round"/><g fill="#c8402f"><circle cx="430" cy="250" r="13"/><circle cx="500" cy="376" r="13"/><circle cx="716" cy="276" r="13"/><circle cx="244" cy="136" r="13"/><circle cx="330" cy="430" r="13"/></g><g font-family="sans-serif" font-size="24" font-weight="700" fill="#17384f"><text x="450" y="238">Station</text><text x="522" y="400">Harbour</text><text x="738" y="296">Lighthouse</text><text x="130" y="128">Lake</text><text x="352" y="458">Beach</text></g><g transform="translate(820 540)"><circle r="44" fill="#fff"/><path d="M0 -34L10 0H-10z" fill="#c8402f"/><path d="M0 34L10 0H-10z" fill="#17384f"/><text x="0" y="-50" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#17384f">N</text></g></svg>
++`
++export const CONTRACT = `# Contract for a garden
++
++Between **Marrow and Daughters, Gardens** and **the bakery in Quay Street**. Both are made up.
++
++1. We plant twelve lemon trees behind the bakery, in May 2027.
++2. The bakery pays **480** before we begin, and **480** when the trees stand.
++3. We water them until the end of August. After that it is the work of the bakery.
++4. A tree that dies in the first summer is replaced for free.
++
++| | Name | Date |
++|---|---|---|
++| Gardens | *made up* | 3 March 2027 |
++| Bakery | *made up* | 4 March 2027 |
++`
++const COMPANY = {
++    'README.md': '# Marrow and Daughters, Gardens\n\nEverything that a new colleague needs on the first day. **All of it is made up.**\n\n- `prices.csv`: what we charge\n- `plans/`: the garden behind the bakery\n- `photos/`: where we work\n- `contracts/`: one contract, as an example\n',
++    'prices.csv': 'What,Unit,Price\nPlanting a tree,one,40.00\nWatering,a week,25.00\nA plan on paper,one,90.00\nA walk through your garden,one,0.00\n',
++    'contracts/garden-for-the-bakery.md': CONTRACT,
++    'plans/garden.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400"><title>Twelve lemon trees in three rows</title><rect width="600" height="400" fill="#dfe9c8"/><rect x="20" y="20" width="560" height="60" fill="#c98f6b"/><text x="300" y="58" text-anchor="middle" font-family="sans-serif" font-size="22" font-weight="700" fill="#fff">The bakery</text>' + Array.from({ length: 12 }, (_, i) => `<circle cx="${110 + (i % 4) * 126}" cy="${140 + Math.floor(i / 4) * 90}" r="32" fill="#5c8f4e"/><circle cx="${120 + (i % 4) * 126}" cy="${132 + Math.floor(i / 4) * 90}" r="7" fill="#f2c230"/>`).join('') + '</svg>\n',
++}
++/** A small tune of a ship's bell and an accordion, 9 seconds, as a WAV of one channel. */
++export function tune(rate = 22050) {
++    const notes = [[0, 392], [.5, 494], [1, 587], [1.5, 784], [2.25, 659], [2.75, 587], [3.25, 494], [4, 523], [4.5, 659], [5, 784], [5.5, 1047], [6.25, 988], [6.75, 784], [7.25, 784]], n = 9 * rate, out = new Float32Array(n)
++    for (const [t, f] of notes) for (let i = Math.floor(t * rate), k = 0; i < n && k < 2.2 * rate; i++, k++) { const s = k / rate; out[i] += Math.exp(-2.6 * s) * (Math.sin(6.2832 * f * s) + .5 * Math.sin(6.2832 * f * 2.01 * s) * Math.exp(-3 * s) + .22 * Math.sin(6.2832 * f * 3.98 * s) * Math.exp(-6 * s)) * .28 }
++    for (const [t, f] of [[0, 196], [2, 220], [4, 174.6], [6, 196]]) for (let i = Math.floor(t * rate), k = 0; i < n && k < 2 * rate; i++, k++) { const s = k / rate; out[i] += Math.min(1, s * 6) * Math.min(1, (2 - s) * 3) * (Math.sin(6.2832 * f * s) + .4 * Math.sin(6.2832 * f * 2 * s) + .3 * Math.sin(6.2832 * f * 1.5 * s)) * .07 }
++    const b = Buffer.alloc(44 + n * 2); b.write('RIFF'); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(rate, 24); b.writeUInt32LE(rate * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40)
++    out.forEach((v, i) => b.writeInt16LE(Math.max(-1, Math.min(1, v)) * 32000 | 0, 44 + i * 2)); return b
++}
++const PHOTOS = [['01-train.jpg', 'train'], ['02-harbour.jpg', 'harbour'], ['03-market.jpg', 'market'], ['04-street.jpg', 'street'], ['05-lighthouse.jpg', 'lighthouse'], ['06-beach.jpg', 'beach'], ['07-lake.jpg', 'lake'], ['08-camp.jpg', 'camp']]
++/** jpg: the drawn scenes as JPEG, by name. zip(files): a zip as Buffer. mp3, mp4: Buffers. Gives every example, in the order of the page. */
++export const EXAMPLES = ({ jpg, zip, mp3, mp4 }) => [
++    { id: 'photo', art: 'harbour', name: 'harbour.jpg', type: 'image/jpeg', bytes: jpg.harbour, title: 'A photo', says: 'The picture shows the photo too, because the sender chose that. You can also keep it a surprise.' },
++    { id: 'gallery', art: 'swift-dusk', name: 'port-marrow-photos.zip', type: 'application/zip', bytes: zip(PHOTOS.map(([n, s]) => [n, jpg[s]])), title: 'Eight photos in one zip', says: 'They open as a gallery. Go through them, large, and save one or all.' },
++    { id: 'notes', art: 'waves-paper', name: 'six-days-in-port-marrow.md', type: 'text/markdown', bytes: Buffer.from(NOTES), title: 'Notes, in Markdown', says: 'Shown as a page, with its table and its list of things to do.' },
++    { id: 'table', art: 'swift-paper', name: 'tickets.csv', type: 'text/csv', bytes: Buffer.from(TICKETS), title: 'A table', says: 'A CSV file, shown as a table.' },
++    { id: 'folder', art: 'waves-night', name: 'marrow-and-daughters.zip', type: 'application/zip', bytes: zip([...Object.entries(COMPANY).map(([n, t]) => [`marrow-and-daughters/${n}`, Buffer.from(t)]), ['marrow-and-daughters/photos/harbour.jpg', jpg.harbour], ['marrow-and-daughters/photos/market.jpg', jpg.market]]), title: 'A folder', says: 'With folders in it. You see the tree, and open each file on the page.' },
++    { id: 'drawing', art: 'waves-dusk', name: 'map-of-port-marrow.svg', type: 'image/svg+xml', bytes: Buffer.from(MAP), title: 'A drawing', says: 'An SVG file: a map of a place that does not exist.' },
++    { id: 'film', art: 'camp', name: 'evening-at-the-harbour.mp4', type: 'video/mp4', bytes: mp4, title: 'A short film', says: 'It plays on the page. On the picture is another photo of the sender.' },
++    { id: 'sound', art: 'swift-night', name: 'the-harbour-tune.mp3', type: 'audio/mpeg', bytes: mp3, title: 'A sound', says: 'Nine seconds of a tune. It plays on the page.' },
++    { id: 'contract', art: 'street', name: 'contract-for-a-garden.md', type: 'text/markdown', bytes: Buffer.from(CONTRACT), title: 'A contract', says: 'A page of paper, as one picture in a chat.' },
++]
++/** A short text in each of the drawings that /secret/share/ offers. id: the drawing. */
++export const MESSAGES = [
++    { id: 'saturn', secret: 'Port-Marrow-Guest / blue-kettle-42', title: 'The password for the wi-fi', says: 'In the ring of Saturn.' },
++    { id: 'monarch', secret: 'The key is under the third pot, the one with the lemon tree. Water it, please!', title: 'Where the key is', says: 'In the wings of a butterfly.' },
++    { id: 'blossom', secret: 'Happy birthday, Tilda! Be at the harbour at six. Bring nothing, wear boots, and do not ask Maren.', title: 'An invitation', says: 'In the petals of a flower.' },
++    { id: 'helix', secret: 'Tilda\'s bread: 500 g flour, 350 g water, 10 g salt, 2 g yeast. Mix it at night, bake it at 230 degrees for 40 minutes.', title: 'A secret recipe', says: 'In a double helix.' },
++    { id: 'liftoff', secret: 'login: captain@port-marrow.example\npassword: seven-gulls-over-the-bay', title: 'A login', says: 'In the fire of a rocket.' },
++    { id: 'alpine', secret: 'We said yes! In May, at the lighthouse. You are the first to know.', title: 'Some news', says: 'In a mountain lake.' },
++    { id: 'balloon', secret: 'Your voucher for a flight over Port Marrow: MARROW-7K2P-LEMON', title: 'A voucher', says: 'In the cloth of a balloon.' },
++]
++export { SCENES }
+diff --git a/tools/examples/make.mjs b/tools/examples/make.mjs
+new file mode 100644
+index 00000000..41ab04e2
+--- /dev/null
++++ b/tools/examples/make.mjs
+@@ -0,0 +1,74 @@
++/* make.mjs: makes every example of /examples/ again, from files.mjs, with the page of Send itself (Issues__Send #493).
++ *
++ *   python3 tools/build.py && SEND_API=<checkout> OUT=<a clone of the public vault send-examples> node tools/examples/make.mjs [id ...]
++ *
++ * The files are drawn and written by code. Then Chromium opens /send/ of this checkout, gives it each file, chooses "In a picture" and a design, and saves the picture that it makes; the messages come
++ * from /secret/share/. So an example is what a person would get. Each one is encrypted with new random numbers, so every picture is another one each time. It needs ffmpeg, Playwright and Pillow.
++ * It writes <id>.png into OUT, because each is 2.6 MB and not for this repository; a small look at what is inside, website/assets/examples/<id>.webp, and the picture itself, small, send-example-<id>.webp:
++ * given.mjs knows that name, and so the small one, dragged or saved, still opens the whole one. A picture with a message is whole in the site, as <id>.webp. Then website/data/examples.json, for the page; and
++ * website/assets/app/example-list.js, for /open/?example=<id>. Nothing here reaches a server: push the vault afterwards, and then ask tools/examples/check.mjs. LOOKS=yes opens the pictures that OUT has. */
++import { execFileSync } from 'node:child_process'
++import { createHash } from 'node:crypto'
++import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import path from 'node:path'
++import * as M from '../../tests/browser.mjs'
++import { DRAWINGS } from '../../website/assets/secret/drawn/index.mjs'
++import { EXAMPLES, MESSAGES, SCENES, tune } from './files.mjs'
++import { writeZip } from '../../website/assets/app/zip.js'
++
++if (!process.env.OUT) throw new Error('OUT=<a clone of the public vault>')
++const OUT = path.resolve(process.env.OUT), LOOK = path.join(M.ROOT, 'website/assets/examples'), old = process.env.LOOKS === 'yes', DATA = path.join(M.ROOT, 'website/data/examples.json'), only = process.argv.slice(2), box = await mkdtemp(path.join(tmpdir(), 'examples-')), at = f => path.join(box, f)
++await mkdir(LOOK, { recursive: true }); await M.start()
++const paper = await M.browser.newPage({ viewport: { width: 1600, height: 1067 } }), jpg = {}
++const small = async (from, to) => execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\ni = Image.open(sys.argv[1]).convert("RGB"); w, h = i.size; k = min(w / 4, h / 3); a = (w - 4 * k) / 2; i = i.crop((int(a), 0 if h > w else int((h - 3 * k) / 2), int(w - a), int(3 * k) if h > w else int((h + 3 * k) / 2))).resize((640, 480)); i.save(sys.argv[2], quality=74, method=6)', from, to])
++for (const [n, s] of Object.entries(SCENES)) { await paper.setContent('<body style="margin:0">' + s.svg()); jpg[n] = await paper.screenshot({ type: 'jpeg', quality: 84 }); await writeFile(at(n + '.jpg'), jpg[n]) }
++/** Eight seconds of the harbour: the boats move on the water, the light on it too, and the gulls fly. */
++async function film() {
++    const FPS = 24, N = 8 * FPS; await paper.setViewportSize({ width: 1280, height: 854 }); await paper.setContent('<body style="margin:0;overflow:hidden">' + SCENES.harbour.svg().replace('width="1600" height="1067"', 'width="1280" height="854"'))
++    await paper.evaluate(() => { const g = [...document.querySelectorAll('svg > g[transform]')].slice(3); window.boats = g.map(e => [e, ...e.getAttribute('transform').match(/-?[\d.]+/g).map(Number)]); window.light = [...document.querySelectorAll('rect[opacity]')].map((e, i) => [e, +e.getAttribute('x'), i]); window.birds = [...document.querySelectorAll('path[stroke-linecap]')] })
++    for (let f = 0; f < N; f++) { const t = f / FPS; await paper.evaluate(t => { boats.forEach(([e, x, y, s], i) => e.setAttribute('transform', `translate(${x + (i === 2 ? -26 : i === 1 ? 9 : 0) * t} ${y + Math.sin(t * 1.5 + i * 2) * 4}) rotate(${Math.sin(t * 1.2 + i) * 1.2}) scale(${s})`)); light.forEach(([e, x, i]) => e.setAttribute('x', x + Math.sin(t * 1.6 + i) * 9)); birds.forEach((e, i) => e.setAttribute('transform', `translate(${t * (20 + i * 5)} ${Math.sin(t * 2 + i) * 9})`)) }, t); await paper.screenshot({ path: at(`f${String(f).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 92 }) }
++    execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', at('f%03d.jpg'), '-i', at('tune.wav'), '-t', '8', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', at('film.mp4')]); await paper.setViewportSize({ width: 1600, height: 1067 }); return readFile(at('film.mp4'))
++}
++await writeFile(at('tune.wav'), tune()); execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', at('tune.wav'), '-b:a', '64k', at('tune.mp3')])
++const zips = new Map(), zip = files => { const key = Symbol(); zips.set(key, files); return key }
++const all = EXAMPLES({ jpg, zip, mp3: await readFile(at('tune.mp3')), mp4: !only.length || only.includes('film') ? await film() : Buffer.alloc(0) })
++for (const e of all) if (typeof e.bytes === 'symbol') { const made = await writeZip(zips.get(e.bytes).map(([name, b]) => ({ name, path: name, bytes: new Uint8Array(b), file: new File([b], name), size: b.length }))); e.bytes = Buffer.from(made instanceof Uint8Array ? made : await (made.blob ?? made).arrayBuffer()) }
++
++const { key, examples: list, messages: said = [] } = JSON.parse(await readFile(DATA, 'utf8')), done = Object.fromEntries([...list, ...said].map(e => [e.id, e])), skips = e => only.length && !only.includes(e.id)
++/** Smaller, as WebP. */
++const webp = (from, to, width, quality) => execFileSync('python3', ['-c', 'import sys\nfrom PIL import Image\ni = Image.open(sys.argv[1]).convert("RGB"); w = int(sys.argv[3]); i.resize((w, round(i.height * w / i.width)), Image.LANCZOS).save(sys.argv[2], quality=int(sys.argv[4]), method=6)', from, to, String(width), String(quality)])
++for (const e of all) {
++    if (skips(e)) continue
++    let png
++    if (old) png = await readFile(path.join(OUT, e.id + '.png'))
++    else {
++        const v = await M.visitor(), { page } = v; await M.toSend(page); await page.setInputFiles('#file', { name: e.name, mimeType: e.type, buffer: e.bytes }); await page.check('input[name=via][value=picture]'); await M.choice(page, 'input[name=who][value=open]')
++        await page.click('#go'); await page.waitForSelector('#give-save', { timeout: 120000 }); await page.click('#designs summary')
++        if (jpg[e.art]) await page.setInputFiles('#design-photo', { name: 'art.jpg', mimeType: 'image/jpeg', buffer: jpg[e.art] }); else await page.click(`[data-design=${e.art}]`)
++        await page.waitForFunction(() => /^Now with this design/.test(document.querySelector('#design-says').textContent), null, { timeout: 120000 }); png = (await M.saved(page, () => page.click('#give-save'))).body
++        await writeFile(path.join(OUT, e.id + '.png'), png); await v.context.close()
++    }
++    await writeFile(at('whole.png'), png); webp(at('whole.png'), path.join(LOOK, `send-example-${e.id}.webp`), 420, 76)
++    // opened again, in a new browser, as somebody would: what is seen there is the small look
++    const w = await M.visitor({ viewport: { width: 900, height: 1400 }, deviceScaleFactor: 2 }), p = w.page
++    await M.toOpen(p); await p.setInputFiles('#open-picture', M.picture(png)); await p.waitForSelector('#save-file', { timeout: 120000 }); await p.waitForTimeout(1200); const top = await p.locator('#open-box > *').first().boundingBox()
++    await p.screenshot({ path: at('look.png'), clip: { x: top.x - 6, y: top.y - 6, width: top.width + 12, height: Math.round((top.width + 12) * .75) } }); await small(at('look.png'), path.join(LOOK, e.id + '.webp'))
++    const got = await M.saved(p, () => p.click('#save-file')); if (!old && !got.body.equals(e.bytes) || got.name !== e.name) throw new Error(`${e.id}: another file came out`)
++    await w.context.close()
++    done[e.id] = { id: e.id, title: e.title, says: e.says, file: e.name, bytes: e.bytes.length, picture: png.length, sha256: createHash('sha256').update(png).digest('hex') }; console.log(e.id, e.bytes.length, '->', png.length)
++}
++for (const e of MESSAGES) {
++    if (skips(e)) continue
++    const v = await M.visitor(), { page } = v; await M.go(page, '/secret/share/'); await page.waitForSelector('#make'); await page.fill('#secret', e.secret); if (await page.isChecked('#lock')) await page.locator('#lock').evaluate(x => x.click())
++    const n = DRAWINGS.findIndex(d => d.id === e.id); await page.evaluate(n => { const d = document.querySelector('input[name=days][value="30"]'); d.value = '0'; d.click(); document.querySelector(`input[name=artwork][value="${n}"]`).click() }, n)          // an example has no end: the page does not offer that, and the format has it
++    await page.waitForFunction(() => /no end date/.test(document.querySelector('#card').alt), null, { timeout: 30000 }); await page.waitForTimeout(1500)
++    await writeFile(at('card.png'), Buffer.from((await page.evaluate(() => { const i = document.querySelector('#card'), c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); return c.toDataURL('image/png') })).split(',')[1], 'base64')); await v.context.close()
++    const to = path.join(LOOK, e.id + '.webp'); webp(at('card.png'), to, 720, 62); const file = await readFile(to)
++    const w = await M.visitor(), p = w.page; await M.go(p, '/secret/'); await p.waitForSelector('#open'); await p.setInputFiles('#file', { name: e.id + '.webp', mimeType: 'image/webp', buffer: file }); await p.waitForSelector('#read:not([hidden])', { timeout: 60000 }); if (await p.evaluate(() => document.querySelector('#read-text').textContent) !== e.secret) throw new Error(`${e.id}: another text came out`)
++    await w.context.close(); done[e.id] = { id: e.id, title: e.title, says: e.says, drawing: DRAWINGS[n].name, picture: file.length }; console.log(e.id, '->', file.length)
++}
++const of = a => a.map(e => done[e.id]).filter(Boolean), now = of(all)
++await writeFile(DATA, JSON.stringify({ note: 'Made by tools/examples/make.mjs. Do not edit: change tools/examples/files.mjs.', key, examples: now, messages: of(MESSAGES) }, null, 1) + '\n')
++await writeFile(path.join(M.ROOT, 'website/assets/app/example-list.js'), `/* example-list.js: made by tools/examples/make.mjs. Do not edit. The public vault with the examples, and the SHA-256 of each picture. */\nexport const KEY = '${key}'\nexport const SUMS = {\n${now.map(e => `    ${e.id}: '${e.sha256}',`).join('\n')}\n}\n/** With a message: whole in the site, as assets/examples/<id>.webp. */\nexport const MESSAGES = ${JSON.stringify(MESSAGES.map(e => e.id)).replaceAll('"', "'").replaceAll(',', ', ')}\n`)
++await M.end(); await rm(box, { recursive: true, force: true })
+diff --git a/tools/examples/scenes.mjs b/tools/examples/scenes.mjs
+new file mode 100644
+index 00000000..81e452b6
+--- /dev/null
++++ b/tools/examples/scenes.mjs
+@@ -0,0 +1,34 @@
++/* scenes.mjs: the pictures of a made-up trip, drawn with code, so that no photo of a real place or person is in our examples (Issues__Send #493). Each gives an SVG of 1600 x 1067. CC BY 4.0. */
++const W = 1600, H = 1067
++/** The same numbers every time, so that a scene never changes by itself. */
++const dice = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
++const r1 = n => Math.round(n * 10) / 10
++const sky = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`
++const page = (defs, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}<filter id="soft"><feGaussianBlur stdDeviation="14"/></filter><filter id="haze"><feGaussianBlur stdDeviation="3"/></filter></defs>${body}</svg>`
++const ridge = (seed, y, up, step, fill) => { const d = dice(seed); let p = `M0 ${H}V${y}`; for (let x = 0; x <= W; x += step) p += `L${x} ${r1(y - d() * up)}`; return `<path d="${p}L${W} ${y}V${H}z" fill="${fill}"/>` }
++const hills = (y, up, fill, shift = 0) => `<path fill="${fill}" d="M0 ${H}V${y}C${200 + shift} ${y - up} ${420 + shift} ${y - up} ${640 + shift} ${y - up * .3}S${1080 + shift} ${y - up * 1.2} ${1300 + shift} ${y - up * .4}S${W} ${y - up * .8} ${W} ${y - up * .6}V${H}z"/>`
++const cloud = (x, y, s, c, o = .8) => `<g transform="translate(${x} ${y}) scale(${s})" fill="${c}" opacity="${o}"><ellipse cx="0" cy="0" rx="90" ry="26"/><ellipse cx="-36" cy="-16" rx="42" ry="26"/><ellipse cx="22" cy="-26" rx="52" ry="34"/><ellipse cx="66" cy="-8" rx="40" ry="20"/></g>`
++/** Light on water: short lines, wider and stronger near us. */
++const water = (seed, y, colours, n = 260, mid = W / 2, spread = W) => { const d = dice(seed); let s = ''; for (let i = 0; i < n; i++) { const t = d() ** 1.6, w = 14 + t * 130 * d(), x = mid + (d() - .5) * spread * (.5 + t); s += `<rect x="${r1(x - w / 2)}" y="${r1(y + t * (H - y))}" width="${r1(w)}" height="${r1(1.5 + t * 5)}" rx="2" fill="${colours[Math.floor(d() * colours.length)]}" opacity="${r1(.25 + d() * .5)}"/>` } return s }
++const house = (x, base, w, h, wall, roof, d, lit = '#ffe2a0') => { let s = `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${wall}"/><path d="M${x - 7} ${base - h}L${x + w / 2} ${r1(base - h - w * .42)}L${x + w + 7} ${base - h}z" fill="${roof}"/>`; for (let r = 0; r * 46 + 60 < h; r++) for (let c = 0; c * 36 + 34 < w; c++) s += `<rect x="${x + 16 + c * 36}" y="${base - h + 18 + r * 46}" width="17" height="25" rx="2" fill="${d() < .4 ? lit : '#2d4658'}"/>`; return s + `<rect x="${x + w / 2 - 11}" y="${base - 38}" width="22" height="38" rx="3" fill="${roof}"/>` }
++const sailing = (x, y, s, hull, sail) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 0H70L48 30H-50z" fill="${hull}"/><rect x="-2" y="-150" width="5" height="150" fill="#3b2f2a"/><path d="M8 -146L66 -14H8z" fill="${sail}"/><path d="M-6 -128L-50 -14H-6z" fill="${sail}" opacity=".82"/><path d="M-50 36H50L40 52H-40z" fill="${hull}" opacity=".25"/></g>`
++const fishing = (x, y, s, hull, cabin) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-96 -12C-80 0 60 0 104 -26L84 30H-78z" fill="${hull}"/><path d="M-93 -4C-60 6 50 6 99 -16L97 -8C50 14 -60 14 -91 4z" fill="#fff" opacity=".85"/><rect x="-26" y="-58" width="58" height="52" rx="5" fill="${cabin}"/><rect x="-16" y="-48" width="17" height="18" rx="2" fill="#24465a"/><rect x="8" y="-48" width="17" height="18" rx="2" fill="#24465a"/><rect x="-32" y="-66" width="70" height="10" rx="4" fill="${hull}"/><rect x="46" y="-116" width="4" height="102" fill="#3b2f2a"/><path d="M48 -114L98 -24" stroke="#3b2f2a" stroke-width="2"/><path d="M-70 36H80L64 54H-58z" fill="${hull}" opacity=".28"/></g>`
++const gulls = (seed, n, c) => { const d = dice(seed); let s = ''; for (let i = 0; i < n; i++) { const x = 200 + d() * 1200, y = 110 + d() * 260, k = 9 + d() * 16; s += `<path d="M${r1(x - k * 2)} ${r1(y - k * .4)}Q${r1(x - k)} ${r1(y - k)} ${r1(x)} ${r1(y)}Q${r1(x + k)} ${r1(y - k)} ${r1(x + k * 2)} ${r1(y - k * .4)}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>` } return s }
++const tree = (x, y, s, c) => `<path fill="${c}" d="M${x} ${r1(y - 120 * s)}l${r1(24 * s)} ${r1(44 * s)}h${r1(-12 * s)}l${r1(22 * s)} ${r1(38 * s)}h${r1(-14 * s)}l${r1(20 * s)} ${r1(38 * s)}h${r1(-80 * s)}l${r1(20 * s)} ${r1(-38 * s)}h${r1(-14 * s)}l${r1(22 * s)} ${r1(-38 * s)}h${r1(-12 * s)}z"/>`
++
++export const SCENES = {
++    harbour: { alt: 'A small harbour in the evening: four coloured houses, two fishing boats, a sailing boat, and the sun low over the water.', svg() {
++        const d = dice(7), Y = 620; return page(sky('a', [0, '#2f5d86'], [.45, '#e79a6b'], [.62, '#f7c98a'], [1, '#f7c98a']) + sky('b', [0, '#d98f6a'], [.3, '#4e7f93'], [1, '#17384f']) + '<radialGradient id="s"><stop offset="0" stop-color="#fff4cf"/><stop offset=".25" stop-color="#ffdf9a" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf80" stop-opacity="0"/></radialGradient>',
++            `<rect width="${W}" height="${Y}" fill="url(#a)"/>${cloud(320, 170, 1.7, '#f3b48a', .55)}${cloud(1180, 120, 1.3, '#f5bd92', .5)}${cloud(760, 250, 1, '#fbd6a8', .5)}<circle cx="1080" cy="560" r="330" fill="url(#s)"/><circle cx="1080" cy="560" r="62" fill="#fff1c4"/>${hills(620, 130, '#7d7f94', 60)}${hills(626, 70, '#566a80', -120)}<rect y="${Y}" width="${W}" height="${H - Y}" fill="url(#b)"/>${water(3, Y + 6, ['#ffe3ab', '#ffd28a', '#fff1cf'], 230, 1080, 420)}${water(4, Y + 10, ['#7fb0bd', '#b9d3d2', '#2f6076'], 260)}`
++            + [[60, 128, 214, '#d8674f', '#6b2f2b'], [196, 112, 262, '#efc25e', '#7a4a24'], [316, 138, 196, '#5f9ea0', '#27474d'], [462, 118, 238, '#f0e3cd', '#8a4335'], [588, 104, 180, '#b9584a', '#54262a']].map(([x, w, h, a, b]) => house(x, 668, w, h, a, b, d)).join('') + `<path d="M0 664H744L790 706H0z" fill="#5a4a45"/><path d="M0 702H790V740H0z" fill="#3d3335"/>${[40, 180, 330, 480, 630, 760].map(x => `<rect x="${x}" y="700" width="16" height="92" fill="#2c2427"/>`).join('')}${fishing(520, 850, 1.45, '#b2392f', '#f5ead6')}${fishing(980, 800, 1, '#1f5f74', '#f7efe0')}${sailing(1330, 742, .95, '#f4ecdc', '#fff7e6')}${gulls(9, 7, '#40506a')}`) } },
++    lighthouse: { alt: 'A red and white lighthouse on a green cliff above a blue sea.', svg() { const Y = 560; return page(sky('a', [0, '#4c93c4'], [1, '#d4ecf2']) + sky('b', [0, '#3b86a8'], [1, '#12445f']),
++        `<rect width="${W}" height="${Y}" fill="url(#a)"/>${cloud(360, 190, 2.1, '#fff')}${cloud(1240, 150, 1.6, '#fff')}${cloud(820, 300, 1, '#fff', .6)}<rect y="${Y}" width="${W}" height="${H - Y}" fill="url(#b)"/>${water(12, Y + 6, ['#bfe3ea', '#7fbccd', '#fff'], 300)}<path d="M0 ${H}V610C160 560 420 560 640 600C760 620 830 680 850 760C880 860 960 940 1010 ${H}z" fill="#5e574f"/><path d="M0 620C170 556 430 552 646 596C740 616 806 660 836 716C640 650 300 640 0 720z" fill="#6fa257"/><path d="M0 690C200 640 420 640 700 660L836 716C600 676 260 676 0 760z" fill="#588a49"/><g transform="translate(430 566)"><path d="M-52 0L-34 -330H34L52 0z" fill="#fbf7ef"/><path d="M-47.6 -80L-43.200 -160H43.200L47.600 -80zM-38.900 -240L-34.500 -320H34.500L38.900 -240z" fill="#cf4236"/><rect x="-46" y="-346" width="92" height="16" rx="3" fill="#29323c"/><rect x="-26" y="-396" width="52" height="50" fill="#ffe9a8"/><path d="M-26 -396h52M-9 -396v50M9 -396v50" stroke="#29323c" stroke-width="5"/><path d="M-36 -396L0 -432L36 -396z" fill="#cf4236"/><rect x="-13" y="-44" width="26" height="44" rx="4" fill="#29323c"/></g>${house(560, 600, 120, 70, '#fbf7ef', '#8a4335', dice(2))}${sailing(1210, 640, .9, '#24506b', '#fff')}${gulls(21, 9, '#4a5a6a')}`) } },
++    beach: { alt: 'A wide beach with three striped umbrellas, a kite, and small waves.', svg() { const d = dice(5), u = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="30" cy="150" rx="100" ry="14" fill="#c89d62" opacity=".5"/><rect x="-3" y="0" width="7" height="150" fill="#7a5a3a"/><path d="M-110 0A110 84 0 0 1 110 0z" fill="#fdf6e6"/><path d="M-110 0A110 84 0 0 1 -66 -67L-44 0zM-22 0L-14 -83H14L22 0zM44 0L66 -67A110 84 0 0 1 110 0z" fill="${c}"/><rect x="40" y="118" width="96" height="20" rx="6" fill="${c}" opacity=".85"/></g>`; let s = ''; for (let i = 0; i < 160; i++) s += `<circle cx="${r1(d() * W)}" cy="${r1(740 + d() * 320)}" r="${r1(1 + d() * 3)}" fill="#b98f58" opacity=".5"/>`; return page(sky('a', [0, '#56b1d8'], [1, '#e6f5f3']) + sky('b', [0, '#2a93ab'], [1, '#8cd3cd']) + sky('c', [0, '#f1d9a6'], [1, '#d9b06f']),
++        `<rect width="${W}" height="480" fill="url(#a)"/>${cloud(1180, 170, 1.8, '#fff')}${cloud(300, 130, 1.2, '#fff')}<rect y="460" width="${W}" height="300" fill="url(#b)"/>${water(31, 470, ['#fff', '#bfe9e6'], 130)}<path d="M0 716Q100 690 200 716T400 716T600 716T800 716T1000 716T1200 716T1400 716T1600 716V${H}H0z" fill="#fff" opacity=".85"/><path d="M0 734Q100 708 200 734T400 734T600 734T800 734T1000 734T1200 734T1400 734T1600 734V${H}H0z" fill="url(#c)"/>${s}${u(360, 800, 1.2, '#e05b4b')}${u(820, 760, .9, '#2c8c99')}${u(1240, 830, 1.35, '#f0a93b')}<path d="M690 170L740 100L790 170L740 280z" fill="#e05b4b"/><path d="M740 100V280M690 170H790" stroke="#fff" stroke-width="4"/><path d="M740 280Q700 420 760 560T700 780" fill="none" stroke="#555" stroke-width="2.500"/>`) } },
++    lake: { alt: 'A mountain lake in the morning, with dark fir trees and a red canoe.', svg() { const d = dice(17); let t = ''; for (let i = 0; i < 46; i++) { const x = i * 36 + d() * 20; if (x < 560 || x > 1040) t += tree(r1(x), 650 + d() * 20, .9 + d() * .9, d() < .5 ? '#1e4a45' : '#17403d') } return page(sky('a', [0, '#86b7d0'], [1, '#f6e7cf']) + sky('b', [0, '#c9dcd9'], [.4, '#6fa3ac'], [1, '#1f4f60']) + '<clipPath id="under"><rect y="640" width="1600" height="427"/></clipPath>',
++        `<rect width="${W}" height="660" fill="url(#a)"/>${ridge(41, 520, 330, 145, '#a9b9c8')}${ridge(42, 560, 220, 110, '#7f97a8')}${hills(620, 90, '#4f7a72', 30)}<rect y="640" width="${W}" height="${H - 640}" fill="url(#b)"/><g clip-path="url(#under)"><g opacity=".3" filter="url(#haze)" transform="translate(0 1290) scale(1 -1)">${ridge(42, 560, 220, 110, '#4f6f80')}</g></g>${t}${water(51, 660, ['#eef6f2', '#a9cdd0'], 170)}<g transform="translate(860 860)"><path d="M-170 -22C-120 14 120 14 170 -22C150 34 -150 34 -170 -22z" fill="#c8402f"/><path d="M-160 -8C-110 20 110 20 160 -8" fill="none" stroke="#f7d9b0" stroke-width="5"/><path d="M-130 38H130" stroke="#7a2a22" stroke-width="8" opacity=".25"/><path d="M40 -60L-60 30" stroke="#8a6238" stroke-width="8"/></g>`) } },
++    train: { alt: 'A yellow train crosses a stone bridge over a green valley.', svg() { let a = ''; for (let i = 0; i < 7; i++) a += `<path d="M${110 + i * 220} 1067V700A74 74 0 0 1 ${258 + i * 220} 700V1067z" fill="#3f6b52"/>`; let c = ''; for (let i = 0; i < 4; i++) c += `<g transform="translate(${250 + i * 282} 480)"><rect width="270" height="96" rx="16" fill="#f2b632"/><rect y="62" width="270" height="12" fill="#fff6dc"/>${[22, 72, 122, 172, 222].map(x => `<rect x="${x}" y="18" width="34" height="32" rx="5" fill="#27465a"/>`).join('')}<circle cx="56" cy="100" r="13" fill="#2b2b30"/><circle cx="214" cy="100" r="13" fill="#2b2b30"/></g>`; return page(sky('a', [0, '#7fb6cf'], [1, '#f3efda']), `<rect width="${W}" height="${H}" fill="url(#a)"/>${cloud(420, 170, 1.7, '#fff')}${cloud(1200, 220, 1.4, '#fff', .7)}${ridge(61, 520, 260, 170, '#9db3b6')}${hills(600, 120, '#7fa686', 40)}${hills(720, 90, '#55866a', -80)}<rect y="594" width="${W}" height="${H - 594}" fill="#b5a48c"/><rect y="592" width="${W}" height="26" fill="#d2c3a9"/><rect y="640" width="${W}" height="5" fill="#93826b"/>${a}${c}${[90, 380, 760, 1130, 1500].map((x, i) => tree(x, 1067, 1.2 + (i % 2) * .4, '#264d3c')).join('')}`) } },
++    market: { alt: 'A market with three stalls under striped roofs: oranges, tomatoes and green apples.', svg() { const d = dice(71), stall = (x, c, fruit) => { let f = ''; for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - (r % 2); i++) f += `<circle cx="${x + 50 + i * 42 + (r % 2) * 21}" cy="${760 - r * 30}" r="21" fill="${fruit[Math.floor(d() * fruit.length)]}" stroke="#00000022" stroke-width="2"/>`; let s = ''; for (let i = 0; i < 8; i++) s += `<path d="M${x + i * 55} 420H${x + i * 55 + 55}V500A27.500 27.500 0 0 1 ${x + i * 55} 500z" fill="${i % 2 ? '#fdf4e3' : c}"/>`; return `<rect x="${x + 8}" y="430" width="12" height="520" fill="#6b4a33"/><rect x="${x + 420}" y="430" width="12" height="520" fill="#6b4a33"/><path d="M${x + 30} 340H${x + 410}L${x + 440} 424H${x}z" fill="${c}"/>${s}${f}<path d="M${x + 14} 772H${x + 426}V950H${x + 14}z" fill="#9a6a44"/><path d="M${x + 14} 820H${x + 426}M${x + 14} 880H${x + 426}" stroke="#7b5233" stroke-width="5"/>` }; return page(sky('a', [0, '#f4e3c3'], [1, '#e8c79a']), `<rect width="${W}" height="${H}" fill="url(#a)"/>${[[0, 220, 520, '#dcb48a', '#a25b43'], [230, 260, 600, '#e9cfa6', '#8e4c3a'], [500, 230, 480, '#cf9f7c', '#7d3f34'], [740, 270, 580, '#ecd7b4', '#a25b43'], [1020, 240, 500, '#d9ab83', '#8e4c3a'], [1270, 330, 620, '#ead0a8', '#7d3f34']].map(([x, w, h, a, b]) => house(x, 820, w, h, a, b, d, '#3d5a68')).join('')}<rect y="820" width="${W}" height="${H - 820}" fill="#c9a37a"/>${stall(60, '#d9503f', ['#f59a2c', '#f7ab42'])}${stall(570, '#2b8a86', ['#d8392e', '#e4503f'])}${stall(1080, '#e2a02f', ['#8fbf48', '#a5cf5c'])}`) } },
++    street: { alt: 'A narrow street with steps, flower pots and washing on a line.', svg() { const d = dice(83); let st = ''; for (let i = 0; i < 9; i++) st += `<path d="M${560 - i * 44} ${640 + i * 48}H${1040 + i * 44}V${688 + i * 48}H${560 - i * 44}z" fill="${i % 2 ? '#c7ad8d' : '#d6bf9f'}"/>`; const pot = (x, y, s, c) => { let f = ''; for (let i = 0; i < 14; i++) f += `<circle cx="${r1((d() - .5) * 90)}" cy="${r1(-40 - d() * 60)}" r="${r1(9 + d() * 9)}" fill="${i % 3 ? c : '#4c8a4c'}"/>`; return `<g transform="translate(${x} ${y}) scale(${s})">${f}<path d="M-34 -30H34L24 34H-24z" fill="#b8613f"/></g>` }; return page(sky('a', [0, '#5aa9d2'], [1, '#d7eef2']), `<rect width="${W}" height="${H}" fill="url(#a)"/>${sailing(800, 560, .5, '#24506b', '#fff')}<rect y="560" width="${W}" height="90" fill="#3f91ad"/>${st}<path d="M0 0H470L560 640L164 ${H}H0z" fill="#e9b98a"/><path d="M${W} 0H1130L1040 640L1436 ${H}H${W}z" fill="#f0d6b0"/>${[[110, 170, 100], [300, 210, 84], [90, 480, 120], [330, 500, 90]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${w * 1.5}" rx="8" fill="#2f7a86"/><rect x="${x - 10}" y="${y + w * 1.5}" width="${w + 20}" height="12" fill="#fff6e4"/>`).join('')}${[[1230, 180, 84], [1410, 150, 100], [1220, 470, 90], [1400, 480, 120]].map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${w * 1.5}" rx="8" fill="#b5533c"/><rect x="${x - 10}" y="${y + w * 1.5}" width="${w + 20}" height="12" fill="#fff6e4"/>`).join('')}<path d="M486 150Q800 230 1114 150" fill="none" stroke="#555" stroke-width="3"/>${[[570, '#fff', 84], [670, '#e05b4b', 100], [780, '#fff', 110], [890, '#2c8c99', 96], [990, '#f0c24b', 84]].map(([x, c, h]) => `<path d="M${x} ${176 + (1 - Math.abs(x - 800) / 314) * 16}h64v${h}h-64z" fill="${c}"/>`).join('')}${pot(300, 930, 1.5, '#e0526b')}${pot(1330, 940, 1.6, '#f0a93b')}${pot(440, 760, 1, '#f3e2ef')}${pot(1160, 770, 1.05, '#e0526b')}`) } },
++    camp: { alt: 'A tent that glows at night, under many stars and a thin moon.', svg() { const d = dice(97); let s = ''; for (let i = 0; i < 340; i++) s += `<circle cx="${r1(d() * W)}" cy="${r1(d() ** 1.3 * 640)}" r="${r1(.6 + d() * 2.200)}" fill="#fff" opacity="${r1(.3 + d() * .7)}"/>`; return page(sky('a', [0, '#081527'], [.7, '#1f4258'], [1, '#3f6b74']) + '<radialGradient id="g"><stop offset="0" stop-color="#ffcf72" stop-opacity=".65"/><stop offset="1" stop-color="#ffcf72" stop-opacity="0"/></radialGradient>', `<rect width="${W}" height="${H}" fill="url(#a)"/>${s}<path d="M1240 150A70 70 0 1 0 1300 262A56 56 0 1 1 1240 150z" fill="#fff3cf"/>${ridge(101, 640, 220, 150, '#152f40')}${hills(760, 70, '#0f2431', 20)}<rect y="750" width="${W}" height="${H - 750}" fill="#0d1f29"/><ellipse cx="640" cy="850" rx="520" ry="150" fill="url(#g)"/><path d="M400 870L640 600L880 870z" fill="#f2a541"/><path d="M640 600L880 870H700z" fill="#d98a2e"/><path d="M640 640L560 870H700z" fill="#ffe3a0"/><path d="M640 600L380 890M640 600L900 890" stroke="#7a4a1c" stroke-width="4"/>${[60, 190, 1010, 1130, 1290, 1420, 1540].map((x, i) => tree(x, 900 + (i % 3) * 22, 2 + (i % 2) * .8, '#081820')).join('')}`) } },
++}
+diff --git a/tools/examples_page.py b/tools/examples_page.py
+new file mode 100644
+index 00000000..f1486bf1
+--- /dev/null
++++ b/tools/examples_page.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""examples_page.py: the cards of /examples/, from website/data/examples.json, and what is wrong with that list (Issues__Send #493).
++
++The pictures are in a public vault, because each is 2.6 MB. tools/examples/make.mjs makes them and the list; tools/examples/check.mjs asks the real vault, every day."""
++import html, json, re
++from pathlib import Path
++import media
++ROOT = Path(__file__).resolve().parents[1]
++ALT = {'photo': 'Houses and boats at a harbour in the evening', 'gallery': 'A gallery: a train on a bridge, a harbour', 'notes': 'A page of notes with a table of six days', 'table': 'A table with days, tickets and prices', 'folder': 'A folder with folders in it',
++       'drawing': 'A map with a lake, a station and a harbour', 'film': 'A film of a harbour, ready to play', 'sound': 'A player for a sound', 'contract': 'A contract with four points'}
++
++def load(root=ROOT): return json.loads((root / 'website/data/examples.json').read_text(encoding='utf-8'))
++
++def problems(data, root=ROOT):
++    """A sentence for everything that is wrong with the list."""
++    out, js, ids = [], (root / 'website/assets/app/example-list.js').read_text(encoding='utf-8'), [e['id'] for e in data['examples']]
++    if f"'{data['key']}'" not in js: out.append('example-list.js has another vault than examples.json')
++    if dict(re.findall(r"^    (\w+): '([0-9a-f]{64})',$", js, re.M)) != {e['id']: e['sha256'] for e in data['examples']}: out.append('example-list.js and examples.json do not name the same pictures')
++    if len(set(ids)) != len(ids): out.append('an example is there twice')
++    for i in ids:
++        if i not in ALT: out.append(f'{i}: no words for people who cannot see it, in tools/examples_page.py')
++    files, said = set(ids), {m['id'] for m in data['messages']}; have = {f.stem for f in (root / 'website/assets/examples').glob('*.webp')}; want = files | said | {f'send-example-{i}' for i in files}
++    if have != want: out.append(f'website/assets/examples: {", ".join(sorted(have ^ want))} is missing, or no example uses it')
++    if f"MESSAGES = {json.dumps([m['id'] for m in data['messages']])}".replace('"', "'") not in js: out.append('example-list.js and examples.json do not name the same messages')
++    if files & said: out.append('a file and a message have the same name')
++    return [f'examples: {x}' for x in out]
++
++def page(data):
++    e = html.escape
++    def message(x, n):
++        return f'''<li class="m-one" id="x-{x['id']}"><a class="x-art" href="/open/?example={x['id']}" tabindex="-1"><img src="/assets/examples/{x['id']}.webp" width="720" height="900" alt="A picture from Send: A secret for you, {e(x['says'][0].lower() + x['says'][1:])}"{' loading="lazy"' if n > 3 else ''}></a>
++<div class="x-words"><h3>{e(x['title'])}</h3><p>{e(x['says'])}</p>
++<p class="x-row"><a class="h-btn" href="/open/?example={x['id']}" aria-label="Open it here: {e(x['title'])}">Open it here</a> <a class="m-get" href="/assets/examples/{x['id']}.webp" download="send-{x['id']}.webp" aria-label="Download the picture: {e(x['title'])}, {media.size(x['picture'])}">Download</a></p></div></li>'''
++    def one(x):
++        return f'''<li class="m-one" id="x-{x['id']}"><div class="x-two"><a class="x-art" href="/open/?example={x['id']}" tabindex="-1"><img src="/assets/examples/send-example-{x['id']}.webp" width="420" height="560" alt="A picture from Send: A file for you, {media.size(x['bytes'])}." loading="lazy"></a><img class="x-look" src="/assets/examples/{x['id']}.webp" width="640" height="480" alt="What is in it. {e(ALT[x['id']])}." loading="lazy" draggable="false"></div>
++<div class="x-words"><h3>{e(x['title'])}</h3><p>{e(x['says'])}</p><p class="x-in">Inside: {e(x['file'])}, {media.size(x['bytes'])}.</p>
++<p class="x-row"><a class="h-btn" href="/open/?example={x['id']}" aria-label="Open it here: {e(x['title'])}">Open it here</a> <button type="button" class="m-get" data-get="/{x['id']}.png" data-as="send-{x['id']}.png" aria-label="Download the picture: {e(x['title'])}, {media.size(x['picture'])}">Download <small>{media.size(x['picture'])}</small></button></p><p class="m-says" role="status"></p></div></li>'''
++    sums = json.dumps({f'/{x["id"]}.png': x['sha256'] for x in data['examples']}, separators=(',', ':'))
++    return f'''<section class="x-part" id="files"><h2>A file, inside a picture</h2><p>A photo, a film, a whole folder. On the left is the picture that you send, on the right what your friend sees.</p>
++<ul class="x-list" id="media" data-key="{e(data['key'])}" data-sums="{e(sums)}">
++{chr(10).join(map(one, data['examples']))}
++</ul></section>
++<section class="x-part" id="messages"><h2>A password or a few words, inside a drawing</h2><p>Nothing is hidden behind the drawing: its small marks are the encrypted message. These seven are all the drawings that you can choose.</p>
++<ul class="x-list x-list--4">
++{chr(10).join(message(x, n) for n, x in enumerate(data['messages']))}
++</ul></section>'''
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index b82eecb6..a2d28f0d 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -22,7 +22,7 @@ ROOT  = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import bounty
+ import free
+-import media
++import examples_page, media
+ import modules
+ import people
+ import rsakey
+@@ -286,6 +286,7 @@ class Site:
+             if page['meta'].get('people'): self.people_module(page)
+             if '<!-- designs -->' in page['body']: self.designs_page(page)
+             if '<!-- media -->' in page['body']: page['body'] = page['body'].replace('<!-- media -->', media.page(*media.load(self.root)))          # website/data/media.json (Issues__Send #501)
++            if '<!-- examples -->' in page['body']: page['body'] = page['body'].replace('<!-- examples -->', examples_page.page(examples_page.load(self.root)))          # website/data/examples.json (Issues__Send #493)
+             return bounty.put(page['body']).replace('<!-- logo -->', self.logo()).replace('<!-- admin -->', self.admin_html()), []
+         body = self.expand(page['body'])
+         h, headings = md_to_html(body)
+diff --git a/tools/version.json b/tools/version.json
+index d25bf57c..936881e0 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.16",
++  "version": "v0.2.18",
+   "date": "2026-12-26"
+ }
+diff --git a/website/assets/app/example-list.js b/website/assets/app/example-list.js
+new file mode 100644
+index 00000000..1a8279fa
+--- /dev/null
++++ b/website/assets/app/example-list.js
+@@ -0,0 +1,15 @@
++/* example-list.js: made by tools/examples/make.mjs. Do not edit. The public vault with the examples, and the SHA-256 of each picture. */
++export const KEY = 'sgit_public_read_3864fa21b941bc80c2725f405ad2e59aaac1f47c0739285ce456a571c894c19f:ab03xw0i'
++export const SUMS = {
++    photo: 'c013294e011895e05cb332fe22398a5d18545d23ae643eb5b9bc8d6e22a5c9f4',
++    gallery: 'c347e7b9d8ccca3ca523e2431a28dee1c2b3075acba96c13487d31be56aeb473',
++    notes: '0345bbc99dd0cbae59cacfab2ac481467c6046472adc64c43a163718529f8a1e',
++    table: '5bc8801ab4ed5ed370d8ad9b825ae2f96dd323a185a721950f26d94ca0f962fe',
++    folder: '42542ec9b89a8a199ec1bbd1ba0ec4cba779cb052230a87490b4c207263a8985',
++    drawing: '65bb10ae92b24c77f00216c289c078a77f8a8086c1177f4d98b0f8c09063d67e',
++    film: 'b6e26e871c29c43b92d467fc671752ff4a645d1fefdf9f714aa93ec7135c1ece',
++    sound: 'd9f79ca261e2dd979c466126a9e4c089390d9ef54146757dad4fe6be3e5fe4d0',
++    contract: 'ddd7bc3bc6f0902565bcfe29db6a9864c5442f1730721411a4bbe9430ce33dac',
++}
++/** With a message: whole in the site, as assets/examples/<id>.webp. */
++export const MESSAGES = ['saturn', 'monarch', 'blossom', 'helix', 'liftoff', 'alpine', 'balloon']
+diff --git a/website/assets/app/example.js b/website/assets/app/example.js
+new file mode 100644
+index 00000000..8c108019
+--- /dev/null
++++ b/website/assets/app/example.js
+@@ -0,0 +1,16 @@
++/* example.js: /open/?example=<name>, a link of /examples/ (Issues__Send #493). It gets the picture, from the site or from the public vault with the examples, and gives it to the page as if
++ * somebody had chosen it. A picture that is not the one on our list is not opened: whoever can write to the vault cannot change what this page shows. */
++import { status } from './ui.js'
++import { filesIn } from '../secret/given.mjs'
++import { KEY, SUMS, MESSAGES } from './example-list.js'
++
++async function whole(id, send, endpoint) {
++    await send.vault.ready(); const vault = await send.vault.openReadOnly(send.vault.client({ endpoint }), KEY), bytes = await send.vault.readFile(vault, '/', `${id}.png`)
++    if ([...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('') !== SUMS[id]) throw new Error('another picture')
++    return [new File([bytes], 'example.png', { type: 'image/png' })]
++}
++export async function example({ send, endpoint, line, open }) {
++    const id = new URLSearchParams(location.search).get('example'), message = MESSAGES.includes(id); if (!message && !Object.hasOwn(SUMS, id)) return status(line, 'There is no example with that name. They are all on the page Examples.', 'error')
++    status(line, 'Getting the example…')
++    try { const files = await (message ? filesIn({ files: [], images: [`${location.origin}/assets/examples/${id}.webp`] }) : whole(id, send, endpoint)); if (!files.length) throw new Error('nothing came'); open(files) } catch { status(line, 'The example did not come. Load the page again.', 'error') }
++}
+diff --git a/website/assets/app/home.js b/website/assets/app/home.js
+index 77ea3b05..e871afad 100644
+--- a/website/assets/app/home.js
++++ b/website/assets/app/home.js
+@@ -15,6 +15,7 @@ let boxReady = false
+ const load = () => sendInput ? (sendBox ??= import('./send.js').then(m => { boxReady = true; if (!photo) import('./photo-in.js').then(p => p.sweep()).catch(() => {}); return m }, () => { sendBox = null })) : null          // the sweep: a photo left on the way, when a tab was closed, goes after the page works
+ for (const ev of ['pointerdown', 'focusin', 'dragenter', 'keydown', 'paste']) addEventListener(ev, load, { capture: true, passive: true, once: true })
+ document.getElementById('paste-button')?.addEventListener('click', e => { if (!boxReady) load().then(m => m && e.target.click()) })          // a press before the code is there goes on when it is
++sendInput?.addEventListener('change', () => { const says = document.getElementById('paste-says'); if (boxReady || !says) return; says.textContent = 'One moment. It goes on as soon as this page is ready.'; load()?.then(() => { says.textContent = '' }) })          // (#541)
+ const later = () => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(load, { timeout: 3000 }) : load(), 1000)      // about a second after the load, when the browser is idle
+ const photo = sendInput && /"noun":"photo"/.test(sessionStorage.getItem('send.sgit.ai.pass-on')) && takeNote(['photo']); if (photo) import('./photo-in.js').then(async m => { const f = await m.take(photo.sealed); if (f?.own) sendInput.dataset.kept = f.file.size; if (f) { m.choose(f.how); toBox([f.file]) } })          // a photo from /tools/photo-data/ (#451), or what another tool made (#415): the box shows it, and nothing is sent. A note for another page stays
+ if (!navigator.connection?.saveData) { if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true }) }      // whoever saves data gets it at the first touch only
+@@ -50,6 +51,7 @@ async function take(files) {
+     if (sendInput && await import('./picture-file-look.js').then(m => m.mayBe(files[0]), () => false)) { if (mine === latest) { say('', []); toBox(files) } return }          // a file in a picture opens in the box at the top (Issues__Send #280)
+     const found = await look(files[0])
+     if (mine !== latest) return
++    if (sendInput && ['card', 'answer'].includes(found.kind)) { say('', []); return toBox(files) }          // a key card is answered in the box at the top (#541)
+     if (found.kind === 'secret' && await passOn(found.bytes, files[0]) || found.kind === 'file' && await passOn(found.sealed, files[0], 'file')) return
+     if (found.ours) { const [text, go] = about(found); say(text, [go, another]) }
+     else if (await import('./picture-file-look.js').then(m => m.lost(files[0]).then(x => x && m.LOST), () => '').then(text => text && (mine === latest && say(text, [another]), true))) return
+@@ -91,6 +93,7 @@ const given = (files, at) => sendInput && !at?.closest?.('#got') ? toBox(files)
+ document.addEventListener('drop', e => {
+     mark(false); if (ownDrag) return e.preventDefault()
+     const files = [...e.dataTransfer?.files ?? []], got = inside?.given(e.dataTransfer)
++    if (files.length === 1 && inside?.toExample(files[0].name)) return e.preventDefault()
+     if (!files.some(f => f.size) && got && (got.images.length || got.sealed || got.address)) { e.preventDefault(); return takeInside(got, e.target) }          // no file that can be read, and the picture is in the rest
+     if (boxReady && e.target.closest?.('#send-form .drop')) return              // the box takes it itself
+     const entries = entriesIn(e.dataTransfer)
+@@ -105,12 +108,3 @@ document.addEventListener('paste', e => {
+     const start = document.getElementById('start-text')
+     if (!got.length && !e.defaultPrevented && text.trim() && start && !e.target.closest?.('input, textarea') && !sendBox) { e.preventDefault(); start.value = text }      // send.js reads it when it starts
+ })
+-
+-/** The drawings that a secret can go in, with invented bytes in them. When this does not load, the cards stay plain. */
+-async function drawCards() {
+-    const { drawArt } = await import('../secret/drawn/engine.mjs')
+-    for (const c of document.querySelectorAll('[data-drawing]')) drawArt(c, { drawing: Number(c.dataset.drawing), mood: Number(c.dataset.mood), bytes: 90 })
+-    document.querySelector('.h-cards').dataset.drawn = 'yes'
+-}
+-const near = new IntersectionObserver(seen => { if (seen.some(x => x.isIntersecting)) { near.disconnect(); drawCards().catch(() => {}) } }, { rootMargin: '800px' })
+-if (document.querySelector('.h-cards')) near.observe(document.querySelector('.h-cards'))      // the other designs may have no cards
+diff --git a/website/assets/app/media.js b/website/assets/app/media.js
+index 5c46e094..16658c7e 100644
+--- a/website/assets/app/media.js
++++ b/website/assets/app/media.js
+@@ -1,4 +1,4 @@
+-/* media.js: /admin/media/ (Issues__Send #501). The page stands without it. This gets the large files out of the public vault, once each, plays and saves them, and copies lines. It decides nothing and sends nothing. */
++/* media.js: /admin/media/ (Issues__Send #501) and /examples/ (#493). The page stands without it. This gets the large files out of the public vault, once each, plays and saves them, and copies lines. It decides nothing and sends nothing. */
+ import { $, $$, h, saveAs } from './ui.js'
+ 
+ const box = $('#media'), TYPES = { mp4: 'video/mp4', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip', txt: 'text/plain' }
+@@ -52,10 +52,13 @@ async function copy(button, text, then) {
+ for (const b of $$('[data-say]')) b.addEventListener('click', () => copy(b, b.dataset.say, text => { says(b).textContent = text ? `Copy this line, and paste it in your session with Claude: ${text}` : 'Copied. Now paste it in your session with Claude.' }))
+ for (const b of $$('[data-copy]')) b.addEventListener('click', () => copy(b, document.getElementById(b.dataset.copy).textContent, text => { if (text) getSelection().selectAllChildren(document.getElementById(b.dataset.copy)) }))
+ 
+-const kinds = $('#kinds'); kinds.hidden = false
+-kinds.addEventListener('click', e => {
++const kinds = $('#kinds'); if (kinds) kinds.hidden = false          // /examples/ has none
++kinds?.addEventListener('click', e => {
+     const b = e.target.closest('button'); if (!b) return
+     for (const x of $$('button', kinds)) x.ariaPressed = String(x === b)
+     for (const one of $$('.m-one')) one.hidden = !!b.dataset.only && one.dataset.kind !== b.dataset.only
+-    for (const part of $$('.m-part')) part.hidden = !!b.dataset.only && !part.querySelector('.m-one:not([hidden])')
++    for (const part of $$('.m-part')) {          // and the link to it, with the number of what one sees there (#527)
++        const n = $$('.m-one:not([hidden])', part).length, link = $(`.m-jump [href$="${part.id}"]`)
++        part.hidden = link.parentNode.hidden = !!b.dataset.only && !n; $('b', link).textContent = n
++    }
+ })
+diff --git a/website/assets/app/open-first.js b/website/assets/app/open-first.js
+index cf654f45..7445a9e6 100644
+--- a/website/assets/app/open-first.js
++++ b/website/assets/app/open-first.js
+@@ -1,8 +1,8 @@
+ /* open-first.js: the first script on /open/. With something after the # the page is about that one thing, from the first moment: assets/open.css
+  * hides the box for a picture and the rest. open.js looks at what it is. Nothing of it is read or kept here.
+  *
+- * Until open.js is here, on a slow connection, this keeps what a person presses, so that nothing has to be pressed twice: "Open it" for the link in the
+- * address, "Open" beside the box, and a picture that was chosen. It only marks that it was pressed, and says so. open.js does it, and takes the marks away. */
++ * Until open.js is here, this keeps what a person presses, so that nothing has to be pressed twice: "Open it" for the link in the address, "Open" beside the box, and a picture that was
++ * chosen, dropped or pasted. It marks that, and says so. open.js does it, and takes the marks away. */
+ (function () {
+     'use strict'
+     var WAIT = 'One moment. It goes on as soon as this page is ready.', at = function (id) { return document.getElementById(id) }
+@@ -15,9 +15,14 @@
+         if (e.defaultPrevented || e.target.id !== 'manual-form') return             // open.js took it already
+         e.preventDefault(); e.target.dataset.pressed = 'yes'; at('progress').textContent = WAIT
+     })
+-    // The box for a file opens with the space bar by itself. Enter would send the form instead, so it opens the box too, as on every button.
++    // Enter opens the box for a file too, as on every button. It would send the form.
+     document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'open-picture') { e.preventDefault(); e.target.click() } })
+     document.addEventListener('change', function (e) { if (e.target.id === 'open-picture' && e.target.files.length) at('progress').textContent = WAIT })          // open.js empties the box when it takes the picture
++    // A picture that comes before open.js: else the browser shows it in place of this page (#541)
++    ;['dragover', 'drop', 'paste'].forEach(function (k) { document.addEventListener(k, function (e) {
++        var d = e.dataTransfer || e.clipboardData, box = at('open-picture'); if (window.openReady || !d || [].indexOf.call(d.types, 'Files') < 0) return
++        e.preventDefault(); if (d.files.length) { box.files = d.files; box.dispatchEvent(new Event('change', { bubbles: true })) }
++    }) })
+     window.addEventListener('hashchange', function () { if (at('early')) delete at('early').dataset.pressed })          // the press was for the link before
+     window.addEventListener('error', function (e) {                                 // a module did not arrive, so open.js never runs
+         if (e.target.type !== 'module') return
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 4cc2a259..ea51103f 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -83,7 +83,7 @@ function lockedText(text) {
+ function give(sealed) { el.manual.value = ''; history.replaceState(null, '', location.pathname); run(sealed) }
+ 
+ // ---------- a secret as a picture: chosen, dropped anywhere, or pasted. And its text: pasted or dropped anywhere ----------
+-const fromInput = () => { const files = [...chosen.files]; chosen.value = ''; if (files.length) picture(files) }
++const fromInput = () => { const files = [...chosen.files]; chosen.value = ''; if (files.length) takeGiven({ files, text: '' }) }
+ chosen.addEventListener('change', fromInput)
+ const field = e => !!e.target.closest?.('input:not([type=file]), textarea')
+ document.addEventListener('dragover', e => { if (mayHold(e.dataTransfer, field(e))) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('o-dropping') } })
+@@ -96,14 +96,15 @@ document.addEventListener('paste', e => {
+     if (got.files.length || (!field(e) || !got.text) && (got.images.length || got.sealed) || !field(e) && (got.text || got.address)) { e.preventDefault(); takeGiven(got) }
+ })
+ 
+-// issue 448
++
+ const pastePicture = $('#paste-picture')
+ if (navigator.clipboard?.read) { pastePicture.hidden = false; $('#paste-how').textContent = 'Is it in a chat or a post? A screenshot of it works too.' }
+ pastePicture.addEventListener('click', () => { const mine = ++round; import('./clip.js').then(m => m.paste({ current: () => mine === round, files: picture, sealed: give, link: to => { el.manual.value = to; form.requestSubmit() }, say: text => status(el.prog, text, 'error') })).catch(() => status(el.prog, 'That did not load. Press again.', 'error')) })
+ 
+-if (chosen.files.length) fromInput()                      // chosen before this code was here, on a slow connection
++if (chosen.files.length) fromInput()                      // chosen before this code was here
++else if (/^\?ex/.test(location.search)) { const mine = round; import('./example.js').then(m => m.example({ send, endpoint: cfg.endpoint, line: el.prog, open: f => mine === round && picture(f) })) }
+ else if (form.dataset.pressed) { status(el.prog, ''); form.requestSubmit() }
+-delete form.dataset.pressed
++delete form.dataset.pressed; window.openReady = 1
+ 
+ async function picture(files) {
+     const want = wanted, tell = (text, help) => { status(el.prog, text, 'error'); if (help) el.prog.append(' ', helpLink(help)) }
+diff --git a/website/assets/examples.css b/website/assets/examples.css
+new file mode 100644
+index 00000000..3e179b15
+--- /dev/null
++++ b/website/assets/examples.css
+@@ -0,0 +1,12 @@
++/* examples.css: /examples/ (Issues__Send #493) */
++.x-page{display:grid;gap:clamp(36px,6vw,64px);padding-block:clamp(28px,5vw,56px)}.x-page h1,.x-page h2,.x-page h3,.x-page p{margin:0}.x-page h2{border:0;padding:0}
++.x-top{display:grid;gap:14px;max-width:46rem}.x-part{display:grid;gap:14px;min-width:0}.x-part>p{max-width:46rem}
++.x-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))}.x-list--4{grid-template-columns:repeat(auto-fill,minmax(min(100%,15.5rem),1fr))}
++.m-one{display:grid;grid-template-rows:auto 1fr;min-width:0;border:1px solid var(--sg-border);border-radius:20px;background:var(--sg-bg-surface);overflow:hidden}
++.m-one img{display:block;width:100%;height:auto}.x-art{display:block}.x-art:hover img{filter:brightness(1.06)}
++.x-two{display:grid;grid-template-columns:2fr 3fr;align-items:stretch;border-bottom:1px solid var(--sg-border)}.x-two .x-look{height:100%;object-fit:cover;object-position:0 0}
++.x-words{display:grid;gap:10px;padding:18px;align-content:start;grid-template-rows:auto auto 1fr}.x-words h3{font-size:1.25rem}.x-in{color:var(--sg-text-muted);font-size:.95rem;overflow-wrap:anywhere}
++.x-row{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;align-self:end}.m-one .x-row>*{flex:1 1 auto;padding-inline:10px}
++.m-get{font:inherit;font-weight:600;min-height:50px;padding:8px 14px;border-radius:12px;border:1px solid var(--sg-control-border);background:transparent;color:var(--sg-text-heading);cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none;box-sizing:border-box}.m-get:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-get small{color:var(--sg-text-muted);font-weight:400}[aria-busy=true]{cursor:progress;opacity:.7}
++.m-says{color:var(--sg-text-heading);overflow-wrap:anywhere}.m-says:empty{display:none}
++.x-own{display:grid;gap:14px;padding:clamp(20px,4vw,36px);border-radius:20px;border:1px solid var(--sg-border);background:var(--sg-tint)}
+diff --git a/website/assets/media.css b/website/assets/media.css
+index 5a6dfa84..55952b67 100644
+--- a/website/assets/media.css
++++ b/website/assets/media.css
+@@ -5,7 +5,7 @@
+ .m-jump a:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-jump b{color:var(--sg-accent)}
+ .m-kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:-24px}.m-kinds[hidden],.m-one[hidden],.m-part[hidden]{display:none!important}
+ .m-kinds button,.m-get{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--sg-control-border);background:transparent;color:var(--sg-text-heading);cursor:pointer}
+-.m-kinds button:hover,.m-get:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-kinds [aria-pressed=true]{background:var(--sg-accent);border-color:var(--sg-accent);color:var(--sg-on-accent)}
++.m-kinds button:hover,.m-get:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-kinds button[aria-pressed=true]{background:var(--sg-accent);border-color:var(--sg-accent);color:var(--sg-on-accent)}
+ .m-get small{color:var(--sg-text-muted);font-weight:400}[aria-busy=true]{cursor:progress;opacity:.7}
+ #media{display:grid;gap:clamp(40px,5vw,60px)}.m-part{min-width:0}
+ .m-one{display:grid;gap:20px 28px;align-items:start;padding:20px;border:1px solid var(--sg-border);border-radius:20px;background:var(--sg-bg-surface);min-width:0}
+diff --git a/website/assets/product.css b/website/assets/product.css
+index c313fc59..bd66e86d 100644
+--- a/website/assets/product.css
++++ b/website/assets/product.css
+@@ -52,7 +52,6 @@
+ .h-pics small{color:var(--sg-on-stage-muted);font-size:.95rem}.h-pics small a{color:#fff}
+ .h-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ .h-card{background:var(--sg-cream);border-radius:16px;overflow:hidden;box-shadow:0 18px 40px -14px #000c}
+-.h-card__t{display:grid;padding:12px 14px 14px;color:var(--sg-stage)}.h-card__t b{font-size:1.05rem;letter-spacing:-.02em;line-height:1.3}.h-card__t span{color:#4B5468;font-size:.82rem}
+ @media(min-width:620px){.h-cards{grid-template-columns:repeat(3,1fr);gap:18px}.h-cards li:nth-child(3n+2){transform:translateY(26px)}.h-cards{padding-bottom:26px}}
+ @media(min-width:1000px){.h-pics__g{grid-template-columns:.8fr 1.2fr;gap:56px}}
+ .h-feat{display:grid;gap:18px}.h-feat li{background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:20px;padding:26px}
+@@ -93,8 +92,7 @@
+ .h-answer{scroll-margin-bottom:16px;grid-column:1/-1;display:grid;gap:14px;background:var(--sg-tint);border-radius:14px;padding:18px 20px}.h-answer:empty{display:none}.h-got .h-answer p{color:var(--sg-text)}
+ .h-dropping .h-got{outline:3px solid var(--sg-accent);outline-offset:4px}
+ /* the cards of the picture band. Each is dark or light, as its drawing, until assets/app/home.js has drawn it */
+-.h-card canvas{display:block;width:100%}.h-card__art{aspect-ratio:640/540}
+-.h-card__art{background:#11152F}.h-art-10 .h-card__art,.h-art-40 .h-card__art,.h-art-21 .h-card__art{background:#FFF3D4}
++.h-card{display:block}.h-card img{display:block;width:100%;height:auto}.h-card:hover img{filter:brightness(1.06)}
+ 
+ /* the admin page */
+ .h-admin{padding-top:clamp(36px,6vw,72px);padding-bottom:clamp(48px,7vw,88px);display:grid;gap:clamp(40px,5vw,60px)}
+diff --git a/website/assets/secret/given.mjs b/website/assets/secret/given.mjs
+index c21765f2..bd3590bf 100644
+--- a/website/assets/secret/given.mjs
++++ b/website/assets/secret/given.mjs
+@@ -3,23 +3,26 @@
+ export const easy = t => new Set(t.toLowerCase().split(' ')).size < 5 && !(t.length >= 16 && new Set(t).size >= 10)
+ export const OWN = 'application/x-send-encrypted'
+ const ADDRESS = /<img\b[^<>]{0,4096}?\ssrc\s{0,9}=\s{0,9}["']?(data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+=*|(?:blob:|https:\/\/|http:\/\/1)[\w:/.-]+)(?=["'\s>])/gi
+-const MOST = 56e6                                         // letters. 40 MB as base64, the largest file that picture.mjs takes
++const MOST = 56e6          // letters: 40 MB as base64
+ 
+-/** While it is dragged a page only sees the kinds. field: over a box for text other text is left to the browser. */
++/** While it is dragged a page sees only the kinds. field: a box for text. */
+ export const mayHold = (data, field) => { const has = k => [...data?.types ?? []].includes(k); return has('Files') || has(OWN) || !field && has('text/html') }
+ 
+-/** To call in the event itself, because it is empty afterwards. */
++/** In the event itself. */
+ export function given(data) {
+     const files = [...data?.files ?? []], full = files.filter(f => f.size), html = data?.getData('text/html') ?? '', own = data?.getData(OWN) ?? ''
+     const images = html.length > MOST ? [] : [...html.matchAll(ADDRESS)].map(m => m[1]).filter(a => !/^http/i.test(a) || ofOurs(a)), sealed = /^s\.[\w-]{20,}$/.test(own) ? own : ''
+     const text = data?.getData('text/plain') ?? '', address = !full.length && !images.length && !sealed && onlyAddress(html, text || (data?.getData('text/uri-list') ?? ''))
+     return { files: full.length || !(images.length || sealed) ? files : [], images, sealed, text, address }
+ }
++/** An example, small, opens the whole one (493). */
++export const toExample = name => { const id = /send-example-([a-z]+)/.exec(name)?.[1]; if (id) location.href = '/open/?example=' + id; return id }
+ /** Only the address of a picture elsewhere, as many browsers copy it (#525). */
+ export const onlyAddress = (html, text) => /<img\b/i.test(html) && !/\bs\.[\w-]{20}/.test(text) || /^https?:\/\/\S+$/i.test(text.trim()) && !text.includes(location.origin)
+ export const ADDRESS_SAYS = 'That was the address of the picture, and not the picture itself. Take a screenshot of it, or save it, and choose that here.'
+ /** The files in it, also those that were an address. */
+ export async function filesIn({ files, images }) {
++    if (toExample(files[0]?.name ?? images[0])) await new Promise(() => {})
+     if (files.length || !images.length) return files
+     return (await Promise.all([...new Set(images)].slice(0, 2).map(a => fromAddress(a).catch(() => null)))).filter(Boolean)
+ }
+@@ -32,7 +35,7 @@ export function fromData(address) {
+ async function fromAddress(address) {
+     if (/^data/i.test(address)) return fromData(address)
+     if (!address.startsWith(`blob:${location.origin}/`) && !ofOurs(address)) return null
+-    const image = new Image(); image.src = address; await image.decode()          // the policy of these pages lets no script fetch it, and an image can
++    const image = new Image(); image.src = address; await image.decode() // the policy lets no script fetch it
+     const canvas = document.createElement('canvas'); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; canvas.getContext('2d').drawImage(image, 0, 0)
+     const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png')); canvas.width = canvas.height = 0
+     return blob && new File([blob], 'picture', { type: 'image/png' })
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index d8db5e33..c255e489 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -326,7 +326,7 @@ function busySending() {
+     say('notice', 'You are still sharing a secret. Finish that first, or open the picture in a new tab.'); toTop()
+     return true
+ }
+-/** Files that were dropped, pasted or chosen: one way in for all three. beside: the encrypted text that came beside a picture of ours, when there is no file. */
++/** Files that were dropped, pasted or chosen. beside: the encrypted text that came with a picture of ours, and no file. */
+ async function take(files, beside) {
+     if (busySending()) return
+     if (!files.length && beside) { openStart({ focus: false }); try { return receive(fromText(beside)) } catch { /* it was changed on the way */ } }
+@@ -342,11 +342,11 @@ async function take(files, beside) {
+     if (turn !== round) return
+     if (code) return problem(code)
+     const { kind, sealed } = whatIs(bytes); if (!['access-key', 'file'].includes(kind)) return receive(bytes)
+-    if (kind === 'file') {                                   // the key of a file that somebody sent (issue 418). This page can fetch nothing, so /open/ does it
++    if (kind === 'file') {                                   // the key of a file (issue 418). This page can fetch nothing, so /open/ does it
+         if (!leaveNote(toText(sealed), kind, small($('given')))) return problem('EFILE')
+         say('open-status', 'This picture opens a file. That is on another page, because this one can talk to nobody. Going there'); location.href = '/open/'; return
+     }
+-    if (!leaveNote(toText(sealed), kind)) return problem('EACCESS')              // this page can talk to nobody and keeps nothing, so Settings asks what to do with it
++    if (!leaveNote(toText(sealed), kind)) return problem('EACCESS')              // this page keeps nothing, so Settings asks what to do with it
+     say('open-status', 'This is an access key for sending files. It opens in Settings, because this page can talk to nobody. Going there'); location.href = '/settings/'
+ }
+ /** What a drop or a paste had in it, see given.mjs. */
+@@ -485,7 +485,7 @@ on('have-one', () => { clearReceived(); drawPaste(false); go('paste') })
+ on('have-picture', () => openStart())
+ on('to-open', () => openStart())
+ on('choose', () => $('file').click())
+-$('file').addEventListener('change', () => { const files = [...$('file').files]; if (files.length) take(files) })
++$('file').addEventListener('change', () => { const files = [...$('file').files]; if (files.length) takeGiven({ files }) })
+ on('paste-button', pasteButton)
+ on('share-picture', sharePicture)
+ on('copy-picture', copyPicture)
+diff --git a/website/data/examples.json b/website/data/examples.json
+new file mode 100644
+index 00000000..265a122c
+--- /dev/null
++++ b/website/data/examples.json
+@@ -0,0 +1,138 @@
++{
++ "note": "Made by tools/examples/make.mjs. Do not edit: change tools/examples/files.mjs.",
++ "key": "sgit_public_read_3864fa21b941bc80c2725f405ad2e59aaac1f47c0739285ce456a571c894c19f:ab03xw0i",
++ "examples": [
++  {
++   "id": "photo",
++   "title": "A photo",
++   "says": "The picture shows the photo too, because the sender chose that. You can also keep it a surprise.",
++   "file": "harbour.jpg",
++   "bytes": 114119,
++   "picture": 2768666,
++   "sha256": "c013294e011895e05cb332fe22398a5d18545d23ae643eb5b9bc8d6e22a5c9f4"
++  },
++  {
++   "id": "gallery",
++   "title": "Eight photos in one zip",
++   "says": "They open as a gallery. Go through them, large, and save one or all.",
++   "file": "port-marrow-photos.zip",
++   "bytes": 607454,
++   "picture": 2736398,
++   "sha256": "c347e7b9d8ccca3ca523e2431a28dee1c2b3075acba96c13487d31be56aeb473"
++  },
++  {
++   "id": "notes",
++   "title": "Notes, in Markdown",
++   "says": "Shown as a page, with its table and its list of things to do.",
++   "file": "six-days-in-port-marrow.md",
++   "bytes": 907,
++   "picture": 2615847,
++   "sha256": "0345bbc99dd0cbae59cacfab2ac481467c6046472adc64c43a163718529f8a1e"
++  },
++  {
++   "id": "table",
++   "title": "A table",
++   "says": "A CSV file, shown as a table.",
++   "file": "tickets.csv",
++   "bytes": 325,
++   "picture": 2656142,
++   "sha256": "5bc8801ab4ed5ed370d8ad9b825ae2f96dd323a185a721950f26d94ca0f962fe"
++  },
++  {
++   "id": "folder",
++   "title": "A folder",
++   "says": "With folders in it. You see the tree, and open each file on the page.",
++   "file": "marrow-and-daughters.zip",
++   "bytes": 249813,
++   "picture": 2694568,
++   "sha256": "42542ec9b89a8a199ec1bbd1ba0ec4cba779cb052230a87490b4c207263a8985"
++  },
++  {
++   "id": "drawing",
++   "title": "A drawing",
++   "says": "An SVG file: a map of a place that does not exist.",
++   "file": "map-of-port-marrow.svg",
++   "bytes": 1650,
++   "picture": 2683498,
++   "sha256": "65bb10ae92b24c77f00216c289c078a77f8a8086c1177f4d98b0f8c09063d67e"
++  },
++  {
++   "id": "film",
++   "title": "A short film",
++   "says": "It plays on the page. On the picture is another photo of the sender.",
++   "file": "evening-at-the-harbour.mp4",
++   "bytes": 309817,
++   "picture": 2535210,
++   "sha256": "b6e26e871c29c43b92d467fc671752ff4a645d1fefdf9f714aa93ec7135c1ece"
++  },
++  {
++   "id": "sound",
++   "title": "A sound",
++   "says": "Nine seconds of a tune. It plays on the page.",
++   "file": "the-harbour-tune.mp3",
++   "bytes": 72768,
++   "picture": 2750162,
++   "sha256": "d9f79ca261e2dd979c466126a9e4c089390d9ef54146757dad4fe6be3e5fe4d0"
++  },
++  {
++   "id": "contract",
++   "title": "A contract",
++   "says": "A page of paper, as one picture in a chat.",
++   "file": "contract-for-a-garden.md",
++   "bytes": 517,
++   "picture": 2759516,
++   "sha256": "ddd7bc3bc6f0902565bcfe29db6a9864c5442f1730721411a4bbe9430ce33dac"
++  }
++ ],
++ "messages": [
++  {
++   "id": "saturn",
++   "title": "The password for the wi-fi",
++   "says": "In the ring of Saturn.",
++   "drawing": "Saturn",
++   "picture": 73166
++  },
++  {
++   "id": "monarch",
++   "title": "Where the key is",
++   "says": "In the wings of a butterfly.",
++   "drawing": "Monarch",
++   "picture": 79966
++  },
++  {
++   "id": "blossom",
++   "title": "An invitation",
++   "says": "In the petals of a flower.",
++   "drawing": "Blossom",
++   "picture": 83312
++  },
++  {
++   "id": "helix",
++   "title": "A secret recipe",
++   "says": "In a double helix.",
++   "drawing": "Double helix",
++   "picture": 89932
++  },
++  {
++   "id": "liftoff",
++   "title": "A login",
++   "says": "In the fire of a rocket.",
++   "drawing": "Liftoff",
++   "picture": 62412
++  },
++  {
++   "id": "alpine",
++   "title": "Some news",
++   "says": "In a mountain lake.",
++   "drawing": "Alpine",
++   "picture": 70226
++  },
++  {
++   "id": "balloon",
++   "title": "A voucher",
++   "says": "In the cloth of a balloon.",
++   "drawing": "Balloon",
++   "picture": 64148
++  }
++ ]
++}
+diff --git a/website/data/features.json b/website/data/features.json
+index d0c13fd3..1dd87275 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -941,6 +941,12 @@
+           "since": "v0.2.13",
+           "evidence": "`website/assets/app/accounts.mjs`, `website/assets/app/sealed-key.mjs`, `website/assets/app/login.js`, `tests/test_login.mjs`, `tests/test_accounts.mjs`, `tests/test_sealed_page.mjs` (Issues__Send #507, #486)"
+         },
++        {
++          "feature": "Examples to open, since v0.2.18: /examples/ has nine files, one for each kind that /open/ shows, and seven messages, one in each drawing, all encrypted inside pictures that Send made; each one is pressed, dragged or downloaded, and opens; the files come from a public vault, and one that is not on our list is not opened",
++          "status": "shipped",
++          "since": "v0.2.18",
++          "evidence": "`website/data/examples.json`, `tools/examples/make.mjs`, `website/assets/app/example.js`, `tests/test_examples.mjs` (Issues__Send #493, #492)"
++        },
+         {
+           "feature": "The media centre, since v0.2.7: /admin/media/ has every film, animation, carousel, picture and logo that was made for Send, from one list; what waits for Dinis comes first; the page has no login and decides nothing, so an answer is a line to copy; the large files come from a public vault, and the gate stops a piece with no file, no licence, or no word that AI helped",
+           "status": "shipped",
+diff --git a/website/data/media-files.json b/website/data/media-files.json
+index 1499947e..edaae112 100644
+--- a/website/data/media-files.json
++++ b/website/data/media-files.json
+@@ -245,6 +245,54 @@
+    "bytes": 36434,
+    "sha256": "3abc77a2a860dcc68691bb1da816e7b055d2864b33dc7bf09f50e7ff134b48a2"
+   },
++  "501-films-with-words/agents-tall.mp4": {
++   "bytes": 1748394,
++   "sha256": "a326971c8978f9da8592e685ea175f9cf42a5a099ed4ebdad485b86b2c646966"
++  },
++  "501-films-with-words/agents-wide.jpg": {
++   "bytes": 110474,
++   "sha256": "175d168278970133bd5b55110264810131bdba5d4da59748c991d8ed72ff89b2"
++  },
++  "501-films-with-words/agents-wide.mp4": {
++   "bytes": 2327686,
++   "sha256": "c2ab9e06f87f5788ae3bc47789dbf55912e8e89da0c90aceffd325c818d249a6"
++  },
++  "501-films-with-words/file-tall.mp4": {
++   "bytes": 1774154,
++   "sha256": "17a387702af6da23c7573d53960819fc9aada7cd79a1589d8f1dfdaa2d4fed60"
++  },
++  "501-films-with-words/file-wide.jpg": {
++   "bytes": 88320,
++   "sha256": "b300845c95fa5bc3c19850d23eb8a1544a5a33fb95d4c6822af25959b690c140"
++  },
++  "501-films-with-words/file-wide.mp4": {
++   "bytes": 2650003,
++   "sha256": "b6a7a545c14604bd91fc247dea64e97e718a727f252600cacb79ef3fb02ddda4"
++  },
++  "501-films-with-words/hidden-tall.mp4": {
++   "bytes": 5101923,
++   "sha256": "bf2aadee3a33bcc382b7b79a1ce6195ec748ff79bff48cdbd3eff7638a8e6df1"
++  },
++  "501-films-with-words/hidden-wide.jpg": {
++   "bytes": 198660,
++   "sha256": "fb1a0a1126f6e28f87289aede9157b6ae00c5ef66cd0643545154534d1bd33fb"
++  },
++  "501-films-with-words/hidden-wide.mp4": {
++   "bytes": 4634986,
++   "sha256": "c84e47f397dd50b4675a25d7018a86edf8b028e28cf96c01275e7d0ee9dc4a0c"
++  },
++  "501-films-with-words/mine-tall.mp4": {
++   "bytes": 2389750,
++   "sha256": "11a065ef350fa045de02d545b93fb07cfa957bb7cd697d1dfe60482d03a135c1"
++  },
++  "501-films-with-words/mine-wide.jpg": {
++   "bytes": 130762,
++   "sha256": "96ef195a143e004e3e041d7e877477e374bf2ebeb0711f78921e1e569b2ce93a"
++  },
++  "501-films-with-words/mine-wide.mp4": {
++   "bytes": 2923949,
++   "sha256": "6834cd52c22ded3842c6058d7f18c3cf54a1e0af5a561188eb1222ba79a7a8ed"
++  },
+   "cards/alpine.png": {
+    "bytes": 385631,
+    "sha256": "e2e3376a9798da8556c7f9acd5cf9d4c423d4cdb135a10d0fbe500bc02b7a393"
+diff --git a/website/data/media.json b/website/data/media.json
+index 0089dcd3..8b7d1e18 100644
+--- a/website/data/media.json
++++ b/website/data/media.json
+@@ -32,6 +32,210 @@
+   }
+  ],
+  "items": [
++  {
++   "id": "501-file",
++   "kind": "film",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-26",
++   "title": "Send an encrypted file as a picture",
++   "length": "25 seconds, with words on the screen, no sound yet",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 501,
++   "ask": "May this one get a voice, and then be posted? The words on the screen are the words of the voice.",
++   "yes": "Yes, with a voice",
++   "preview": "501-file.webp",
++   "alt": "A picture from Send flies from the page of Send into a chat on a phone.",
++   "about": "The box, the picture and the page that opens it are the real ones. The photo is drawn, and made up.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "501-films-with-words/file-wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "501-films-with-words/file-tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "501-films-with-words/file-wide.mp4",
++     "as": "send-file-film-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "501-films-with-words/file-tall.mp4",
++     "as": "send-file-film-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "501-films-with-words/file-wide.jpg",
++     "as": "send-file-film-wide.jpg"
++    }
++   ],
++   "text": "Send an encrypted file as a picture. Drop a file on Send, and your browser makes one picture of it. Send that in any chat, as a file. Your friend opens it, with no account. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "501-hidden",
++   "kind": "film",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-26",
++   "title": "Send a password as a picture",
++   "length": "29 seconds, with words on the screen, no sound yet",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 501,
++   "ask": "May this one get a voice, and then be posted? The words on the screen are the words of the voice.",
++   "yes": "Yes, with a voice",
++   "preview": "501-hidden.webp",
++   "alt": "The password tulip-ladder-42, and beside it a planet whose ring is made of coloured marks.",
++   "about": "The three cards are real and new: whoever has one can open it, and no words are needed. The marks that fly are the marks of those cards.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "501-films-with-words/hidden-wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "501-films-with-words/hidden-tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "501-films-with-words/hidden-wide.mp4",
++     "as": "send-hidden-film-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "501-films-with-words/hidden-tall.mp4",
++     "as": "send-hidden-film-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "501-films-with-words/hidden-wide.jpg",
++     "as": "send-hidden-film-wide.jpg"
++    }
++   ],
++   "text": "Send a password as a picture. Your browser encrypts it, and the coloured marks of the drawing are the encrypted password. Whoever has the picture can open it, so choose who gets it. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "501-mine",
++   "kind": "film",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-26",
++   "title": "A password that only one person can open",
++   "length": "27 seconds, with words on the screen, no sound yet",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 501,
++   "ask": "May this one get a voice, and then be posted? The words on the screen are the words of the voice.",
++   "yes": "Yes, with a voice",
++   "preview": "501-mine.webp",
++   "alt": "Two people. The friend encrypts a password for the public key, and it becomes a picture of a planet.",
++   "about": "The two cards are real: the second opened with the key of the first, and in no other browser.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "501-films-with-words/mine-wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "501-films-with-words/mine-tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "501-films-with-words/mine-wide.mp4",
++     "as": "send-mine-film-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "501-films-with-words/mine-tall.mp4",
++     "as": "send-mine-film-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "501-films-with-words/mine-wide.jpg",
++     "as": "send-mine-film-wide.jpg"
++    }
++   ],
++   "text": "Give somebody your public key, as a picture. What they send back, only you can open. Your private key stays in your browser. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "501-agents",
++   "kind": "film",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-26",
++   "title": "Two agents, one secret",
++   "length": "30 seconds, with words on the screen, no sound yet",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 501,
++   "ask": "May this one get a voice, and then be posted? The words on the screen are the words of the voice.",
++   "yes": "Yes, with a voice",
++   "preview": "501-agents.webp",
++   "alt": "Two robots, and between them a log with only coloured marks in it.",
++   "about": "The card is real, encrypted for our test agent Crumb. The marks in the log are the first of that card.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "501-films-with-words/agents-wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "501-films-with-words/agents-tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "501-films-with-words/agents-wide.mp4",
++     "as": "send-agents-film-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "501-films-with-words/agents-tall.mp4",
++     "as": "send-agents-film-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "501-films-with-words/agents-wide.jpg",
++     "as": "send-agents-film-wide.jpg"
++    }
++   ],
++   "text": "One agent needs a password that another one has. It is encrypted for the public key of the second agent, so the log holds only coloured marks. It is a beta. Drawn with the help of AI."
++  },
+   {
+    "id": "372-words",
+    "kind": "animation",
+diff --git a/website/data/versions.json b/website/data/versions.json
+index dcd34a89..b8e5db60 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -6,6 +6,13 @@
+     "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the home page": "/"
+   },
+   "versions": [
++    {
++      "version": "v0.2.18",
++      "date": "2026-12-26",
++      "kind": "feature",
++      "title": "Examples: nine files and seven messages, to open and to download",
++      "notes": "A page of its own, /examples/, in the bar at the top: a photo, a gallery, notes, a table, a folder, a drawing, a film, a sound and a contract, each inside a picture, in all the designs that one can choose; and a message in each of the seven drawings. Press one, drag it to the page that opens pictures, or download it: each way opens it. No words to type, because the key is in the picture. Everything in them is made up. The six cards lower on the home page are real now too. In the media centre the links at the top go with the kind that is chosen. Use cases stands in the bar too, and to make room Security is under \"How it works\", and \"Build with it\" is \"Build\". On a slow connection a picture that is dropped early stays, and the page says at once that it goes on (issues 492, 493, 501, 527 and 541)."
++    },
+     {
+       "version": "v0.2.16",
+       "date": "2026-12-26",
+diff --git a/website/pages/examples/index.html b/website/pages/examples/index.html
+new file mode 100644
+index 00000000..2becbaf8
+--- /dev/null
++++ b/website/pages/examples/index.html
+@@ -0,0 +1,17 @@
++---
++title: Examples to open
++description: Photos, a gallery, notes, a table, a folder, a drawing, a film, a sound and seven messages, each encrypted inside a picture by Send. Open one, drag it, or download it.
++look: product
++policy: [server, vault-files]
++pictures: blob
++head: <link rel="stylesheet" href="/assets/examples.css">
++---
++<div class="h-wrap x-page">
++<div class="x-top"><h1>Open one, and see what your friend would see</h1>
++<p class="h-lead">Send makes a picture, and what you send is encrypted inside it.</p>
++<p>Press a picture to open it. Or drag it to <a href="/open/">the page that opens pictures</a>, or download it and drop it there, as you would with one from a chat. The key is in each picture too, so whoever has it can open it. Every name, place and password here is made up.</p></div>
++<!-- examples -->
++<section class="x-own"><h2>Now one of yours</h2><p>Drop a file or type a password, and Send makes the picture, in your browser.</p>
++<p class="x-row"><a class="h-btn" href="/send/">Send a file</a> <a class="h-btn h-btn--two" href="/secret/share/">Send a password</a> <a class="h-btn h-btn--two" href="/use-cases/">See the use cases</a></p></section>
++</div>
++<script type="module" src="/assets/app/media.js"></script>
+diff --git a/website/pages/index.html b/website/pages/index.html
+index 3564a11a..5b1465ae 100644
+--- a/website/pages/index.html
++++ b/website/pages/index.html
+@@ -50,17 +50,17 @@ api: yes
+ 
+ <section class="h-sec h-pics" id="pictures"><div class="h-wrap h-pics__g">
+ <div class="h-pics__w"><h2>A password, inside a picture</h2>
+-<p class="h-lead">Type a password, and get a picture. Send it in any chat, and say the passphrase another way. The drawing itself holds the encrypted secret: each small mark in the ring, in the wings or in the petals is a piece of it. We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it.</p>
++<p class="h-lead">Type a password, and get a picture. Send it in any chat. The drawing itself holds the encrypted secret: each small mark in the ring, in the wings or in the petals is a piece of it. We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it.</p>
+ <div class="h-btns"><a class="h-btn" href="/secret/share/">Put a password in a picture</a><a class="h-btn" href="/tools/cards/">Make a card with a message</a></div>
+ <p>A birthday, the new year, a thank-you: your friend opens the picture, and reads what you wrote.</p>
+-<small>These are six of the seven drawings that you can choose from, and each comes in three sets of colours. These cards hold nothing. The two at the top of this page are real: save one, and <a href="/secret/">open it</a> with the words beside it.</small></div>
+-<ul class="h-cards" aria-label="Six example cards, each with another drawing: the planet Saturn, a butterfly, a cherry flower, a double helix, a rocket that takes off, and a mountain lake">
+-<li><div class="h-card h-art-00"><canvas aria-hidden="true" class="h-card__art" data-drawing="0" data-mood="0" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li>
+-<li><div class="h-card h-art-10"><canvas aria-hidden="true" class="h-card__art" data-drawing="1" data-mood="0" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li>
+-<li><div class="h-card h-art-40"><canvas aria-hidden="true" class="h-card__art" data-drawing="4" data-mood="0" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li>
+-<li><div class="h-card h-art-50"><canvas aria-hidden="true" class="h-card__art" data-drawing="5" data-mood="0" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li>
+-<li><div class="h-card h-art-30"><canvas aria-hidden="true" class="h-card__art" data-drawing="3" data-mood="0" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li>
+-<li><div class="h-card h-art-21"><canvas aria-hidden="true" class="h-card__art" data-drawing="2" data-mood="1" width="640" height="540"></canvas><div class="h-card__t"><b>A secret for you</b><span>Open it at send.sgit.ai</span></div></div></li></ul>
++<small>These six are real, and what is in them is made up. Press one, or drag it to <a href="/open/">Open</a>. The key is in the picture, so no words are needed. <a href="/examples/">More examples, also with files</a>.</small></div>
++<ul class="h-cards" aria-label="Six examples to open, each a made-up message in another drawing">
++<li><a class="h-card" href="/open/?example=saturn"><img src="/assets/examples/saturn.webp" width="720" height="900" alt="Open this example: a message in the ring of Saturn" loading="lazy" decoding="async"></a></li>
++<li><a class="h-card" href="/open/?example=monarch"><img src="/assets/examples/monarch.webp" width="720" height="900" alt="Open this example: a message in the wings of a butterfly" loading="lazy" decoding="async"></a></li>
++<li><a class="h-card" href="/open/?example=blossom"><img src="/assets/examples/blossom.webp" width="720" height="900" alt="Open this example: a message in the petals of a flower" loading="lazy" decoding="async"></a></li>
++<li><a class="h-card" href="/open/?example=helix"><img src="/assets/examples/helix.webp" width="720" height="900" alt="Open this example: a message in a double helix" loading="lazy" decoding="async"></a></li>
++<li><a class="h-card" href="/open/?example=liftoff"><img src="/assets/examples/liftoff.webp" width="720" height="900" alt="Open this example: a message in the fire of a rocket" loading="lazy" decoding="async"></a></li>
++<li><a class="h-card" href="/open/?example=alpine"><img src="/assets/examples/alpine.webp" width="720" height="900" alt="Open this example: a message in a mountain lake" loading="lazy" decoding="async"></a></li></ul>
+ </div></section>
+ 
+ <section class="h-sec" id="features"><div class="h-wrap"><div class="h-sec__head"><h2>An easy way for people and agents to swap files and secrets, encrypted</h2><p class="h-lead">All of this is on the site today.</p></div><ul class="h-feat"><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="a" d="M6 10h36v22H22l-9 8v-8H6z"/><path class="l" d="M14 18h20M14 25h12"/></svg><h3>In any chat</h3><p>You get one picture. Send it where you talk already, and it opens what you sent.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="a" cx="24" cy="16" r="9"/><path class="l" d="M8 42c2-10 8-14 16-14s14 4 16 14"/></svg><h3>Nothing to join</h3><p>No account and nothing to install, for you or for them. A browser is enough.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="a" d="M8 26h32v14H8z"/><path class="l" d="M14 20h16a8 8 0 0 1 0 16h-6M21 12l-8 8 8 8"/></svg><h3>For one person only</h3><p>Swap keys once, and from then on only that person can open what you send. <a href="/use-cases/for-one-person/">See how</a></p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="a" d="M8 16h32v22H8z"/><path class="l" d="M24 8v8M17 26h2M29 26h2M18 32h12"/></svg><h3>For your agents too</h3><p>An agent opens the same picture, or uses a few lines of code. <a href="/use/agents/">For agents</a></p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><path class="a" d="M10 22h28v18H10z"/><path class="l" d="M16 22v-6a8 8 0 0 1 16 0v6M24 29v5"/></svg><h3>We cannot read it</h3><p>It is encrypted on your device before it leaves. We never get the key.</p></li><li><svg class="h-ico" viewBox="0 0 48 48" aria-hidden="true"><circle class="a" cx="24" cy="26" r="16"/><path class="l" d="M24 16v10l7 5M18 5h12"/></svg><h3>Stop it later, sometimes</h3><p>A file on our server or in your own Google Drive: yes. What is whole inside a picture stays with whoever has it.</p></li></ul></div></section>
+diff --git a/website/site.json b/website/site.json
+index a385180f..9abc8be5 100644
+--- a/website/site.json
++++ b/website/site.json
+@@ -44,10 +44,6 @@
+           "title": "Send a file or a secret",
+           "href": "/send/"
+         },
+-        {
+-          "title": "Use cases, one page for each job",
+-          "href": "/use-cases/"
+-        },
+         {
+           "title": "Open what you got",
+           "href": "/open/"
+@@ -66,6 +62,14 @@
+         }
+       ]
+     },
++    {
++      "title": "Use cases",
++      "href": "/use-cases/"
++    },
++    {
++      "title": "Examples",
++      "href": "/examples/"
++    },
+     {
+       "title": "Keys",
+       "href": "/keys/",
+@@ -104,6 +108,10 @@
+           "title": "How it works",
+           "href": "/learn/"
+         },
++        {
++          "title": "Security",
++          "href": "/learn/security/"
++        },
+         {
+           "title": "Questions people ask first",
+           "href": "/#help"
+@@ -150,20 +158,16 @@
+         }
+       ]
+     },
+-    {
+-      "title": "Security",
+-      "href": "/learn/security/"
+-    },
+     {
+       "title": "Prices",
+       "href": "/use/pricing/"
+     },
+     {
+-      "title": "Build with it",
++      "title": "Build",
+       "href": "/use/",
+       "items": [
+         {
+-          "title": "Examples",
++          "title": "Examples of code",
+           "href": "/use/"
+         },
+         {
+@@ -258,6 +262,10 @@
+           "title": "Use cases",
+           "href": "/use-cases/"
+         },
++        {
++          "title": "Examples to open",
++          "href": "/examples/"
++        },
+         {
+           "title": "A secret as a picture",
+           "href": "/secret/share/"
+@@ -333,7 +341,7 @@
+       "title": "Build with it",
+       "items": [
+         {
+-          "title": "Examples",
++          "title": "Examples of code",
+           "href": "/use/"
+         },
+         {
