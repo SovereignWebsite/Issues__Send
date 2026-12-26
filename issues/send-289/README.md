@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../send-7/README.md) / **send-289**<br>
 > **[Comment on issue #289](https://github.com/SovereignWebsite/Issues__Send/issues/289)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-289/)<br>
-> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/three-points/README.md](work/cl-2/three-points/README.md)
+> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/loud-skip/README.md](work/cl-2/loud-skip/README.md) · [work/cl-2/three-points/README.md](work/cl-2/three-points/README.md)
 <!-- /nav -->
 
 Part of [send-7](../send-7/). The REST API is a way to use Send, beside the four modes of [send-62](../send-62/).
