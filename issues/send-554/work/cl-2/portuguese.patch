@@ -1,0 +1,840 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 20207676..0c98cb83 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -144,6 +144,7 @@ jobs:
+           - { file: pages, part: all }             # every page at 320 px: one title, no sideways slide, wide tables with the keyboard
+           - { file: rest, part: all }              # the page "Use the REST API": its commands and programs, run as they stand there (Issues__Send #289)
+           - { file: media, part: all }             # /admin/media/: see, approve and download what was made for Send (Issues__Send #501)
++          - { file: lang, part: all }              # /open/ and /secret/ in another language (Issues__Send #554)
+           - { file: examples, part: all }          # /examples/: files in pictures, to open here and to download (Issues__Send #493)
+           - { file: twin, part: all }              # the trial copy of the site, tools/twin.py (Issues__Send #311)
+           - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+new file mode 100644
+index 00000000..75f19882
+--- /dev/null
++++ b/tests/test_lang.mjs
+@@ -0,0 +1,79 @@
++/* test_lang.mjs: /open/ and /secret/ in another language (Issues__Send #554): who opens a card with a phone in Portuguese sees no English word on the way, what the sender wrote is never touched,
++ * nobody else loads a byte of it, and a sentence that changes in English is found here.
++ *
++ *   node --test tests/test_lang.mjs          See browser.mjs for what it needs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFile, readdir } from 'node:fs/promises'
++import path from 'node:path'
++import { ROOT, WAIT, start, end, visitor, go, look, saved, choice, toSend } from './browser.mjs'
++import { WORDS } from '../website/assets/lang/pt.mjs'
++import { MESSAGES } from '../tools/examples/files.mjs'
++
++before(start); after(end)
++const PT = { locale: 'pt-PT', viewport: { width: 390, height: 844 } }, card = MESSAGES.find(m => m.id === 'alpine'), example = async id => ({ name: 'imagem.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, `website/assets/examples/${id}.webp`)) })
++/** What may stand there in any language: names, addresses, code, numbers. */
++const ANY = /^(send\.|sgit\.ai|\/open\/ ou send\.|https?:\/\/\S+|[\w.-]+\.(sgit|sgraph)\.ai|CC BY 4\.0|RiskMandate|llms\.txt|SGit|Send|beta|English|Site|Menu|sgit clone.*|sgit\.send\.ui\.theme|#\S+|v[\d.]+|[\d.,:%·\s()/=+-]*|\?|…|☰|‹|›|[\d.]+ (B|KB|MB))$/
++const forms = Object.values(WORDS).filter(w => /\{[\d!]?\}/.test(w)).map(w => new RegExp('^' + w.split(/\{[\d!]?\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?') + '$')), known = new Set(Object.values(WORDS))
++/** The texts that one can see now and that are not in the list of Portuguese. theirs: what the sender wrote. */
++async function english(page, ...theirs) {
++    await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); await page.waitForTimeout(150)
++    const seen = await page.evaluate(() => { const out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { const t = n.data.replace(/\s+/g, ' ').trim(), e = n.parentElement; if (t && !/^(SCRIPT|STYLE|NOSCRIPT|CODE)$/.test(e.tagName) && e.checkVisibility()) out.push(t) } for (const e of document.querySelectorAll('[aria-label], [placeholder]')) if (e.checkVisibility()) for (const a of ['aria-label', 'placeholder']) if (e.hasAttribute(a)) out.push(e.getAttribute(a)); return [document.title, ...out] })
++    return [...new Set(seen)].filter(t => !known.has(t) && !ANY.test(t) && !theirs.includes(t) && !forms.some(f => f.test(t)))
++}
++
++/** A file in a picture, made on the page that sends, with its key in it. */
++async function pictureOf(name, mimeType, buffer) { const v = await visitor(), a = v.page; await toSend(a); await a.setInputFiles('#file', { name, mimeType, buffer }); await a.check('input[name=via][value=picture]'); await choice(a, 'input[name=who][value=open]'); await a.click('#go'); await a.waitForSelector('#give-save', { timeout: WAIT }); const { body } = await saved(a, () => a.click('#give-save')); await v.context.close(); return { name: 'imagem.png', mimeType: 'image/png', buffer: body } }
++test('a card, on a phone in Portuguese: from the first screen to the message there is no English word, and the message is as it was written', async () => {
++    for (const at of ['/open/', '/secret/']) {
++        const v = await visitor(PT), { page } = v; await go(page, at); assert.deepEqual(await english(page), [], at); for (const d of await page.locator('details:visible > summary').all()) await d.click(); assert.deepEqual(await english(page), [], at + ' with everything open')
++        await page.setInputFiles(at === '/open/' ? '#open-picture' : '#file', await example('alpine')); await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT })
++        assert.equal(await page.textContent('#read-text'), card.secret); assert.deepEqual(await english(page, card.secret), [], at + ' when it is open'); assert.equal(await page.innerText('#read h1'), 'Está aberto')
++        await page.click('#hide'); assert.deepEqual(await english(page), [], 'hidden'); assert.deepEqual(v.faults, []); await v.context.close()
++    }
++})
++test('a picture that is not ours, and one that asks for words: said in Portuguese', async () => {
++    const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 'notas.txt', mimeType: 'text/plain', buffer: Buffer.from('nada') }); await page.waitForFunction(() => /^Não há nenhuma mensagem/.test(document.querySelector('#progress').textContent), null, { timeout: WAIT }); assert.deepEqual(await english(page), [])
++    const other = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 400; c.getContext('2d').fillRect(90, 90, 99, 99); return c.toDataURL().split(',')[1] }), 'base64'); await page.setInputFiles('#open-picture', { name: 'gato.png', mimeType: 'image/png', buffer: other }); await page.waitForFunction(() => /^Esta não é uma das nossas/.test(document.querySelector('#progress').textContent), null, { timeout: WAIT }); assert.deepEqual(await english(page), [])
++    await go(page, '/secret/'); await page.setInputFiles('#file', { name: 'monarch.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/home/monarch.webp')) }); await page.waitForSelector('#ask:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page), []); await v.context.close()
++})
++test('a file in a picture: its card is in Portuguese, and its name and its words are the sender\'s, also when they are words of ours', async () => {
++    const words = 'Open it\nSend\nKeys\n', picture = await pictureOf('Copy.txt', 'text/plain', Buffer.from(words))
++    const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', picture); await page.waitForSelector('#save-file', { timeout: WAIT }); assert.deepEqual(await english(page, 'Copy.txt', words.replace(/\s+/g, ' ').trim()), [])
++    assert.equal(await page.textContent('#file-text'), words); assert.equal(await page.innerText('#got strong'), 'Copy.txt'); assert.equal(await page.innerText('#link-title'), 'Aqui está'); const got = await saved(page, () => page.click('#save-file')); assert.equal(got.name, 'Copy.txt'); assert.equal(got.body.toString(), words); await v.context.close()
++})
++test('a zip: our words are in Portuguese, and the names of its files and folders stay as they are, also when they are words of ours', async () => {
++    const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page)
++    const zip = Buffer.from(await page.evaluate(async () => { const { writeZip } = await import('/assets/app/zip.js'), made = await writeZip([['Keys/Copy', 'Back'], ['Send/Open.txt', 'Save it\n'], ['Done', 'words']].map(([path, x]) => ({ path, file: new File([x], path.split('/').pop()) }))), b = new Uint8Array(await new Response(made.blob ?? made).arrayBuffer()); return btoa(String.fromCharCode(...b)) }), 'base64')
++    await page.setInputFiles('#open-picture', await pictureOf('Trip.zip', 'application/zip', zip)); await page.waitForSelector('#zip-files', { state: 'attached', timeout: WAIT }); const theirs = ['Trip.zip', 'Keys', 'Send', 'Copy', 'Open.txt', 'Done', 'Back', 'Save it', 'words', 'Keys/Copy', 'Send/Open.txt', 'TXT', 'txt']
++    const names = () => page.locator('#zip strong').allTextContents(); assert.deepEqual((await names()).sort(), ['Copy', 'Done', 'Keys', 'Open.txt', 'Send']); assert.deepEqual(await english(page, ...theirs), [])
++    await page.click('#zip-other'); await page.waitForSelector('#zip-pictures:not([hidden]) .zip-tile', { timeout: WAIT }); assert.deepEqual((await page.locator('.zip-card-name').allTextContents()).sort(), ['Copy', 'Done', 'Open.txt']); assert.deepEqual(await english(page, ...theirs), [], 'the gallery')
++    await page.locator('.zip-tile', { hasText: 'Open.txt' }).click(); await page.waitForSelector('#zip-one:not([hidden]) #zip-save', { timeout: WAIT }); assert.equal(await page.innerText('#zip-name'), 'Send/Open.txt'); assert.deepEqual(await english(page, ...theirs), [], 'one file of it'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('who sends a secret, by the way through /secret/: every screen is in Portuguese, and the secret and the words are not touched', async () => {
++    const v = await visitor(PT), { page } = v; await go(page, '/secret/'); await english(page); await page.click('#doors a[href="/secret/share/"]'); await page.waitForSelector('#secret', { state: 'visible', timeout: WAIT }); const names = ['Gmail', 'Saturn', 'Monarch', 'Alpine', 'Liftoff', 'Blossom', 'Double helix', 'Balloon', 'Daylight', 'Aurora']
++    await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT }); assert.deepEqual(await english(page, ...names), []); await page.click('#more-choices summary'); assert.deepEqual(await english(page, ...names), [], 'more choices'); const words = await page.inputValue('#words')
++    await saved(page, () => page.click('#save-picture')); await page.waitForSelector('#say:not([hidden])', { timeout: WAIT }); assert.equal((await page.innerText('#say-words')).trim(), words); assert.deepEqual(await english(page, words), [], 'the words to say'); await page.locator('#say button', { hasText: 'Já disse' }).click(); await page.waitForTimeout(400); assert.deepEqual(await english(page), [], 'the end'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('everybody else: the pages are in English and load nothing of it. The link changes it, the choice stays, and /secret/ stores nothing', async () => {
++    for (const locale of ['en-GB', 'fr-FR', 'es-ES']) { const v = await visitor({ locale }); for (const at of ['/open/', '/secret/', '/secret/share/']) { await go(v.page, at); await v.page.waitForLoadState('networkidle'); assert.equal(await v.page.evaluate(() => document.documentElement.lang), 'en-GB'); assert.equal(await v.page.locator('[data-lang]').innerText(), 'Português') } assert.ok(!v.sent.some(s => /\/lang\//.test(s))); await v.context.close() }
++    const v = await visitor(), { page } = v, lang = () => page.evaluate(() => document.documentElement.lang), kept = () => page.evaluate(() => localStorage['send.sgit.ai.lang'])
++    await go(page, '/secret/'); await page.click('[data-lang]'); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); assert.equal(await kept(), undefined, '/secret/ stores nothing')
++    await go(page, '/open/'); assert.equal(await lang(), 'en-GB'); await page.click('[data-lang]'); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); assert.equal(await kept(), 'pt')
++    for (const at of ['/secret/', '/secret/share/', '/open/']) { await go(page, at); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }) }
++    await page.click('[data-lang]'); await page.waitForLoadState('networkidle'); assert.equal(await lang(), 'en-GB'); assert.equal(await kept(), 'en'); await v.context.close()
++    const w = await visitor(PT); await go(w.page, '/open/'); await english(w.page); await w.page.click('[data-lang]'); await w.page.waitForLoadState('networkidle'); assert.equal(await w.page.evaluate(() => document.documentElement.lang), 'en-GB', 'a phone in Portuguese can have English too'); await w.context.close()
++})
++test('the list: every English sentence in it is still on the site, and each line has the same places for what changes', async () => {
++    const files = []; for (const d of ['website/pages/open', 'website/pages/secret', 'website/parts', 'website/assets/app', 'website/assets/secret', 'website/assets/secret/kinds', 'website/assets/obs', 'www/open', 'www/secret', 'tools', 'website']) for (const f of await readdir(path.join(ROOT, d))) if (/\.(html|m?js|py|json)$/.test(f)) files.push(await readFile(path.join(ROOT, d, f), 'utf8'))
++    const plain = s => s.replace(/\\(['"`])/g, '$1').replace(/&#8230;/g, '…').replace(/&amp;/g, '&').replace(/<wbr>/g, '').replace(/\s+/g, ' '), all = plain(files.join('\n')), gone = []
++    /** A sentence that the code puts together ("This ${what} is encrypted"): most of its runs of three words are there. The names of kinds of files are made of two words. */
++    const put = x => { const w = x.split(' '), runs = w.slice(2).map((_, i) => w.slice(i, i + 3).join(' ')); return /^\w+ (picture|movie|sound|table)$/.test(x) || runs.length > 0 && runs.filter(r => all.includes(r)).length / runs.length > .6 }
++    const MADE = /^\{\}, encrypted\. It can be opened|^This secret ended on|Our page opens this link for anyone|^Plain, |^\{\}, (QR|plain)/          // made of many small pieces in open.js and secret.mjs
++    for (const [en, to] of Object.entries(WORDS)) { for (const x of en.split('{}').map(x => plain(x).trim()).filter(x => /[A-Za-z]{3}/.test(x))) if (!all.includes(x) && !put(x) && !MADE.test(en)) gone.push(en); assert.equal((to.match(/\{[\d!]?\}/g) ?? []).length, en.split('{}').length - 1, en); assert.ok(!/<|—/.test(to), to) }
++    assert.deepEqual([...new Set(gone)], [], 'changed in English: change it in website/assets/lang/ too')
++})
++for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, async () => {
++    const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', 'secret']) { await go(page, `/${at}/`); await english(page); await look(page, `pt-${at}-${name}-${colorScheme}`) }
++    await page.setInputFiles('#file', await example('alpine')); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); await page.waitForTimeout(300); await look(page, `pt-read-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index ee218088..54e3c60c 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -14,6 +14,7 @@ import path from 'node:path'
+ import { ROOT, WWW, WAIT, send, origin, browser, start, end, visitor, says, saved, look, go, lockSecret, toSend, picture, openText } from './browser.mjs'
+ import { below, KINDS, ALIKE, alphabets, password, passwords, bits, howLong, strength } from '../website/assets/tools/chance.mjs'
+ import { v4, v7, shape, make as uuids } from '../website/assets/tools/ids.mjs'
++import { DRAWINGS } from '../website/assets/secret/drawn/index.mjs'
+ import { parts } from './stop.mjs'
+ 
+ const TOOLS = ['password', 'passphrase', 'key-pair', 'read-a-key', 'uuid', 'photo-data', 'cards'], { skip } = parts('make', 'keys', 'look', 'uuid', 'hand', 'cards')
+@@ -216,6 +217,18 @@ describe('cards: /tools/cards/ (#525)', { skip: skip('cards') }, () => {
+         const b = await visitor(); await go(b.page, '/open/'); await b.page.setInputFiles('#open-picture', { name: 'card.png', mimeType: 'image/png', buffer: file.body }); await b.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await text(b.page, 'read-text'), 'A slice of cake \u{1F382} for you, Maren.')
+         assert.equal(await text(b.page, 'read-label'), 'A message for you'); assert.equal(await b.page.getAttribute('#steps a', 'href'), '/tools/cards/'); assert.doesNotMatch(await b.page.innerText('#read'), /keep passwords|Plain secret/); await b.context.close()
+     })
++    test('a card in Portuguese: its occasions, the line and every word on the picture; what a person wrote stays; it opens as every other card, in all seven drawings; and a browser in Portuguese begins with it', async () => {
++        const PT = await import('../website/assets/tools/card-pt.mjs'), v = await tool('cards'), { page } = v, pt = 'input[name=language][value="1"]', alt = () => page.getAttribute('#card', 'alt'); await ready(page); assert.equal(await page.inputValue('#title'), 'Happy New Year!'); assert.ok(!v.sent.some(s => /card-pt/.test(s)), 'it loads only when it is chosen')
++        await page.check(pt); await page.waitForFunction(() => document.querySelector('#title').value === 'Feliz Ano Novo!', null, { timeout: WAIT }); await page.waitForTimeout(100); await ready(page); assert.match(await page.inputValue('#line'), /^Feliz Ano Novo! Há uma mensagem dentro desta imagem\. .*https:\/\/send\.sgit\.ai\/open\/$/); for (const w of Object.values(PT.WORDS)) assert.ok((await alt()).includes(w), w)
++        assert.deepEqual(Object.keys(PT.SAYS).sort(), DRAWINGS.map(d => d.id).sort(), 'every drawing has its words'); const theirs = [...(await readFile(path.join(ROOT, 'website/assets/tools/cards.mjs'), 'utf8')).matchAll(/^    \['.+?, '(\w+)', (\d), '/gm)].map(m => [m[1], Number(m[2])]); assert.equal(theirs.length, 6); assert.deepEqual(PT.EVENTS.map(e => e.slice(2, 4)), theirs, 'the same occasions in the same order')
++        await page.fill('#text', 'Um beijinho, São João \u{1F382}'); await page.fill('#title', 'Bom dia, Maren!'); await page.check('input[name=language][value="0"]'); await page.waitForTimeout(200); assert.equal(await page.inputValue('#title'), 'Bom dia, Maren!'); assert.equal(await page.inputValue('#text'), 'Um beijinho, São João \u{1F382}'); await page.check(pt); await page.waitForTimeout(200)
++        for (let i = 0; i < DRAWINGS.length; i++) {
++            await page.check(`input[name=drawing][value="${i}"]`); await page.waitForTimeout(100); await ready(page); assert.ok((await alt()).includes(PT.SAYS[DRAWINGS[i].id].join(' ')) && (await alt()).includes('Bom dia, Maren!')); const file = await saved(page, () => page.click('#save')); assert.equal(file.name, 'um-cartao-para-ti.png'); if (process.env.SHOTS) await writeFile(path.join(process.env.SHOTS, `card-pt-${i}.png`), file.body)
++            const b = await visitor(); await go(b.page, '/open/'); await b.page.setInputFiles('#open-picture', { name: 'c.png', mimeType: 'image/png', buffer: file.body }); await b.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await text(b.page, 'read-text'), 'Um beijinho, São João \u{1F382}'); await b.context.close()
++        }
++        const [friend] = await Promise.all([v.context.waitForEvent('page'), page.click('#try')]); await friend.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await text(friend, 'read-text'), 'Um beijinho, São João \u{1F382}'); assert.deepEqual(v.faults, []); await v.context.close()
++        const w = await visitor({ locale: 'pt-PT' }); await go(w.page, '/tools/cards/'); await w.page.waitForFunction(() => document.querySelector('#title').value === 'Feliz Ano Novo!', null, { timeout: WAIT }); assert.ok(await w.page.isChecked(pt)); await w.context.close()
++    })
+     test('Try it opens the card in a new tab as the friend reads it, and this tab keeps the card and no note', async () => {
+         const v = await tool('cards'), { page, context } = v; await ready(page); await page.fill('#text', 'A made-up message for Maren.'); await page.waitForTimeout(500); await ready(page)
+         const [friend] = await Promise.all([context.waitForEvent('page'), page.click('#try')]); await friend.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await text(friend, 'read-text'), 'A made-up message for Maren.')
+diff --git a/tools/version.json b/tools/version.json
+index 936881e0..eafb19f1 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.18",
++  "version": "v0.2.19",
+   "date": "2026-12-26"
+ }
+diff --git a/website/assets/app/badge-keep.js b/website/assets/app/badge-keep.js
+index 841148e1..d01a4d1f 100644
+--- a/website/assets/app/badge-keep.js
++++ b/website/assets/app/badge-keep.js
+@@ -1,16 +1,8 @@
+ /* badge-keep.js: keeps the badges, in the storage of this browser and nowhere else (issue 316). This is all of it:
+- *
+  *   localStorage['send.sgit.ai.badges'] = { "earned": { "first-secret": "2026-12-23" }, "secrets": { "count": 2, "first": 1798041600000 }, "off": true }
+- *
+- * earned: which badge, and the day. secrets: how many were locked, up to five, and when the first of them was, because five in one
+- * minute do not count. That time goes as soon as one is locked a minute later, and all of it goes with the fifth. off: only when the
+- * person switched the badges off. Never what was in a secret, for whom, a key, a fingerprint, the name of a file or an address.
+- *
+- * Nothing here reads the address of the page, so no link can give or show a badge. Somebody can edit the storage of their own browser
+- * and have every badge. That is fine: a badge is for them alone, and nothing on this site depends on one.
+- *
+- * Only /send/, /open/ for a file, /keys/ and /contacts/ call this. /secret/, the tools, a use case, and /open/ for a secret say that they
+- * keep nothing, so nothing is earned there, and on the other use cases neither. Without storage each function here answers "nothing", and the page goes on. */
++ * secrets: how many were locked, up to five, and when the first was, because five in one minute do not count. It goes with the fifth. off: the person switched the badges off.
++ * Never what was in a secret, for whom, a key, a name of a file or an address. No link can give a badge, and nothing on this site depends on one. /secret/, the tools and /open/ for a secret
++ * keep nothing, so nothing is earned there. Without storage each function answers "nothing". */
+ import { badge } from './badges.js'
+ 
+ export const KEY = 'send.sgit.ai.badges'
+diff --git a/website/assets/app/google.js b/website/assets/app/google.js
+index 7d7edbeb..b772d21e 100644
+--- a/website/assets/app/google.js
++++ b/website/assets/app/google.js
+@@ -1,13 +1,6 @@
+-/* google.js: a locked file in a person's own Google Drive. Sign in, save, share, fetch, take back.
+- *
+- * No script of Google is loaded, and nothing goes through a server of ours. The one permission asked for is drive.file:
+- * the files that Send makes, and nothing else. The token lives in this module's memory: never in storage or a log.
+- * The bytes that arrive here are locked already: this file knows no key and no file name.
+- *
+- * The sign-in and the error handling follow our own Drive module, drive.google.tool.sovereignweb.site/api/v0.5.0/drive.mjs.
+- * New here: the small window in place of a redirect (so the chosen file is not lost), the upload that carries on after a
+- * lost connection, sharing, and fetching with no sign-in.
+- */
++/* google.js: a locked file in a person's own Google Drive. Sign in, save, share, fetch, take back. No script of Google is loaded, and nothing goes through a server of ours. The one permission
++ * is drive.file: the files that Send makes. The token lives in this module's memory: never in storage or a log. The bytes are locked already: this file knows no key and no file name.
++ * It follows our own module, drive.google.tool.sovereignweb.site/api/v0.5.0/drive.mjs, with a small window in place of a redirect, and an upload that carries on. */
+ import { GOOGLE } from './google-config.js'
+ 
+ export const SCOPE     = 'https://www.googleapis.com/auth/drive.file'
+diff --git a/website/assets/app/open-first.js b/website/assets/app/open-first.js
+index 7445a9e6..1f860ce4 100644
+--- a/website/assets/app/open-first.js
++++ b/website/assets/app/open-first.js
+@@ -1,8 +1,5 @@
+-/* open-first.js: the first script on /open/. With something after the # the page is about that one thing, from the first moment: assets/open.css
+- * hides the box for a picture and the rest. open.js looks at what it is. Nothing of it is read or kept here.
+- *
+- * Until open.js is here, this keeps what a person presses, so that nothing has to be pressed twice: "Open it" for the link in the address, "Open" beside the box, and a picture that was
+- * chosen, dropped or pasted. It marks that, and says so. open.js does it, and takes the marks away. */
++/* open-first.js: the first script on /open/. With something after the # the page is about that one thing, from the first moment. Until open.js is here, this keeps what a person pressed,
++ * chose, dropped or pasted: it marks it, and says so. open.js does it. Nothing is read or kept here. */
+ (function () {
+     'use strict'
+     var WAIT = 'One moment. It goes on as soon as this page is ready.', at = function (id) { return document.getElementById(id) }
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index ea51103f..196a1d3d 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -1,6 +1,5 @@
+-/* open.js: with a link in the address this page is one card about that one thing; without one it takes a picture, a link or a text (issues 387 and 393). open-google.js: a file in the
+- * sender's own Google Drive. open-file.js: the card of every file. unlock.js: a locked key. access-take.js: an access key in a picture. A secret that is not for one person goes on to
+- * /secret/, which can talk to nobody (issue 315). Nothing is uploaded. */
++/* open.js: with a link in the address this page is one card about that one thing; without one it takes a picture, a link or a text (387, 393). A secret that is not for one person goes on
++ * to /secret/, which can talk to nobody (315). Nothing is uploaded. */
+ import { loadApi, settings } from './api.js'
+ import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
+ import { goTo } from '../for.js'
+diff --git a/website/assets/app/unlock.js b/website/assets/app/unlock.js
+index a39b7ac5..67b16eed 100644
+--- a/website/assets/app/unlock.js
++++ b/website/assets/app/unlock.js
+@@ -1,13 +1,7 @@
+-/* unlock.js: opening what lock.js locked. Any page that has the key part of a link can call unlockKeyPart, wherever the
+- * file itself lives.
+- *
+- *   await unlockKeyPart({ send, box, keyPart })  ->  { keyString, asked }
+- *
+- * For the bare 43 characters it answers at once. For a locked key it shows in `box`, an empty element, what it needs, asks for
+- * the passphrase or looks for the private key on this device, and answers when the key is open. A wrong passphrase is asked
+- * for again, in the box. asked is true when the person has just pressed "Open", so the page can go on by itself. It throws,
+- * with a message for the person, when nothing can help: damaged, or not a key. When the person leaves, it never answers.
+- * as: the fingerprint of the test agent whose public private key opened it, for a demo (as-agent.js), and nothing in every other case. */
++/* unlock.js: opening what lock.js locked.   await unlockKeyPart({ send, box, keyPart })  ->  { keyString, asked }
++ * For the bare 43 characters it answers at once. For a locked key it shows in `box`, an empty element, what it needs, asks for the passphrase or looks for the private key on this device, and
++ * answers when the key is open. asked: the person has just pressed "Open", so the page can go on by itself. It throws, with a message for the person, when nothing can help. When the person
++ * leaves, it never answers. as: the fingerprint of the test agent whose key opened it (as-agent.js), else nothing. */
+ import { h, errorText, helpLink } from './ui.js'
+ import { myKeys } from './keystore.js'
+ import { accountNow } from './api.js'
+diff --git a/website/assets/lang.js b/website/assets/lang.js
+new file mode 100644
+index 00000000..344677f6
+--- /dev/null
++++ b/website/assets/lang.js
+@@ -0,0 +1,7 @@
++/* lang.js: /open/ and /secret/ in the language of the browser, or of the link on the page (#554). Each language is a file, lang/<code>.mjs. */
++(function () {
++    'use strict'
++    var key = 'send.sgit.ai.lang', asked = /[?&]lang=(\w\w)\b/.exec(location.search), code = asked ? asked[1] : navigator.language.slice(0, 2)
++    try { if (!asked) code = localStorage[key] || code; else if (location.pathname === '/open/') localStorage[key] = code } catch (e) { /* no storage */ }          // /secret/ stores nothing
++    if (code === 'pt') import('/assets/lang/pt.mjs').catch(function () {})
++}())
+diff --git a/website/assets/lang/pt.mjs b/website/assets/lang/pt.mjs
+new file mode 100644
+index 00000000..2589b421
+--- /dev/null
++++ b/website/assets/lang/pt.mjs
+@@ -0,0 +1,190 @@
++/* pt.mjs: the words of /open/ and /secret/ in Portuguese of Portugal (Issues__Send #554). English on the left, exactly as the page has it. {} is what changes: a name, a number, or another
++ * sentence of this list; {1} and {2} give them another order. A new language is a file like this one, and a line in assets/lang.js. */
++import { say } from './say.mjs'
++
++export const WORDS = {
++    // ---------- the top of every page ----------
++    'Skip to the page': 'Saltar para a página', 'Site': 'Site', 'released {}': 'publicado em {}', 'beta': 'beta', 'Menu': 'Menu', 'Send': 'Enviar', 'Sign in': 'Entrar', 'Theme': 'Tema', 'Star': 'Estrela',
++    'Send a file or a secret': 'Enviar um ficheiro ou um segredo', 'Open what you got': 'Abre o que recebeste', 'A secret as a picture': 'Um segredo numa imagem', 'Vaults': 'Cofres', 'Settings': 'Definições', 'Use cases': 'Para que serve', 'Examples': 'Exemplos',
++    'Keys': 'Chaves', 'Your key, and the keyring': 'A tua chave, e o porta-chaves', 'What you sent': 'O que enviaste', 'Your contacts': 'Os teus contactos', 'Test agents, to try it': 'Agentes de teste, para experimentar', 'Tools': 'Ferramentas', 'How it works': 'Como funciona',
++    'Your first five minutes': 'Os teus primeiros cinco minutos', 'Security': 'Segurança', 'Questions people ask first': 'As primeiras perguntas', 'Vaults and keys': 'Cofres e chaves', 'QR codes and friendly tokens': 'Códigos QR e códigos fáceis de dizer', 'From send.sgraph.ai to here': 'De send.sgraph.ai até aqui',
++    'The storyboards': 'As histórias em desenhos', 'Start here: Send a file. Keep the key.': 'Começa aqui: envia um ficheiro e guarda a chave.', 'Every panel on one page': 'Todos os desenhos numa página', 'The cast and the model sheet': 'As personagens', 'Who it is for': 'Para quem é',
++    'Freelancers, small web agencies, and the person who does IT for everybody else': 'Freelancers, pequenas agências web e quem trata da informática de toda a gente', 'You run one agent or several, and they make files that somebody needs': 'Tens um ou vários agentes, e eles fazem ficheiros de que alguém precisa',
++    'Prices': 'Preços', 'Build': 'Programar', 'Build with it': 'Programar com o Send', 'Examples of code': 'Exemplos de código', 'The REST API': 'A API REST', 'Embed it in your site': 'Pôr no teu site', 'For agents': 'Para agentes', 'About': 'Sobre', 'About this site': 'Sobre este site', 'Articles': 'Artigos',
++    'The brief, in full': 'O projeto, por inteiro', 'Brief corrections': 'Correções ao projeto', 'Reality: what exists': 'O que já existe', 'Version history': 'Histórico de versões', 'The team': 'A equipa', 'How our agents are governed': 'As regras dos nossos agentes', 'What needs a human': 'O que precisa de uma pessoa',
++    'Participant disclosure': 'Quem participa', 'Admin': 'Administração', 'Night': 'Noite', 'Dark, teal': 'Escuro, verde-azulado', 'Day': 'Dia', 'Light, teal': 'Claro, verde-azulado', 'All designs': 'Todos os desenhos', 'Your choice is kept in this browser only, as': 'A tua escolha fica só neste navegador, como',
++    'Open source: star us on GitHub': 'Código aberto: dá-nos uma estrela no GitHub', '{}, send.sgit.ai': '{}, send.sgit.ai',
++
++    // ---------- /open/, before anything was given ----------
++    'Somebody sent you a picture, a link or a text? Give it to this page.': 'Alguém te enviou uma imagem, um link ou um texto? Dá-o a esta página.', 'Free. No account.': 'Grátis. Sem conta.', 'It may look like one of these': 'Pode ser parecida com uma destas',
++    'Somebody sent you a file': 'Alguém te enviou um ficheiro', 'It is encrypted. It opens in your browser.': 'Está encriptado. Abre no teu navegador.', 'Drop it here, a picture or a file': 'Larga aqui a imagem ou o ficheiro', 'You got a picture or a file?': 'Recebeste uma imagem ou um ficheiro?',
++    'Choose a picture or a file': 'Escolher imagem ou ficheiro', 'Paste picture': 'Colar imagem', 'or paste it': 'ou cola-o', 'Is it in a chat or a post? A screenshot of it works too.': 'Está num chat ou numa publicação? Uma captura de ecrã também serve.',
++    'You got a link or a text? Paste it here': 'Recebeste um link ou um texto? Cola-o aqui', 'Open': 'Abrir', 'The picture that you gave to this page': 'A imagem que deste a esta página', 'Open it': 'Abrir', 'Open something else': 'Abrir outra coisa',
++    'It opens in your browser. We cannot read it.': 'Abre no teu navegador. Nós não o conseguimos ler.', 'Did you get only the address of a page? Look for a picture in the same chat.': 'Só recebeste o endereço de uma página? Procura uma imagem no mesmo chat.', 'When something goes wrong': 'Quando alguma coisa corre mal',
++    'Is it safe to open?': 'É seguro abrir?', 'Who sent it?': 'Quem enviou isto?', 'We cannot say. If you are not sure, call the person that you think sent it, before you open it.': 'Não sabemos dizer. Se tens dúvidas, liga à pessoa que achas que enviou, antes de abrires.',
++    'Where may a code on a picture lead?': 'Para onde pode levar um código numa imagem?', 'Only to send.': 'Só para send.', '/open/ or send.': '/open/ ou send.', '/secret/. If it leads anywhere else, the picture is not from us: type nothing there.': '/secret/. Se levar a outro sítio, a imagem não é nossa: não escrevas lá nada.',
++    'The picture does not open': 'A imagem não abre', 'A chat may show a small copy. Open the full picture there, save it, and choose the saved one here.': 'O chat pode mostrar uma cópia pequena. Abre lá a imagem inteira, guarda-a, e escolhe aqui a que guardaste.',
++    'What this page can open': 'O que esta página abre', 'A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the': 'Uma imagem, um texto encriptado, um link, um código ou uma chave. O teu navegador nunca envia a parte de um link depois do', 'to any server.': 'a nenhum servidor.',
++    'Looks like': 'Parece', 'It is': 'É', 'What happens': 'O que acontece', 'a picture: a drawing with many small coloured marks, or a code': 'uma imagem: um desenho com muitas marcas pequenas de cor, ou um código', 'a secret, inside the picture': 'um segredo, dentro da imagem',
++    'choose it, drop it anywhere on this page or paste it. Encrypted for you alone, it opens here, with your key from': 'escolhe-a, larga-a em qualquer sítio desta página ou cola-a. Se está encriptada só para ti, abre aqui, com a tua chave de', '. With a passphrase, or for everybody, this page passes it to': '. Com palavras secretas, ou para toda a gente, esta página passa-a para',
++    'our page for secrets': 'a nossa página de segredos', ', inside your browser. That page can talk to nobody': ', dentro do teu navegador. Essa página não fala com ninguém', 'a picture that says "A file for you"': 'uma imagem que diz "A file for you" (um ficheiro para ti)', 'the address of an encrypted file, and its key': 'o endereço de um ficheiro encriptado, e a sua chave',
++    "your browser gets the file from the server or from the sender's Google Drive, and shows it beside the picture. If it can be opened only a few times, this page asks first": 'o teu navegador vai buscar o ficheiro ao servidor ou ao Google Drive de quem enviou, e mostra-o ao lado da imagem. Se só se pode abrir algumas vezes, esta página pergunta primeiro',
++    'a picture that says "The key to a file"': 'uma imagem que diz "The key to a file" (a chave de um ficheiro)', 'the key alone. The sender gave you a link too': 'só a chave. Quem enviou também te deu um link', 'open the link, and drop the picture there': 'abre o link, e larga lá a imagem', 'a picture: a large key on a ticket': 'uma imagem: uma chave grande num bilhete',
++    'an access key for sending files, encrypted': 'uma chave de acesso para enviar ficheiros, encriptada', 'this page asks for the words or uses your key, and then asks if this browser should keep the access key': 'esta página pede as palavras ou usa a tua chave, e depois pergunta se este navegador deve guardar a chave de acesso',
++    'the same secret, as encrypted text': 'o mesmo segredo, em texto encriptado', 'paste all of it, and then it is as with the picture': 'cola-o todo, e depois é como com a imagem', 'a secret, inside a link': 'um segredo, dentro de um link',
++    'it opens until its end date. Our pages make no such links any more: a secret goes in a picture': 'abre até à data em que acaba. As nossas páginas já não fazem links destes: um segredo vai numa imagem', '43 characters': '43 letras e números', 'a transfer with its key': 'um envio com a sua chave',
++    'after you press Open it, it is opened here and shown. The name was encrypted too': 'depois de carregares em Abrir, abre aqui e mostra-se. O nome também estava encriptado', 'a transfer whose key is encrypted, with a passphrase or for one person': 'um envio com a chave encriptada, com palavras secretas ou para uma pessoa',
++    'this page asks for the passphrase, or uses your key from': 'esta página pede as palavras secretas, ou usa a tua chave de', ', and only then gets the file': ', e só depois vai buscar o ficheiro', 'a transfer, link only': 'um envio, só com o link', 'this page asks for the picture with the key, or for the key as text': 'esta página pede a imagem com a chave, ou a chave em texto',
++    "a file in the sender's own Google Drive": 'um ficheiro no Google Drive de quem enviou', 'your browser gets it from Google after you press Open it, or as soon as you give this page the picture of the file. Google sees a visit from your internet address, and not the name of the file or the key': 'o teu navegador vai buscá-lo ao Google depois de carregares em Abrir, ou logo que dás a esta página a imagem do ficheiro. O Google vê uma visita do teu endereço de internet, e não vê o nome do ficheiro nem a chave',
++    'a friendly token': 'um código fácil de dizer', 'the transfer id and the key are both derived from the token, here': 'o número do envio e a chave saem os dois do código, aqui', "a vault's read key": 'a chave de leitura de um cofre',
++    'opens here. Whoever has this can read everything in the vault, every version too, and change nothing; also': 'abre aqui. Quem tem isto consegue ler tudo no cofre, e todas as versões, e não muda nada; também com', '-able': '', 'a vault key': 'a chave de um cofre',
++    'opens too, with a warning: it is write access and should not have travelled in a link': 'também abre, com um aviso: dá para escrever no cofre, e não devia ter ido num link', 'A link made on': 'Um link feito em', 'opens here too, and the other way round: the formats are the same.': 'também abre aqui, e ao contrário também: os formatos são os mesmos.',
++
++    // ---------- the card, on its way ----------
++    'Reading the picture, in this browser…': 'A ler a imagem, neste navegador…', 'Reading the picture': 'A ler a imagem', 'It opens on our page for secrets, which can talk to nobody. Going there…': 'Abre na nossa página de segredos, que não fala com ninguém. A ir para lá…',
++    'One moment. It goes on as soon as this page is ready.': 'Um momento. Continua logo que a página esteja pronta.', 'Getting the example…': 'A buscar o exemplo…', 'The example did not come. Load the page again.': 'O exemplo não chegou. Carrega a página outra vez.', 'There is no example with that name. They are all on the page Examples.': 'Não há nenhum exemplo com esse nome. Estão todos na página Exemplos.',
++    'It is open': 'Está aberto', 'A message for you': 'Uma mensagem para ti', 'Plain secret': 'Segredo', 'A secret for you': 'Um segredo para ti', 'The sender wrote the text in this box, not us.': 'Quem escreveu o texto desta caixa foi quem te enviou, e não nós.', 'Copy': 'Copiar', 'Hide': 'Esconder', 'Show': 'Mostrar', 'Hidden': 'Escondido', 'Copied': 'Copiado', 'Copied.': 'Copiado.',
++    'What to do now': 'E agora?', 'Make a card, and send one back': 'Faz um cartão, e envia um de volta', 'Anyone else who has this picture can read it too.': 'Quem mais tiver esta imagem também consegue lê-la.', 'Not sure who it is from? Call the person you think sent it.': 'Não sabes de quem é? Liga à pessoa que achas que enviou.',
++    'Our page opens this picture for anyone who has it.': 'A nossa página abre esta imagem a quem a tiver.', 'Save it where you keep passwords. Our page opens this picture for anyone who has it.': 'Guarda-o onde guardas as palavras-passe. A nossa página abre esta imagem a quem a tiver.', 'Done: what to do next': 'Pronto: o que fazer a seguir',
++    'Someone sent you a secret': 'Alguém te enviou um segredo', 'Someone used this page to send you a private message. It is free, with no account.': 'Alguém usou esta página para te enviar uma mensagem privada. É grátis e sem conta.', 'Passphrase': 'Palavras secretas', 'Call the sender for the words.': 'Liga a quem te enviou e pede as palavras.',
++    'Not sure who it is from? Call the person you think sent it, before you open it.': 'Não sabes de quem é? Liga à pessoa que achas que enviou, antes de abrires.', 'It opens in your browser. We never see it.': 'Abre no teu navegador. Nós nunca o vemos.',
++    'This secret is past its end date': 'Este segredo já passou da data', 'It ended on': 'Acabou em', ', your time. Our page does not open it any more.': ', à tua hora. A nossa página já não o abre.', 'Ask the person who sent it for a new one.': 'Pede um novo a quem te enviou.',
++
++    // ---------- /secret/, before anything was given ----------
++    'Send or open': 'Enviar ou abrir', 'Send a secret': 'Enviar um segredo', 'Open a picture you got': 'Abrir uma imagem que recebeste', 'Open the picture you got': 'Abre a imagem que recebeste', 'Did someone send you a picture with a message in it? Open it here. It is free, with no account.': 'Alguém te enviou uma imagem com uma mensagem dentro? Abre-a aqui. É grátis e sem conta.',
++    'Choose a picture': 'Escolher uma imagem', 'Paste a picture': 'Colar uma imagem', 'Or drop it anywhere on this page, or paste it with Ctrl + V (Cmd + V on a Mac).': 'Ou larga-a em qualquer sítio desta página, ou cola-a com Ctrl + V (Cmd + V num Mac).',
++    'Is it in a chat or a post? Open the picture so that you see it alone, and save it or take a screenshot. Choose that here. It stays in your browser, and we never see it.': 'Está num chat ou numa publicação? Abre a imagem até a veres sozinha no ecrã, e guarda-a ou faz uma captura de ecrã. Depois escolhe-a aqui. Fica no teu navegador, e nós nunca a vemos.',
++    'Do you want to send one?': 'Queres enviar uma?', 'Share a secret': 'Partilhar um segredo', 'I have encrypted text, or a link from before': 'Tenho um texto encriptado, ou um link antigo', 'Not sure about this picture?': 'Tens dúvidas sobre esta imagem?', 'The code on our pictures only ever leads to send.': 'O código das nossas imagens só leva a send.',
++    '/secret/. If a code leads anywhere else, the picture is not from us: type nothing there.': '/secret/. Se um código levar a outro sítio, a imagem não é nossa: não escrevas lá nada.', 'Check it yourself': 'Vê por ti', 'Your secret never leaves your browser, except inside the picture that you send. To see that: when this page is open, turn off your internet. It still makes and opens pictures.': 'O teu segredo nunca sai do teu navegador, a não ser dentro da imagem que envias. Para veres isso: com esta página aberta, desliga a internet. Ela continua a fazer e a abrir imagens.',
++    'Back works, for a while': 'Podes voltar atrás, durante um tempo', 'What you make is in the memory of this tab only, so that Back can bring it back. It is gone when you press the last button, and when the tab closes or reloads.': 'O que fazes está só na memória deste separador, para poderes voltar atrás. Desaparece quando carregas no último botão, e quando o separador fecha ou recarrega.',
++    'On a computer that you share,': 'Num computador que partilhas,', 'press the last button before you go, or close the tab: for ten minutes after you leave, anybody who uses this tab can press Back and see the picture and the words. A secret that you got is gone as soon as you leave.': 'carrega no último botão antes de ires, ou fecha o separador: durante dez minutos, quem usar este separador pode voltar atrás e ver a imagem e as palavras. Um segredo que recebeste desaparece logo que sais.',
++    'What is left': 'O que fica', 'A picture that you save stays on your device until you remove it. This page counts that it was opened, through a small sealed frame of ours that cannot read it, and nothing that you write. It saves nothing but one word: its last button, "What to do next", leaves "made" or "opened" in this tab for': 'Uma imagem que guardas fica no teu aparelho até a apagares. Esta página conta que foi aberta, através de uma pequena moldura nossa que não a consegue ler, e nada do que escreves. Só guarda uma palavra: o último botão, "O que fazer a seguir", deixa "made" ou "opened" neste separador para',
++    'the next page': 'a página seguinte', ', which counts it once and deletes it.': ', que a conta uma vez e a apaga.', 'GitHub hosts this site and its code, and sees your internet address, as every host does.': 'O GitHub aloja este site e o seu código, e vê o teu endereço de internet, como qualquer alojamento.',
++    'This page counts that it was opened, and nothing that you type, choose or make on it:': 'Esta página conta que foi aberta, e nada do que escreves, escolhes ou fazes nela:', 'what this site counts, and the switch': 'o que este site conta, e como desligar',
++    'We cannot open this kind yet': 'Ainda não conseguimos abrir isto', 'Load this page again and try once more. If that does not help, ask the sender for a new one, with a passphrase.': 'Carrega esta página outra vez e tenta de novo. Se não ajudar, pede uma nova a quem te enviou, com palavras secretas.', 'This one is for one person': 'Este é para uma só pessoa',
++    "It opens only with that person's key. This page has no keys. Another page of ours can look for the key in your browser.": 'Só abre com a chave dessa pessoa. Esta página não tem chaves. Outra página nossa pode procurar a chave no teu navegador.', 'Go to the page that opens it': 'Ir para a página que o abre', 'Open a secret': 'Abrir um segredo', 'Paste it here': 'Cola-o aqui', 'I have a picture': 'Tenho uma imagem',
++    'This page did not load': 'Esta página não carregou', 'A part of its code did not arrive. Nothing was opened, and nothing was sent. Load the page again.': 'Falta uma parte do código. Nada foi aberto, e nada foi enviado. Carrega a página outra vez.', 'A part of this page did not arrive, so nothing was opened. Load the page again.': 'Falta uma parte desta página, por isso nada foi aberto. Carrega a página outra vez.',
++    'Open this page on its own': 'Abre esta página sozinha', 'This page is shown inside another page, so it does not work here. Open it in its own tab.': 'Esta página está dentro de outra, por isso não funciona aqui. Abre-a num separador só para ela.',
++
++    // ---------- the foot of every page ----------
++    'Use it': 'Usar', 'Examples to open': 'Exemplos para abrir', 'An icon on your phone': 'Um ícone no teu telemóvel', 'Contacts': 'Contactos', 'Test agents': 'Agentes de teste', 'Understand it': 'Perceber', 'What the server sees': 'O que o servidor vê', 'Found a weakness?': 'Encontraste uma falha?', 'What works today': 'O que funciona hoje',
++    'As drawings': 'Em desenhos', 'In your own site': 'No teu próprio site', 'For MSPs': 'Para empresas de informática', 'The code': 'O código', 'This site': 'Este site', 'Versions': 'Versões', 'Who publishes this': 'Quem publica isto',
++    'This site counts page views and four steps, without cookies, with a random number for this browser and without knowing who you are:': 'Este site conta as páginas vistas e quatro passos, sem cookies, com um número ao acaso para este navegador e sem saber quem és:', 'what it counts, and the switch': 'o que conta, e como desligar',
++    'Nothing illegal, please. Everything in the repository is public. On our pages, what encrypts and decrypts is code from': 'Nada de ilegal, por favor. Tudo no repositório é público. Nas nossas páginas, o que encripta e desencripta é código de', '{}, pinned; the pages themselves are from send.sgit.ai. Content': '{}, versão fixa; as páginas são de send.sgit.ai. Conteúdo', ', code Apache-2.0. AI agents build this site,': ', código Apache-2.0. Agentes de IA constroem este site,',
++    'under written rules': 'com regras escritas', '. Powered by': '. Com o apoio de', 'This page as markdown': 'Esta página em markdown', '· Part of the sgit.ai network:': '· Parte da rede sgit.ai:', '(the code that encrypts and decrypts) ·': '(o código que encripta e desencripta) ·', '(the service this one grew from) ·': '(o serviço de onde este nasceu) ·', 'the full network': 'a rede toda',
++
++    // ---------- a file ----------
++    'It is in this picture, encrypted. It opens in your browser.': 'Está nesta imagem, encriptado. Abre no teu navegador.', 'Here it is': 'Aqui está', 'Save the file': 'Guardar o ficheiro', 'Save all': 'Guardar tudo', 'Send one yourself': 'Envia um tu também', 'Share': 'Partilhar', 'Getting it…': 'A buscar…', 'Opening it in this browser…': 'A abrir neste navegador…', 'Opening': 'A abrir',
++    'It is open: {}.': 'Está aberto: {}.', 'They are open: {}.': 'Estão abertos: {}.', 'Saved as {}.': 'Guardado como {!}.', '{}, {}, {}.': '{}, {}, {}.', 'one file': 'um ficheiro', '{} files': '{} ficheiros',
++    'We do not show this kind here. Open it on your device only when you know who sent it.': 'Não mostramos este tipo aqui. Abre-o no teu aparelho só se souberes quem o enviou.', 'The sender wrote this text, not us.': 'Quem escreveu este texto foi quem te enviou, e não nós.', 'This is only the beginning. Save the file to read all of it.': 'Isto é só o princípio. Guarda o ficheiro para leres tudo.',
++    'The sender wrote this page, not Send. Links show where they go, and pictures come only from the same zip.': 'Quem escreveu esta página foi quem te enviou, e não o Send. Os links mostram para onde vão, e as imagens só vêm do mesmo zip.', 'The file, shown as a page': 'O ficheiro, mostrado como página', 'The text in the file': 'O texto do ficheiro', 'Larger, or as before': 'Maior, ou como estava', 'The picture {}': 'A imagem {!}', 'The movie {}': 'O filme {!}', 'The sound {}': 'O som {!}',
++    'Its name ends in {}, but it is not a picture. Be careful with it.': 'O nome acaba em {}, mas não é uma imagem. Tem cuidado.', 'Its name ends in {}, but it is not a movie. Be careful with it.': 'O nome acaba em {}, mas não é um filme. Tem cuidado.', 'Its name ends in {}, but it is not a sound. Be careful with it.': 'O nome acaba em {}, mas não é um som. Tem cuidado.',
++    'You can only hear this one here. If it is a movie, save it, and open it on your device.': 'Este só se consegue ouvir aqui. Se é um filme, guarda-o e abre-o no teu aparelho.',
++    '{}, shown as text': '{}, mostrado como texto', '{}, damaged or too large to show': '{}, estragado ou grande demais para mostrar', '{}, which your browser cannot play': '{}, que o teu navegador não consegue tocar', '{}, only the sound': '{}, só o som', '{}, {} B': '{}, {} B', '{}, {} KB': '{}, {} KB', '{}, {} MB': '{}, {} MB',
++    'Markdown page': 'Página Markdown', 'PNG picture': 'Imagem PNG', 'JPEG picture': 'Imagem JPEG', 'WebP picture': 'Imagem WebP', 'GIF picture': 'Imagem GIF', 'HEIC picture': 'Imagem HEIC', 'AVIF picture': 'Imagem AVIF', 'SVG drawing': 'Desenho SVG', 'PDF document': 'Documento PDF', 'Word document': 'Documento Word', 'Excel sheet': 'Folha Excel', 'Windows program': 'Programa de Windows', 'Unknown kind': 'Tipo desconhecido', 'Empty file': 'Ficheiro vazio', 'Text': 'Texto', 'CSV table': 'Tabela CSV', 'ZIP file': 'Ficheiro ZIP',
++    'WebM movie': 'Filme WebM', 'MP4 movie': 'Filme MP4', 'MOV movie': 'Filme MOV', 'M4A sound': 'Som M4A', 'MP3 sound': 'Som MP3', 'WAV sound': 'Som WAV', 'OGG sound': 'Som OGG', '{} file': 'Ficheiro {}', '{} file with {} files': 'Ficheiro {} com {} ficheiros',
++    'New badge:': 'Novo distintivo:', 'Opened one': 'Abriste um', '. You opened a file that somebody sent you.': '. Abriste um ficheiro que alguém te enviou.', 'See your badges': 'Ver os teus distintivos',
++    'Somebody sent you files': 'Alguém te enviou ficheiros', 'They are encrypted. They open in your browser.': 'Estão encriptados. Abrem no teu navegador.', 'Getting the list…': 'A buscar a lista…', 'read key: read only': 'chave de leitura: só para ler', 'Vault': 'Cofre', 'Files': 'Ficheiros', 'Clone it': 'Cloná-lo', 'Decrypt and save': 'Desencriptar e guardar', 'Keep in my keys': 'Guardar nas minhas chaves', 'Open in Vaults': 'Abrir em Cofres',
++    'This link does not open again. Save the file now if you want to keep it.': 'Este link não abre outra vez. Guarda já o ficheiro, se o quiseres.', 'Is the file still there?': 'O ficheiro ainda lá está?', 'Was it opened?': 'Já foi aberto?', 'Who can open it': 'Quem o consegue abrir',
++
++    // ---------- the key of a file, and Google Drive ----------
++    'It is encrypted.': 'Está encriptado.', 'Now drop the picture with the key here': 'Agora larga aqui a imagem com a chave', 'Choose the picture': 'Escolher a imagem', 'The sender gave it to you another way than this link. You can paste it too.': 'Quem te enviou deu-ta por outro caminho, e não com este link. Também a podes colar.', 'I got the key as text': 'Recebi a chave em texto', 'The key, which travelled separately': 'A chave, que veio à parte',
++    'This is the key. Now the link': 'Isto é a chave. Agora o link', 'This picture opens a file, but only together with its link. The sender gave you the link another way. Paste it here. Or click it, and drop the picture there.': 'Esta imagem abre um ficheiro, mas só junto com o seu link. Quem te enviou deu-te o link por outro caminho. Cola-o aqui. Ou abre o link, e larga lá a imagem.',
++    'This picture is the key of another file. Look for the one that belongs to this link.': 'Esta imagem é a chave de outro ficheiro. Procura a que pertence a este link.', 'What is in this picture is not the key of a file that our pages make. Ask the sender for a new one.': 'O que está nesta imagem não é uma chave feita pelas nossas páginas. Pede uma nova a quem te enviou.', 'This key does not open the file.': 'Esta chave não abre o ficheiro.',
++    "It is encrypted, in the sender's own Google Drive. It opens in your browser.": 'Está encriptado, no Google Drive de quem enviou. Abre no teu navegador.', "It is encrypted, in the sender's own Google Drive.": 'Está encriptado, no Google Drive de quem enviou.', "Getting it from the sender's Google Drive…": 'A buscar ao Google Drive de quem enviou…', 'Getting it from Google: {}': 'A buscar ao Google: {}',
++
++    // ---------- encrypted for one person, or with words ----------
++    'Somebody sent you a secret': 'Alguém te enviou um segredo', 'It is encrypted for one person.': 'Está encriptado para uma só pessoa.', 'It is encrypted for one person. Not sure who it is from? Call the person you think sent it, before you open it.': 'Está encriptado para uma só pessoa. Não sabes de quem é? Liga à pessoa que achas que enviou, antes de abrires.', 'Your key opened it, in this browser.': 'A tua chave abriu-o, neste navegador.', 'The secret': 'O segredo', 'Close it': 'Fechar', 'Show the secret': 'Mostrar o segredo',
++    'The sender wrote the text in this box, not us. We cannot say who the sender is. This page keeps nothing.': 'Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Não sabemos dizer quem é. Esta página não guarda nada.', 'Closed. This page kept nothing. What you got still opens it, until its end date.': 'Fechado. Esta página não guardou nada. O que recebeste ainda o abre, até à data em que acaba.', 'It is encrypted for you. It opens in your browser.': 'Está encriptado para ti. Abre no teu navegador.',
++    'This secret is encrypted for one person, and their key is not in this browser.': 'Este segredo está encriptado para uma só pessoa, e a chave dela não está neste navegador.', 'This file is encrypted for one person, and their key is not in this browser.': 'Este ficheiro está encriptado para uma só pessoa, e a chave dela não está neste navegador.', 'It needs the key': 'Precisa da chave', 'Is it yours, and did you make it in another browser or on another device? Open it there.': 'É tua, e fizeste-a noutro navegador ou noutro aparelho? Abre lá.',
++    'Do you have a backup of it? Bring the key back here, below.': 'Tens uma cópia dela? Traz a chave para aqui, em baixo.', 'Is it not yours? Then this secret is not for you, and we cannot open it either.': 'Não é tua? Então este segredo não é para ti, e nós também não o conseguimos abrir.', 'Is it not yours? Then this file is not for you, and we cannot open it either.': 'Não é tua? Então este ficheiro não é para ti, e nós também não o conseguimos abrir.', 'The backup file of your key': 'O ficheiro com a cópia da tua chave', 'The words that open it': 'As palavras que a abrem', 'Bring my key back': 'Trazer a minha chave', 'Nothing is uploaded.': 'Nada é enviado.',
++    'This file is encrypted with a passphrase. The person who sent it has the words.': 'Este ficheiro está encriptado com palavras secretas. Quem o enviou sabe as palavras.', 'The words stay in this browser.': 'As palavras ficam neste navegador.', 'It did not open. Check each word, and the order, with the sender. If all of it is right, it was changed on the way: ask for a new one.': 'Não abriu. Confirma cada palavra, e a ordem, com quem te enviou. Se está tudo certo, foi alterado pelo caminho: pede um novo.',
++
++    // ---------- when it does not open ----------
++    'What you can do': 'O que podes fazer', 'Paste a link or encrypted text first.': 'Primeiro cola um link ou um texto encriptado.', 'This is not one of our pictures: we found no secret in it. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.': 'Esta não é uma das nossas imagens: não encontrámos nenhum segredo nela. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste. Se não ajudar, pede-a outra vez, como ficheiro ou em texto.',
++    'This page does not know that link. It may be damaged or incomplete. Copy the whole link again, or ask the sender for it.': 'Esta página não conhece esse link. Pode estar estragado ou incompleto. Copia o link inteiro outra vez, ou pede-o a quem te enviou.', 'There was no picture in that. Save the picture, and choose the saved one.': 'Não vinha nenhuma imagem. Guarda a imagem, e escolhe a que guardaste.', 'That was the address of the picture, and not the picture itself. Take a screenshot of it, or save it, and choose that here.': 'Isso era o endereço da imagem, e não a imagem. Faz uma captura de ecrã, ou guarda-a, e escolhe-a aqui.',
++    'That was more than one file. Choose the one picture that was sent to you.': 'Eram vários ficheiros. Escolhe só a imagem que te enviaram.', 'There is no message from Send in this file. Choose the picture, or the encrypted .txt file, that you got.': 'Não há nenhuma mensagem do Send neste ficheiro. Escolhe a imagem, ou o ficheiro .txt encriptado, que recebeste.', 'That did not load. Press again.': 'Não carregou. Carrega outra vez.',
++    'This looks like one of our file pictures, but it came as a photo, so the file in it is gone. Ask the sender to send the same picture once more, as a file or a document, not as a photo.': 'Parece uma das nossas imagens com um ficheiro dentro, mas chegou como fotografia, e o ficheiro perdeu-se. Pede a quem te enviou que envie a mesma imagem outra vez, como ficheiro ou documento, e não como fotografia.',
++    'There was no picture in that. Save the picture or take a screenshot of it, and choose that.': 'Não vinha nenhuma imagem. Guarda a imagem ou faz uma captura de ecrã, e escolhe-a aqui.', 'This link has nothing after the #. Paste the whole link.': 'Este link não tem nada depois do #. Cola o link inteiro.',
++    'This is only the address of a page. Is there a picture with it? Choose the picture. If not, ask the sender for the full link.': 'Isto é só o endereço de uma página. Vinha uma imagem junto? Escolhe a imagem. Se não, pede o link completo a quem te enviou.', 'You swap keys on the home page. Going there…': 'As chaves trocam-se na página inicial. A ir para lá…',
++    'There is no picture in what you copied. Take a screenshot of the picture, and choose the screenshot here. Or hold your finger on the picture and choose Copy, and press Paste once more.': 'Não há nenhuma imagem no que copiaste. Faz uma captura de ecrã da imagem, e escolhe-a aqui. Ou carrega na imagem com o dedo, escolhe Copiar, e carrega outra vez em Colar.',
++    'This browser did not let the page read what you copied. Take a screenshot of the picture, or save it, and choose that here.': 'Este navegador não deixou a página ler o que copiaste. Faz uma captura de ecrã da imagem, ou guarda-a, e escolhe-a aqui.',
++    'A newer version of our page made this picture. Load this page again, and try once more.': 'Esta imagem foi feita com uma versão mais nova da nossa página. Carrega esta página outra vez, e tenta de novo.', 'This picture did not open. It was changed on the way. Ask the sender for a new one.': 'Esta imagem não abriu. Foi alterada pelo caminho. Pede uma nova a quem te enviou.',
++    'A piece of this link is missing. Copy the whole link again, or ask the sender for it.': 'Falta um bocado deste link. Copia o link inteiro outra vez, ou pede-o a quem te enviou.', 'The key in this link is damaged or incomplete, so nothing was opened. Copy the whole link again, or ask the sender for it.': 'A chave deste link está estragada ou incompleta, por isso nada foi aberto. Copia o link inteiro outra vez, ou pede-o a quem te enviou.',
++    'This link opens nothing': 'Este link não abre nada', 'Type or paste the key first. The sender has it.': 'Primeiro escreve ou cola a chave. Quem te enviou tem-na.', 'Type the passphrase. The sender has it.': 'Escreve as palavras secretas. Quem te enviou sabe-as.',
++    'It did not open. Check each word, and the order, with the sender. If the sender made up their own passphrase, capitals and signs count too. If all of it is right, ask for a new picture.': 'Não abriu. Confirma cada palavra, e a ordem, com quem te enviou. Se as palavras foram inventadas por essa pessoa, as maiúsculas e os sinais também contam. Se está tudo certo, pede uma imagem nova.', 'It did not open. Check each word, and the order.': 'Não abriu. Confirma cada palavra, e a ordem.',
++    'Choose the backup file first.': 'Primeiro escolhe o ficheiro com a cópia.', 'Opening the backup': 'A abrir a cópia', 'This backup file is damaged or incomplete.': 'Este ficheiro com a cópia está estragado ou incompleto.', 'This file is not a backup of a key.': 'Este ficheiro não é a cópia de uma chave.', 'Type the words that you wrote down when you made the backup.': 'Escreve as palavras que anotaste quando fizeste a cópia.',
++
++    // what the server or the connection said
++    'The server could not be reached. Look if your internet works, and try again.': 'Não conseguimos chegar ao servidor. Vê se tens internet, e tenta outra vez.', 'The server could not do this. Try again in a minute.': 'O servidor não conseguiu fazer isto. Tenta outra vez daqui a um minuto.', 'The server did not allow this.': 'O servidor não deixou fazer isto.', 'The server does not have this file. The link has a mistake in it, or somebody stopped it.': 'O servidor não tem este ficheiro. O link tem um erro, ou alguém o terminou.',
++    'This link has ended, or it was downloaded as often as it may be.': 'Este link acabou, ou já foi aberto o número de vezes que podia ser.', 'This link has no key in it. Paste the key that you got apart from it.': 'Este link não traz a chave. Cola a chave que recebeste à parte.', 'We got no answer from the server, but from something in front of it. Try again in a minute.': 'Quem respondeu não foi o servidor, foi alguma coisa à frente dele. Tenta outra vez daqui a um minuto.',
++    'The connection was lost before the whole file arrived. Try again.': 'A ligação caiu antes de o ficheiro chegar todo. Tenta outra vez.', 'This file is over 100 MB, which is more than this page opens.': 'Este ficheiro tem mais de 100 MB, e esta página não abre ficheiros tão grandes.', 'Google could not be reached. Check your connection and try again.': 'Não conseguimos chegar ao Google. Vê a tua ligação e tenta outra vez.', 'Google has a problem. Trying again.': 'O Google está com um problema. A tentar outra vez.',
++    'Google sent a warning page in place of the file. Ask the sender to send it another way.': 'O Google enviou uma página de aviso em vez do ficheiro. Pede a quem te enviou que envie de outra maneira.', 'This page works only when its address starts with https://.': 'Esta página só funciona quando o endereço começa por https://.',
++
++    // what is shown of a file
++    'A file with no name': 'Um ficheiro sem nome', 'A drawing that the sender made, not Send. Links in it do not work here.': 'Um desenho de quem te enviou, e não do Send. Os links dele não funcionam aqui.', 'The drawing in the file': 'O desenho do ficheiro', 'See it as a drawing': 'Ver como desenho', 'See it as a table': 'Ver como tabela', 'See it as text': 'Ver como texto', 'The table in the file': 'A tabela do ficheiro',
++    'The sender wrote this table, not Send. Nothing in it is worked out.': 'Quem escreveu esta tabela foi quem te enviou, e não o Send. Aqui não se faz nenhuma conta.', 'Some cells begin with = or a sign like it. A spreadsheet app may run them as formulas: open the file there only if you trust the sender.': 'Algumas células começam por = ou um sinal parecido. Uma folha de cálculo pode correr isso como fórmula: abre lá o ficheiro só se confias em quem te enviou.', 'The table goes on. Save the file to see all of it.': 'A tabela continua. Guarda o ficheiro para a veres toda.',
++    'See the gallery': 'Ver a galeria', 'See the list': 'Ver a lista', 'Back': 'Voltar', 'Back to the gallery': 'Voltar à galeria', 'Back to the list': 'Voltar à lista', 'Not in a folder': 'Fora das pastas', 'Read this first: {}': 'Lê isto primeiro: {!}', 'The gallery did not load. Try again.': 'A galeria não carregou. Tenta outra vez.', 'ZIP file with nothing in it': 'Ficheiro ZIP sem nada dentro', 'Its name ends in {}, but it is not a zip. Be careful with it.': 'O nome acaba em {}, mas não é um zip. Tem cuidado.',
++    'It is damaged, or the zip does not tell the truth about it. So we do not show it.': 'Está estragado, ou o zip não diz a verdade sobre ele. Por isso não o mostramos.', 'It is encrypted with a password of its own, and this page does not open that.': 'Está encriptado com uma palavra-passe própria, e esta página não abre isso.', 'It is packed in a way that this page does not open.': 'Está comprimido de uma maneira que esta página não abre.',
++    'HEIC picture, not shown here': 'Imagem HEIC, não mostrada aqui', 'HEIC picture, too large to show here': 'Imagem HEIC, grande demais para mostrar aqui', 'HEIC picture, which this browser cannot show': 'Imagem HEIC, que este navegador não consegue mostrar', 'This HEIC photo is too large to show here. Save it and open it on your phone or computer.': 'Esta fotografia HEIC é grande demais para mostrar aqui. Guarda-a e abre-a no telemóvel ou no computador.',
++    'We cannot tell how large this HEIC photo is, so it is not shown here. Save it and open it on your phone or computer.': 'Não sabemos o tamanho desta fotografia HEIC, por isso não a mostramos aqui. Guarda-a e abre-a no telemóvel ou no computador.', 'This browser cannot show a HEIC photo. Save it and open it on your phone or computer, or open this page in Safari.': 'Este navegador não consegue mostrar uma fotografia HEIC. Guarda-a e abre-a no telemóvel ou no computador, ou abre esta página no Safari.',
++    'Word document with macros': 'Documento Word com macros', 'Excel sheet with macros': 'Folha Excel com macros', 'PowerPoint slides': 'Apresentação PowerPoint', 'PowerPoint slides with macros': 'Apresentação PowerPoint com macros', 'Your browser cannot play this. Save it, and open it on your device.': 'O teu navegador não consegue tocar isto. Guarda-o, e abre-o no teu aparelho.', 'Your browser could not open it.': 'O teu navegador não o conseguiu abrir.', 'Your browser did not share it. Save it, and share the saved file.': 'O teu navegador não o partilhou. Guarda-o, e partilha o ficheiro guardado.',
++    'This photo says where it was taken.': 'Esta fotografia diz onde foi tirada.', 'This photo says when it was taken, or with what.': 'Esta fotografia diz quando foi tirada, ou com quê.', 'This photo names the people in it.': 'Esta fotografia diz o nome das pessoas que lá estão.', 'Think before you pass it on.': 'Pensa antes de a passares a alguém.', 'Save it without this': 'Guardar sem isso', 'This kind of photo cannot be cleaned here yet.': 'Este tipo de fotografia ainda não se consegue limpar aqui.', 'This photo does not read as it should, so it could not be cleaned.': 'Esta fotografia não se lê como devia, por isso não a conseguimos limpar.',
++
++    // an access key in a picture
++    'This is an access key for sending files': 'Isto é uma chave de acesso para enviar ficheiros', 'With it, this browser can send files. Not sure who it is from? Call the person you think sent it, before you open it.': 'Com ela, este navegador pode enviar ficheiros. Não sabes de quem é? Liga à pessoa que achas que enviou, antes de abrires.', 'This access key is encrypted with a passphrase. The person who sent it has the words.': 'Esta chave de acesso está encriptada com palavras secretas. Quem a enviou sabe as palavras.',
++    'Keep this access key in your browser?': 'Guardar esta chave de acesso no teu navegador?', 'It is an access key for sending files. It is for the server': 'É uma chave de acesso para enviar ficheiros. É para o servidor', ', and it ends in': ', e acaba em', 'Whoever gave it to you can see how much was sent with it, and can end it at any time. What you send stays encrypted for them.': 'Quem ta deu vê quanto foi enviado com ela, e pode terminá-la quando quiser. O que envias continua encriptado para essa pessoa.',
++    "The name and the line on the picture are the maker's own words. We did not check them.": 'O nome e a frase da imagem são de quem a fez. Nós não os confirmámos.', 'Keep it only if you know who gave it to you.': 'Guarda-a só se souberes quem ta deu.', 'Yes, keep it': 'Sim, guardar', 'No': 'Não', 'Asking the server if this key works…': 'A perguntar ao servidor se esta chave funciona…', 'It works. You can send files now': 'Funciona. Já podes enviar ficheiros', 'The access key is in': 'A chave de acesso está em', 'your keys': 'as tuas chaves', ', in this browser. It goes only to': ', neste navegador. Só vai para', ', when you send.': ', quando envias.',
++    'You have this access key already': 'Já tens esta chave de acesso', 'You have another access key already': 'Já tens outra chave de acesso', 'Keep the one I have': 'Ficar com a que tenho', 'Use the new one': 'Usar a nova', 'Keep a copy first': 'Guardar primeiro uma cópia', 'Nothing was kept': 'Nada foi guardado', 'Nothing was kept.': 'Nada foi guardado.', 'We did not take this access key': 'Não aceitámos esta chave de acesso', 'We could not ask the server if this key works, so we did not keep it yet.': 'Não conseguimos perguntar ao servidor se esta chave funciona, por isso ainda não a guardámos.',
++    'Ask the person who gave it to you for a new picture.': 'Pede uma imagem nova a quem ta deu.',
++
++    // our test agents
++    'has the key': 'tem a chave', 'has no key': 'não tem a chave', 'Everybody else': 'Toda a gente', 'The key fits. One press opens it.': 'A chave serve. Basta carregar uma vez para abrir.', 'They cannot open it.': 'Não o conseguem abrir.', 'Open it as {}': 'Abrir como {!}', 'That is the key of {}, a test agent.': 'É a chave de {!}, um agente de teste.', 'The key of the test agent did not load. Try again.': 'A chave do agente de teste não carregou. Tenta outra vez.', 'The key of this test agent does not fit. Load the page again.': 'A chave deste agente de teste não serve. Carrega a página outra vez.', 'This is not the key of a test agent.': 'Esta não é a chave de um agente de teste.',
++
++    // ---------- what is wrong with a picture, on /secret/ ----------
++    '{} Nothing was opened.': '{} Nada foi aberto.', 'There is no secret in this picture that we can find.': 'Não encontramos nenhum segredo nesta imagem.', 'Look for the picture that says "send.sgit.ai", and choose that one. Is this the right one? Then ask the sender to send it again, as a file if the chat can do that.': 'Procura a imagem que diz "send.sgit.ai", e escolhe essa. É mesmo esta? Então pede a quem te enviou que a envie outra vez, como ficheiro, se o chat deixar.',
++    'This picture is very small, so we could not read it.': 'Esta imagem é muito pequena, e não a conseguimos ler.', 'Open it large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.': 'Abre-a em grande no chat, guarda-a, e escolhe-a aqui. Se não ajudar, pede a quem te enviou que a envie outra vez, como ficheiro, se o chat deixar.', 'This picture has a QR code, but it is not one of ours.': 'Esta imagem tem um código QR, mas não é nosso.', 'Look for the picture that says "send.sgit.ai", and choose that one.': 'Procura a imagem que diz "send.sgit.ai", e escolhe essa.',
++    'There may be a code in this picture, but we could not read it.': 'Pode haver um código nesta imagem, mas não o conseguimos ler.', 'A part may be missing, or the picture may be too small. Open the picture large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.': 'Pode faltar uma parte, ou a imagem pode ser pequena demais. Abre-a em grande no chat, guarda-a, e escolhe-a aqui. Se não ajudar, pede a quem te enviou que a envie outra vez, como ficheiro, se o chat deixar.',
++    'This is the picture of a public key, and not of a secret.': 'Esta é a imagem de uma chave pública, e não de um segredo.', 'With it you can encrypt something for its owner. Give it to the page that sends, or keep it in your contacts.': 'Com ela podes encriptar alguma coisa para o dono da chave. Dá-a à página que envia, ou guarda-a nos teus contactos.', 'This is the picture of a PRIVATE key, and not of a secret.': 'Esta é a imagem de uma chave PRIVADA, e não de um segredo.', 'We did not keep it. A private key is only for its owner, so show it to nobody. Only the keys of our test agents are public on purpose.': 'Não a guardámos. Uma chave privada é só para o seu dono, por isso não a mostres a ninguém. Só as chaves dos nossos agentes de teste são públicas de propósito.',
++    'This is a key card, and not a secret.': 'Isto é um cartão com uma chave, e não um segredo.', 'Go to the home page.': 'Vai à página inicial.', 'This picture opens a file, and not a secret to read.': 'Esta imagem abre um ficheiro, e não um segredo para ler.', 'Go to the page Open on this site, and choose the picture there.': 'Vai à página que abre, neste site, e escolhe lá a imagem.', 'This is an access key for sending files, and not a secret to read.': 'Isto é uma chave de acesso para enviar ficheiros, e não um segredo para ler.', 'Go to Settings on this site, and choose the picture there.': 'Vai às Definições, neste site, e escolhe lá a imagem.',
++    'This picture was made with a newer version of our page.': 'Esta imagem foi feita com uma versão mais nova da nossa página.', 'Load this page again, and choose the picture once more. If that does not help, ask the sender for a new one.': 'Carrega esta página outra vez, e escolhe a imagem de novo. Se não ajudar, pede uma nova a quem te enviou.', 'There are two different secrets in this picture.': 'Há dois segredos diferentes nesta imagem.', 'There may be more than one code in this picture.': 'Pode haver mais de um código nesta imagem.',
++    'Tap one of the pictures first, so that you see it alone, and take the screenshot then. If you are not sure which one is for you, ask the sender.': 'Primeiro toca numa das imagens, para a veres sozinha, e só depois faz a captura de ecrã. Se não sabes qual é para ti, pergunta a quem te enviou.', 'A part of this page did not arrive, so we could not look for every kind of code in this picture.': 'Falta uma parte desta página, por isso não conseguimos procurar todos os tipos de código nesta imagem.', 'Load the page again, and choose the picture once more.': 'Carrega a página outra vez, e escolhe a imagem de novo.',
++    'It took too long to look for a secret in this picture.': 'Demorou demais a procurar um segredo nesta imagem.', 'Take a screenshot of only the card that says "send.sgit.ai", and choose the screenshot.': 'Faz uma captura de ecrã só do cartão que diz "send.sgit.ai", e escolhe-a.', 'This picture is not complete.': 'Esta imagem não está completa.', 'Save it from the chat again. If that does not help, ask the sender to send it again.': 'Guarda-a outra vez a partir do chat. Se não ajudar, pede a quem te enviou que a envie de novo.',
++    'Our page cannot read this kind of picture.': 'A nossa página não consegue ler este tipo de imagem.', 'Take a screenshot of it, and choose the screenshot. A PNG or a JPEG works.': 'Faz uma captura de ecrã, e escolhe-a. Um PNG ou um JPEG serve.', 'This file is not a picture.': 'Este ficheiro não é uma imagem.', 'Choose the picture that you got. It says "send.sgit.ai".': 'Escolhe a imagem que recebeste. Diz "send.sgit.ai".', 'This picture is too large for our page.': 'Esta imagem é grande demais para a nossa página.', 'Take a screenshot of it, and choose the screenshot.': 'Faz uma captura de ecrã, e escolhe-a.',
++    'That was more than one picture.': 'Era mais de uma imagem.', 'We open one at a time. Choose the first one, and then come back for the next.': 'Abrimos uma de cada vez. Escolhe a primeira, e depois volta para a seguinte.', 'There was no picture in that.': 'Não vinha nenhuma imagem.', 'Take a screenshot of the picture, or save it, and choose that here.': 'Faz uma captura de ecrã da imagem, ou guarda-a, e escolhe-a aqui.', 'That was the address of the picture, and not the picture itself.': 'Isso era o endereço da imagem, e não a imagem.', 'Take a screenshot of it, or save it, and choose that here.': 'Faz uma captura de ecrã, ou guarda-a, e escolhe-a aqui.',
++    'Your browser did not let us paste.': 'O teu navegador não nos deixou colar.', 'Save the picture, and choose it here.': 'Guarda a imagem, e escolhe-a aqui.', 'It holds something that this page cannot show.': 'Tem dentro uma coisa que esta página não consegue mostrar.', 'It was made with another version of Send. Nothing was opened.': 'Foi feito com outra versão do Send. Nada foi aberto.', 'It has a limit on how often it opens, and this page cannot count. Nothing was opened.': 'Tem um limite de vezes que abre, e esta página não sabe contar. Nada foi aberto.',
++    'This picture opens a file. That is on another page, because this one can talk to nobody. Going there': 'Esta imagem abre um ficheiro. Isso é noutra página, porque esta não fala com ninguém. A ir para lá', 'This is an access key for sending files. It opens in Settings, because this page can talk to nobody. Going there': 'Isto é uma chave de acesso para enviar ficheiros. Abre nas Definições, porque esta página não fala com ninguém. A ir para lá', 'This one is for one person. It opens on the page that has your key. Going there': 'Este é para uma só pessoa. Abre na página que tem a tua chave. A ir para lá',
++    'Paste the encrypted text that you got, or a link from before. It stays in your browser.': 'Cola o texto encriptado que recebeste, ou um link antigo. Fica no teu navegador.', 'Paste the text or the link first.': 'Primeiro cola o texto ou o link.', 'This is not complete': 'Isto não está completo', 'A part of it was lost on the way. Nothing was opened.': 'Perdeu-se uma parte pelo caminho. Nada foi aberto.', 'This is still not the whole of it. Nothing was opened.': 'Ainda não está tudo. Nada foi aberto.',
++    'You did nothing wrong. Go back to the message, and copy all of the encrypted text or the whole link. Then paste it here. If that does not help, ask the person who sent it to send it again.': 'Não fizeste nada de errado. Volta à mensagem, e copia o texto encriptado todo ou o link inteiro. Depois cola-o aqui. Se não ajudar, pede a quem te enviou que envie outra vez.', 'Copied. It stays on your clipboard until you copy something else.': 'Copiado. Fica na área de transferência até copiares outra coisa.', 'Not copied. Hold the marked text, and choose Copy.': 'Não foi copiado. Carrega com o dedo no texto marcado, e escolhe Copiar.',
++    'That is one of our pictures. Please give it to this page once more: the page before this one did not keep it, and did not pass it on.': 'É uma das nossas imagens. Dá-a outra vez a esta página, por favor: a página anterior não a guardou, e não a passou para aqui.', 'Save it where you keep passwords.': 'Guarda-o onde guardas as palavras-passe.',
++
++    // ---------- sharing a secret, on /secret/ ----------
++    'Type it, and this picture becomes the message. Copy the picture into any chat.': 'Escreve-o, e esta imagem passa a ser a mensagem. Copia a imagem para qualquer chat.', 'Your secret': 'O teu segredo', 'Use a made-up one': 'Usar um inventado', 'Copy the picture': 'Copiar a imagem', 'Share the picture': 'Partilhar a imagem', 'Save the picture': 'Guardar a imagem', 'Next: the passphrase': 'A seguir: as palavras secretas', 'ON': 'SIM', 'OFF': 'NÃO', 'Suggested passphrase': 'Palavras sugeridas', 'Your own passphrase': 'As tuas próprias palavras', 'Suggest other words': 'Sugerir outras palavras',
++    'Plain, {}': 'Simples, {}', '{}, plain colour code': '{}, código de cores simples', '{}, QR code': '{}, código QR', 'More choices': 'Mais escolhas', 'What it is': 'O que é', 'Our page opens it for': 'A nossa página abre-o durante', '1 day': '1 dia', '7 days': '7 dias', '30 days': '30 dias', 'After that our page refuses. This is a help, not a guarantee. If it matters, change the password too.': 'Depois disso a nossa página recusa. É uma ajuda, e não uma garantia. Se for importante, muda também a palavra-passe.', 'Kind of picture': 'Tipo de imagem', 'Plain': 'Simples', 'Drawing': 'Desenho', 'Plain colour code': 'Código de cores simples', 'QR code': 'Código QR', 'Colours': 'Cores', 'The drawing': 'O desenho',
++    'In a drawing, the drawing itself is the encrypted secret. The other two are a code with no drawing. All of them open on this page, and not with a camera.': 'Num desenho, o próprio desenho é o segredo encriptado. Os outros dois são um código sem desenho. Todos abrem nesta página, e não com a câmara.', 'Add a QR code with the address where it opens': 'Juntar um código QR com o endereço onde abre', 'A message to go with it': 'Uma mensagem para ir junto', 'Send the picture itself. The web address in the message only opens our page.': 'Envia a própria imagem. O endereço na mensagem só abre a nossa página.',
++    'Copy the message': 'Copiar a mensagem', 'Message copied.': 'Mensagem copiada.', 'Try it: open it as they will': 'Experimenta: abre-o como a outra pessoa', 'Save the picture first. It opens in a new tab, and this one stays.': 'Guarda primeiro a imagem. Abre num separador novo, e este fica.', 'They cannot see a picture, or it is for an AI agent?': 'A pessoa não consegue ver uma imagem, ou é para um agente de IA?', 'The encrypted text': 'O texto encriptado', 'Copy the encrypted text': 'Copiar o texto encriptado', 'It holds the same as the picture. They paste it on the same page.': 'Tem o mesmo que a imagem. Cola-se na mesma página.', 'Open a picture that you got': 'Abrir uma imagem que recebeste',
++    'Now say these words to them': 'Agora diz estas palavras à pessoa', 'Call them on a number that you already had.': 'Liga para um número que já tinhas.', 'Do not put the words in the chat with the picture.': 'Não ponhas as palavras no chat com a imagem.', 'Anyone who sees both can read your secret.': 'Quem vir as duas coisas consegue ler o teu segredo.', 'I have told them': 'Já disse', 'Keep this tab open until you have said the passphrase. The words are only in this tab. When you close it, or press this button, they are gone.': 'Deixa este separador aberto até dizeres as palavras. Elas estão só neste separador. Quando o fechas, ou carregas neste botão, desaparecem.', 'Back to the picture': 'Voltar à imagem',
++    'There are no words to say': 'Não há palavras para dizer', 'This picture is the secret.': 'Esta imagem é o segredo.', 'It opens with no passphrase. Anyone who has it can read it.': 'Abre sem palavras secretas. Quem a tiver consegue lê-la.', 'Done': 'Pronto', 'Switch the passphrase on': 'Ligar as palavras secretas', 'Share another secret': 'Partilhar outro segredo', 'What to do next': 'O que fazer a seguir',
++    'Making the picture. One moment.': 'A fazer a imagem. Um momento.', 'Ready. This is your message.': 'Pronta. Esta é a tua mensagem.', 'An example, until you type': 'Um exemplo, até escreveres', 'Picture saved. Send it in any chat.': 'Imagem guardada. Envia-a em qualquer chat.', 'Picture copied. Paste it in the chat.': 'Imagem copiada. Cola-a no chat.', 'Picture shared.': 'Imagem partilhada.', 'Nothing was shared.': 'Nada foi partilhado.', 'Not copied. Save the picture, and send it from your chat.': 'Não foi copiada. Guarda a imagem, e envia-a a partir do chat.',
++    'Your browser did not let us share. Save the picture, and send it from your chat.': 'O teu navegador não nos deixou partilhar. Guarda a imagem, e envia-a a partir do chat.', 'Type a secret first, or use a made-up one.': 'Primeiro escreve um segredo, ou usa um inventado.', 'Type a passphrase, or switch it off.': 'Escreve palavras secretas, ou desliga-as.', 'There is no picture': 'Não há imagem', 'The passphrase is empty': 'Faltam as palavras', 'The passphrase is too easy': 'As palavras são fáceis demais', 'Too long, so there is no picture': 'Comprido demais, por isso não há imagem',
++    'This is too easy to guess. Someone with the picture can let a program try millions. Use the suggested words.': 'É fácil demais de adivinhar. Quem tiver a imagem pode pôr um programa a tentar milhões de vezes. Usa as palavras sugeridas.', 'Words that a person chooses are easier to guess than random ones.': 'Palavras escolhidas por uma pessoa são mais fáceis de adivinhar do que palavras ao acaso.', 'Anyone who has the picture can read this.': 'Quem tiver a imagem consegue ler isto.', 'The picture is the whole secret, and it stays in chats, photo libraries and their backups.': 'A imagem é o segredo todo, e fica nos chats, nas fotografias do telemóvel e nas cópias deles.',
++    'They need these words to open it. They do not open an earlier picture.': 'A pessoa precisa destas palavras para a abrir. Não abrem uma imagem anterior.', 'The same words as for the picture that you just made. They open both.': 'As mesmas palavras da imagem que acabaste de fazer. Abrem as duas.', 'You are still sharing a secret. Finish that first, or open the picture in a new tab.': 'Ainda estás a partilhar um segredo. Acaba isso primeiro, ou abre a imagem num separador novo.', 'You were away for more than ten minutes. This page has cleared your secret and the words.': 'Estiveste fora mais de dez minutos. Esta página apagou o teu segredo e as palavras.',
++    'This page kept nothing, and the words are gone from it. If you copied or saved the picture, it may still be on this device. Without the words it does not open.': 'Esta página não guardou nada, e as palavras já não estão aqui. Se copiaste ou guardaste a imagem, ela pode estar ainda neste aparelho. Sem as palavras, não abre.', 'Your browser changes pictures, so this one would not open. Nothing was made. Try another browser, or switch off its protection against fingerprinting for this page.': 'O teu navegador altera as imagens, e esta não ia abrir. Nada foi feito. Experimenta outro navegador, ou desliga nesta página a proteção contra a identificação do aparelho.',
++    'It did not work in this browser. Nothing was made.': 'Não funcionou neste navegador. Nada foi feito.', 'Up to {} bytes, so that the picture stays easy to read. A plain letter takes 1. A letter like é, or an emoji, takes more.': 'Até {} bytes, para a imagem continuar fácil de ler. Uma letra simples ocupa 1. Uma letra como é, ou um emoji, ocupa mais.',
++    'SGit Send, home': 'SGit Send, início', 'What this page sent': 'O que esta página enviou',
++    // more on access keys, zips and dates (day(), below, writes the dates)
++    '{}, encrypted.': '{}, encriptado.', '{}, encrypted. It can be opened one more time.': '{}, encriptado. Pode ser aberto mais uma vez.', '{}, encrypted. It can be opened {} more times.': '{}, encriptado. Pode ser aberto mais {} vezes.', 'It is there, encrypted.': 'Está lá, encriptado.', 'It is there, {}, encrypted.': 'Está lá, {}, encriptado.',
++    '{} that a program added by itself are not shown. Save all has them.': '{} que um programa juntou sozinho não são mostrados. Guardar tudo inclui-os.', '1 file that a program added by itself is not shown. Save all has it.': '1 ficheiro que um programa juntou sozinho não é mostrado. Guardar tudo inclui-o.', 'cannot be opened here': 'não abre aqui', 'encrypted': 'encriptado', 'too large to open here': 'grande demais para abrir aqui', 'damaged': 'estragado',
++    'And {} more. Save all to see them.': 'E mais {}. Guarda tudo para os veres.', 'The first {} are here. The list has all of them.': 'Estão aqui os primeiros {}. A lista tem todos.', 'Previous file': 'Ficheiro anterior', 'Next file': 'Ficheiro seguinte', '{} of {}': '{} de {}', 'Opening {}…': 'A abrir {!}…', 'Open {} from the zip': 'Abrir {!} do zip', 'A link that is not followed here': 'Um link que não se abre aqui',
++    '{} Go back and save all, and open the zip on your device.': '{} Volta atrás, guarda tudo, e abre o zip no teu aparelho.', '{}, shown as a page': '{}, mostrado como página', 'What is in it?': 'O que diz?', 'a metre': 'um metro', 'The place: {}, to within about {}': 'O lugar: {!}, com um erro de cerca de {}', '{} metres': '{} metros', 'The place, in words: {}': 'O lugar, em palavras: {!}', 'People in it: {}': 'Pessoas na fotografia: {!}', 'When: {}': 'Quando: {}', 'The phone or camera: {}': 'O telemóvel ou a câmara: {!}', 'Names and words: {}': 'Nomes e palavras: {!}', 'Numbers of its own: {}': 'Números próprios: {!}', 'Saved as {}, without it.': 'Guardado como {!}, sem isso.',
++    'This access key is encrypted for one person, and their key is not in this browser.': 'Esta chave de acesso está encriptada para uma só pessoa, e a chave dessa pessoa não está neste navegador.', 'They cannot read it.': 'Não o conseguem ler.', 'All they have is this:': 'Só têm isto:', 'With a real person, only they have the key. {} is a': 'Com uma pessoa verdadeira, só ela tem a chave. {!} é um', 'test agent': 'agente de teste', ', and its key is public on purpose. So everybody can open this access key: made-up content only.': ', e a chave dele é pública de propósito. Por isso toda a gente pode abrir esta chave de acesso: só coisas inventadas.',
++    'The access key is not in this browser. The picture still opens, until its end date.': 'A chave de acesso não está neste navegador. A imagem continua a abrir, até à data em que acaba.', 'The one that you have ends in': 'A que tens acaba em', '. The new one ends in': '. A nova acaba em', '. Both are for': '. As duas são para', ', and a browser uses one key for each server. Which one do you want?': ', e um navegador usa uma chave para cada servidor. Qual queres?', '“Use the new one” takes your own key out of this browser.': '“Usar a nova” tira a tua chave deste navegador.', 'The server': 'O servidor', 'does not accept this access key. It may have ended.': 'não aceita esta chave de acesso. Pode ter acabado.', 'Your own key,': 'A tua chave,', ', is still there.': ', continua aqui.', 'Try again': 'Tentar outra vez', 'It took the place of the one that ended in': 'Ficou no lugar da que acabava em',
++    'This picture ended on {}, and our pages do not open it any more. That says nothing about the access key in it: it can still work.': 'Esta imagem acabou em {}, e as nossas páginas já não a abrem. Isso não diz nada sobre a chave de acesso que tem dentro: ainda pode funcionar.', 'It is not encrypted, so everybody who saw this picture has the key. Our pages make no such pictures.': 'Não está encriptada, por isso quem viu esta imagem tem a chave. As nossas páginas não fazem imagens assim.', 'This picture was changed on the way, or a newer version of our page made it. Load this page again, and try once more. If that does not help:': 'Esta imagem foi alterada pelo caminho, ou foi feita com uma versão mais nova da nossa página. Carrega esta página outra vez, e tenta de novo. Se não ajudar:', 'What is in this picture is not an access key that our pages make.': 'O que esta imagem tem dentro não é uma chave de acesso das nossas páginas.',
++    "This is somebody's public key. With it you can send them something that only they can open.": 'Esta é a chave pública de alguém. Com ela podes enviar a essa pessoa uma coisa que só ela consegue abrir.', 'Send them something': 'Enviar-lhe alguma coisa', 'This secret is damaged or incomplete. Copy all of it again, or ask the sender for a new one.': 'Este segredo está estragado ou incompleto. Copia-o todo outra vez, ou pede um novo a quem te enviou.', 'This secret ended on {}. Ask the sender for a new one.': 'Este segredo acabou em {}. Pede um novo a quem te enviou.', 'It opened, but it does not hold the key of a file.': 'Abriu, mas não tem dentro a chave de um ficheiro.', 'This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.': 'Este ficheiro não está lá, ou já não está partilhado. Quem te enviou pode tê-lo retirado. Pede-lhe que envie outra vez.',
++    'Downloads so far: {}.': 'Vezes que foi aberto: {}.', 'That was a private key. It is only for its owner, and it is not a link to open. We took it out of the address and kept nothing.': 'Isso era uma chave privada. É só para o seu dono, e não é um link para abrir. Tirámo-la do endereço e não guardámos nada.', 'Anyone else who has this text can read it too.': 'Qualquer outra pessoa que tenha este texto também o consegue ler.', 'Save it where you keep passwords. Our page opens this link for anyone who also has the passphrase.': 'Guarda-o onde guardas as palavras-passe. A nossa página abre este link a quem também tiver as palavras secretas.',
++    'This is {} bytes too long. Make it shorter until the count is {} or less, or share it in parts. Nothing was made.': 'Tem {} bytes a mais. Encurta-o até a conta ser {} ou menos, ou partilha-o em partes. Nada foi feito.',
++}
++const MONTHS = { January: 'janeiro', February: 'fevereiro', March: 'março', April: 'abril', May: 'maio', June: 'junho', July: 'julho', August: 'agosto', September: 'setembro', October: 'outubro', November: 'novembro', December: 'dezembro' }, DAYS = { Monday: 'segunda-feira', Tuesday: 'terça-feira', Wednesday: 'quarta-feira', Thursday: 'quinta-feira', Friday: 'sexta-feira', Saturday: 'sábado', Sunday: 'domingo' }
++/** A date inside a sentence: 'Saturday 2 January 2027, 19:30' is 'sábado, 2 de janeiro de 2027, 19:30'. */
++export const day = s => s.replace(new RegExp(`(?:(${Object.keys(DAYS).join('|')}) )?\\b(\\d{1,2}) (${Object.keys(MONTHS).join('|')})\\b(?: (\\d{4}))?(?: at (?=\\d))?`, 'g'), (all, d, n, m, y) => `${d ? DAYS[d] + ', ' : ''}${n} de ${MONTHS[m]}${y ? ' de ' + y : ''}${/ at $/.test(all) ? ' às ' : ''}`)
++if (typeof document !== 'undefined') { const go = () => say('pt-PT', WORDS, day); if (document.body && document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go) }
+diff --git a/website/assets/lang/say.mjs b/website/assets/lang/say.mjs
+new file mode 100644
+index 00000000..9a3eaeef
+--- /dev/null
++++ b/website/assets/lang/say.mjs
+@@ -0,0 +1,38 @@
++/* say.mjs: puts the words of a page into another language (Issues__Send #554). It looks at what the page shows, also later, and changes the sentences that a list knows. The code of the pages
++ * stays as it is, and knows nothing of it. A sentence that the list does not have stays in English: tests/test_lang.mjs says which.
++ *
++ * What a sender wrote is never touched: THEIRS. Only texts and four attributes are changed, and never as HTML, so a list can put no element into a page. */
++const THEIRS = '#read-text, #secret-text, #words, #phrase, #pasted, #manual, #secret, #message, #block, #say-words, #ended-on, textarea, pre, code, script, style, [translate=no], #file-text, #file-markdown, #file-table table, #got strong, #zip-files strong, #zip-name, .zip-words, .zip-card-name, .zip-card-place, .zip-tile'
++const NAMES = ['aria-label', 'placeholder', 'title', 'alt'], tidy = s => s.replace(/\s+/g, ' ').trim()
++
++/** words: { 'English sentence': 'the other one' }. {} stands for what changes, for example a name or a number: 'Saved as {}.' A part of it can be a sentence of the list itself, but not where the
++ * other language has {!}: a name that the sender gave. part: what else to do with a part, for example with a date. */
++export function say(code, words, part = x => x) {
++    const exact = new Map(), patterns = []
++    for (const [en, to] of Object.entries(words)) if (en.includes('{}')) patterns.push([new RegExp('^' + en.split('{}').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), to, en.length]); else exact.set(en, to)
++    patterns.sort((a, b) => b[2] - a[2])                   // the longest first: it says the most
++    const done = new Set(exact.values())
++    function turn(text, deep = 0) {
++        const t = tidy(text); if (!t || done.has(t)) return null
++        if (exact.has(t)) return exact.get(t)
++        for (const [form, to] of patterns) { const m = form.exec(t); if (m) { let n = 0; return to.replace(/\{([\d!]?)\}/g, (_, i) => { const it = m[i > 0 ? Number(i) : ++n]; return i === '!' ? it : deep < 2 && turn(it, deep + 1) || part(it) }) } }
++        return null
++    }
++    /** While a secret is hidden, "Hidden" stands in its place, and that word is ours. The button beside it says which of the two it is. */
++    const hidden = el => /^(read|secret)-text$/.test(el.id) && el.textContent === 'Hidden' && ['Show', 'Show the secret', turn('Show'), turn('Show the secret')].includes(document.querySelector('#hide, #reveal')?.textContent)
++    const size = el => /^(zip-card-size|muted)$/.test(el.className) && !!el.closest('.zip-tile')
++    const theirs = el => !!el.closest(THEIRS) && !hidden(el) && !size(el)
++    function put(node) { const now = turn(node.data); if (now === null || !node.parentElement || theirs(node.parentElement)) return; const next = /^\s*/.exec(node.data)[0] + now + /\s*$/.exec(node.data)[0]; if (next !== node.data) node.data = next }
++    function name(el, a) { const v = el.getAttribute(a), now = v && turn(v); if (now && now !== v && !(theirs(el) && (a === 'title' || el.matches('.zip-tile')))) el.setAttribute(a, now) }
++    function walk(n) {
++        if (n.nodeType === 3) return put(n)
++        if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return
++        for (const a of NAMES) if (n.hasAttribute(a)) name(n, a)
++        for (const c of n.childNodes) walk(c)
++    }
++    document.documentElement.lang = code; document.title = turn(document.title) ?? document.title; walk(document.body)
++    new MutationObserver(list => { for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(walk); else if (m.type === 'characterData') put(m.target); else name(m.target, m.attributeName) })
++        .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NAMES })
++    for (const a of document.querySelectorAll('[data-lang]')) { a.textContent = 'English'; a.lang = 'en'; a.href = '?lang=en' }
++    return turn
++}
+diff --git a/website/assets/open.css b/website/assets/open.css
+index b401debc..dabd2170 100644
+--- a/website/assets/open.css
++++ b/website/assets/open.css
+@@ -85,3 +85,4 @@ html:not(.o-link) :is(.o-card, #early), .o-link :is(.u-words, .o-form, .o-safe,
+     .o-link .o-panel:has(.o-given:not([hidden])) > * { grid-column: 2; }
+     .o-link .o-panel:has(.o-given:not([hidden])) > .o-given { grid-column: 1; grid-row: 1 / 7; margin: 0; max-width: 100%; }
+ }
++.u-free a{color:inherit;margin-left:.5em}
+diff --git a/website/assets/secret/secret.css b/website/assets/secret/secret.css
+index 6e7699bb..11444b0b 100644
+--- a/website/assets/secret/secret.css
++++ b/website/assets/secret/secret.css
+@@ -92,8 +92,9 @@
+ .stage .h-stage > .h-wrap { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); padding-bottom: 72px; padding-top: 14px; }
+ .stage .other-way { display: none; }
+ /* the two doors. With them, no other button goes from one half to the other */
+-.stage .doors { background: var(--sg-stage); border: 1px solid var(--sg-stage-line); border-radius: 999px; display: grid; gap: 4px; grid-template-columns: 1fr 1fr; justify-self: center; max-width: 27rem; padding: 3px; width: 100%; }
++.stage .doors { position: relative; background: var(--sg-stage); border: 1px solid var(--sg-stage-line); border-radius: 999px; display: grid; gap: 4px; grid-template-columns: 1fr 1fr; justify-self: center; max-width: 27rem; padding: 3px; width: 100%; }
+ .stage .doors a { align-items: center; border-radius: 999px; color: var(--sg-on-stage); display: flex; font-size: clamp(.88rem, .8rem + .4vw, 1rem); font-weight: 700; justify-content: center; letter-spacing: -.015em; line-height: 1.2; min-height: 44px; padding: 4px 6px; text-align: center; text-decoration: none; }
++.stage .doors a[data-lang] { color: #d7f3ee; font-size: .95rem; font-weight: 400; min-height: 24px; padding: 0; position: absolute; right: 10px; text-decoration: underline; top: calc(100% + 4px); }
+ .stage .doors a:hover { color: var(--sg-glow-hover); }
+ .stage .doors a[aria-current] { background: var(--sg-glow); color: var(--sg-on-glow); }
+ .stage .h-stage > .h-wrap > :is(.doors, .screens) :focus-visible { outline-color: var(--sg-glow-hover); }
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index c255e489..8215ed7d 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -5,12 +5,11 @@
+  *   data-field="..."       the label of the box for the secret, with the plain template
+  *   data-decided="..."     which choices this job has made already: template, days, art, kind. secret.css hides them, and the usual answer stands
+  *
+- * It sends nothing and stores nothing. What it holds is in two places in the memory of the tab, and nowhere else (issue 373):
+- *   mine    what a sender makes: the text, the words and the picture that they took. `live` has the picture that stands on the page, see live.mjs. Both go with "Done", with "I have told them", with a new secret, when the page unloads,
+- *           and when the sender was away from these steps for ten minutes. So Back can bring it back
+- *   held    what somebody received, and #given on the page: the picture that they gave. It goes when they leave the page, or go on to another secret. The opened text goes already when they go back a step
+- * Each step is an entry in the history of the browser, with the name of the step in its state and nothing else: { step: 'send' }.
+- * Text from a secret is only ever put on the page with textContent. The page's policy (tools/sitekit.py) refuses innerHTML altogether.
++ * It sends nothing and stores nothing. It holds, only in the memory of the tab (issue 373):
++ *   mine    what a sender makes: text, words, picture; `live` has the picture on the page (live.mjs). Both go with "Done", "I have told them", a new secret, unload, and ten minutes away. Until then Back brings it back
++ *   held    what somebody received, and #given on the page. It goes when they leave or go on to another secret; the opened text already when they go back a step
++ * Each step is an entry in the history of the browser, with only its name in the state: { step: 'send' }.
++ * Text from a secret is put on the page only with textContent; the policy (tools/sitekit.py) refuses innerHTML.
+  */
+ import { open, inspect, tidy, fromText, toText, randomWords, findSecret } from './api.mjs'
+ import { TEMPLATES, CARD } from './templates.mjs'
+@@ -24,19 +23,19 @@ import { given, filesIn, fromData, mayHold, easy, onlyAddress, ADDRESS_SAYS } fr
+ 
+ const WORD_COUNT = 6
+ const AWAY = 10 * 60000                                 // so long Back brings back what a sender made, after they left these steps
+-const MAKER = ['make', 'send', 'say', 'done']           // the steps of a sender: the form with the picture; after it was taken, 'say' with a passphrase and 'send' without; the end. The others are for who got something
++const MAKER = ['make', 'send', 'say', 'done']           // a sender: the form; when the picture was taken, 'say' with a passphrase, else 'send'; the end
+ const SCREENS = ['open', 'make', 'send', 'say', 'done', 'ask', 'read', 'ended', 'unknown', 'person', 'paste']
+ const $ = id => document.getElementById(id)
+ const box = document.querySelector('.sealed'), job = box.dataset
+-const doors = $('doors'), HOME = '/secret/', SHARE = '/secret/share/'       // the two doors are on /secret/ and /secret/share/, and not on a page for one job
++const doors = $('doors'), HOME = '/secret/', SHARE = '/secret/share/'       // not on a page for one job
+ const show = (el, on) => { el.hidden = !on }
+ const say = (id, text) => { $(id).textContent = text; if ($(id).classList.contains('msg')) show($(id), !!text) }
+ 
+-let mine = {}                                           // text, typed, suggested: the form. made: { words }, a picture was taken, and its words or no words. took: the line about it. kept: the line of the last step
++let mine = {}                                           // text, typed, suggested: the form. made: { words } of a taken picture. took, kept: lines about it
+ let held = {}                                           // sealed, noun, opens, endsAt, text
+ let now = null                                          // the step that is on the screen
+ let left = 0, timer                                     // when the sender left the steps of a sender, and what clears them ten minutes later
+-let round = 0                                           // goes up when the page is cleared or shows another step, so a slow answer from before is dropped
++let round = 0                                           // up with each step, so a slow answer from before is dropped
+ 
+ // ---------- small helpers ----------
+ function randomBelow(n) {                               // rejection sampling: every value is equally likely
+@@ -69,9 +68,9 @@ function display(name, { focus = true } = {}) {
+     for (const s of SCREENS) show($(s), s === name)
+     box.dataset.step = name
+     say('notice', ''); show($('unsure'), ['open', 'ask'].includes(name)); showGiven()
+-    if (doors) {                                             // both addresses have the same page, so a door opens here, also with no internet
++    if (doors) {                                             // the same page, so a door opens here, also with no internet
+         show(doors, ['open', 'make', 'paste'].includes(name))
+-        for (const a of doors.children) if (a.pathname === place(name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current')
++        for (const a of doors.children) if (!a.lang && a.pathname === place(name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current')
+     }
+     if (MAKER.includes(name)) { left = 0; clearTimeout(timer) } else away()
+     enterStep()
+@@ -137,7 +136,7 @@ function clearReceived({ keep = false } = {}) {
+     busy($('ask-button'), false)
+ }
+ const clear = () => { clearMine(); clearReceived() }
+-/** The sender is somewhere else, on this page or on another one, and the ten minutes run. A page that the browser keeps for Back does not run, so `tooLong` is asked before anything comes back. */
++/** The sender is somewhere else, and the ten minutes run. A page kept for Back does not run, so `tooLong` is asked before anything comes back. */
+ function away() {
+     if (left || !('text' in mine)) return
+     left = Date.now(); clearTimeout(timer); timer = setTimeout(clearMine, AWAY)
+@@ -176,7 +175,7 @@ const live = keepCard({ image: $('card'), changed: drawCard, taken: (card, how)
+ /** What is in the form goes into the picture. A key waits for a pause, and a switch or another choice does not. */
+ const feed = soon => { if (now === 'make') live.set(FORM(), { soon }) }
+ const SAYS = { example: 'An example, until you type', making: 'Making it', ready: 'Ready. This is your message.', long: 'Too long, so there is no picture', words: 'The passphrase is empty', easy: 'The passphrase is too easy', error: 'There is no picture' }
+-/** What the page says about the picture, and what goes with it. Nothing of a draft is announced: a screen reader would talk through every pause. */
++/** What the page says about the picture. Nothing of a draft is announced: a screen reader would talk through every pause. */
+ function drawCard(state, more) {
+     if (now !== 'make' || !SAYS[state]) return
+     const card = live.now()
+@@ -473,10 +472,10 @@ $('with-address').addEventListener('change', drawNow)
+ const on = (id, f) => $(id).addEventListener('click', f)
+ const newTab = e => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+ doors?.addEventListener('click', e => {
+-    const to = e.target.closest('a')?.pathname; if (!to || newTab(e)) return
++    const a = e.target.closest('a'), to = a?.pathname; if (!to || a.lang || newTab(e)) return
+     e.preventDefault()
+     if (to === HOME) return openStart()
+-    if (mine.text === undefined || mine.made) start(); else if (now !== 'make') go('make')         // what was typed is still there, and a picture that was made is not mixed up with a new one
++    if (mine.text === undefined || mine.made) start(); else if (now !== 'make') go('make')         // what was typed is still there
+ })
+ on('person-link', e => { if (!newTab(e) && held.pass && !leaveNote(held.pass, 'person')) { e.preventDefault(); held = {}; say('person-next', 'Your browser keeps no notes for us. Go there, and paste your link once more.') } })
+ on('made-up', () => { $('secret').value = `${randomWords(2).join('-')}-${10 + randomBelow(90)}`; drawCount(); feed(true) })
+@@ -507,7 +506,7 @@ on('copy-secret', () => { if (!held.shown) reveal(true); copy(held.text, 'read-s
+ on('hide', () => reveal(!held.shown))
+ 
+ // ---------- arriving and leaving ----------
+-/** The home page and /send/ only look. They give us nothing but a note that they found one, so the person gives the picture once more, and we say so. */
++/** The home page and /send/ only leave a note that they found one, so the person gives the picture once more, and we say so. */
+ const ONCE_MORE = 'That is one of our pictures. Please give it to this page once more: the page before this one did not keep it, and did not pass it on.'
+ /** Reads the part after #, and takes it out of the address bar before anything else happens. */
+ function arrive(options) {
+diff --git a/website/assets/secret/start.mjs b/website/assets/secret/start.mjs
+index aca4bd6a..76733cb9 100644
+--- a/website/assets/secret/start.mjs
++++ b/website/assets/secret/start.mjs
+@@ -1,2 +1,6 @@
+-/* start.mjs: starts the page, and says so when its code does not load. Without this the page would be empty. */
++/* start.mjs: starts the page, and says so when its code does not load. */
+ import('./secret.mjs').catch(() => { document.getElementById('broken').hidden = false })
++// In Portuguese (#554), as in ../lang.js, which would be one request too many here
++let lang = /[?&]lang=(\w+)/.exec(location.search)?.[1]
++try { lang ??= localStorage['send.sgit.ai.lang'] } catch { }
++if (/^pt/.test(lang || navigator.language) && document.querySelector('[data-lang]')) import('/assets/lang/pt.mjs').catch(() => {})
+diff --git a/website/assets/tools/card-pt.mjs b/website/assets/tools/card-pt.mjs
+new file mode 100644
+index 00000000..c292a33b
+--- /dev/null
++++ b/website/assets/tools/card-pt.mjs
+@@ -0,0 +1,33 @@
++/* card-pt.mjs: a card in Portuguese of Portugal, for the card creator (Issues__Send #554). The words that stand on the picture, the occasions, and the line to send with it.
++ * The next language is a file like this one, and a line in LANGUAGES of cards.mjs. */
++import { drawing } from '../secret/drawn/engine.mjs'
++import { DRAWINGS } from '../secret/drawn/index.mjs'
++
++export const TITLE = 'Uma mensagem para ti', FILE = 'um-cartao-para-ti.png'
++export const EVENTS = [
++    ['Ano Novo', 'Feliz Ano Novo!', 'liftoff', 0, 'Que o ano novo te traga coisas boas.'],
++    ['Aniversário', 'Feliz aniversário!', 'balloon', 0, 'Que tenhas um dia lindo, e come uma fatia de bolo por mim.'],
++    ['Parabéns', 'Parabéns!', 'blossom', 0, 'Conseguiste! Estou muito feliz por ti.'],
++    ['Agradecer', 'Um grande obrigado!', 'monarch', 0, 'Um grande obrigado. Foi muito importante para mim.'],
++    ['Boa sorte', 'Boa sorte!', 'alpine', 0, 'Vai correr bem. Estou a pensar em ti.'],
++    ['As minhas palavras', TITLE, 'saturn', 0, ''],
++]
++export const line = title => `${title} Há uma mensagem dentro desta imagem. Guarda-a, e abre-a aqui: https://send.sgit.ai/open/`
++export const WORDS = { who: 'Quem tiver esta imagem consegue lê-la.', how: 'Abre esta imagem em send.sgit.ai/open/', note: 'Não sabes quem te enviou isto? Liga primeiro a essa pessoa.', until: 'Não tem data de fim. Beta.' }
++/** Beside the four colours: where the message starts in each drawing. A drawing that is not here keeps its own words. */
++export const SAYS = {
++    saturn: ['O anel é a mensagem. Começa atrás do planeta,', 'como os ponteiros do relógio, de dentro para fora.'],
++    monarch: ['As asas são a mensagem. Primeiro a direita,', 'campo a campo, do corpo para a borda.'],
++    alpine: ['O lago é a mensagem. Começa ao longe,', 'cada linha da esquerda para a direita.'],
++    liftoff: ['A nuvem é a mensagem. Começa debaixo do', 'foguetão, cada linha da esquerda para a direita.'],
++    blossom: ['As pétalas são a mensagem. Começa em cima, como', 'os ponteiros do relógio, cada uma do centro para fora.'],
++    helix: ['As fitas são a mensagem. Começa em cima, à', 'esquerda, parte a parte, uma fita e depois a outra.'],
++    balloon: ['O balão é a mensagem. Gomo a gomo, a partir', 'da esquerda, cada um de cima para baixo.'],
++}
++const art = what => { const d = DRAWINGS[what.artwork?.drawing ?? 0]; return { ...d, says: SAYS[d.id] ?? d.says } }
++/** What live.mjs needs to make this card. took: gets the sealed message, for "Try it". Only the words are other ones: the drawing and the message in it are the same as on every card, so every reader of ours opens it. */
++export const card = (title, took) => ({
++    id: `pt ${title}`, name: FILE, until: WORDS.until, mark: sealed => { took(sealed); return sealed },
++    drawing: (canvas, what) => drawing(canvas, { bytes: what.bytes, words: { ...WORDS, title, alarm: true }, drawing: art(what), mood: what.artwork?.mood }),
++    alt: what => `The picture to send: a card with a drawing, ${art(what).alt}. It says, in Portuguese: ${title} ${WORDS.who} ${art(what).says.join(' ')} ${WORDS.how}. ${WORDS.note} ${WORDS.until}`,
++})
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 6882f85e..93197147 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -5,6 +5,7 @@ import { keepCard } from '../secret/live.mjs'
+ import { DRAWINGS } from '../secret/drawn/index.mjs'
+ import { KINDS } from '../secret/kinds/index.mjs'
+ import { CARD } from '../secret/templates.mjs'
++import { toText } from '../secret/api.mjs'
+ import { leaveNote, takeNote, small } from '../secret/pass-on.mjs'
+ 
+ /** To add an occasion, add a line: its name, the large words, the drawing, its colours, and a message to begin with. */
+@@ -16,12 +17,15 @@ export const EVENTS = [
+     ['Good luck', 'Good luck!', 'alpine', 0, 'You are ready for this. I am thinking of you.'],
+     ['My own words', CARD.title, 'saturn', 0, ''],
+ ]
++const line = title => `${title.replace(/[^.!?]$/, '$&.')} There is a message inside this picture. Save it, and open it here: https://send.sgit.ai/open/`
++/** The languages that a card can have (#554). Each one but English is a file, which comes when it is chosen: its occasions, its line, and the words on the picture. */
++const LANGUAGES = [['English', async () => ({ EVENTS, TITLE: CARD.title, line })], ['Português', () => import('./card-pt.mjs')]]
+ const PATIENCE = 4000          // some browsers on a phone never answer when a page asks them to copy a picture
+ const canCopy = !!(window.ClipboardItem && navigator.clipboard?.write)
+ const MOST = 1400, NAME = 'a-card-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
+ const SAYS = { ready: 'Your card is ready.', making: 'Making the card', example: 'Write a message, and the card is made.', long: 'This message is too long for a card. Make it shorter.', error: 'The card could not be made. Load the page again.' }
+ const chosen = name => Number(document.querySelector(`input[name=${name}]:checked`).value)
+-let file = null, made = null, given = { text: '', line: '' }
++let file = null, made = null, given = { title: '', text: '', line: '' }, words = { EVENTS, TITLE: CARD.title, line }, sealed = null
+ 
+ function choices(box, name, rows, on = 0) {
+     $(box).lastElementChild.replaceChildren(...rows.map(([value, text], i) => {
+@@ -37,25 +41,37 @@ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, changed(state
+     $('copy').classList.toggle('secondary', !$('share').hidden)
+     say($('says'), SAYS[state] ?? '')
+ } })
+-const make = soon => live.set({ text: $('text').value, words: null, days: 0, template: { ...CARD, title: $('title').value.trim() || CARD.title }, kind, artwork: { drawing: chosen('drawing'), mood: chosen('mood'), address: false } }, { soon })
++const make = soon => { const title = $('title').value.trim() || words.TITLE; live.set({ text: $('text').value, words: null, days: 0, template: { ...CARD, title }, kind, artwork: { drawing: chosen('drawing'), mood: chosen('mood'), address: false }, as: words.card?.(title, bytes => { sealed = bytes }) }, { soon }) }
+ const moods = (on = 0) => choices('moods', 'mood', DRAWINGS[chosen('drawing')].moods.map((m, i) => [i, m.name]), on)
+ 
+-/** What came from an occasion is replaced by the next one. What the person wrote never is. */
++/** What came from an occasion is replaced by the next one, or by the same one in another language. What the person wrote never is. */
++function replaced(title, text) {
++    const now = { title, text, line: words.line(title) }
++    for (const id of ['title', 'text', 'line']) if ($(id).value === given[id]) $(id).value = now[id]
++    given = now
++}
+ function occasion() {
+-    const [, title, drawing, mood, text] = EVENTS[chosen('event')], line = `${title.replace(/[^.!?]$/, '$&.')} There is a message inside this picture. Save it, and open it here: https://send.sgit.ai/open/`
+-    $('title').value = title
+-    if ($('text').value === given.text) $('text').value = text
+-    if ($('line').value === given.line) $('line').value = line
+-    given = { text, line }
++    const [, title, drawing, mood, text] = words.EVENTS[chosen('event')]; $('title').value = given.title; replaced(title, text)
+     choices('drawings', 'drawing', DRAWINGS.map((d, i) => [i, d.name]), DRAWINGS.findIndex(d => d.id === drawing)); moods(mood)
+ }
+-function begin() { given = { text: '', line: '' }; $('text').value = $('line').value = ''; choices('events', 'event', EVENTS.map(([name], i) => [i, name])); occasion(); make(true) }
++const events = (on = 0) => choices('events', 'event', words.EVENTS.map(([name], i) => [i, name]), on)
++/** The drawing and the colours stay as they are. */
++async function language(i) {
++    try { words = await LANGUAGES[i][1]() } catch { $('languages').querySelector('input').checked = true; words = await LANGUAGES[0][1](); say($('says'), 'That language did not load. Load the page again.') }
++    const on = chosen('event'); events(on); replaced(words.EVENTS[on][1], words.EVENTS[on][4]); make(true)
++}
++function begin() {
++    const mine = Math.max(0, LANGUAGES.findIndex(([name]) => name === 'Português' && /^pt\b/.test(navigator.language)))
++    given = { title: '', text: '', line: '' }; words = { EVENTS, TITLE: CARD.title, line }; for (const id of ['title', 'text', 'line']) $(id).value = ''
++    choices('languages', 'language', LANGUAGES.map(([name], i) => [i, name]), mine); events(); occasion(); if (mine) language(mine); else make(true)
++}
+ 
++$('languages').addEventListener('change', () => language(chosen('language')))
+ $('events').addEventListener('change', () => { occasion(); make(true) })
+ $('drawings').addEventListener('change', () => { moods(); make(true) })
+ $('moods').addEventListener('change', () => make(true))
+ for (const id of ['title', 'text']) $(id).addEventListener('input', () => make(false))
+-$('save').addEventListener('click', async () => { saveAs(new Uint8Array(await file.arrayBuffer()), NAME, 'image/png'); say($('says'), 'Saved. Send it in any chat, with the line below.') })
++$('save').addEventListener('click', async () => { saveAs(new Uint8Array(await file.arrayBuffer()), file.name, 'image/png'); say($('says'), 'Saved. Send it in any chat, with the line below.') })
+ $('copy').hidden = !canCopy; if (!canCopy) $('save').classList.remove('secondary')
+ $('copy').addEventListener('click', async () => {
+     const button = $('copy'), label = 'Copy the picture', word = (text, then) => { button.textContent = text; if (then) setTimeout(() => { button.textContent = label }, 2500) }; let timer
+@@ -71,10 +87,10 @@ $('card').addEventListener('click', () => { if (file && !$('share').hidden) shar
+ /** The card as the friend reads it, in a new tab: the encrypted message goes there as a note of the tab, as from /open/, and never in an address. */
+ $('try').addEventListener('click', () => {
+     const pic = document.createElement('canvas'), img = $('card'); pic.width = 720; pic.height = 900; pic.getContext('2d').drawImage(img, 0, 0, 720, 900)
+-    if (!leaveNote(made.block, 'picture', small(pic))) return say($('says'), 'Your browser keeps no notes for us. Save the card, and open it at send.sgit.ai/open/.')
++    if (!leaveNote(made.block || toText(sealed), 'picture', small(pic))) return say($('says'), 'Your browser keeps no notes for us. Save the card, and open it at send.sgit.ai/open/.')
+     if (window.open('/secret/', '_blank')) takeNote()          // the new tab has a copy of its own, and this one keeps nothing
+     else location.href = '/secret/'
+ })
+ $('copy-line').addEventListener('click', () => copy($('line').value, $('says'), $('line'), 'The line is copied.'))
+-leaving(() => { live.clear(); file = made = null; $('text').value = '' }, begin)
++leaving(() => { live.clear(); file = made = sealed = null; $('text').value = '' }, begin)
+ begin()
+diff --git a/website/data/features.json b/website/data/features.json
+index 1dd87275..a5992e19 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -941,6 +941,12 @@
+           "since": "v0.2.13",
+           "evidence": "`website/assets/app/accounts.mjs`, `website/assets/app/sealed-key.mjs`, `website/assets/app/login.js`, `tests/test_login.mjs`, `tests/test_accounts.mjs`, `tests/test_sealed_page.mjs` (Issues__Send #507, #486)"
+         },
++        {
++          "feature": "Portuguese, since v0.2.19: /open/, /secret/ and /secret/share/ are in Portuguese of Portugal for a browser in Portuguese, with a link on the page to change it; what a sender wrote and the names of files are not translated; everybody else loads nothing of it; the card creator makes cards with Portuguese words on the picture; /secret/ stores no choice, and the picture of a secret, the message to go with it and the suggested words are still in English",
++          "status": "shipped",
++          "since": "v0.2.19",
++          "evidence": "`website/assets/lang.js`, `website/assets/lang/say.mjs`, `website/assets/lang/pt.mjs`, `website/assets/tools/card-pt.mjs`, `tests/test_lang.mjs`, `tests/test_tools.mjs` (Issues__Send #554)"
++        },
+         {
+           "feature": "Examples to open, since v0.2.18: /examples/ has nine files, one for each kind that /open/ shows, and seven messages, one in each drawing, all encrypted inside pictures that Send made; each one is pressed, dragged or downloaded, and opens; the files come from a public vault, and one that is not on our list is not opened",
+           "status": "shipped",
+diff --git a/website/data/versions.json b/website/data/versions.json
+index b8e5db60..7d24c611 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -6,6 +6,13 @@
+     "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the home page": "/"
+   },
+   "versions": [
++    {
++      "version": "v0.2.19",
++      "date": "2026-12-26",
++      "kind": "feature",
++      "title": "Portuguese: to open a picture, to send a secret, and a card",
++      "notes": "The page that opens pictures and the page for secrets speak Portuguese of Portugal with somebody whose browser does, and a link on both pages changes the language. Every sentence is there: the way in, what was opened, a zip, an access key, and what is wrong with a picture and what to do. What a sender wrote, and the names of files, stay as they are. The card creator can make the card in Portuguese too, with every word on the picture and six occasions. Who has another language loads nothing of it and sees no change. The words are in one file, so another language is another file."
++    },
+     {
+       "version": "v0.2.18",
+       "date": "2026-12-26",
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index 7a44a9ac..173a3ae9 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -10,7 +10,7 @@ head: <link rel="stylesheet" href="/assets/use-cases.css"><link rel="stylesheet"
+ <section class="h-stage u-top o-top">
+ <!-- part: hills -->
+ <div class="h-wrap">
+-<div class="u-words"><h1>Open what you got</h1><p class="h-lead">Somebody sent you a picture, a link or a text? Give it to this page.</p><p class="u-free">Free. No account.</p>
++<div class="u-words"><h1>Open what you got</h1><p class="h-lead">Somebody sent you a picture, a link or a text? Give it to this page.</p><p class="u-free">Free. No account. <a href="?lang=pt" data-lang lang="pt" hreflang="pt">Português</a></p>
+ <div class="o-pics" aria-hidden="true"><img loading="lazy" src="/assets/home/monarch.webp" alt="" width="520" height="650"><img loading="lazy" src="/assets/home/saturn.webp" alt="" width="720" height="900"><p>It may look like one of these</p></div></div>
+ <div class="u-side"><div class="u-panel o-panel">
+ <div class="o-card"><h1 id="link-title" tabindex="-1">Somebody sent you a file</h1><p id="link-words">It is encrypted. It opens in your browser.</p></div>
+@@ -60,4 +60,5 @@ head: <link rel="stylesheet" href="/assets/use-cases.css"><link rel="stylesheet"
+ <p>A link made on <a href="https://send.sgraph.ai">send.sgraph.ai</a> opens here too, and the other way round: the formats are the same. <a href="/learn/qr-codes/">QR codes and friendly tokens</a>.</p>
+ </div></details>
+ </div></div></section>
++<script src="/assets/lang.js" defer></script>
+ <script type="module" src="/assets/app/open.js"></script>
+diff --git a/website/pages/secret/index.html b/website/pages/secret/index.html
+index 78682738..c69ea48f 100644
+--- a/website/pages/secret/index.html
++++ b/website/pages/secret/index.html
+@@ -13,7 +13,7 @@ api: yes
+ <div class="h-stage"><!-- the evening of the home page -->
+ <!-- part: hills -->
+ <div class="h-wrap">
+-<nav class="doors" id="doors" aria-label="Send or open"><a href="/secret/share/">Send a secret</a><a href="/secret/" aria-current="page">Open a picture you got</a></nav>
++<nav class="doors" id="doors" aria-label="Send or open"><a href="/secret/share/">Send a secret</a><a href="/secret/" aria-current="page">Open a picture you got</a><a href="?lang=pt" data-lang lang="pt" hreflang="pt">Português</a></nav>
+ <div class="screens">
+ <!-- part: secret -->
+ </div>
+diff --git a/website/pages/secret/share/index.html b/website/pages/secret/share/index.html
+index 363b61af..04412593 100644
+--- a/website/pages/secret/share/index.html
++++ b/website/pages/secret/share/index.html
+@@ -13,7 +13,7 @@ api: yes
+ <div class="h-stage"><!-- the evening of the home page -->
+ <!-- part: hills -->
+ <div class="h-wrap">
+-<nav class="doors" id="doors" aria-label="Send or open"><a href="/secret/share/" aria-current="page">Send a secret</a><a href="/secret/">Open a picture you got</a></nav>
++<nav class="doors" id="doors" aria-label="Send or open"><a href="/secret/share/" aria-current="page">Send a secret</a><a href="/secret/">Open a picture you got</a><a href="?lang=pt" data-lang lang="pt" hreflang="pt">Português</a></nav>
+ <div class="screens">
+ <!-- part: secret -->
+ </div>
+diff --git a/website/pages/tools/cards/index.html b/website/pages/tools/cards/index.html
+index d4b8ac45..3d18a713 100644
+--- a/website/pages/tools/cards/index.html
++++ b/website/pages/tools/cards/index.html
+@@ -13,6 +13,7 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css"><link rel="styleshee
+ <noscript><p class="t-msg">This page needs JavaScript, because it makes the card in your browser. Switch it on and load the page again.</p></noscript>
+ <div data-tool="cards" class="c-two" hidden>
+ <div class="t-card">
++<fieldset id="languages"><legend>The language of the card</legend><div class="c-chips"></div></fieldset>
+ <fieldset id="events"><legend>What is it for?</legend><div class="c-chips"></div></fieldset>
+ <div><label class="t-label" for="title">The large words on the card</label>
+ <input class="c-text" id="title" type="text" maxlength="36" autocomplete="off" aria-describedby="title-note">
