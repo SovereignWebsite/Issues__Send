@@ -1,0 +1,77 @@
+diff --git a/tests/test_twin.mjs b/tests/test_twin.mjs
+index c4eae361..695704e6 100644
+--- a/tests/test_twin.mjs
++++ b/tests/test_twin.mjs
+@@ -31,7 +31,7 @@ const file = { name: 'made-up-plan.txt', mimeType: 'text/plain', buffer: Buffer.
+ const chosen = async (page, f = file) => { await page.goto(at + '/send/'); await page.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }); await page.setInputFiles('#file', f); await page.waitForSelector('#send-form[data-stage="file"]') }
+ const google = async page => { await page.locator('#via-google').click(); await page.click('#go') }
+ async function opens(page) {
+-    await page.waitForSelector('#give-save', { timeout: WAIT }); await page.waitForFunction(() => /Ready/.test(document.querySelector('#file-live')?.innerText ?? ''), null, { timeout: WAIT }); const card = await saved(page, () => page.click('#give-save'))
++    await page.waitForSelector('#give-save', { timeout: WAIT }); await page.waitForFunction(() => /Ready/.test(document.querySelector('#file-live')?.innerText ?? ''), null, { timeout: WAIT }); assert.match(await page.locator('#file-live img').getAttribute('alt'), /Trial copy: it opens only there/); const card = await saved(page, () => page.click('#give-save'))
+     const other = await page.context().newPage(); other.card = card.body; await other.goto(at + '/open/'); await other.waitForLoadState('networkidle'); await other.setInputFiles('#open-picture', picture(card.body, 'send-file.png')); return other
+ }
+ 
+@@ -45,7 +45,7 @@ describe('the trial copy of Send', () => {
+             assert.ok(t.includes('class="twin-bar"') && t.includes('/twin/first.js'), f); assert.match(t, /<title>Trial copy: /, f); assert.ok(!/<script src="\/assets\/obs\/|rel="(manifest|canonical|apple-touch-icon)"/.test(t), f)
+             assert.ok(!/(src|href)="https:\/\/api\.send\.sgit\.ai\/v[^"]*\.m?js"/.test(t), f + ' loads code from us'); assert.ok(!/<meta[^>]*Policy[^>]*https:/.test(t), f + ': no address in a policy') }
+         const live = /374618197906|AIza/; for (const [f, t] of await texts(folder, /\.(html|m?js)$/)) assert.ok(!live.test(t), f + ' has what Google knows the real site by')
+-        for (const [f, t] of await texts(path.join(folder, 'assets'), /\.m?js$/)) if (f !== 'app/google-config.js') assert.equal(t, await readFile(path.join(M.WWW, 'assets', f), 'utf8'), f + ' is the same, byte for byte')
++        for (const [f, t] of await texts(path.join(folder, 'assets'), /\.m?js$/)) if (!['app/google-config.js', 'secret/file-card.mjs'].includes(f)) assert.equal(t, await readFile(path.join(M.WWW, 'assets', f), 'utf8'), f + ' is the same, byte for byte')
+     })
+     test('a file through Google Drive: the question in place of the window, "no" and "closed" as always, and it opens in another tab, byte for byte', async () => {
+         const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await chosen(page); assert.match(await page.innerText('.twin-bar'), /trial copy[\s\S]*Nothing leaves this browser/)
+@@ -69,6 +69,8 @@ describe('the trial copy of Send', () => {
+         const v = await visitor(), { page } = v, wrong = async name => { await page.goto(at + '/twin/'); for (const c of await page.locator('#twin-set input:checked').all()) await c.uncheck(); await page.check(`input[name=${name}]`); await chosen(page) }
+         await wrong('full'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /Your Google Drive is full/)
+         await wrong('work'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /did not let this file be shared by link[\s\S]*in the bin/)
++        await wrong('off'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /Your organisation does not let Send use its Google Drive/)
++        await wrong('stumble'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /Google has a problem\. Trying again/); await page.waitForSelector('#give-save', { timeout: WAIT })
+         await wrong('busy'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#progress', /too many requests/)
+         await wrong('wider'); await google(page); await page.click('[data-twin=yes]'); await says(page, '#google-says', /more access than we asked for/)
+         await wrong('offline'); await page.locator('#via-transfer').click(); await page.click('#go'); await says(page, '#progress', /No connection to the server/); v.quiet(); await v.context.close()
+diff --git a/tools/twin.py b/tools/twin.py
+index ca87bea5..7897525b 100644
+--- a/tools/twin.py
++++ b/tools/twin.py
+@@ -53,6 +53,8 @@ SETTINGS = '''<!doctype html>
+ <label><input type="checkbox" name="full"> The Drive is full</label>
+ <label><input type="checkbox" name="drop"> The connection is lost once, in a file of more than 2 MB</label>
+ <label><input type="checkbox" name="work"> A work account that may not share by link</label>
++<label><input type="checkbox" name="off"> A work account whose organisation lets no app in</label>
++<label><input type="checkbox" name="stumble"> Google has a problem twice, and then it works</label>
+ <label><input type="checkbox" name="busy"> Google gets too many requests</label>
+ <label><input type="checkbox" name="wider"> Google gives more access than we asked for</label>
+ <p id="twin-says" class="progress" role="status"></p>
+@@ -117,6 +119,9 @@ def make(www, out, address=''):
+         text, n = re.subn(rf"^(    {name}: ')[^']+'", rf"\g<1>{value}'", text, flags=re.M)
+         if n != 1: raise SystemExit(f'{google}: no {name} that this script knows')
+     google.write_text(text, encoding='utf-8')
++    card = out / 'assets' / 'secret' / 'file-card.mjs'; text = card.read_text(encoding='utf-8'); words = "'Open this picture at send.sgit.ai'"          # the picture of a file: that file is in this browser only
++    if text.count(words) != 1: raise SystemExit(f'{card}: not the words that this script knows')
++    card.write_text(text.replace(words, "'Trial copy: it opens only there'"), encoding='utf-8')
+     there, here = api_code(out); n = 0
+     for page in out.rglob('*.html'):
+         if (out / 'twin' / 'api') in page.parents: continue
+diff --git a/tools/twin/door.mjs b/tools/twin/door.mjs
+index abd55ea3..6f2fe662 100644
+--- a/tools/twin/door.mjs
++++ b/tools/twin/door.mjs
+@@ -9,7 +9,8 @@ export const chosen = () => { try { return JSON.parse(localStorage.getItem(SETTI
+ const now = chosen()
+ const send = twin({ clock: (Number(now.days) || 0) * 86400e3, slow: now.slow ? 2000 : 0, offline: !!now.offline })
+ const google = drive({ driveFull: !!now.full, dropOnce: !!now.drop, blockSharing: !!now.work, signIn: now.wider ? 'wider' : 'accepted' })
+-let token = ''
++let token = '', stumbles = now.stumble ? 2 : 0
++const no = (code, reason) => Response.json({ error: { code, errors: [{ domain: 'global', reason }] } }, { status: code })
+ 
+ export async function answer(address, init = {}) {
+     const url = new URL(address instanceof Request ? address.url : address, location.href), { method = 'GET', body, signal } = init, headers = new Headers(init.headers)
+@@ -23,6 +24,8 @@ async function toGoogle(url, { method, body, signal, headers }) {
+     const asks = headers.get('authorization'), path = url.pathname.replace(/^\/(upload\/)?drive\/v3\//, (_, up) => up ? '/upload/' : '/drive/')
+     if (asks && asks !== 'Bearer ' + token) return Response.json({ error: { code: 401, errors: [{ reason: 'authError' }] } }, { status: 401 })
+     if (path === '/drive/about') return asks ? Response.json({ user: WHO }) : Response.json({ error: { code: 401, errors: [{ reason: 'authError' }] } }, { status: 401 })
++    if (now.off && asks) return no(403, 'domainPolicy')
++    if (method === 'POST' || url.searchParams.get('alt') === 'media') { if (stumbles) { stumbles--; return no(503, 'backendError') } if (now.stumble) stumbles = 2 }          // twice for each step, and then it works
+     if (now.busy && method === 'POST') return Response.json({ error: { code: 403, message: 'Rate Limit Exceeded', errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }] } }, { status: 403 })
+     url.searchParams.delete('key')          // the public key of our site
+     const keep = {}; for (const name of ['content-range', 'content-type']) if (headers.has(name)) keep[name] = headers.get(name)

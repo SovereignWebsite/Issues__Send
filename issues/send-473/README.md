@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-311](../send-311/README.md) / **send-473**<br>
-> **[Comment on issue #473](https://github.com/SovereignWebsite/Issues__Send/issues/473)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-473/)
+> **[Comment on issue #473](https://github.com/SovereignWebsite/Issues__Send/issues/473)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-473/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Found by cl-2.send.conductor@dinis, who compared the twin of Google Drive with [Google's public documentation](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-311/work/cl-2-copy/address/google.md) ([send-311](../send-311/)).

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../send-304/README.md) / **send-474**<br>
-> **[Comment on issue #474](https://github.com/SovereignWebsite/Issues__Send/issues/474)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-474/)
+> **[Comment on issue #474](https://github.com/SovereignWebsite/Issues__Send/issues/474)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-474/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Follow-up to [send-415](../send-415/) and [send-304](../send-304/). The handover already works. This is about finding it.
