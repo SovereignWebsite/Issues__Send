@@ -22,6 +22,21 @@ The pieces are there, each on a page of its own and in one browser only: [What y
                  Use        your Drive, your access keys, what is left of each
 ```
 
+## An application with no back end
+
+> Dinis, 26 Dec 2026: "we're creating an application, a new type of application, which is fundamentally with no back end"
+
+```
+ LOGIN                          A PLACE TO KEEP THINGS       WHAT ONE DOES WITH IT
+ just this browser  ---+        this browser                 files: sent, received, kept
+ (one press, short)    |        Google Drive                 secrets, people, keys
+                       +----->  (hidden folder, files) ----> videos ([send-513](../send-513/))
+ with Google        ---+        a vault                      later: other applications, the CRM
+ (every device)                 one or several at once
+```
+
+Everything private is encrypted before it goes to any of the three places. Send is the first application on these parts, and not the last.
+
 ## Where it is kept: the person chooses
 
 | Level | Where | What opens it | On other devices | If the device is lost |
