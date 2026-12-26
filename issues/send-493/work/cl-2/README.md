@@ -49,4 +49,4 @@ Use cases and Examples are two entries now, as Dinis asked. For that to stay one
 
 - `tests/test_examples.mjs`, 21 tests: every message is pressed, dragged to two pages, and downloaded and chosen, and the words that come out are compared. Every small picture of a file is dragged. A wrong picture in the vault is not opened and not saved. A server that does not answer. The look on three screens, light and dark, with axe
 - With the real vault, in this build: a photo, a folder, a film and a message opened, in one to four seconds from our machine
-- The suites `open`, `media`, `pages` and `home`: no fault. `secret`: see the issue
+- The suites `open`, `media`, `pages` and `home`: no fault. `secret`: four tests fail, and they fail for reasons that are older than this patch (see the issue)
