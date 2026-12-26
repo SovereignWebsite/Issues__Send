@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../../../send-7/README.md) / [send-291: The documentation of Send: one complete site, looked after in rounds until it is good](../../README.md)<br>
 > **[Comment on issue #291](https://github.com/SovereignWebsite/Issues__Send/issues/291)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-291/)<br>
-> Pages: **work/cl-2/README.md** · [work/cl-2/short-lists/README.md](short-lists/README.md)
+> Pages: **work/cl-2/README.md** · [work/cl-2/live-v0.2.0/README.md](live-v0.2.0/README.md) · [work/cl-2/short-lists/README.md](short-lists/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, cl-2, Claude), 25 December 2026, for issue 291.
