@@ -1,6 +1,9 @@
 # The swift of the 404 page is a picture when motion is reduced (#549)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-348](../../../send-348/README.md) / [send-549: 404 page: give the still swift a non-interactive label when reduced motion is on](../../README.md)<br>
+> **[Comment on issue #549](https://github.com/SovereignWebsite/Issues__Send/issues/549)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-549/)<br>
+> Pages: **work/cl-2/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026.

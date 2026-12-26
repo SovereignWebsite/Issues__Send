@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../send-304/README.md) / **send-532**<br>
-> **[Comment on issue #532](https://github.com/SovereignWebsite/Issues__Send/issues/532)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-532/)
+> **[Comment on issue #532](https://github.com/SovereignWebsite/Issues__Send/issues/532)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-532/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, looking at [the UUID tool](https://send.sgit.ai/tools/uuid/): "can you add tasks to find creative and very visual ways to use SGit/Send on what was created in that page/tool, in this case the random guid (this (tool related work) is a good task to be picked up by the other accounts/agents)"

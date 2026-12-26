@@ -1,6 +1,9 @@
 # Every sentence, English beside Portuguese (#554)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../../../send-303/README.md) / [send-554: Send in Portuguese, from the card to the page that opens it, and first for a school class](../../README.md)<br>
+> **[Comment on issue #554](https://github.com/SovereignWebsite/Issues__Send/issues/554)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-554/)<br>
+> Pages: [work/cl-2/README.md](README.md) · **work/cl-2/sentences.md**
 <!-- /nav -->
 
 For Dinis to read, because he speaks it. **To change a sentence, say its number.** "…" stands for what changes: a name, a number, a date.

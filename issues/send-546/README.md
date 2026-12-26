@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../send-303/README.md) / **send-546**<br>
-> **[Comment on issue #546](https://github.com/SovereignWebsite/Issues__Send/issues/546)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-546/)
+> **[Comment on issue #546](https://github.com/SovereignWebsite/Issues__Send/issues/546)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-546/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, by voice: "imagine a scenario where you have almost like a situation room, and we can drag and drop the images, and the images contain briefings, presentations, infographics, and we allow each of the members to respond, so kind of like a game"

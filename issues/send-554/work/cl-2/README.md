@@ -1,6 +1,9 @@
 # The pages and the card in Portuguese, v0.2.19 (#554, points 1 and 3)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../../../send-303/README.md) / [send-554: Send in Portuguese, from the card to the page that opens it, and first for a school class](../../README.md)<br>
+> **[Comment on issue #554](https://github.com/SovereignWebsite/Issues__Send/issues/554)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-554/)<br>
+> Pages: **work/cl-2/README.md** · [work/cl-2/sentences.md](sentences.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. After [the joined patch of #493](../../../send-493/work/cl-2-joined/README.md) (v0.2.18).

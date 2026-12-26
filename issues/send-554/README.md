@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../send-303/README.md) / **send-554**<br>
-> **[Comment on issue #554](https://github.com/SovereignWebsite/Issues__Send/issues/554)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-554/)
+> **[Comment on issue #554](https://github.com/SovereignWebsite/Issues__Send/issues/554)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-554/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/sentences.md](work/cl-2/sentences.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "can you make it in Portuguese? The whole thing."

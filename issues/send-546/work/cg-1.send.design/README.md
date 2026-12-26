@@ -1,5 +1,11 @@
 # Night shift
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../../../send-303/README.md) / [send-546: The Boardroom, a use case that one can play: go to town on the look, the movement and the sound](../../README.md)<br>
+> **[Comment on issue #546](https://github.com/SovereignWebsite/Issues__Send/issues/546)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-546/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 1. Level one of [#546](https://github.com/SovereignWebsite/Issues__Send/issues/546). A fictional board meeting starts with five public cards for four owners.
 2. Serve this folder on localhost or HTTPS. Start the shift with internet access for Send's modules.
 3. The lit skyline frames the board. The central display keeps the task and progress visible.
