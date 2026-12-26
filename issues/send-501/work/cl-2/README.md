@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../../../send-8/README.md) / [send-501: The media centre: see, review and download every film, picture and animation, in the admin section](../../README.md)<br>
 > **[Comment on issue #501](https://github.com/SovereignWebsite/Issues__Send/issues/501)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-501/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: **work/cl-2/README.md** · [work/cl-2-films/README.md](../cl-2-films/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. For `send-206-join` (24046a6e), as v0.2.6.

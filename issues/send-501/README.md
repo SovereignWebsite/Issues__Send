@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-501**<br>
 > **[Comment on issue #501](https://github.com/SovereignWebsite/Issues__Send/issues/501)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-501/)<br>
-> Pages: [work/cl-2/README.md](work/cl-2/README.md)
+> Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2-films/README.md](work/cl-2-films/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "do we have a media center in the admin area that I can use to see, review and download the video, infographics, animations, images, etc... that I need to approve or use in outreach activities"

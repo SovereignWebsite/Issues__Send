@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../../send-496/README.md) / [send-498: Home page, 2: the first screen moves, a file goes into a picture and comes out on another phone](../../../README.md)<br>
 > **[Comment on issue #498](https://github.com/SovereignWebsite/Issues__Send/issues/498)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-498/)<br>
-> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/three-steps/README.md**
+> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/three-steps/README.md** · [work/cl-2/README.md](../../cl-2/README.md)
 <!-- /nav -->
 
 First drawing for #498 and #496. Open index.html directly. A single ordered list stacks below 881 CSS pixels. The panels are illustrations. The instructions remain readable without the artwork. No script, font download, image file or working picture is included.
