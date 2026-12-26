@@ -1,0 +1,1495 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 568f9337..8891dbe8 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -131,6 +131,7 @@ jobs:
+           - { file: sent, part: all }              # /sent/, what this browser sent (Issues__Send #448)
+           - { file: pages, part: all }             # every page at 320 px: one title, no sideways slide, wide tables with the keyboard
+           - { file: rest, part: all }              # the page "Use the REST API": its commands and programs, run as they stand there (Issues__Send #289)
++          - { file: media, part: all }             # /admin/media/: see, approve and download what was made for Send (Issues__Send #501)
+           - { file: twin, part: all }              # the trial copy of the site, tools/twin.py (Issues__Send #311)
+           - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
+           - { file: photo, part: heic }      # the place comes off a HEIC photo in place; made-up files from pillow-heif (Issues__Send #450, security round 80)
+diff --git a/README.md b/README.md
+index 063d875f..c969383a 100644
+--- a/README.md
++++ b/README.md
+@@ -47,6 +47,7 @@ keyring on the device. It grew from [send.sgraph.ai](https://send.sgraph.ai) and
+   cards, and `website/assets/icon.svg` has the bird alone. Another name takes the place of the whole logo: no `logo` in `brand`, or `words.brand` on a card.
+ - **The badges** (issue 316) are in three modules: `badges.js` has their names, words and drawings, `badge-keep.js` keeps them in one entry of the browser's storage, and `badge-shelf.js`
+   shows the shelf on `/keys/` and the quiet line. A page calls `earn()` after the work is done. A page that says it keeps nothing never calls it. "This device" on the same page (`device.js`, issue 71) takes everything out of the browser, whatever its name, so a new entry needs nothing there but words.
++- **The media centre** is `/admin/media/`, made by `tools/media.py` from `website/data/media.json` (Issues__Send #501). To add a piece: put its files in the public vault of drafts, a small picture (640 pixels wide, WebP) in `website/assets/media/`, and a line in `items`; run `node tools/media-files.mjs`, which writes down the files of the vault, and then `python3 tools/media.py`, which says what is missing. A state changes only when Dinis said so on the issue. `node tools/media-files.mjs --check` gets every file from the real vault.
+ - **For a demo** (issue 331), `app/as-agent.js` opens what is locked for one of the three test agents, and shows both sides. No other private key can come in there.
+ - **No #** (issue 299): `tools/hashes.json` lists every # in an address that is left and what takes its place, and `tools/hashes.py --check` fails for a new one. A page hands something to another one of ours with `secret/pass-on.mjs`.
+ - **Tools** are `/tools/` and one page for each tool, with their modules in `website/assets/tools/`. Each page has `strict: yes`, stores nothing, and works with the
+diff --git a/tests/test_media.mjs b/tests/test_media.mjs
+new file mode 100644
+index 00000000..b57da0a1
+--- /dev/null
++++ b/tests/test_media.mjs
+@@ -0,0 +1,66 @@
++/* test_media.mjs: /admin/media/, the films, carousels, pictures and logos to see, approve and download (Issues__Send #501). The page is tested with a vault of its own on the server in
++ * memory, which has a small made-up file for each one in the list. tools/media-files.mjs --check looks at the real vault, every day.
++ *
++ *   node --test tests/test_media.mjs          See browser.mjs for what it needs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { ROOT, WAIT, start, end, api, send, visitor, go, look, says, saved } from './browser.mjs'
++
++const json = async f => JSON.parse(await readFile(path.join(ROOT, 'website/data', f), 'utf8')), media = await json('media.json'), { files } = await json('media-files.json')
++const DOT = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'), body = f => /\.(png|jpg|webp)$/.test(f) ? DOT : Buffer.from(`made up: ${f}`)
++let key
++before(async () => {
++    await start()
++    const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')).release, lib = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin, 'tests/_lib.mjs')
++    ;(await import(lib)).loadVaultLibrary(); await send.vault.ready()
++    const made = await send.vault.createVault(send.vault.client({ endpoint: api.base, accessToken: api.token }), { name: 'made up' }); key = made.readKey
++    for (const f of Object.keys(files)) { const at = f.lastIndexOf('/'); await send.vault.writeFile(made.vault, '/' + f.slice(0, at), f.slice(at + 1), new Uint8Array(body(f))) }
++    await send.vault.publish(made.vault)
++})
++after(end)
++/** The page, with the vault of this test. */
++async function open(options) { const v = await visitor(options); await go(v.page, '/admin/media/'); await v.page.waitForSelector('#kinds:not([hidden])'); await v.page.evaluate(k => { document.querySelector('#media').dataset.key = k }, key); return v }
++
++test('what waits for Dinis comes first, every piece is on the page once, and nothing is asked of a server before a press', async () => {
++    const v = await open(), { page } = v
++    assert.deepEqual(await page.locator('.m-part h2').allInnerTexts(), ['Waiting for you', 'The brand', 'Approved', 'Posted', 'Old, do not use'])
++    for (const i of media.items) assert.equal(await page.locator(`${i.brand ? '#brand' : '#' + i.state} #m-${i.id}`).count(), 1, i.id)
++    assert.equal(await page.locator('.m-one').count(), media.items.length); assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('a film plays, a carousel is seen large, and each is downloaded with its own name, once from the vault', async () => {
++    const v = await open(), { page } = v, reads = () => v.sent.filter(s => s.startsWith('GET ' + api.base)).length
++    const film = page.locator('#m-372-words'); await film.getByRole('button', { name: 'Play, tall' }).click(); await film.locator('video[src^="blob:"]').waitFor({ timeout: WAIT }); assert.equal(await film.locator('.m-see img').count(), 0)
++    assert.equal(await film.locator('video').getAttribute('aria-label'), 'The picture in the chat, the words on a call')
++    const before = reads(); await film.getByText('Download', { exact: true }).click(); const got = await saved(page, () => film.getByRole('button', { name: /^Tall/ }).click())
++    assert.equal(got.name, 'send-words-tall.mp4'); assert.deepEqual(got.body, body('372-how-send-works/words/tall.mp4')); assert.equal(reads(), before, 'what was seen is not asked for again')
++    const c = page.locator('#m-188'); await c.getByRole('button', { name: 'See all 7, large' }).click(); await c.locator('.m-strip img').nth(6).waitFor({ timeout: WAIT, state: 'attached' }); assert.equal(await c.locator('.m-strip img').count(), 7); await says(page, '#m-188 .m-says', /Slide sideways/)
++    const card = await saved(page, () => page.locator('#m-cards li').filter({ hasText: 'Monarch' }).getByRole('button').click()); assert.equal(card.name, 'send-monarch.png'); assert.deepEqual(card.body, DOT); await v.context.close()
++})
++test('Yes and "Change this" copy one line with the name and the version, and send nothing', async () => {
++    const v = await open(), { page } = v, one = page.locator('#m-189'), clip = () => page.evaluate(() => navigator.clipboard.readText())
++    await one.getByRole('button', { name: 'Yes, use it' }).click(); await says(page, '#m-189 .m-says', /paste it in your session/); assert.equal(await clip(), 'What we cannot see (189, version 26 December): yes, use it.')
++    await one.getByRole('button', { name: 'Change this' }).click(); await page.waitForTimeout(200); assert.equal(await clip(), 'What we cannot see (189, version 26 December): please change this: ')
++    await one.getByText('Text for the post').click(); await one.getByRole('button', { name: 'Copy the text' }).click(); await page.waitForTimeout(200); assert.equal(await clip(), media.items.find(i => i.id === '189').text)
++    await page.locator('.m-colours button').first().click(); await page.waitForTimeout(200); assert.equal(await clip(), media.colours[0].hex)
++    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')) }); await page.locator('#m-190').getByRole('button', { name: 'Yes, use it' }).click(); await says(page, '#m-190 .m-says', /Copy this line.*Four ways to use Send \(190/)
++    assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); await v.context.close()
++})
++test('only one kind, and all of them again; and a file that does not come says so, and can be asked for again', async () => {
++    const v = await open(), { page } = v
++    await page.locator('#kinds').getByRole('button', { name: 'Carousels' }).click(); assert.deepEqual(await page.locator('.m-one:visible').evaluateAll(a => [...new Set(a.map(x => x.dataset.kind))]), ['carousel']); assert.equal(await page.locator('#old').isVisible(), false)
++    await page.locator('#kinds').getByRole('button', { name: 'All' }).click(); assert.equal(await page.locator('.m-one:visible').count(), media.items.length)
++    await v.context.route(`${api.base}/**`, r => r.abort()); const b = page.locator('#m-372-mine').getByRole('button', { name: 'Play, wide' }); await b.click(); await says(page, '#m-372-mine .m-says', /It did not come/)
++    await v.context.unroute(`${api.base}/**`); await b.click(); await page.locator('#m-372-mine video').waitFor({ timeout: WAIT }); await v.context.close()
++})
++test('the check of the list stops what is not complete', () => {
++    const wrong = change => execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, 'tools'); import media\nd, f = media.load(); i = next(x for x in d['items'] if x['id'] == '188')\n${change}\nprint('\\n'.join(media.problems(d, f)))`], { cwd: ROOT }).toString().trim()
++    assert.equal(wrong('pass'), '')
++    for (const [change, want] of [["i['get'][0]['file'] = 'nowhere.pdf'", /nowhere\.pdf is not in the vault/], ["del i['licence']", /no licence/], ["i['text'] = 'Look at this.'", /made with AI, and the text for the post does not say so/], ["del i['ai']", /ai is true or false/], ["i['preview'] = 'none.webp'", /no small picture/], ["del i['alt']", /no words for people who cannot see/], ["i['state'] = 'posted'", /does not say where/], ["i['state'] = 'old'", /does not say why/], ["i['state'] = 'approved'; i['out'] = 'x'", /out of date/], ["i['id'] = '189'", /there twice/]]) assert.match(wrong(change), want, change)
++})
++for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right: ${name}, ${colorScheme}`, async () => {
++    const v = await open({ viewport, colorScheme }); await v.page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode() } }); await look(v.page, `media-${name}-${colorScheme}`)
++    await v.page.locator('#m-187').getByRole('button', { name: 'See all 6, large' }).click(); await v.page.locator('#m-187 .m-strip').waitFor({ timeout: WAIT }); await look(v.page, `media-${name}-${colorScheme}-strip`); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/tools/check.py b/tools/check.py
+index fc5731fa..d849902a 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -109,6 +109,11 @@ class Gate:
+         for f in sorted((ROOT / 'tests').glob('*.mjs')):
+             if f.name != 'stop.mjs' and re.search(r'process\.exit\(\s*(0\s*)?\)|[\'"`]SKIP', f.read_text(encoding='utf-8')): self.fail(f'tests/{f.name}: ends well when it did not run. Use stop() from tests/stop.mjs')
+ 
++    def media(self):
++        """Every piece on /admin/media/ has its files, its licence, and says so when AI helped (Issues__Send #501)."""
++        import media
++        for what in media.problems(*media.load()): self.fail(what)
++
+     def links(self):
+         print('== links, twins, llms.txt, origins')
+         pages = sorted(p for p in WWW.rglob('*.html'))
+@@ -428,7 +433,7 @@ class Gate:
+         self.run_step('python3 tools/modes.py --check', [sys.executable, 'tools/modes.py', '--check'])
+         self.run_step('python3 tools/hashes.py --check', [sys.executable, 'tools/hashes.py', '--check'])
+         self.run_step('python3 tools/words.py', [sys.executable, 'tools/words.py'])
+-        self.syntax(); self.skips(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.versions()
++        self.syntax(); self.skips(); self.media(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.versions()
+         for a in self.advisories: print(f'advisory: {a}')
+         for f in self.failures: print(f'FAIL: {f}')
+         print(f'gate: {"PASSED" if not self.failures else "FAILED"} ({len(self.failures)} failure(s), {len(self.advisories)} advisory)')
+diff --git a/tools/media-files.mjs b/tools/media-files.mjs
+new file mode 100644
+index 00000000..fc39a2b7
+--- /dev/null
++++ b/tools/media-files.mjs
+@@ -0,0 +1,22 @@
++/* media-files.mjs: the list of the files in the public vault behind /admin/media/, with their size and SHA-256 (Issues__Send #501).
++ *
++ *   node tools/media-files.mjs            writes website/data/media-files.json. Do it after somebody pushed to the vault
++ *   node tools/media-files.mjs --check    opens the real vault and gets every file that the page offers. For every day, and not for the gate: it needs the network
++ *
++ * SEND_API=<a checkout of api.send.sgit.ai>. The vault is read with its public read key, which stands in media.json. */
++import { createHash } from 'node:crypto'
++import { readFile, writeFile } from 'node:fs/promises'
++import path from 'node:path'
++const ROOT = path.resolve(import.meta.dirname, '..'), json = async f => JSON.parse(await readFile(path.join(ROOT, f), 'utf8')), LIST = 'website/data/media-files.json'
++const pin = await json('tools/api.json'), api = process.env.SEND_API ?? path.join(ROOT, '..', 'SGit-AI__Website__Send__API')
++const { vault } = await import(path.resolve(api, 'releases', pin.release, 'send/send-api.js')), media = await json('website/data/media.json')
++;(await import(path.resolve(api, 'releases', pin.release, 'tests/_lib.mjs'))).loadVaultLibrary(); await vault.ready(); const box = await vault.openReadOnly(vault.client({ endpoint: 'https://send.sgraph.ai' }), media.vault.key)
++const wanted = [...new Set(media.items.flatMap(i => [...i.play ?? [], ...i.get ?? [], ...i.pictures ?? []].map(f => f.file).concat(i.show ?? [])))].sort(), check = process.argv.includes('--check'), was = check ? (await json(LIST)).files : {}, files = {}
++let bad = 0
++for (const f of wanted) {
++    const at = f.lastIndexOf('/'), bytes = await vault.readFile(box, '/' + f.slice(0, at), f.slice(at + 1)).then(b => new Uint8Array(b), e => { bad++; console.error(`${f}: ${e.message}`) }); if (!bytes) continue
++    files[f] = { bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }
++    if (check && files[f].sha256 !== was[f]?.sha256) { bad++; console.error(`${f}: not the file that the list has`) }
++}
++if (!check && !bad) await writeFile(path.join(ROOT, LIST), JSON.stringify({ note: 'Made by tools/media-files.mjs from the public vault. Do not edit.', files }, null, 1) + '\n')
++console.log(`${Object.keys(files).length} files, ${bad} wrong`); process.exit(bad ? 1 : 0)
+diff --git a/tools/media.py b/tools/media.py
+new file mode 100644
+index 00000000..2f83a926
+--- /dev/null
++++ b/tools/media.py
+@@ -0,0 +1,104 @@
++#!/usr/bin/env python3
++"""media.py: the page /admin/media/, from website/data/media.json, and what is wrong with that list (Issues__Send #501).
++
++  python3 tools/media.py        says what is wrong. tools/check.py asks the same, so a line that is not complete stops the gate
++
++The large files are in a public vault. tools/media-files.mjs writes down which files are there, and the gate looks in that list, because it uses no network."""
++import html, json, re, sys
++from pathlib import Path
++ROOT = Path(__file__).resolve().parents[1]
++STATES = {'waiting': ('Waiting for you', 'Look at it, and copy your answer into your session with Claude. The newest answer is written on the issue, and then this page shows it.'),
++          'approved': ('Approved', 'You said yes. It may be used.'), 'posted': ('Posted', 'It is out, with the place and the day.'), 'old': ('Old, do not use', 'Kept to compare. Each one says why.')}
++EMPTY = {'waiting': 'Nothing waits for you.', 'approved': 'Nothing yet, but for the brand above. What you say yes to comes here.', 'posted': 'Nothing is posted yet.', 'old': 'Nothing.'}
++KINDS = {'film': 'Films', 'animation': 'Animations', 'carousel': 'Carousels', 'picture': 'Pictures', 'logo': 'Logo'}
++NEEDS = ('id', 'kind', 'state', 'version', 'date', 'title', 'for', 'by', 'licence', 'issue', 'about')
++AI = re.compile(r'\bAI\b')
++
++def load(root=ROOT):
++    read = lambda name: json.loads((root / 'website' / 'data' / name).read_text(encoding='utf-8'))
++    return read('media.json'), read('media-files.json')['files']
++
++def files_of(i): return [f['file'] for k in ('play', 'get', 'pictures') for f in i.get(k, [])] + i.get('show', [])
++
++def problems(data, files, root=ROOT):
++    """A sentence for everything that is wrong with the list."""
++    out, seen = [], set()
++    for i in data['items']:
++        at = f"media.json, {i.get('id', 'a piece with no id')}"; say = lambda what: out.append(f'{at}: {what}')
++        for k in NEEDS:
++            if not i.get(k): say(f'no {k}')
++        if i.get('id') in seen or not re.fullmatch(r'[a-z0-9-]+', str(i.get('id'))): say('the id is there twice, or it is not small letters, digits and hyphens')
++        seen.add(i.get('id'))
++        if i.get('state') not in STATES: say(f"the state is one of {', '.join(STATES)}")
++        if i.get('kind') not in KINDS: say(f"the kind is one of {', '.join(KINDS)}")
++        if not re.fullmatch(r'20\d\d-\d\d-\d\d', str(i.get('date'))): say('the date is like 2026-12-26')
++        if type(i.get('ai')) is not bool: say('ai is true or false: was it made with the help of AI?')
++        elif i['ai'] and i.get('text') and not AI.search(i['text']): say('it was made with AI, and the text for the post does not say so')
++        if i.get('state') == 'waiting' and not i.get('ask'): say('it waits for Dinis, and does not say what the question is')
++        if i.get('state') == 'posted' and not i.get('used'): say('it is posted, and does not say where')
++        if i.get('state') == 'old' and not i.get('out'): say('it is old, and does not say why')
++        if i.get('state') in ('approved', 'posted') and i.get('out'): say('it is out of date, so it is old, or waits for a new yes')
++        shown = i.get('pictures') or [i]
++        for p in shown:
++            if not p.get('preview') or not (root / 'website' / 'assets' / 'media' / p['preview']).is_file(): say(f"no small picture website/assets/media/{p.get('preview')}")
++            if not p.get('alt'): say('the small picture has no words for people who cannot see it')
++        if not files_of(i): say('there is nothing to see or to download')
++        for f in files_of(i):
++            if f not in files: say(f'{f} is not in the vault. Put it there, and run tools/media-files.mjs')
++    used = {p['preview'] for i in data['items'] for p in i.get('pictures', [i]) if p.get('preview')}
++    for f in sorted((root / 'website' / 'assets' / 'media').glob('*')):
++        if f.name not in used: out.append(f'website/assets/media/{f.name}: no piece uses it')
++    return out
++
++def size(n): return f'{max(1, round(n / 1024))} KB' if n < 1000 * 1024 else f'{n / 1048576:.1f} MB'
++
++def page(data, files):
++    """The page, whole, so that it can be read with no script. assets/app/media.js gets the files, and copies."""
++    e, items = html.escape, data['items']
++    words = lambda xs: xs[0] if len(xs) == 1 else f"{', '.join(xs[:-1])} and {xs[-1]}"
++    get = lambda f: f'<button type="button" class="m-get" data-get="{e(f["file"])}" data-as="{e(f.get("as") or f["file"].rsplit("/", 1)[-1])}">{e(f.get("label") or "Download")} <small>{size(files[f["file"]]["bytes"])}</small></button>'
++    image = lambda p, lazy: f'<img src="/assets/media/{e(p["preview"])}" alt="{e(p["alt"])}"{" loading=" + chr(34) + "lazy" + chr(34) if lazy else ""}>'
++    def one(i, n):
++        name = f'{i["title"]} ({i["id"]}, version {i["version"]})'; out = [f'<article class="m-one" id="m-{i["id"]}" data-kind="{i["kind"]}">']
++        if i.get('pictures'): out.append('<ul class="m-seven">' + ''.join(f'<li>{image(p, True)}<b>{e(p["name"])}</b>{get({**p, "label": "Download"})}</li>' for p in i['pictures']) + '</ul>')
++        else: out.append(f'<div class="m-see">{image(i, n > 1)}</div>')
++        out.append(f'<div class="m-words"><h3>{e(i["title"])}</h3>\n<p class="m-meta">{e(KINDS[i["kind"]].rstrip("s"))}{", " + e(i["length"]) if i.get("length") else ""}. For: {e(words(i["for"]))}.</p>')
++        if i.get('ask'): out.append(f'<p class="m-ask">{e(i["ask"])}</p>')
++        if i.get('out'): out.append(f'<p class="m-out"><b>Out of date.</b> {e(i["out"])}</p>')
++        out.append(f'<p>{e(i["about"])}{" " + e(i["note"]) if i.get("note") else ""}</p>')
++        see = [f'<button type="button" class="h-btn h-btn--two" data-play="{e(f["file"])}">Play, {e(f["label"])}</button>' for f in i.get('play', [])]
++        if i.get('show'): see.append(f'<button type="button" class="h-btn h-btn--two" data-show="{e(" ".join(i["show"]))}">See {"both" if len(i["show"]) == 2 else f"all {len(i["show"])}"}, large</button>')
++        if i.get('open'): see.append(f'<a class="h-btn h-btn--two" href="{e(i["open"]["href"])}">{e(i["open"]["title"])}</a>')
++        if see: out.append(f'<p class="m-row">{" ".join(see)}</p>')
++        out.append('<p class="m-says" role="status"></p>')
++        yes = i.get('yes', 'Yes, use it')
++        if i['state'] == 'waiting': out.append(f'<p class="m-row"><button type="button" class="h-btn" data-say="{e(name)}: {e(yes[0].lower() + yes[1:])}.">{e(yes)}</button> <button type="button" class="h-btn h-btn--two" data-say="{e(name)}: please change this: ">Change this</button></p>')
++        if i.get('get') and i['state'] != 'old': out.append(f'<details{" open" if i.get("brand") else ""}><summary>Download</summary><p class="m-row">{" ".join(map(get, i["get"]))}</p></details>')
++        if i.get('text') and i['state'] != 'old': out.append(f'<details><summary>Text for the post</summary><p id="t-{i["id"]}">{e(i["text"])}</p><p class="m-row"><button type="button" class="m-get" data-copy="t-{i["id"]}">Copy the text</button></p></details>')
++        if i.get('used'): out.append('<p class="m-meta">Used on: ' + ', '.join(f'<a href="{e(u["href"])}">{e(u["title"])}</a>' + (f', {e(u["date"])}' if u.get('date') else '') for u in i['used']) + '.</p>')
++        out.append(f'<p class="m-meta">Version {e(i["version"])}. Made by {e(i["by"])}{", with the help of AI" if i["ai"] else ""}. Licence: {e(i["licence"])}. <a href="https://github.com/SovereignWebsite/Issues__Send/issues/{i["issue"]}">Issue {i["issue"]}</a></p></div></article>')
++        return '\n'.join(out)
++    parts, jump = [], []
++    def section(key, title, note, body, count):
++        jump.append(f'<li><a href="#{key}">{e(title)} <b>{count}</b></a></li>'); parts.append(f'<section class="m-part" id="{key}"><h2>{e(title)}</h2><p>{e(note)}</p>\n{body}</section>')
++    for s, (title, note) in STATES.items():
++        of = [i for i in items if i['state'] == s and not i.get('brand')]
++        section(s, title, note, '\n'.join(one(i, n) for n, i in enumerate(of)) or f'<p class="m-none">{e(EMPTY[s])}</p>', len(of))
++        if s == 'waiting':
++            brand = [i for i in items if i.get('brand')]
++            colours = '<h3>The colours</h3><ul class="m-colours">' + ''.join(f'<li><svg viewBox="0 0 60 40" preserveAspectRatio="none" aria-hidden="true"><rect width="60" height="40" fill="{e(c["hex"])}"/></svg><b>{e(c["name"])}</b> <code id="c-{n}">{e(c["hex"])}</code><span>{e(c["for"])}</span><button type="button" class="m-get" data-copy="c-{n}">Copy</button></li>' for n, c in enumerate(data['colours'])) + '</ul>'
++            later = (colours, brand)
++    colours, brand = later
++    section('brand', 'The brand', 'The logo, the colours and the drawings. All of it is in use, and you may use it.', '\n'.join(one(i, 9) for i in brand) + colours + '<p>To draw a new carousel in the same look: <a href="https://github.com/SovereignWebsite/Issues__Send/tree/dev/issues/send-187/work">the kit of issue 187</a>.</p>', len(brand))
++    kinds = [k for k in KINDS if any(i['kind'] == k for i in items)]
++    order = ['waiting', 'brand', 'approved', 'posted', 'old']; keys = [re.search(r'id="([\w-]+)"', p)[1] for p in parts]
++    pick = lambda xs: '\n'.join(xs[keys.index(k)] for k in order)
++    return f'''<nav class="m-jump" aria-label="The parts of this page"><ul>{pick(jump)}</ul></nav>
++<div class="m-kinds" id="kinds" role="group" aria-label="Show only" hidden><button type="button" aria-pressed="true" data-only="">All</button> {" ".join(f'<button type="button" aria-pressed="false" data-only="{k}">{KINDS[k]}</button>' for k in kinds)}</div>
++<div id="media" data-key="{e(data["vault"]["key"])}">
++{pick(parts)}
++</div>'''
++
++if __name__ == '__main__':
++    wrong = problems(*load())
++    print('\n'.join(wrong) or 'media.json: every piece is complete'); sys.exit(1 if wrong else 0)
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 9d40db0c..604b4213 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -22,6 +22,7 @@ ROOT  = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import bounty
+ import free
++import media
+ import modules
+ import people
+ import rsakey
+@@ -283,6 +284,7 @@ class Site:
+             if page['meta'].get('prompt'): return self.prompt_page(page), []
+             if page['meta'].get('people'): self.people_module(page)
+             if '<!-- designs -->' in page['body']: self.designs_page(page)
++            if '<!-- media -->' in page['body']: page['body'] = page['body'].replace('<!-- media -->', media.page(*media.load(self.root)))          # website/data/media.json (Issues__Send #501)
+             return bounty.put(page['body']).replace('<!-- logo -->', self.logo()).replace('<!-- admin -->', self.admin_html()), []
+         body = self.expand(page['body'])
+         h, headings = md_to_html(body)
+diff --git a/tools/version.json b/tools/version.json
+index d6d79f68..bf05430f 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.5",
++  "version": "v0.2.6",
+   "date": "2026-12-26"
+ }
+diff --git a/website/assets/app/media.js b/website/assets/app/media.js
+new file mode 100644
+index 00000000..79b061db
+--- /dev/null
++++ b/website/assets/app/media.js
+@@ -0,0 +1,55 @@
++/* media.js: /admin/media/ (Issues__Send #501). The page stands without it. This gets the large files out of the public vault, once each, plays and saves them, and copies lines. It decides nothing and sends nothing. */
++import { loadApi, settings, DEFAULT_ENDPOINT } from './api.js'
++import { $, $$, h, saveAs } from './ui.js'
++
++const box = $('#media'), TYPES = { mp4: 'video/mp4', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip', txt: 'text/plain' }
++const typeOf = f => TYPES[f.split('.').at(-1)] ?? 'application/octet-stream', got = new Map()
++let vault = null
++const open = () => vault ??= (async () => {
++    const send = await loadApi(), { endpoint } = settings(send); await send.vault.ready()
++    try { return { read: send.vault.readFile, v: await send.vault.openReadOnly(send.vault.client({ endpoint }), box.dataset.key) } } catch (e) { throw endpoint === DEFAULT_ENDPOINT ? e : new Error(`these files are on ${new URL(DEFAULT_ENDPOINT).host}, and Settings has another server`) }
++})().catch(e => { vault = null; throw e })
++/** The bytes of a file, from memory the second time: somebody who saw a film downloads it at once. */
++const file = f => { if (!got.has(f)) got.set(f, open().then(({ read, v }) => read(v, '/' + f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('/') + 1))).then(b => new Blob([b], { type: typeOf(f) })).catch(e => { got.delete(f); throw e })); return got.get(f) }
++
++const says = el => el.closest('.m-one').querySelector('.m-says')
++/** Runs what a button does, with a line that says so. */
++function press(button, work) {
++    button.addEventListener('click', async () => {
++        const line = says(button); if (button.ariaBusy === 'true') return
++        button.ariaBusy = 'true'; line.textContent = 'Getting it from the vault…'
++        try { line.textContent = await work() ?? '' } catch (e) { line.textContent = `It did not come: ${e.message}. Press again.` }
++        button.ariaBusy = 'false'
++    })
++}
++/** Puts something in the place of the small picture, and gives back the memory of what was there. */
++function put(button, ...what) {
++    const place = button.closest('.m-one').querySelector('.m-see'); for (const x of place.querySelectorAll('[src^="blob:"]')) { x.pause?.(); URL.revokeObjectURL(x.src) }
++    place.replaceChildren(...what); return place
++}
++for (const b of $$('[data-play]')) press(b, async () => {
++    const film = h('video', { controls: true, playsinline: true, loop: b.closest('.m-one').dataset.kind === 'animation', class: b.dataset.play.includes('tall') ? 'm-tall' : false, src: URL.createObjectURL(await file(b.dataset.play)), 'aria-label': b.closest('.m-one').querySelector('h3').textContent })
++    put(b, film).scrollIntoView({ block: 'nearest' }); await film.play().catch(() => {}); return film.paused ? 'Ready. Press play.' : ''
++})
++for (const b of $$('[data-show]')) press(b, async () => {
++    const files = b.dataset.show.split(' '), blobs = await Promise.all(files.map(file)), title = b.closest('.m-one').querySelector('h3').textContent
++    put(b, h('div', { class: 'm-strip', tabindex: '0', role: 'group', 'aria-label': `${title}, all pictures. Slide sideways` }, blobs.map((x, n) => h('img', { src: URL.createObjectURL(x), alt: `${title}, picture ${n + 1} of ${files.length}` })))).scrollIntoView({ block: 'nearest' })
++    return 'Slide sideways to see them all.'
++})
++for (const b of $$('[data-get]')) press(b, async () => { saveAs(await file(b.dataset.get), b.dataset.as, typeOf(b.dataset.get)); return `Saved as ${b.dataset.as}.` })
++
++/** Copies a text. A browser that does not let us shows it, to copy by hand. */
++async function copy(button, text, then) {
++    const was = button.textContent
++    try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; setTimeout(() => { button.textContent = was }, 1600); return then('') } catch { then(text) }
++}
++for (const b of $$('[data-say]')) b.addEventListener('click', () => copy(b, b.dataset.say, text => { says(b).textContent = text ? `Copy this line, and paste it in your session with Claude: ${text}` : 'Copied. Now paste it in your session with Claude.' }))
++for (const b of $$('[data-copy]')) b.addEventListener('click', () => copy(b, document.getElementById(b.dataset.copy).textContent, text => { if (text) getSelection().selectAllChildren(document.getElementById(b.dataset.copy)) }))
++
++const kinds = $('#kinds'); kinds.hidden = false
++kinds.addEventListener('click', e => {
++    const b = e.target.closest('button'); if (!b) return
++    for (const x of $$('button', kinds)) x.ariaPressed = String(x === b)
++    for (const one of $$('.m-one')) one.hidden = !!b.dataset.only && one.dataset.kind !== b.dataset.only
++    for (const part of $$('.m-part')) part.hidden = !!b.dataset.only && !part.querySelector('.m-one:not([hidden])')
++})
+diff --git a/website/assets/media.css b/website/assets/media.css
+new file mode 100644
+index 00000000..17e1f3a8
+--- /dev/null
++++ b/website/assets/media.css
+@@ -0,0 +1,21 @@
++/* media.css: /admin/media/ (Issues__Send #501) */
++.m-page h2{margin:0;border:0;padding:0}.m-page h3{margin:0;font-size:1.25rem}.m-page p{margin:0}
++.m-jump ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 10px}.m-jump a{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 16px;border:1px solid var(--sg-control-border);border-radius:999px;color:var(--sg-text-heading);text-decoration:none;font-weight:600}
++.m-jump a:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-jump b{color:var(--sg-accent)}
++.m-kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:-24px}.m-kinds[hidden],.m-one[hidden],.m-part[hidden]{display:none!important}
++.m-kinds button,.m-get{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--sg-control-border);background:transparent;color:var(--sg-text-heading);cursor:pointer}
++.m-kinds button:hover,.m-get:hover{background:var(--sg-tint);border-color:var(--sg-accent)}.m-kinds [aria-pressed=true]{background:var(--sg-accent);border-color:var(--sg-accent);color:var(--sg-on-accent)}
++.m-get small{color:var(--sg-text-muted);font-weight:400}[aria-busy=true]{cursor:progress;opacity:.7}
++#media{display:grid;gap:clamp(40px,5vw,60px)}.m-part{min-width:0}
++.m-one{display:grid;gap:20px 28px;align-items:start;padding:20px;border:1px solid var(--sg-border);border-radius:20px;background:var(--sg-bg-surface);min-width:0}
++.m-words,.m-see{min-width:0}.m-words{display:grid;gap:12px}.m-see img,.m-see video{display:block;width:100%;height:auto;border-radius:12px;background:#0b2036}.m-see .m-tall{width:auto;max-width:100%;max-height:80vh;margin:0 auto}
++#m-348 .m-see img{background:#fff;padding:24px;box-sizing:border-box}
++.m-meta{color:var(--sg-text-muted);font-size:.95rem}.m-ask{font-weight:700;color:var(--sg-text-heading)}.m-out{border-left:4px solid var(--sg-control-border);padding-left:12px}
++.m-row{display:flex;flex-wrap:wrap;gap:8px}.m-says{color:var(--sg-text-heading);overflow-wrap:anywhere}.m-says:empty{display:none}
++.m-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}.m-strip img{flex:none;width:min(85%,420px);height:auto;scroll-snap-align:start;align-self:start}
++.m-seven{list-style:none;margin:0;padding:0;display:grid;gap:18px 14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5rem),1fr))}.m-seven li{display:grid;gap:8px;align-content:start}.m-seven img{display:block;width:100%;height:auto;border-radius:10px}
++.m-colours{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr))}.m-colours li{display:grid;gap:4px;justify-items:start;align-content:start}.m-colours svg{width:100%;height:64px;border-radius:12px;border:1px solid var(--sg-border)}.m-colours rect{width:100%;height:100%}.m-colours span{color:var(--sg-text-muted);font-size:.95rem}
++.m-one summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--sg-text-heading);cursor:pointer}.m-one summary::before{content:'+';width:1em;color:var(--sg-accent)}.m-one details[open]>summary::before{content:'\2212'}.m-one summary::-webkit-details-marker{display:none}.m-one details>p+p{margin-top:12px}
++.m-none{padding:18px;border:1px dashed var(--sg-control-border);border-radius:14px}
++@media (min-width:860px){.m-one:not(#m-cards){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.m-seven{grid-template-columns:repeat(7,1fr)}}
++@media (max-width:520px){.m-one{padding:14px;border-radius:16px}.m-one .m-row:has(.h-btn){display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}.m-one .h-btn{padding:10px 8px;min-height:50px}}
+diff --git a/website/data/admin.json b/website/data/admin.json
+index e67e989f..e0091258 100644
+--- a/website/data/admin.json
++++ b/website/data/admin.json
+@@ -6,6 +6,11 @@
+       "first": true,
+       "note": "What to look at, and what waits for you.",
+       "links": [
++        {
++          "title": "The media centre",
++          "href": "/admin/media/",
++          "note": "Every film, animation, carousel, picture and logo: see it, say yes, download it."
++        },
+         {
+           "title": "Where Send is today",
+           "href": "https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/status/",
+diff --git a/website/data/features.json b/website/data/features.json
+index b3cf38c1..7c6aa4ce 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -928,6 +928,12 @@
+     {
+       "title": "The site and the pipeline",
+       "features": [
++        {
++          "feature": "The media centre, since v0.2.6: /admin/media/ has every film, animation, carousel, picture and logo that was made for Send, from one list; what waits for Dinis comes first; the page has no login and decides nothing, so an answer is a line to copy; the large files come from a public vault, and the gate stops a piece with no file, no licence, or no word that AI helped",
++          "status": "shipped",
++          "since": "v0.2.6",
++          "evidence": "`website/data/media.json`, `tools/media.py`, `tools/media-files.mjs`, `tests/test_media.mjs` (Issues__Send #501)"
++        },
+         {
+           "feature": "A home page that says what Send does, and is the product: the box that sends is at its top",
+           "status": "shipped",
+diff --git a/website/data/media-files.json b/website/data/media-files.json
+new file mode 100644
+index 00000000..1499947e
+--- /dev/null
++++ b/website/data/media-files.json
+@@ -0,0 +1,317 @@
++{
++ "note": "Made by tools/media-files.mjs from the public vault. Do not edit.",
++ "files": {
++  "187-public-keys-without-the-maths/01.png": {
++   "bytes": 99040,
++   "sha256": "f3f21b477d9b6118598a0ecbe513b294d9e49185975a9e2f83e078767afb7bf8"
++  },
++  "187-public-keys-without-the-maths/02.png": {
++   "bytes": 101250,
++   "sha256": "2e7b9786560214fb50264de7006469b3ae3799efcc12506feb3f88c294f0eed9"
++  },
++  "187-public-keys-without-the-maths/03.png": {
++   "bytes": 97979,
++   "sha256": "ddd739c40405507051626918685791194e76870562c931e2b4ff77ab346c5ae4"
++  },
++  "187-public-keys-without-the-maths/04.png": {
++   "bytes": 94344,
++   "sha256": "c31450c563c894aa1ebbc0de1baba2635a4e264599ef473df0b199723083e8df"
++  },
++  "187-public-keys-without-the-maths/05.png": {
++   "bytes": 109578,
++   "sha256": "e07870537aaa587658aeb0f455314bb7283bf493029b99ed1d50305f2654e9e9"
++  },
++  "187-public-keys-without-the-maths/06.png": {
++   "bytes": 103085,
++   "sha256": "aaff42410742f3a0a2bd72c9288aa4cf5f630b285bef707fa7804b4b7d65ba0e"
++  },
++  "187-public-keys-without-the-maths/all.pdf": {
++   "bytes": 108864,
++   "sha256": "bf95bc7ee6a095c44185ebc4881774069daf5f361ebed29a00cec59867a8ff7c"
++  },
++  "187-public-keys-without-the-maths/descriptions.txt": {
++   "bytes": 1071,
++   "sha256": "a07c2e3fbd5960128de4462ab491f44613a89ff67a3e1247e1fd946c411ebd6e"
++  },
++  "187-public-keys-without-the-maths/pictures.zip": {
++   "bytes": 573464,
++   "sha256": "6288d61a009c7670473f71a9cb9348fee5c80ef2cf79ce8178c1ec0afd57230c"
++  },
++  "188-a-secret-in-a-picture/01.png": {
++   "bytes": 83080,
++   "sha256": "eb1cbb245c357878e1006082dc8066b83ca5be0defcd572958c045c932979941"
++  },
++  "188-a-secret-in-a-picture/02.png": {
++   "bytes": 80636,
++   "sha256": "e91f177afe176674cfc144a1fb228af66f5f207e6acb795faaafae0c129e6363"
++  },
++  "188-a-secret-in-a-picture/03.png": {
++   "bytes": 90165,
++   "sha256": "136c04997c0fdc1a3067c1b26ff79d5124af3a0528bd535cac225d9d679b3562"
++  },
++  "188-a-secret-in-a-picture/04.png": {
++   "bytes": 60033,
++   "sha256": "0e825d90fa005da80a372bcf68b06a6024fbc0c5d7741596a090aa32259f99fb"
++  },
++  "188-a-secret-in-a-picture/05.png": {
++   "bytes": 66321,
++   "sha256": "ff5a484757e4d2aa8d91cd629eead0556974057b24ec2802bb8a299c0d431c30"
++  },
++  "188-a-secret-in-a-picture/06.png": {
++   "bytes": 65077,
++   "sha256": "0a35a8366b1d4ec20c89cf89db271281ff51c6ecdc12520b2ea51d97fb5af634"
++  },
++  "188-a-secret-in-a-picture/07.png": {
++   "bytes": 82952,
++   "sha256": "6d7621a5f20637f8aa37ecc47042d7ee24b0a924d007ff226d368cebdc16f3e0"
++  },
++  "188-a-secret-in-a-picture/all.pdf": {
++   "bytes": 75303,
++   "sha256": "75f77cc74b83e2236e937e215d8598ae815ebf5610e19f120b1018a18943b339"
++  },
++  "188-a-secret-in-a-picture/pictures.zip": {
++   "bytes": 491575,
++   "sha256": "c2ad514fb5e730725d385c5650cbb8fdabc029541796533b207a6a09717fcd60"
++  },
++  "189-what-we-cannot-see/01.png": {
++   "bytes": 73833,
++   "sha256": "9349a09c516ecc9c76cf71ed46cc2b4ea032962a3f67ee5b855de1d23cd60b8e"
++  },
++  "189-what-we-cannot-see/02.png": {
++   "bytes": 88204,
++   "sha256": "f444124f3497279b598f34c6411ed276ab72d81da69086a1603932306f51dd3f"
++  },
++  "189-what-we-cannot-see/03.png": {
++   "bytes": 97687,
++   "sha256": "c65fe4168d9499d16734f7a2a41cd37daf195432d422f0f94945f0b1b1e25266"
++  },
++  "189-what-we-cannot-see/04.png": {
++   "bytes": 125927,
++   "sha256": "37940452506f1b5a681c2ec5b6fccf1676dec768e6670885be2a52e657a5ecb1"
++  },
++  "189-what-we-cannot-see/05.png": {
++   "bytes": 155294,
++   "sha256": "90f6e601603c2ae72240c4a8aecc21b53b4b5d3960623e911a850a46d529ebad"
++  },
++  "189-what-we-cannot-see/06.png": {
++   "bytes": 81839,
++   "sha256": "29dfeb6fadfc6ece0ac46235d265d0b2e5c96676b597a6c3eda5786fe76e1556"
++  },
++  "189-what-we-cannot-see/07.png": {
++   "bytes": 98173,
++   "sha256": "aefc5cd4c0024bab0b8b03c3aca989ff85ad5b18dc659c3e7ac1bb912b1e99ce"
++  },
++  "189-what-we-cannot-see/08.png": {
++   "bytes": 105216,
++   "sha256": "ec14dcd2650e20c1b1aa11a3b0b93f50b3ce97d363846544b282c79ff2e5aca2"
++  },
++  "189-what-we-cannot-see/all.pdf": {
++   "bytes": 254531,
++   "sha256": "f35557cec7fcb9475a5c9dd46e2f733eb987de323e243c965447381d182f10a6"
++  },
++  "189-what-we-cannot-see/descriptions.txt": {
++   "bytes": 1459,
++   "sha256": "35603739364121f89143ae762ef34ab29ad5ab9e409e0c89a444ddc39284f6db"
++  },
++  "189-what-we-cannot-see/pictures.zip": {
++   "bytes": 794722,
++   "sha256": "4aa63cfce5f589e69b0556d770df69bd4afe27b028fc344efca01a8ee2c576d3"
++  },
++  "190-four-ways-to-use-send/01.png": {
++   "bytes": 83416,
++   "sha256": "334c16fb11ba1a644ac7b6f955224e04fc8b971415936b35a9a541c40c2c481b"
++  },
++  "190-four-ways-to-use-send/02.png": {
++   "bytes": 123488,
++   "sha256": "54a15a062e6dedbe4e415b56480e60bbecd2f0d59e5a7c0f22c9b7c4bd1a0623"
++  },
++  "190-four-ways-to-use-send/03.png": {
++   "bytes": 93877,
++   "sha256": "ae718b97eb38efe51989bc8ac9bad7dc6e0803ac9b9acc27affc155dcc0702aa"
++  },
++  "190-four-ways-to-use-send/04.png": {
++   "bytes": 90331,
++   "sha256": "052077887fa5fd94baae30029a883b624f6de6d835ef17ac7a4203899d1104ce"
++  },
++  "190-four-ways-to-use-send/05.png": {
++   "bytes": 85216,
++   "sha256": "530ad6fe922b23291f0508fdb5811763d7105e6093efeb4a7754d9bb116acbaf"
++  },
++  "190-four-ways-to-use-send/06.png": {
++   "bytes": 85781,
++   "sha256": "9532beca43bf179c44d7471e25288cfeff3329973ba9285303459dd6c848eefd"
++  },
++  "190-four-ways-to-use-send/all.pdf": {
++   "bytes": 136478,
++   "sha256": "6d84e4c34b4810da6d62b97604a385f767b200bcc93849bfd34bc800a7695e17"
++  },
++  "190-four-ways-to-use-send/descriptions.txt": {
++   "bytes": 1053,
++   "sha256": "c4c0c526e85a821f1115f2311b110989d1a6e4ad37e49daabc0564b987a2ef03"
++  },
++  "190-four-ways-to-use-send/pictures.zip": {
++   "bytes": 539327,
++   "sha256": "e54646ceaa7320fca00d158ecc578e73a4de50b3557723002c4dacd55d8e4858"
++  },
++  "191-film-one-night-only/v4/tall.mp4": {
++   "bytes": 3757361,
++   "sha256": "f508149aeabeaef1d61689625520f4cc975053f6595c6747a8a707c772f79f7d"
++  },
++  "191-film-one-night-only/v4/wide.mp4": {
++   "bytes": 3316237,
++   "sha256": "133452917eca6e7902263cfa3d3190922de46bb127c7bfc4361dad37314255b6"
++  },
++  "372-how-send-works/agents/tall.jpg": {
++   "bytes": 162809,
++   "sha256": "3011454e5d440359834c06de234b41f538ceb354d611cf37433f0ff5ee4fac14"
++  },
++  "372-how-send-works/agents/tall.mp4": {
++   "bytes": 548736,
++   "sha256": "1d898e5a2b369ee6137a29ed83fc8e534ac8819c0dfcc7529fa87445e183a93d"
++  },
++  "372-how-send-works/agents/wide.jpg": {
++   "bytes": 158745,
++   "sha256": "fcb7b1bbd294eb43ce6ca4b01cfa3c17436b73eab7cc4f3037010673c6a7e66e"
++  },
++  "372-how-send-works/agents/wide.mp4": {
++   "bytes": 662162,
++   "sha256": "2ecab4aacd8e40470c7cadc44d6d7dccfbbc2aa2708f51fbf5141e7fc18235f7"
++  },
++  "372-how-send-works/hidden/site.mp4": {
++   "bytes": 435650,
++   "sha256": "d06be674f730886f6213ed6d426ab992021afd4f7cc1456fcd603b2d60c09049"
++  },
++  "372-how-send-works/hidden/tall.jpg": {
++   "bytes": 196804,
++   "sha256": "ca37c12ea480458fc4d2b35eb55fd61c6bf6d5d9efdc955ca1a467b19e754269"
++  },
++  "372-how-send-works/hidden/tall.mp4": {
++   "bytes": 4116043,
++   "sha256": "b822cbe9924cb42975969ec7de541b225a4212c98ba489f17918f6917ed1f504"
++  },
++  "372-how-send-works/hidden/wide.jpg": {
++   "bytes": 174741,
++   "sha256": "9ee496418d01d2e788fb28294c5062e6598b4b99a3495d6c4be9fda78299cf63"
++  },
++  "372-how-send-works/hidden/wide.mp4": {
++   "bytes": 3190642,
++   "sha256": "056ee73b940339d7bf6fad05ac7173d20177e9b19b829005ecaea02feb6daa43"
++  },
++  "372-how-send-works/mine/tall.jpg": {
++   "bytes": 161401,
++   "sha256": "37619a05ee1ca2f2c7a8757b512fa046acecc073c262a16a9119dd2d26f798ec"
++  },
++  "372-how-send-works/mine/tall.mp4": {
++   "bytes": 1158452,
++   "sha256": "2bbcecd5b55b53f0ecc462e386ba2715b6ba1796126e214c6069533fd05db88c"
++  },
++  "372-how-send-works/mine/wide.jpg": {
++   "bytes": 174558,
++   "sha256": "f3ebeba8009f3c1184a3efd31ab1037390e92e1678e46c55808554c8eb865002"
++  },
++  "372-how-send-works/mine/wide.mp4": {
++   "bytes": 1194208,
++   "sha256": "0a98deb5bf3158dee71b4eb567eac3a638f578d90a4cab02f8efffd2a3a29094"
++  },
++  "372-how-send-works/words/tall.jpg": {
++   "bytes": 165903,
++   "sha256": "3573df59a25d31e025e737980f1459d71d03682f8741b9ebcc3db48fa08b5d56"
++  },
++  "372-how-send-works/words/tall.mp4": {
++   "bytes": 863859,
++   "sha256": "0bc7cdabeff75b45583c1c469a6f5ae6570a2701e96731853a4ca8ff79b7be64"
++  },
++  "372-how-send-works/words/wide.jpg": {
++   "bytes": 181389,
++   "sha256": "d044b64d0259c01a02dc8b1b4b1c9385cce3ae62445175b28a92e5f09bf69d61"
++  },
++  "372-how-send-works/words/wide.mp4": {
++   "bytes": 893665,
++   "sha256": "5a9d310463733411d82ec48f6678bce18ceba66dcf4423108f753ff2b4f52cfe"
++  },
++  "372-what-you-see/01-phone.webp": {
++   "bytes": 41734,
++   "sha256": "c451edcf5c474834ff999eba0f181da3c030e457fad9543795b8874086ecb54b"
++  },
++  "372-what-you-see/01-wide.webp": {
++   "bytes": 37324,
++   "sha256": "6b3d69997eec5dee79d27f9372a9766e50ebb35333299da9b22a0aadd795e846"
++  },
++  "372-what-you-see/02-phone.webp": {
++   "bytes": 39648,
++   "sha256": "37c7e8bb4be878e8c7a5f91d69d944b998d3f555597eb46f41d0759a20b84b25"
++  },
++  "372-what-you-see/02-wide.webp": {
++   "bytes": 36434,
++   "sha256": "3abc77a2a860dcc68691bb1da816e7b055d2864b33dc7bf09f50e7ff134b48a2"
++  },
++  "cards/alpine.png": {
++   "bytes": 385631,
++   "sha256": "e2e3376a9798da8556c7f9acd5cf9d4c423d4cdb135a10d0fbe500bc02b7a393"
++  },
++  "cards/balloon.png": {
++   "bytes": 337552,
++   "sha256": "c481998cd4b05a469b4296d89d7571b6f1248bc0257aa40beab20441c30b4034"
++  },
++  "cards/blossom.png": {
++   "bytes": 486778,
++   "sha256": "795b9b5e62300a59c1c2bc26d2e212fa128cda0988fda65afdf80e10306aa4b9"
++  },
++  "cards/cards.zip": {
++   "bytes": 2886025,
++   "sha256": "a49ed9089ce52caa83287b10d82080a64a57f5393302d6facf9e9bc119b663b5"
++  },
++  "cards/helix.png": {
++   "bytes": 497648,
++   "sha256": "cfab9a82c79c19ad53a4a389370ed7f67ca78699d6fc016f0591ef1cc1e694b7"
++  },
++  "cards/liftoff.png": {
++   "bytes": 349275,
++   "sha256": "c9b4cf1c4ff1451c104abf8d961e0fa8126bab1eb1ff9c8d9669358e74788a45"
++  },
++  "cards/monarch.png": {
++   "bytes": 413607,
++   "sha256": "9815ace872189acea03d1666de688275db3b83480b7ebfee0ddc4916f69a38a6"
++  },
++  "cards/saturn.png": {
++   "bytes": 460935,
++   "sha256": "26af7dd1de5a9087d5d918b5a613b0cdbe8db0ffdce0c4b84cd7789799cf2323"
++  },
++  "logo/app.png": {
++   "bytes": 48652,
++   "sha256": "b0e9177265dc242b24598d7ad8f826f9efad6b47bcd5d01a3994c04f5df3fa7a"
++  },
++  "logo/chat.png": {
++   "bytes": 68795,
++   "sha256": "830a4d51d9fe3bc5f89ff2a2e5a0b1d8dea1e78cd3f7dad9a1fd55ec0877af52"
++  },
++  "logo/fold.png": {
++   "bytes": 65875,
++   "sha256": "1e50a4a906511c5a35188e6dd219cbf5e41dc7d87c1c8a35fa70f03d64eb420e"
++  },
++  "logo/in-motion.jpg": {
++   "bytes": 91127,
++   "sha256": "3818966605bcaf402aed20e9652a51b47802538cb6df2a1da4beb94c189b901e"
++  },
++  "logo/logo-black.png": {
++   "bytes": 65333,
++   "sha256": "8bfb5e523ada4d056b4796e0f503db5b265cd43412b37cdda3976369fa506514"
++  },
++  "logo/logo-dark.png": {
++   "bytes": 81417,
++   "sha256": "e4bdc58560bd564d4ced12ca1c64bd6c6ebe595dffb866d1d634eedf0a50eeee"
++  },
++  "logo/logo-kit.zip": {
++   "bytes": 487095,
++   "sha256": "e1a23c7bf98ac18dad83a20db3f805604577134a58f955932f1537f36808face"
++  },
++  "logo/logo-white.png": {
++   "bytes": 68591,
++   "sha256": "2aaf48f2c1f80643d445766b6b4b85a77dc0f1525e40e0a48ddcadc263985800"
++  },
++  "logo/logo.png": {
++   "bytes": 81316,
++   "sha256": "349c818735016361e1bcac43436e8fe1ccd6ccdd033485486cbfdea2759ed3bd"
++  }
++ }
++}
+diff --git a/website/data/media.json b/website/data/media.json
+new file mode 100644
+index 00000000..d8dd7758
+--- /dev/null
++++ b/website/data/media.json
+@@ -0,0 +1,717 @@
++{
++ "note": "Everything on /admin/media/, and nothing else holds the list. To add a piece, add it to `items` by pull request: tools/media.py says what is missing, and README.md has the steps. state: waiting (for Dinis), approved, posted or old. A state changes only when Dinis said so on the issue. file: a path in the public vault.",
++ "vault": {
++  "name": "the public vault of drafts",
++  "key": "sgit_public_read_f07f33578bd940484193d1941830b92934b0db0b9500952fc395b4976191fb50:3yf4c6df"
++ },
++ "colours": [
++  {
++   "hex": "#102B47",
++   "name": "Navy",
++   "for": "words, and the dark ground of cards"
++  },
++  {
++   "hex": "#0B2036",
++   "name": "Night",
++   "for": "the darkest ground"
++  },
++  {
++   "hex": "#007D73",
++   "name": "Teal",
++   "for": "buttons and links"
++  },
++  {
++   "hex": "#56E6CA",
++   "name": "Mint",
++   "for": "the same on a dark ground"
++  },
++  {
++   "hex": "#F8FCFF",
++   "name": "Paper",
++   "for": "light words on dark"
++  }
++ ],
++ "items": [
++  {
++   "id": "372-words",
++   "kind": "animation",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "The picture in the chat, the words on a call",
++   "length": "8 seconds, no sound, repeats",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "ask": "Is this the look for all six?",
++   "yes": "Yes, this look",
++   "note": "The small cards in it still show our old logo. They are drawn again when you like the look.",
++   "preview": "372-words.webp",
++   "alt": "Two people. A picture with a butterfly has gone through the chat, and six words go along another road, on a call.",
++   "about": "How Send works, in one move. Drawn with code, with a real card.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "372-how-send-works/words/wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "372-how-send-works/words/tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "372-how-send-works/words/wide.mp4",
++     "as": "send-words-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "372-how-send-works/words/tall.mp4",
++     "as": "send-words-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "372-how-send-works/words/wide.jpg",
++     "as": "send-words-wide.jpg"
++    },
++    {
++     "label": "Still, tall",
++     "file": "372-how-send-works/words/tall.jpg",
++     "as": "send-words-tall.jpg"
++    }
++   ],
++   "text": "A password in the chat? Send it inside a picture, and say the words on a call. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "372-hidden",
++   "kind": "animation",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "A password inside a picture",
++   "length": "8 seconds, no sound, repeats",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "ask": "Is this the look for all six?",
++   "yes": "Yes, this look",
++   "note": "The small cards in it still show our old logo. They are drawn again when you like the look.",
++   "preview": "372-hidden.webp",
++   "alt": "A note with a password on the left. Small coloured marks fly from it to a picture.",
++   "about": "The marks of the password become a planet, a butterfly and a lake. The three cards are real.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "372-how-send-works/hidden/wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "372-how-send-works/hidden/tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "372-how-send-works/hidden/wide.mp4",
++     "as": "send-hidden-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "372-how-send-works/hidden/tall.mp4",
++     "as": "send-hidden-tall.mp4"
++    },
++    {
++     "label": "Small, for a page",
++     "file": "372-how-send-works/hidden/site.mp4",
++     "as": "send-hidden-small.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "372-how-send-works/hidden/wide.jpg",
++     "as": "send-hidden-wide.jpg"
++    },
++    {
++     "label": "Still, tall",
++     "file": "372-how-send-works/hidden/tall.jpg",
++     "as": "send-hidden-tall.jpg"
++    }
++   ],
++   "text": "The password is not behind the picture. It is the picture: every small mark is a part of it, encrypted. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "372-mine",
++   "kind": "animation",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "You give your public key, and only you can open the answer",
++   "length": "8 seconds, no sound, repeats",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "ask": "Is this the look for all six?",
++   "yes": "Yes, this look",
++   "note": "The small cards in it still show our old logo. They are drawn again when you like the look.",
++   "preview": "372-mine.webp",
++   "alt": "Two people. A picture of a planet comes back, encrypted, and the first person holds a key.",
++   "about": "The two cards are real: the second opened with the key of the first, and in no other browser.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "372-how-send-works/mine/wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "372-how-send-works/mine/tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "372-how-send-works/mine/wide.mp4",
++     "as": "send-mine-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "372-how-send-works/mine/tall.mp4",
++     "as": "send-mine-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "372-how-send-works/mine/wide.jpg",
++     "as": "send-mine-wide.jpg"
++    },
++    {
++     "label": "Still, tall",
++     "file": "372-how-send-works/mine/tall.jpg",
++     "as": "send-mine-tall.jpg"
++    }
++   ],
++   "text": "Give somebody your public key, as a picture. What they send back, only you can open. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "372-agents",
++   "kind": "animation",
++   "state": "waiting",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "Two agents, one secret",
++   "length": "8 seconds, no sound, repeats",
++   "for": [
++    "the site",
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "ask": "Is this the look for all six?",
++   "yes": "Yes, this look",
++   "note": "The small cards in it still show our old logo. They are drawn again when you like the look.",
++   "preview": "372-agents.webp",
++   "alt": "Two robots, and between them a log that holds only small coloured marks.",
++   "about": "The marks in the log are the first ones of the real card.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "372-how-send-works/agents/wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "372-how-send-works/agents/tall.mp4"
++    }
++   ],
++   "get": [
++    {
++     "label": "Wide",
++     "file": "372-how-send-works/agents/wide.mp4",
++     "as": "send-agents-wide.mp4"
++    },
++    {
++     "label": "Tall",
++     "file": "372-how-send-works/agents/tall.mp4",
++     "as": "send-agents-tall.mp4"
++    },
++    {
++     "label": "Still, wide",
++     "file": "372-how-send-works/agents/wide.jpg",
++     "as": "send-agents-wide.jpg"
++    },
++    {
++     "label": "Still, tall",
++     "file": "372-how-send-works/agents/tall.jpg",
++     "as": "send-agents-tall.jpg"
++    }
++   ],
++   "text": "Two AI agents can pass a secret on, and the log of their chat holds only coloured marks. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "188",
++   "kind": "carousel",
++   "state": "waiting",
++   "version": "26 December",
++   "date": "2026-12-26",
++   "title": "A secret in a picture",
++   "length": "7 pictures",
++   "for": [
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account G (ChatGPT), drawn again by account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 188,
++   "ask": "You said yes on 23 December. The words are new since. Is it still a yes?",
++   "preview": "188.webp",
++   "alt": "The first three pictures of the carousel \"A secret in a picture\".",
++   "about": "What to do in place of a password in a chat, step by step.",
++   "show": [
++    "188-a-secret-in-a-picture/01.png",
++    "188-a-secret-in-a-picture/02.png",
++    "188-a-secret-in-a-picture/03.png",
++    "188-a-secret-in-a-picture/04.png",
++    "188-a-secret-in-a-picture/05.png",
++    "188-a-secret-in-a-picture/06.png",
++    "188-a-secret-in-a-picture/07.png"
++   ],
++   "get": [
++    {
++     "label": "PDF, for LinkedIn",
++     "file": "188-a-secret-in-a-picture/all.pdf",
++     "as": "send-188.pdf"
++    },
++    {
++     "label": "All pictures, as a zip",
++     "file": "188-a-secret-in-a-picture/pictures.zip",
++     "as": "send-188-pictures.zip"
++    }
++   ],
++   "text": "A password in a chat can stay there for months. There is another way: encrypt it inside a picture, send the picture, and say the words on a call. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "189",
++   "kind": "carousel",
++   "state": "waiting",
++   "version": "26 December",
++   "date": "2026-12-26",
++   "title": "What we cannot see",
++   "length": "8 pictures",
++   "for": [
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account G (ChatGPT), drawn again by account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 189,
++   "ask": "You said yes on 23 December. The words are new since. Is it still a yes?",
++   "preview": "189.webp",
++   "alt": "The first three pictures of the carousel \"What we cannot see\".",
++   "about": "What Send sees of a file and of a secret, and how to check it yourself.",
++   "show": [
++    "189-what-we-cannot-see/01.png",
++    "189-what-we-cannot-see/02.png",
++    "189-what-we-cannot-see/03.png",
++    "189-what-we-cannot-see/04.png",
++    "189-what-we-cannot-see/05.png",
++    "189-what-we-cannot-see/06.png",
++    "189-what-we-cannot-see/07.png",
++    "189-what-we-cannot-see/08.png"
++   ],
++   "get": [
++    {
++     "label": "PDF, for LinkedIn",
++     "file": "189-what-we-cannot-see/all.pdf",
++     "as": "send-189.pdf"
++    },
++    {
++     "label": "All pictures, as a zip",
++     "file": "189-what-we-cannot-see/pictures.zip",
++     "as": "send-189-pictures.zip"
++    },
++    {
++     "label": "Descriptions, for people who cannot see",
++     "file": "189-what-we-cannot-see/descriptions.txt",
++     "as": "send-189-descriptions.txt"
++    }
++   ],
++   "text": "What can Send see? For a file on our server: its size, the time, the downloads and a scrambled internet address, and not what is in it. For a password in a picture: nothing. The last pictures show how to check it yourself. Drawn with the help of AI."
++  },
++  {
++   "id": "190",
++   "kind": "carousel",
++   "state": "waiting",
++   "version": "26 December",
++   "date": "2026-12-26",
++   "title": "Four ways to use Send",
++   "length": "6 pictures",
++   "for": [
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account G (ChatGPT), drawn again by account B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 190,
++   "ask": "Is it good?",
++   "preview": "190.webp",
++   "alt": "The first three pictures of the carousel \"Four ways to use Send\".",
++   "about": "In a picture, in your own Google Drive, on our server, or in a vault.",
++   "show": [
++    "190-four-ways-to-use-send/01.png",
++    "190-four-ways-to-use-send/02.png",
++    "190-four-ways-to-use-send/03.png",
++    "190-four-ways-to-use-send/04.png",
++    "190-four-ways-to-use-send/05.png",
++    "190-four-ways-to-use-send/06.png"
++   ],
++   "get": [
++    {
++     "label": "PDF, for LinkedIn",
++     "file": "190-four-ways-to-use-send/all.pdf",
++     "as": "send-190.pdf"
++    },
++    {
++     "label": "All pictures, as a zip",
++     "file": "190-four-ways-to-use-send/pictures.zip",
++     "as": "send-190-pictures.zip"
++    },
++    {
++     "label": "Descriptions, for people who cannot see",
++     "file": "190-four-ways-to-use-send/descriptions.txt",
++     "as": "send-190-descriptions.txt"
++    }
++   ],
++   "text": "Where should your file live? In a picture, in your own Google Drive, on our server or in a vault. Your browser encrypts it first, whichever way you choose. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "187",
++   "kind": "carousel",
++   "state": "waiting",
++   "version": "25 December",
++   "date": "2026-12-25",
++   "title": "Public keys without the maths",
++   "length": "6 pictures",
++   "for": [
++    "LinkedIn",
++    "Instagram"
++   ],
++   "by": "account B (Claude), with the kit of account G (ChatGPT)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 187,
++   "ask": "You said yes on 23 December. The words are new since. Is it still a yes?",
++   "preview": "187.webp",
++   "alt": "The first three pictures of the carousel \"Public keys without the maths\".",
++   "about": "First their key comes to you, and then your picture goes to them. ChatGPT reviewed it.",
++   "show": [
++    "187-public-keys-without-the-maths/01.png",
++    "187-public-keys-without-the-maths/02.png",
++    "187-public-keys-without-the-maths/03.png",
++    "187-public-keys-without-the-maths/04.png",
++    "187-public-keys-without-the-maths/05.png",
++    "187-public-keys-without-the-maths/06.png"
++   ],
++   "get": [
++    {
++     "label": "PDF, for LinkedIn",
++     "file": "187-public-keys-without-the-maths/all.pdf",
++     "as": "send-187.pdf"
++    },
++    {
++     "label": "All pictures, as a zip",
++     "file": "187-public-keys-without-the-maths/pictures.zip",
++     "as": "send-187-pictures.zip"
++    },
++    {
++     "label": "Descriptions, for people who cannot see",
++     "file": "187-public-keys-without-the-maths/descriptions.txt",
++     "as": "send-187-descriptions.txt"
++    }
++   ],
++   "text": "You do not need to agree a password first. They send you a picture with their public key. You encrypt the secret with it, and send a picture back that only they can open. On a call, compare the keys, so that you know it is really theirs. It is a beta. Drawn with the help of AI."
++  },
++  {
++   "id": "348-motion",
++   "kind": "logo",
++   "state": "waiting",
++   "version": "3",
++   "date": "2026-12-25",
++   "title": "The logo in motion",
++   "length": "seven moments",
++   "for": [
++    "the page that sends a file",
++    "films"
++   ],
++   "by": "account G (ChatGPT)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 348,
++   "ask": "May it move like this while a file is sent?",
++   "yes": "Yes, like this",
++   "preview": "logo-motion.webp",
++   "alt": "Seven moments: the bird, folding, turning into dots, the dots crossing in an S, coming together, unfolding, the bird.",
++   "about": "The bird folds, turns into dots that travel, and comes together again. It stands still for people who asked for less motion.",
++   "open": {
++    "title": "See it move",
++    "href": "https://sovereignwebsite.github.io/Issues__Send/issues/send-348/work/cg-1/fold-motion/"
++   },
++   "get": [
++    {
++     "label": "The seven moments",
++     "file": "logo/in-motion.jpg",
++     "as": "send-logo-in-motion.jpg"
++    }
++   ]
++  },
++  {
++   "id": "348",
++   "kind": "logo",
++   "state": "approved",
++   "brand": true,
++   "version": "Fold",
++   "date": "2026-12-24",
++   "title": "The logo, Fold",
++   "length": "",
++   "for": [
++    "everything"
++   ],
++   "by": "account G (ChatGPT)",
++   "ai": true,
++   "licence": "Only for SGit Send. Nobody has checked it as a trade mark",
++   "issue": 348,
++   "preview": "logo.webp",
++   "alt": "The logo: a bird folded from paper, and the name SGit Send.",
++   "about": "You chose it on 24 December. Do not stretch it, and keep a quarter of its height clear around it.",
++   "used": [
++    {
++     "title": "Every page and every picture of the site",
++     "href": "/"
++    }
++   ],
++   "get": [
++    {
++     "label": "Logo, PNG",
++     "file": "logo/logo.png",
++     "as": "sgit-send-logo.png"
++    },
++    {
++     "label": "Logo for dark ground, PNG",
++     "file": "logo/logo-dark.png",
++     "as": "sgit-send-logo-dark.png"
++    },
++    {
++     "label": "White, PNG",
++     "file": "logo/logo-white.png",
++     "as": "sgit-send-logo-white.png"
++    },
++    {
++     "label": "Black, PNG",
++     "file": "logo/logo-black.png",
++     "as": "sgit-send-logo-black.png"
++    },
++    {
++     "label": "The bird, PNG",
++     "file": "logo/fold.png",
++     "as": "sgit-send-bird.png"
++    },
++    {
++     "label": "Square, for a profile",
++     "file": "logo/app.png",
++     "as": "sgit-send-square.png"
++    },
++    {
++     "label": "Wide, for a link",
++     "file": "logo/chat.png",
++     "as": "sgit-send-link.png"
++    },
++    {
++     "label": "Everything, with SVG, as a zip",
++     "file": "logo/logo-kit.zip",
++     "as": "sgit-send-logo-kit.zip"
++    }
++   ]
++  },
++  {
++   "id": "cards",
++   "kind": "picture",
++   "state": "approved",
++   "brand": true,
++   "version": "26 December",
++   "date": "2026-12-26",
++   "title": "The seven drawings",
++   "for": [
++    "posts",
++    "the site"
++   ],
++   "by": "accounts A and B (Claude)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 336,
++   "about": "Each one is a real picture from our page. Drop it on the page Open: it says \"This is an example from SGit Send. It is made up.\" It has no end date.",
++   "used": [
++    {
++     "title": "Share a secret, to choose from",
++     "href": "/secret/share/"
++    }
++   ],
++   "pictures": [
++    {
++     "preview": "card-saturn.webp",
++     "alt": "A planet. Its wide ring is made of small marks in four colours.",
++     "name": "Saturn",
++     "file": "cards/saturn.png",
++     "as": "send-saturn.png"
++    },
++    {
++     "preview": "card-monarch.webp",
++     "alt": "A butterfly with open wings, made of small marks in four colours.",
++     "name": "Monarch",
++     "file": "cards/monarch.png",
++     "as": "send-monarch.png"
++    },
++    {
++     "preview": "card-alpine.webp",
++     "alt": "A lake between mountains. The water is made of small marks in four colours.",
++     "name": "Alpine",
++     "file": "cards/alpine.png",
++     "as": "send-alpine.png"
++    },
++    {
++     "preview": "card-liftoff.webp",
++     "alt": "A rocket that takes off. The fire and the cloud are made of small marks in four colours.",
++     "name": "Liftoff",
++     "file": "cards/liftoff.png",
++     "as": "send-liftoff.png"
++    },
++    {
++     "preview": "card-blossom.webp",
++     "alt": "A cherry flower. Its petals are made of small marks in four colours.",
++     "name": "Blossom",
++     "file": "cards/blossom.png",
++     "as": "send-blossom.png"
++    },
++    {
++     "preview": "card-helix.webp",
++     "alt": "A double helix. Its two ribbons are made of small marks in four colours.",
++     "name": "Double helix",
++     "file": "cards/helix.png",
++     "as": "send-helix.png"
++    },
++    {
++     "preview": "card-balloon.webp",
++     "alt": "A hot-air balloon. Its cloth is made of small marks in four colours.",
++     "name": "Balloon",
++     "file": "cards/balloon.png",
++     "as": "send-balloon.png"
++    }
++   ],
++   "get": [
++    {
++     "label": "All seven, as a zip",
++     "file": "cards/cards.zip",
++     "as": "send-seven-drawings.zip"
++    }
++   ],
++   "text": "This picture is a message. The small marks are the encrypted text, and nothing else is needed: drop it on send.sgit.ai/open/ and read it. Drawn with the help of AI."
++  },
++  {
++   "id": "191",
++   "kind": "film",
++   "state": "old",
++   "version": "4",
++   "date": "2026-12-24",
++   "title": "One night only",
++   "length": "46 seconds, with a voice",
++   "for": [
++    "LinkedIn"
++   ],
++   "by": "account B (Claude). The voice is made with ElevenLabs",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 191,
++   "out": "It has our old word for \"encrypted\", shows a button that is gone, and has the old logo. Do not post it. A new cut keeps the idea and the cards.",
++   "preview": "191.webp",
++   "alt": "First picture of the film: Send a password as a picture, beside a card with a butterfly.",
++   "about": "A password in a group chat, and the way out.",
++   "play": [
++    {
++     "label": "wide",
++     "file": "191-film-one-night-only/v4/wide.mp4"
++    },
++    {
++     "label": "tall",
++     "file": "191-film-one-night-only/v4/tall.mp4"
++    }
++   ]
++  },
++  {
++   "id": "372-see-01",
++   "kind": "picture",
++   "state": "old",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "Before it leaves",
++   "length": "an infographic, wide and for a phone",
++   "for": [
++    "the site"
++   ],
++   "by": "account G (ChatGPT)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "out": "It has our old word for \"encrypted\". It has to be drawn again.",
++   "preview": "372-see-01.webp",
++   "alt": "A note becomes coloured squares inside the browser, and only the squares travel to the server.",
++   "about": "The squares are drawn from bytes that were really encrypted.",
++   "show": [
++    "372-what-you-see/01-wide.webp",
++    "372-what-you-see/01-phone.webp"
++   ]
++  },
++  {
++   "id": "372-see-02",
++   "kind": "picture",
++   "state": "old",
++   "version": "1",
++   "date": "2026-12-24",
++   "title": "What you see, what we see",
++   "length": "an infographic, wide and for a phone",
++   "for": [
++    "the site"
++   ],
++   "by": "account G (ChatGPT)",
++   "ai": true,
++   "licence": "CC BY 4.0",
++   "issue": 372,
++   "out": "It has our old word for \"encrypted\". It has to be drawn again.",
++   "preview": "372-see-02.webp",
++   "alt": "The same made-up file from two sides: words in your browser, coloured squares on the server.",
++   "about": "The squares are drawn from bytes that were really encrypted.",
++   "show": [
++    "372-what-you-see/02-wide.webp",
++    "372-what-you-see/02-phone.webp"
++   ]
++  }
++ ]
++}
+diff --git a/website/data/versions.json b/website/data/versions.json
+index 7e4bff2f..fd128daf 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -1,5 +1,12 @@
+ {
+   "versions": [
++    {
++      "version": "v0.2.6",
++      "date": "2026-12-26",
++      "kind": "feature",
++      "title": "The media centre: see, approve and download what was made for Send",
++      "notes": "Every film, animation, carousel, picture and logo of Send is on one page now, under Admin. What waits for a yes comes first. You play or see each piece there, copy your answer, and download it in each size, with a text for the post. The logo, the colours and the seven drawings are there too. The large files come from a public vault (issue 501)."
++    },
+     {
+       "version": "v0.2.5",
+       "date": "2026-12-26",
+diff --git a/website/pages/admin/media/index.html b/website/pages/admin/media/index.html
+new file mode 100644
+index 00000000..c5263eb7
+--- /dev/null
++++ b/website/pages/admin/media/index.html
+@@ -0,0 +1,16 @@
++---
++title: Media centre
++description: Every film, animation, carousel, picture and logo of SGit Send, to see, to approve and to download. What waits for Dinis comes first.
++look: product
++index: no
++policy: [server, vault-files]
++pictures: blob
++head: <link rel="stylesheet" href="/assets/media.css">
++---
++<div class="h-wrap h-admin m-page">
++<div class="h-admin__top"><h1>Media centre</h1>
++<p class="h-lead">See it, say yes, and download it. Nothing is posted before Dinis says yes.</p>
++<p>This page is public and has no login, so a button here decides nothing: it copies one line for you to paste. The large files come from a public vault, and your browser opens them. Everything is made up.</p></div>
++<!-- media -->
++</div>
++<script type="module" src="/assets/app/media.js"></script>
