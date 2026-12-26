@@ -5,6 +5,8 @@
 > **[Comment on issue #131](https://github.com/SovereignWebsite/Issues__Send/issues/131)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-131/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** A daily fresh look at what changed is the daily quality pass in 314. See also [send-314](../send-314/).
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

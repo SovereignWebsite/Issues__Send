@@ -5,6 +5,8 @@
 > **[Comment on issue #9](https://github.com/SovereignWebsite/Issues__Send/issues/9)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-9/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Mapping the back end was never started by its owner; kept as an idea with its two children. See also [send-42](../send-42/), [send-43](../send-43/), [send-286](../send-286/).
+
 Draft id: SEND-B (from cl-3.send.pm's draft.json).
 
 ## Source

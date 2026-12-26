@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/key-card/format-2.md](work/key-card/format-2.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.50 to v0.1.53 built swapping keys with somebody. See also https://send.sgit.ai/versions/.
+
 > Dinis, 24 Dec 2026: "I should be able to literally within 2 exchanges, no, maybe 3, have the full loop. So the first one is I should be able to send them an image and the link to say, hey, here's my public key. Can you open this up and send me your key? [...] And then my third message should be, here's the secret, here's the file. Here's something that only that you know came from me, and that is encrypted."
 
 > "if I have 2 browsers running side by side, it should just literally be 2 quick drag and drops before I can send messages."

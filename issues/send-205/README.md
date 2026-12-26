@@ -5,6 +5,8 @@
 > **[Comment on issue #205](https://github.com/SovereignWebsite/Issues__Send/issues/205)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-205/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Linking a feature's cost with what it earns: waits for 196 and for payments in 84. See also [send-196](../send-196/).
+
 Part of [send-196](../send-196/), the accountant for every account.
 
 **In one line:** put what a feature cost to make next to what it earns, so that we can see which features are worth it.

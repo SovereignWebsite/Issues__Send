@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1-admin/README.md](work/cg-1-admin/README.md) · [work/cg-1-change-map/README.md](work/cg-1-change-map/README.md) · [work/cg-1-combined-admin/README.md](work/cg-1-combined-admin/README.md) · [work/cg-1-join/README.md](work/cg-1-join/README.md) · [work/cg-1-signals/README.md](work/cg-1-signals/README.md) · [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/example-v0.1.26.md](work/cl-2/example-v0.1.26.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A computed map from use case to code is an idea that nobody does now. See also [send-124](../send-124/).
+
 Part of [send-124](../send-124/).
 
 Dinis, 23 Dec 2026: "one of the coolest things we did in secrets that I would like to have here, especially on admin section ... those semantic graphs that basically connect the code all the way to the use case and all the way to the architecture ... multiple levels of abstraction of the architecture, so I can actually see and we can review and make sure that the complexity of the code is kept under control, and we [are] also able to visualize the code and start to spot sort of gaps in the quality of the code and gaps in the architecture."

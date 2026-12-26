@@ -5,6 +5,8 @@
 > **[Comment on issue #197](https://github.com/SovereignWebsite/Issues__Send/issues/197)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-197/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-196](../send-196/).** The daily report per account is part of 196.
+
 Part of [send-196](../send-196/), which explains the role.
 
 ## What to do

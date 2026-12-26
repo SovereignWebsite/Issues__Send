@@ -5,6 +5,8 @@
 > **[Comment on issue #243](https://github.com/SovereignWebsite/Issues__Send/issues/243)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-243/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.20 put our agents in Contacts with their keys and fingerprints, one press to add. See also https://send.sgit.ai/versions/, [send-240](../send-240/).
+
 Part of [send-240](../send-240/).
 
 ## What to do

@@ -5,6 +5,8 @@
 > **[Comment on issue #120](https://github.com/SovereignWebsite/Issues__Send/issues/120)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-120/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A company encrypts its own data before sharing: an example kept under 116. See also [send-116](../send-116/).
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

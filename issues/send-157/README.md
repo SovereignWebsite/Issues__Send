@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** One file of toggles: part of the toggles idea in 155, which nobody builds now. See also [send-155](../send-155/).
+
 Part of [send-155](../send-155/), which explains the idea.
 
 ## What to do

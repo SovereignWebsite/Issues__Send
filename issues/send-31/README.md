@@ -5,6 +5,8 @@
 > **[Comment on issue #31](https://github.com/SovereignWebsite/Issues__Send/issues/31)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-31/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-412](../send-412/).** Finding a recipient's key is the later issue on registers, websites and agents.
+
 Draft id: SEND-K05 (from cl-3.send.pm's draft.json).
 
 ## Source

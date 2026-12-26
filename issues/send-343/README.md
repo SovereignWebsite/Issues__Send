@@ -5,6 +5,8 @@
 > **[Comment on issue #343](https://github.com/SovereignWebsite/Issues__Send/issues/343)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-343/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.31 added an access key as a picture. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/), with the drawings of [send-336](../send-336/).
 
 Dinis, 23 Dec 2026, when he saw the new pictures: "so to start with, what about if I need to give the user an image with the access key inside".

@@ -5,6 +5,8 @@
 > **[Comment on issue #38](https://github.com/SovereignWebsite/Issues__Send/issues/38)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-38/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-114](../send-114/).** Send has its own Theme and Designs menus since v0.1.32; themes per design are 113. See also [send-113](../send-113/), https://send.sgit.ai/versions/.
+
 Draft id: SEND-W1 (from cl-3.send.pm's draft.json).
 
 ## Source

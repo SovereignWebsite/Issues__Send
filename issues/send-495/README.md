@@ -5,6 +5,8 @@
 > **[Comment on issue #495](https://github.com/SovereignWebsite/Issues__Send/issues/495)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-495/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-492](../send-492/).** A part of 492.
+
 Part of [send-492](../send-492/). For somebody who has a problem, and has not heard of us.
 
 1. **Send the photos of a weekend without telling where you live.** The photo that says where it was taken, before and after

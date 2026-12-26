@@ -5,6 +5,8 @@
 > **[Comment on issue #123](https://github.com/SovereignWebsite/Issues__Send/issues/123)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-123/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A page of all brand examples in three brands: waits for examples that nobody builds now. See also [send-116](../send-116/).
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

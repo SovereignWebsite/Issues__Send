@@ -5,6 +5,8 @@
 > **[Comment on issue #86](https://github.com/SovereignWebsite/Issues__Send/issues/86)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-86/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-82](../send-82/).** Top up by card is one step of pay after the value, joined into its parent.
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to do

@@ -5,6 +5,8 @@
 > **[Comment on issue #181](https://github.com/SovereignWebsite/Issues__Send/issues/181)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-181/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Every picture carries an end date and the page ends the picture after it (v0.1.14, v0.1.25, v0.1.31). See also https://send.sgit.ai/versions/.
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

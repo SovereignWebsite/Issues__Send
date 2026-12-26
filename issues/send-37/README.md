@@ -5,6 +5,8 @@
 > **[Comment on issue #37](https://github.com/SovereignWebsite/Issues__Send/issues/37)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-37/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-338](../send-338/).** The side-by-side comparison moved to the epic that compares Send with the others.
+
 Draft id: SEND-Q4 (from cl-3.send.pm's draft.json).
 
 ## Source

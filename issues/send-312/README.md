@@ -5,6 +5,8 @@
 > **[Comment on issue #312](https://github.com/SovereignWebsite/Issues__Send/issues/312)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-312/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.22 added debriefs in Admin. See also https://send.sgit.ai/versions/.
+
 Part of [send-89](../send-89/).
 
 Dinis, 23 Dec 2026: "do we have a section on the admin area for us to write articles, almost like debriefs? Because that's something that we've done in other websites that works really well."

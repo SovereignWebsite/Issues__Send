@@ -5,6 +5,8 @@
 > **[Comment on issue #64](https://github.com/SovereignWebsite/Issues__Send/issues/64)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-64/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-508](../send-508/).** One module for what each place can do is now Your Send 8. See also [send-62](../send-62/).
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

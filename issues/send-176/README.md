@@ -5,6 +5,8 @@
 > **[Comment on issue #176](https://github.com/SovereignWebsite/Issues__Send/issues/176)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-176/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A page of free and taken tasks: kept; the issue pass in 515 covers what is moving. See also [send-515](../send-515/).
+
 Part of [send-175](../send-175/), which explains how an agent takes a task.
 
 ## What to do

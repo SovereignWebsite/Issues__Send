@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/site-integration/README.md](work/site-integration/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Visual guidelines page: ready since December but nobody took it. See also [send-89](../send-89/), [send-4](../send-4/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

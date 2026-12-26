@@ -5,6 +5,8 @@
 > **[Comment on issue #412](https://github.com/SovereignWebsite/Issues__Send/issues/412)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-412/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Finding keys in registers is researched, and nobody builds it now. See also [send-410](../send-410/), [send-3](../send-3/).
+
 > Dinis, 24 Dec 2026: "can you guys do another research to see what public keys registers already exist? Like, for example, I believe GitHub already published some of this stuff. So can we leverage those keys that are already published? Because remember that we want to encourage people to publish their public key"
 
 > "let's say somebody wants to send a message to somebody and they have a website which has this, how can they easily do it? The agent."

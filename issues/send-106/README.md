@@ -5,6 +5,8 @@
 > **[Comment on issue #106](https://github.com/SovereignWebsite/Issues__Send/issues/106)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-106/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** An admin list of page readiness: no work since 22 Dec; kept under 89. See also [send-89](../send-89/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

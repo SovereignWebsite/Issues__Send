@@ -5,6 +5,8 @@
 > **[Comment on issue #107](https://github.com/SovereignWebsite/Issues__Send/issues/107)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-107/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Story checks for synthetic users: the requests in 210 carry this work today. See also [send-210](../send-210/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

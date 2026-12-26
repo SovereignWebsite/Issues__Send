@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/sent-a-password/README.md](work/cl-2/sent-a-password/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-224](../send-224/).** Being found by people searching for password sharing is part of search in 224.
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

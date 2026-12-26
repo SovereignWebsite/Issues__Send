@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/v0.1.27/README.md](work/cg-1/v0.1.27/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-303](../send-303/).** Trying the group pages with synthetic users belongs to the use case pages of 303. See also [send-210](../send-210/).
+
 **Try:** the mock-ups of the six pages: [MSPs](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/msps.html), [security consultancies](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/security-consultancies.html), [people who hand over logins](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/handing-over-logins.html), [people who work with AI agents](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/ai-agents.html), [their own version](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/your-own-version.html), [papers from clients](https://sovereignwebsite.github.io/Issues__Send/issues/send-229/work/pages/client-documents.html).
 
 **Play:** Edda, who runs a small MSP, and Jonna, who builds websites alone. They are new in [users.json](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-90/work/users.json). For each page also play one person that it is not for: they should see that quickly.

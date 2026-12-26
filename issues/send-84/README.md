@@ -5,6 +5,8 @@
 > **[Comment on issue #84](https://github.com/SovereignWebsite/Issues__Send/issues/84)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-84/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-82](../send-82/).** The meter is one step of pay after the value, joined into its parent.
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to do

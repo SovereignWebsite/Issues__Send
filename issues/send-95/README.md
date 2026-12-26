@@ -5,6 +5,8 @@
 > **[Comment on issue #95](https://github.com/SovereignWebsite/Issues__Send/issues/95)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-95/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-89](../send-89/).** The page file for the open page is one of the page files of its parent.
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

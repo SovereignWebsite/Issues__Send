@@ -5,6 +5,8 @@
 > **[Comment on issue #65](https://github.com/SovereignWebsite/Issues__Send/issues/65)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-65/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-509](../send-509/).** Choosing and showing where things are kept is now Your Send 7 and 9. See also [send-507](../send-507/).
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

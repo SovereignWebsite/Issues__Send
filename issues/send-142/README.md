@@ -5,6 +5,8 @@
 > **[Comment on issue #142](https://github.com/SovereignWebsite/Issues__Send/issues/142)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-142/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** APIs between layers: part of the components idea in 139, which nobody builds now. See also [send-139](../send-139/).
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to decide

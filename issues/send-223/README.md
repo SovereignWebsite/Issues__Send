@@ -5,6 +5,8 @@
 > **[Comment on issue #223](https://github.com/SovereignWebsite/Issues__Send/issues/223)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-223/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-222](../send-222/).** The pictures for the product website are part of building it in 222.
+
 Part of [send-220](../send-220/).
 
 ## What to do

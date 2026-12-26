@@ -5,6 +5,8 @@
 > **[Comment on issue #113](https://github.com/SovereignWebsite/Issues__Send/issues/113)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-113/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-114](../send-114/).** Themes per design were overtaken by the Theme and Designs buttons on every page (v0.1.25, v0.1.32). See also https://send.sgit.ai/versions/.
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

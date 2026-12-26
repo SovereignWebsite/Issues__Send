@@ -5,6 +5,8 @@
 > **[Comment on issue #480](https://github.com/SovereignWebsite/Issues__Send/issues/480)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-480/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-416](../send-416/).** A phone fix for the recorder that comes to Send in 416. See also [send-483](../send-483/).
+
 Design follow-up for [send-416](../send-416/) and the Save step of [send-415](../send-415/). [send-478](../send-478/) covers starting and controlling a recording. This check begins when the new recording tab opens.
 
 ## Reproduce

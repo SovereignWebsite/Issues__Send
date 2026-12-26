@@ -5,6 +5,8 @@
 > **[Comment on issue #55](https://github.com/SovereignWebsite/Issues__Send/issues/55)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-55/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Each issue has its own folder of text, data and pictures in Issues__Send. See also [send-47](../send-47/), https://sovereignwebsite.github.io/Issues__Send/.
+
 ## The idea
 
 **Give each issue a folder of files in this repository.** The folder holds the full issue: text, data, screenshots and diagrams. The GitHub issue stays as the place for status, discussion and change control.

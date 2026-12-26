@@ -5,6 +5,8 @@
 > **[Comment on issue #149](https://github.com/SovereignWebsite/Issues__Send/issues/149)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-149/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-116](../send-116/).** What a customer gets from updates is part of the white label offer in 116.
+
 Part of [send-116](../send-116/), which explains the idea.
 
 ## What to decide

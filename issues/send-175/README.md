@@ -5,6 +5,8 @@
 > **[Comment on issue #175](https://github.com/SovereignWebsite/Issues__Send/issues/175)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-175/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The way an agent takes a task is written and in use; the admin prompt carries it since v0.1.9. See also https://send.sgit.ai/versions/, [send-13](../send-13/).
+
 **In one line:** before an agent starts a task, it says so on the issue, with its plan, its agents and its branch. Then it starts. It gives an update at least once an hour until there is a pull request. A task that goes quiet for an hour is free again.
 
 ## Why

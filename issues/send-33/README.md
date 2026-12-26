@@ -5,6 +5,8 @@
 > **[Comment on issue #33](https://github.com/SovereignWebsite/Issues__Send/issues/33)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-33/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Sealed access keys wait on Dinis's five answers in 17; nobody builds them now. See also [send-17](../send-17/), [send-343](../send-343/).
+
 Draft id: SEND-K08 (from cl-3.send.pm's draft.json).
 
 ## Source

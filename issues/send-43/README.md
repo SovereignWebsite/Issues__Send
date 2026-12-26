@@ -5,6 +5,8 @@
 > **[Comment on issue #43](https://github.com/SovereignWebsite/Issues__Send/issues/43)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-43/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Mapping token provisioning waits for self-service tokens, which Dinis put off. See also [send-9](../send-9/), [send-20](../send-20/).
+
 Draft id: SEND-B2 (from cl-3.send.pm's draft.json).
 
 ## Source

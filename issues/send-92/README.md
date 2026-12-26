@@ -5,6 +5,8 @@
 > **[Comment on issue #92](https://github.com/SovereignWebsite/Issues__Send/issues/92)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-92/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Journey maps per user type: nobody does it now. See also [send-89](../send-89/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

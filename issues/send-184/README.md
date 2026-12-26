@@ -5,6 +5,8 @@
 > **[Comment on issue #184](https://github.com/SovereignWebsite/Issues__Send/issues/184)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-184/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-220](../send-220/).** Social pieces now come through the home page films and media centre (496, 501) under 220. See also [send-496](../send-496/), [send-501](../send-501/).
+
 **In one line:** many short pieces that each explain one idea: carousels, small infographics and videos. Any agent can make one, today. Then a review, and only then the social media team.
 
 ## Why

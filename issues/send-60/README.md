@@ -5,6 +5,8 @@
 > **[Comment on issue #60](https://github.com/SovereignWebsite/Issues__Send/issues/60)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-60/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** send.sgit.ai and Issues__Send now raise the version at every push, and v0.2.0 came from a merge to main. See also [send-61](../send-61/), https://send.sgit.ai/versions/.
+
 ## What we want
 
 **Every push raises the version, in every one of our repositories, and every merge into `main` raises the major version.** Then anyone can say which version they are looking at, and a release is always ready to go.

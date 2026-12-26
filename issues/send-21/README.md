@@ -5,6 +5,8 @@
 > **[Comment on issue #21](https://github.com/SovereignWebsite/Issues__Send/issues/21)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-21/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Folders go as one zip made in the browser since v0.1.45, and open as a tree since v0.1.78. See also https://send.sgit.ai/versions/, [send-399](../send-399/).
+
 Draft id: SEND-P09 (from cl-3.send.pm's draft.json).
 
 ## Source

@@ -5,6 +5,8 @@
 > **[Comment on issue #203](https://github.com/SovereignWebsite/Issues__Send/issues/203)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-203/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Find who mentions Send each week: kept, nobody does it now. See also [send-206](../send-206/).
+
 Part of [send-200](../send-200/).
 
 ## What to do

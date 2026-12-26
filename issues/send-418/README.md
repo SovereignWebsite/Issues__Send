@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.46, v0.1.48 and v0.1.52 built seeing a file go and handing it over as a picture. See also https://send.sgit.ai/versions/.
+
 > Dinis, 24 Dec 2026, after his first file with v0.1.45: "it's starting to work really well. [...] The thing that I feel I should see is the screenshot, especially if it's just a JPEG [...] because you get confirmation of what you do. And also, I should now still get an image with the Google Drive link. [...] an image that explains what is the Google Drive, and then has [...] one of our designs into it. Because also we should not be using the hash for this."
 
 > "Can you show a progress bar on when it's been sent, and also at that moment of time, the whole UI [...] should show that the upload is being happening, and maybe with a cancel button. But again, show the preview of the image that we're sending."

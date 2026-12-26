@@ -5,6 +5,8 @@
 > **[Comment on issue #170](https://github.com/SovereignWebsite/Issues__Send/issues/170)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-170/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** A secret only one person can open shipped in v0.1.11 and v0.1.22; the file version is 280. See also https://send.sgit.ai/versions/, [send-280](../send-280/).
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

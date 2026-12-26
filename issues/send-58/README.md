@@ -5,6 +5,8 @@
 > **[Comment on issue #58](https://github.com/SovereignWebsite/Issues__Send/issues/58)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-58/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Dinis said dev, QA and production sites come later; nobody does it now. See also [send-11](../send-11/).
+
 ## What we want
 
 **Three sites for Send instead of one: a dev site, a QA site and a production site,** with a couple more repositories to support them. It is for one of the next releases, not for now.

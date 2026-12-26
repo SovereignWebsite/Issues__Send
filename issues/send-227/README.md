@@ -5,6 +5,8 @@
 > **[Comment on issue #227](https://github.com/SovereignWebsite/Issues__Send/issues/227)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-227/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-482](../send-482/).** The daily report of cl-1.observability now reads the numbers and turns them into issues such as 482. See also [send-206](../send-206/).
+
 Part of [send-200](../send-200/). [send-206](../send-206/) does the counting. This is what happens with the numbers.
 
 ## Why

@@ -5,6 +5,8 @@
 > **[Comment on issue #134](https://github.com/SovereignWebsite/Issues__Send/issues/134)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-134/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** Review process work, joined into 124, which stays open; no weakness is described or dropped.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

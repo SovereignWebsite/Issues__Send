@@ -5,6 +5,8 @@
 > **[Comment on issue #316](https://github.com/SovereignWebsite/Issues__Send/issues/316)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-316/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-279](../send-279/).** Badges shipped in v0.1.24; the shared key is another way to try Send free, as 279. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/). It answers the question of [send-279](../send-279/), how somebody can try to send a file, in another way than a key that lies on the page.
 
 **In one line:** use Send, earn badges, and with enough of them you may send large files, from a pot for the day that everybody shares.

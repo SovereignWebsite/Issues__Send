@@ -5,6 +5,8 @@
 > **[Comment on issue #500](https://github.com/SovereignWebsite/Issues__Send/issues/500)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-500/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** A part of 496.
+
 Part of [send-496](../send-496/).
 
 ## What to do

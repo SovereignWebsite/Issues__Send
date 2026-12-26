@@ -5,6 +5,8 @@
 > **[Comment on issue #483](https://github.com/SovereignWebsite/Issues__Send/issues/483)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-483/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-416](../send-416/).** A fix for the recorder that comes to Send in 416.
+
 Follow-up to [send-416](../send-416/) and [send-480](../send-480/). Save now fits on phones. This covers closing a clip inside the recorder.
 
 ## Reproduce

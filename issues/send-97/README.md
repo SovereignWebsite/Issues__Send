@@ -5,6 +5,8 @@
 > **[Comment on issue #97](https://github.com/SovereignWebsite/Issues__Send/issues/97)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-97/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-89](../send-89/).** The page file for vaults is one of the page files of its parent.
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

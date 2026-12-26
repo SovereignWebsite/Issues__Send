@@ -5,6 +5,8 @@
 > **[Comment on issue #182](https://github.com/SovereignWebsite/Issues__Send/issues/182)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-182/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Sending a file through your own Google Drive shipped for everybody in v0.1.44 (issues 182 and 72). See also https://send.sgit.ai/versions/, [send-72](../send-72/).
+
 Part of [send-62](../send-62/), where it is the third way to use Send.
 
 **In one line:** one person, one Google account, one file, from start to finish. We have the pieces and have never seen the whole flow work.

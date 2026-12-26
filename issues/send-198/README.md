@@ -5,6 +5,8 @@
 > **[Comment on issue #198](https://github.com/SovereignWebsite/Issues__Send/issues/198)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-198/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-196](../send-196/).** The cost of finishing a task is part of 196.
+
 Part of [send-196](../send-196/), which explains the role.
 
 ## What to find out

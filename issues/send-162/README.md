@@ -5,6 +5,8 @@
 > **[Comment on issue #162](https://github.com/SovereignWebsite/Issues__Send/issues/162)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-162/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Toggles in the admin section: part of the toggles idea in 155, which nobody builds now. See also [send-155](../send-155/).
+
 Part of [send-155](../send-155/), which explains the idea.
 
 ## What to do

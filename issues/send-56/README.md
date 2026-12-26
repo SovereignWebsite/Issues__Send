@@ -5,6 +5,8 @@
 > **[Comment on issue #56](https://github.com/SovereignWebsite/Issues__Send/issues/56)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-56/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-515](../send-515/).** How to close what we cannot fix is now part of the rules for closing in 515, with the idea label.
+
 ## The question
 
 **What do we do with an issue when we have the answer, but there is nothing for us to fix?**

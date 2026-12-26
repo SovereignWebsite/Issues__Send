@@ -5,6 +5,8 @@
 > **[Comment on issue #122](https://github.com/SovereignWebsite/Issues__Send/issues/122)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-122/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Find five more branded use cases: kept under 116; 303 holds the use case pages. See also [send-116](../send-116/).
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

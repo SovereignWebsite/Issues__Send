@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** website/data/modes.json was added in v0.1.33. See also https://send.sgit.ai/versions/.
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

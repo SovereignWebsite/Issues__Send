@@ -5,6 +5,8 @@
 > **[Comment on issue #467](https://github.com/SovereignWebsite/Issues__Send/issues/467)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-467/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.75 to v0.2.1 built the viewers for Markdown, tables, trees, a gallery, HEIC and SVG. See also https://send.sgit.ai/versions/.
+
 > Dinis, 25 Dec 2026: "what is the current support for viewing encrypted markdown, images, folders zip files and movie", and "See the support that the original dev.send.sgraph.ai support for those formats (including a gallery view)"
 
 Read in the code of both, 25 December 2026: ours v0.1.69, the original as dev.send.sgraph.ai serves it (v0.3.0 and v0.3.1).

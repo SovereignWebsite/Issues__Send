@@ -5,6 +5,8 @@
 > **[Comment on issue #152](https://github.com/SovereignWebsite/Issues__Send/issues/152)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-152/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Locked and free code levels: part of the components idea in 139, which nobody builds now. See also [send-139](../send-139/).
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to decide

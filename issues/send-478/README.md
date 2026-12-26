@@ -5,6 +5,8 @@
 > **[Comment on issue #478](https://github.com/SovereignWebsite/Issues__Send/issues/478)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-478/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-416](../send-416/).** A phone fix for the recorder that comes to Send in 416.
+
 Design follow-up for [send-416](../send-416/). This concerns the source tool being considered for Send. The Send adaptation is still planned.
 
 ## Reproduce

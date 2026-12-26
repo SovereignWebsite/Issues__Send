@@ -5,6 +5,8 @@
 > **[Comment on issue #408](https://github.com/SovereignWebsite/Issues__Send/issues/408)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-408/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-482](../send-482/).** Part 1 shipped in v0.1.45; the rest of the counting goes with 482. See also https://send.sgit.ai/versions/.
+
 > Dinis, 24 Dec 2026: "Yes, I should be able to track my actual visits directly. In fact, can you add an option for the user to choose to allow their actual email and their actual account ID to be shared with us? And this is a conscious decision by the user [...] Especially when you use for our debugging users and also for our synthetic users [...] this could even be, for example, an option that for some deployments might be enabled by default"
 
 > "and apply these changes to all of the observabilities that you're currently working on at the moment, including the send and the newsroom."

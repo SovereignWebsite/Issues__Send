@@ -5,6 +5,8 @@
 > **[Comment on issue #54](https://github.com/SovereignWebsite/Issues__Send/issues/54)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-54/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-51](../send-51/).** The checker is the second half of 51, which stays open.
+
 ## What we want
 
 **A checker that compares every change to an issue with our signed records, and flags any change that has no matching record.**

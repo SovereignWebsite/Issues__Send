@@ -5,6 +5,8 @@
 > **[Comment on issue #3](https://github.com/SovereignWebsite/Issues__Send/issues/3)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-3/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-485](../send-485/).** Most PKI tasks were built (one person with their key, signing, sgit-compatible keys); what is left lives in the keys and contacts epic and Your Send. See also [send-240](../send-240/), [send-486](../send-486/), [send-412](../send-412/), https://send.sgit.ai/versions/.
+
 Draft id: SEND-K (from cl-3.send.pm's draft.json).
 
 ## Source

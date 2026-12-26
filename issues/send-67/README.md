@@ -5,6 +5,8 @@
 > **[Comment on issue #67](https://github.com/SovereignWebsite/Issues__Send/issues/67)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-67/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-507](../send-507/).** A short session kept only in this browser is now the login of Your Send 7; a feature, not an open weakness. See also [send-62](../send-62/).
+
 **1. This tab.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

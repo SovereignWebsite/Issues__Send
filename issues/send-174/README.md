@@ -5,6 +5,8 @@
 > **[Comment on issue #174](https://github.com/SovereignWebsite/Issues__Send/issues/174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-174/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-225](../send-225/).** Who we start with is answered by the first twenty users in 225.
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to find out

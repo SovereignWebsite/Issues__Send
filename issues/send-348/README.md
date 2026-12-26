@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/prompts.md](work/cg-1/prompts.md) · [work/cg-1/fold-kit/README.md](work/cg-1/fold-kit/README.md) · [work/cg-1/fold-motion/README.md](work/cg-1/fold-motion/README.md) · [work/cg-1-round-2/README.md](work/cg-1-round-2/README.md) · [work/cg-1-swift/README.md](work/cg-1-swift/README.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.46 shipped the new logo. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/).
 
 > Dinis, 23 Dec 2026: "Can you also start a design task for Claude and ChatGPT to propose alternative designs of the current home page (with its content), ask ChatGPT to use its image model to create powerful imagery. We also need a better logo and brand identity assets."

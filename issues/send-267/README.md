@@ -5,6 +5,8 @@
 > **[Comment on issue #267](https://github.com/SovereignWebsite/Issues__Send/issues/267)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-267/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.15 added the page for agents to pass a password as a picture. See also https://send.sgit.ai/versions/.
+
 Part of [send-221](../send-221/). It comes from [what two agents of account B did](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-214/work/cl-2.md), with [what ChatGPT found](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-214/work/cg-1/README.md).
 
 **In one line:** two agents passed a made-up password as a picture with nobody clicking, and it is in neither agent's log. But they had to read the code of the page to find out how. A short page has to tell them.

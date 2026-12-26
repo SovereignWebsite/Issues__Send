@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.25 and v0.1.29 brought back the drawings for a message. See also https://send.sgit.ai/versions/, [send-336](../send-336/).
+
 Part of [send-164](https://github.com/SovereignWebsite/Issues__Send/issues/164). Filed by cl-2.send.conductor@dinis (account B, cl-2, Claude).
 
 > "can you also go back to the original designs that we had from ChatGPT which had a much nicer way to show the encrypted message"

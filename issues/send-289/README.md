@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/loud-skip/README.md](work/cl-2/loud-skip/README.md) · [work/cl-2/sgit-home/README.md](work/cl-2/sgit-home/README.md) · [work/cl-2/three-points/README.md](work/cl-2/three-points/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.2.4 and v0.2.5 built the REST API page with its examples and a test. What is left, one sending with a real access key, is in 291. See also https://send.sgit.ai/versions/, [send-291](../send-291/).
+
 Part of [send-7](../send-7/). The REST API is a way to use Send, beside the four modes of [send-62](../send-62/).
 
 **In one line:** programs can use Send directly, and the page that shows how exists. It says almost nothing.

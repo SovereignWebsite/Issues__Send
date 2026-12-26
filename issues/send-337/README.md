@@ -5,6 +5,8 @@
 > **[Comment on issue #337](https://github.com/SovereignWebsite/Issues__Send/issues/337)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-337/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A gallery of every way to show a message is an idea that nobody does now. See also [send-336](../send-336/).
+
 Part of [send-164](../send-164/), after [send-336](../send-336/).
 
 Dinis, 23 Dec 2026: "one of the things that we should have on the site is also a lot of those other examples ... of actually the ChatGPT and also the one you created, because actually we kind of also want to get the signal of which ones the user prefers ... they chose a particular image, they chose a particular flow, and they chose a particular ... data to transmit the information." And: "all of them should be done programmatically, which basically means that it should be very cheap to recreate them."

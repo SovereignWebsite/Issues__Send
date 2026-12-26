@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.53 says so inside another app and helps there. See also https://send.sgit.ai/versions/.
+
 Dinis opened Send from the LinkedIn app on his iPhone and sent a file there (v0.1.45). It worked with a link. **Since v0.1.48 people get a picture,** and that asks more of a browser: copy a picture, save it, share it, choose one, and open Google's small window.
 
 The browsers inside LinkedIn, WhatsApp, Instagram, Teams, Slack and mail apps can refuse some of these. Google does not allow its sign-in in many of them. Many people will meet Send there first, because somebody sent them a link.

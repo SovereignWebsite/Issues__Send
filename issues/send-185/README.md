@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-501](../send-501/).** A public place for films and pictures is the media centre in 501.
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

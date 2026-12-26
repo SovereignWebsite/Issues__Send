@@ -5,6 +5,8 @@
 > **[Comment on issue #36](https://github.com/SovereignWebsite/Issues__Send/issues/36)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-36/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-210](../send-210/).** The first pass at both sites was replaced by the requests for synthetic users. See also [send-239](../send-239/).
+
 Draft id: SEND-Q3 (from cl-3.send.pm's draft.json).
 
 ## Source

@@ -6,6 +6,8 @@
 > Pages: [work/questions.md](work/questions.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A Sherpa role for Send is thought through, and nobody does it now. See also [send-220](../send-220/).
+
 Part of [send-220](../send-220/).
 
 ## Why

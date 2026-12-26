@@ -5,6 +5,8 @@
 > **[Comment on issue #47](https://github.com/SovereignWebsite/Issues__Send/issues/47)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-47/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Every issue is a folder of files in Issues__Send, built into the issues site at every push. See also [send-55](../send-55/), https://sovereignwebsite.github.io/Issues__Send/.
+
 Draft id: SEND-C3 (from cl-3.send.pm's draft.json).
 
 ## Source

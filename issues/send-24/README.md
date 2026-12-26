@@ -5,6 +5,8 @@
 > **[Comment on issue #24](https://github.com/SovereignWebsite/Issues__Send/issues/24)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-24/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Languages beyond en-GB: no work planned now. See also [send-2](../send-2/).
+
 Draft id: SEND-P20 (from cl-3.send.pm's draft.json).
 
 ## Source

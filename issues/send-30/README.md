@@ -5,6 +5,8 @@
 > **[Comment on issue #30](https://github.com/SovereignWebsite/Issues__Send/issues/30)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-30/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-486](../send-486/).** Your Send 1 says it is what this issue asks for: one encrypted file opened by passkeys.
+
 Draft id: SEND-K04 (from cl-3.send.pm's draft.json).
 
 ## Source

@@ -5,6 +5,8 @@
 > **[Comment on issue #130](https://github.com/SovereignWebsite/Issues__Send/issues/130)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-130/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** A review before going live by another kind of agent is part of 124.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

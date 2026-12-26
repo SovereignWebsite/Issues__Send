@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.35 shows both choices on the first screen of a phone. See also https://send.sgit.ai/versions/.
+
 Part of [send-229](../send-229/) and [send-220](../send-220/); evidence from the second independent synthetic-user turn in [send-234](../send-234/) ([PR [send-351](../send-351/)](https://github.com/SovereignWebsite/Issues__Send/pull/351)).
 
 On [Who it is for](https://send.sgit.ai/for/), v0.1.27, checked 23 December 2026, at 390 × 844 pixels in Chromium, the login card occupies y302 to y684. The agent card starts at y706, with its identifying heading below the first viewport. The desktop 1280 × 900 layout shows both cards. The large decorative artwork precedes each job name. A visitor arriving for the agent report job must scroll before recognising the second choice.

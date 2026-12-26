@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A carousel of four ways to use Send: kept for the kit in 187. See also [send-187](../send-187/).
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

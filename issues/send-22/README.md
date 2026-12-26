@@ -5,6 +5,8 @@
 > **[Comment on issue #22](https://github.com/SovereignWebsite/Issues__Send/issues/22)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-22/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The recipient sees previews since v0.1.46 and a gallery of a zip or folder since v0.1.76. See also https://send.sgit.ai/versions/, [send-467](../send-467/).
+
 Draft id: SEND-P11 (from cl-3.send.pm's draft.json).
 
 ## Source

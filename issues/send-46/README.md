@@ -5,6 +5,8 @@
 > **[Comment on issue #46](https://github.com/SovereignWebsite/Issues__Send/issues/46)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-46/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A CI workflow for the hub project is not being built; nobody uses the hub project now. See also [send-13](../send-13/).
+
 Draft id: SEND-C2 (from cl-3.send.pm's draft.json).
 
 ## Source

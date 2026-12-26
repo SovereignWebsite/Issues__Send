@@ -5,6 +5,8 @@
 > **[Comment on issue #57](https://github.com/SovereignWebsite/Issues__Send/issues/57)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-57/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-515](../send-515/).** GitHub-Issues-FS moved to its own repository; the agent instructions there are part of 515. See also https://github.com/SovereignWebsite/GitHub-Issues-FS.
+
 ## What we want
 
 **The way we work with issues, written as rules a program can check, and tied to our agents' keys.** The same files must always give the same answer, whoever runs the check.

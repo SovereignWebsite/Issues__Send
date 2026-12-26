@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Folder and settings file for brand examples: ready but untouched since 23 Dec; kept under 116. See also [send-116](../send-116/).
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

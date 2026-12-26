@@ -5,6 +5,8 @@
 > **[Comment on issue #219](https://github.com/SovereignWebsite/Issues__Send/issues/219)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-219/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Fast pipelines: measured on 22 Dec; kept as a quality to watch, no task now. See also [send-13](../send-13/).
+
 **In one line:** the checks on a branch take at most one minute, and a change is live at most two minutes after it is merged. We measure it, and a pipeline that gets slower is a fault.
 
 ## Why

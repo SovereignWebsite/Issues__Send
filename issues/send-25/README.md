@@ -5,6 +5,8 @@
 > **[Comment on issue #25](https://github.com/SovereignWebsite/Issues__Send/issues/25)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-25/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Email link and early access sign-up are not planned; uses left now belongs to Your Send 5. See also [send-490](../send-490/), [send-2](../send-2/).
+
 Draft id: SEND-P13 (from cl-3.send.pm's draft.json).
 
 ## Source

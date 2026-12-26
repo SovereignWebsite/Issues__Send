@@ -5,6 +5,8 @@
 > **[Comment on issue #20](https://github.com/SovereignWebsite/Issues__Send/issues/20)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-20/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Dinis said to evolve into self-service tokens later; the top-up comes first. See also [send-82](../send-82/), [send-14](../send-14/).
+
 **For later.** Dinis, 22 Dec 2026: "Let's not start there. Let's evolve into that part", once there are more users. What comes first is the top-up in [send-82](../send-82/).
 
 ## What we want

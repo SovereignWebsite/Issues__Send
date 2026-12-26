@@ -5,6 +5,8 @@
 > **[Comment on issue #242](https://github.com/SovereignWebsite/Issues__Send/issues/242)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-242/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-485](../send-485/).** Keeping contacts and keys in one's own Google Drive is now part of Your Send, 485 and 508. See also [send-508](../send-508/), [send-74](../send-74/).
+
 Part of [send-240](../send-240/).
 
 ## What to do

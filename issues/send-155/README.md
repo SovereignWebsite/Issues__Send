@@ -5,6 +5,8 @@
 > **[Comment on issue #155](https://github.com/SovereignWebsite/Issues__Send/issues/155)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-155/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Feature toggles: thought through, no work since 23 Dec; the Drive trial used a simple switch instead. See also [send-1](../send-1/).
+
 ## The idea
 
 **We put finished work live all the time, and a toggle decides who sees it.** So we can try something new without getting in the way of the people who use Send today.

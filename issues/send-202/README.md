@@ -5,6 +5,8 @@
 > **[Comment on issue #202](https://github.com/SovereignWebsite/Issues__Send/issues/202)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-202/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The counting notes hold the site a visitor came from since v0.1.34. See also https://send.sgit.ai/versions/.
+
 Part of [send-200](../send-200/).
 
 ## What to do

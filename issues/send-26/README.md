@@ -5,6 +5,8 @@
 > **[Comment on issue #26](https://github.com/SovereignWebsite/Issues__Send/issues/26)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-26/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-289](../send-289/).** The REST API page and openapi.json (v0.2.4) document the agent path; the command line is Your Send 12. See also [send-512](../send-512/), https://send.sgit.ai/versions/.
+
 Draft id: SEND-P29 (from cl-3.send.pm's draft.json).
 
 ## Source

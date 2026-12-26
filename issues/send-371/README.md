@@ -5,6 +5,8 @@
 > **[Comment on issue #371](https://github.com/SovereignWebsite/Issues__Send/issues/371)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-371/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.36 made Send an icon on a phone. See also https://send.sgit.ai/versions/.
+
 Part of [send-200](../send-200/).
 
 > Dinis, 24 Dec 2026: "How hard would it be to add the option to add this site as an app icon to iOS and Android so that it has an icon on my phone"

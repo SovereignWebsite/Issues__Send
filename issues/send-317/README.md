@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-279](../send-279/).** The threat model of the shared key is the security review that 279 asks for.
+
 Part of [send-124](../send-124/), for [send-316](../send-316/).
 
 Dinis, 23 Dec 2026: "get both Claude and ChatGPT to review it, do a security assessment, do a sort of a threat model, see if they can find any kind of blind spots, and then propose ways for us to protect that little bit, that capture the flag."

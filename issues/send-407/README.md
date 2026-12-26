@@ -5,6 +5,8 @@
 > **[Comment on issue #407](https://github.com/SovereignWebsite/Issues__Send/issues/407)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-407/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-507](../send-507/).** Signing in from the home page is now the login page of 507. See also [send-485](../send-485/).
+
 > Dinis, 24 Dec 2026, on the home page: "I would expect to be able to login and create an account very quickly from here, and as soon as I login I would be able to create my private key and manage my contacts, and for example share the public key so that I can receive data encrypted to it"
 
 **The parts exist, and nothing joins them.** /keys/ makes a key, saves a backup and gives the public key as a picture. /contacts/ keeps the keys of others. The home page leads to neither from its main part, and signing in has nothing to do with them.

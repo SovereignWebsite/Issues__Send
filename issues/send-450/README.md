@@ -5,6 +5,8 @@
 > **[Comment on issue #450](https://github.com/SovereignWebsite/Issues__Send/issues/450)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-450/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.60 to v0.1.69 remove the place and hidden data from photos. See also https://send.sgit.ai/versions/.
+
 > Dinis, 25 Dec 2026: "we should strip that from the image by default"
 
 **A photo from a phone says more than one sees.** An ordinary iPhone photo holds the place to within some ten metres, the direction in which the phone looked, the second it was taken, the model and the version of its software, and numbers that belong to this one photo. Send encrypts the file as it is. So whoever opens it gets all of that, and nobody has told the sender. With "whoever has the picture can open it", that can be everybody.

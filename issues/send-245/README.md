@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** The round trip with every AI was tried once, and nobody is repeating it now. See also [send-410](../send-410/), [send-240](../send-240/).
+
 Part of [send-240](../send-240/).
 
 > **Every account does this one, once it is ready,** with the label `every-account`.

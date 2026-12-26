@@ -5,6 +5,8 @@
 > **[Comment on issue #103](https://github.com/SovereignWebsite/Issues__Send/issues/103)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-103/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Page use in designer mode: nobody does it now. See also [send-101](../send-101/), [send-89](../send-89/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to find out

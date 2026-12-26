@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/prompts.md](work/cg-1/prompts.md) · [work/cg-1/stills/README.md](work/cg-1/stills/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** Infographics and animations for the pages are covered by 496 and its parts. See also [send-500](../send-500/).
+
 Part of [send-184](../send-184/).
 
 > Dinis, 24 Dec 2026: "ask the agents that have access to Higgsfield, which basically gives them access to Banana and the latest image models, including ChatGPT, who also has a pretty powerful image model, to create a series of infographics and animations that explain how this works. These could be animations that we can use in our videos, but also on the website, because sometimes those animations are very powerful ways to explain it, to make it even more professional."

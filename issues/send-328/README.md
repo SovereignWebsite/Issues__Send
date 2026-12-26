@@ -5,6 +5,8 @@
 > **[Comment on issue #328](https://github.com/SovereignWebsite/Issues__Send/issues/328)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-328/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.27 added people and agents of other teams, and a team from a file. See also https://send.sgit.ai/versions/.
+
 Part of [send-240](../send-240/). It builds on [send-243](../send-243/).
 
 Dinis, 23 Dec 2026: "my idea is to use them mainly for demos. Can you also add support for adding other humans and agents from other humans/teams to the page?"

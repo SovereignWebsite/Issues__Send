@@ -5,6 +5,8 @@
 > **[Comment on issue #70](https://github.com/SovereignWebsite/Issues__Send/issues/70)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-70/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The page What you sent lists files from this browser with forget and stop since v0.1.64. See also https://send.sgit.ai/versions/, [send-487](../send-487/).
+
 **2. This device.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

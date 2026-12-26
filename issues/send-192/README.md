@@ -5,6 +5,8 @@
 > **[Comment on issue #192](https://github.com/SovereignWebsite/Issues__Send/issues/192)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-192/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** A 60 second film of Send is one of the films in 499. See also [send-499](../send-499/).
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

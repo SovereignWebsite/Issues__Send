@@ -5,6 +5,8 @@
 > **[Comment on issue #119](https://github.com/SovereignWebsite/Issues__Send/issues/119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-119/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-417](../send-417/).** A drop zone for files to a company is the drop box for any website in 417.
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

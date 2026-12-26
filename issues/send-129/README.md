@@ -5,6 +5,8 @@
 > **[Comment on issue #129](https://github.com/SovereignWebsite/Issues__Send/issues/129)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-129/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** One short issue per review is the flow 124 describes.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

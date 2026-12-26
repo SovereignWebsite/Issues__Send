@@ -5,6 +5,8 @@
 > **[Comment on issue #80](https://github.com/SovereignWebsite/Issues__Send/issues/80)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-80/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-490](../send-490/).** Access keys and what is left of them are now Your Send 5. See also [send-485](../send-485/).
+
 **4. SG/Send service.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

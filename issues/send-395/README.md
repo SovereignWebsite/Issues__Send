@@ -5,6 +5,8 @@
 > **[Comment on issue #395](https://github.com/SovereignWebsite/Issues__Send/issues/395)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-395/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.45 made the pages load faster so buttons work when they appear. To check: the version history does not name this issue. See also https://send.sgit.ai/versions/.
+
 > Dinis, 24 Dec 2026: "the homepage on the site feels a bit slow at the moment ... it does feel like sometimes when I open something, it hangs for a bit ... we should have a very high performance on this site, everything is static"
 
 **He is right, and the reason is found.** The site is light. But a page finds its files one after another, in up to nine steps, and its buttons do nothing until the last one is there. A press before that is lost.

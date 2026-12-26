@@ -5,6 +5,8 @@
 > **[Comment on issue #35](https://github.com/SovereignWebsite/Issues__Send/issues/35)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-35/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A live interop check with old send.sgraph.ai links is not planned now; it belongs with bringing the older code in. See also [send-286](../send-286/), [send-5](../send-5/).
+
 Draft id: SEND-Q2 (from cl-3.send.pm's draft.json).
 
 ## Source

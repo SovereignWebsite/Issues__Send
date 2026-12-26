@@ -5,6 +5,8 @@
 > **[Comment on issue #112](https://github.com/SovereignWebsite/Issues__Send/issues/112)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-112/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Breaking each design into components: nobody does it now; designs are live (v0.1.15). See also [send-114](../send-114/).
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

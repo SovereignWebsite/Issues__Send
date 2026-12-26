@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.45 and v0.1.47 added viewers and sending folders, and 467 carried on. See also https://send.sgit.ai/versions/, [send-467](../send-467/).
+
 > Dinis, 24 Dec 2026: "have we added document viewers for files, for zips, for images, for movies to the site? Because that also helps a lot with the usability of everything, which is what we also had on the other previous version of this send. And also, do we support sending folders?"
 
 **Not yet.** What the two versions do, read in their code:

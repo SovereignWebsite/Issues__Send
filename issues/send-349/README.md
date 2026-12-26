@@ -5,6 +5,8 @@
 > **[Comment on issue #349](https://github.com/SovereignWebsite/Issues__Send/issues/349)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-349/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** Films of the site are now the six short films of 499 under 496. See also [send-499](../send-499/).
+
 Part of [send-184](../send-184/).
 
 > Dinis, 23 Dec 2026: "do we have videos to review and publish to social? Since we can now create really powerful videos that are basically walkthroughs of the site, right? Account B has the production studio wired up (part of the services factory), and we should use it."

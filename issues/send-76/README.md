@@ -5,6 +5,8 @@
 > **[Comment on issue #76](https://github.com/SovereignWebsite/Issues__Send/issues/76)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-76/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** A Drive link opens for everybody with no Google account since v0.1.19. See also https://send.sgit.ai/versions/.
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

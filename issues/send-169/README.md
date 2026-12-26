@@ -5,6 +5,8 @@
 > **[Comment on issue #169](https://github.com/SovereignWebsite/Issues__Send/issues/169)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-169/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Pictures that open alone or with a passphrase shipped from v0.1.6, with choices of who can open it in v0.1.11. See also https://send.sgit.ai/versions/.
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

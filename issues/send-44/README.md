@@ -5,6 +5,8 @@
 > **[Comment on issue #44](https://github.com/SovereignWebsite/Issues__Send/issues/44)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-44/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-220](../send-220/).** Video briefs per flow are now the films and carousels of the introduce-Send epic. See also [send-184](../send-184/), [send-499](../send-499/).
+
 Draft id: SEND-D1 (from cl-3.send.pm's draft.json).
 
 ## Source

@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/v2/README.md](work/v2/README.md) · [work/v3/README.md](work/v3/README.md) · [work/v4/README.md](work/v4/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** Short videos of Send are the six short films in 499. See also [send-499](../send-499/).
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

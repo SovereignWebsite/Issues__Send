@@ -5,6 +5,8 @@
 > **[Comment on issue #87](https://github.com/SovereignWebsite/Issues__Send/issues/87)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-87/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-82](../send-82/).** Where the balance is kept is one step of pay after the value, now with Your Send's places. See also [send-490](../send-490/).
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to do

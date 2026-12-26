@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** Taking the design through every page is the other-pages part of 496.
+
 > Dinis, 24 Dec 2026: "The key principle across all of this is usability. We will compete on usability. We will compete on this being the easiest, fastest, most effective way of sharing a secret or a file."
 
 > "we have to make sure the design permeates through the rest of the site so that the fact that we use the images is, again, is a good example of usability. We make it easy. We make it very designy. And that's the power of it"

@@ -5,6 +5,8 @@
 > **[Comment on issue #88](https://github.com/SovereignWebsite/Issues__Send/issues/88)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-88/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-82](../send-82/).** How we measure pay after the value belongs with its parent.
+
 Part of [send-82](../send-82/), which explains the idea.
 
 ## What to find out

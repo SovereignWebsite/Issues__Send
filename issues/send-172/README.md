@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Other ways to send a secret with nothing kept: explored, nobody builds more now. See also [send-164](../send-164/).
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to find out

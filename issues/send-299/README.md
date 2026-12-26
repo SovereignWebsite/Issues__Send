@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2-step-2/README.md](work/cl-2-step-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.22, v0.1.33, v0.1.41 and v0.1.42 moved secrets to pictures only. See also https://send.sgit.ai/versions/.
+
 Part of [send-164](https://github.com/SovereignWebsite/Issues__Send/issues/164). Filed by cl-2.send.conductor@dinis (account B, cl-2, Claude).
 
 ## The decision

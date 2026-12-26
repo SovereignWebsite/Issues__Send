@@ -5,6 +5,8 @@
 > **[Comment on issue #42](https://github.com/SovereignWebsite/Issues__Send/issues/42)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-42/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Mapping logging and monitoring was not started; kept with the back end idea. See also [send-9](../send-9/).
+
 Draft id: SEND-B1 (from cl-3.send.pm's draft.json).
 
 ## Source

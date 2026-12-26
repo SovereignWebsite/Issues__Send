@@ -5,6 +5,8 @@
 > **[Comment on issue #287](https://github.com/SovereignWebsite/Issues__Send/issues/287)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-287/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-286](../send-286/).** Splitting Send's server out is a step of 286 and waits for the same answer of Dinis.
+
 Part of [send-286](../send-286/).
 
 **In one line:** the server we use today does two jobs, sending files and keeping vaults. Send's part goes into a repository of its own, and the vault code stays out of it.

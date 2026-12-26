@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** One button that removes everything of Send from this browser was added in v0.1.33. See also https://send.sgit.ai/versions/.
+
 **2. This device.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

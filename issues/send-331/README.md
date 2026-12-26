@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.33 lets a demo open as a test agent with one press. See also https://send.sgit.ai/versions/.
+
 Part of [send-240](../send-240/), after [send-328](../send-328/).
 
 **In one line:** in a demo you lock something for Crumb, and then you want to show that Crumb can open it. Today that needs an AI with our prompt, or a program, because `/open/` takes no private key.

@@ -5,6 +5,8 @@
 > **[Comment on issue #513](https://github.com/SovereignWebsite/Issues__Send/issues/513)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-513/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-416](../send-416/).** Your videos is the recorder of 416 on top of the user area. See also [send-485](../send-485/).
+
 > Dinis, 26 Dec 2026: "the video recorder is a good example [...] you record the videos, and then we send it, or you manage the videos that we create"
 
 Part of [send-485](../send-485/). The recorder itself is [#416](https://github.com/SovereignWebsite/Issues__Send/issues/416).

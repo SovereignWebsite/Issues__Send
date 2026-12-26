@@ -5,6 +5,8 @@
 > **[Comment on issue #290](https://github.com/SovereignWebsite/Issues__Send/issues/290)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-290/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-286](../send-286/).** The AWS setup is a step of 286 and waits for the same answers of Dinis.
+
 Part of [send-286](../send-286/). It needs [send-287](../send-287/) for the final form, and can be prepared now.
 
 **In one line:** somebody opens a page, signs in to their own AWS account, and has their own Send server a few minutes later.

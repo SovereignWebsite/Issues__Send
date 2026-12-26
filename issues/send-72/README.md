@@ -6,6 +6,8 @@
 > Pages: [work/threat-model.md](work/threat-model.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** send.sgit.ai was registered with Google (v0.1.19) and is in the v0.2.0 release. See also https://send.sgit.ai/versions/.
+
 > **For Dinis, at a computer:** Register send.sgit.ai with Google, in a Google account that we control. **[The seven steps, with every value to type, are in this comment](https://github.com/SovereignWebsite/Issues__Send/issues/72#issuecomment-7971834036).** About ten minutes. It ends with a client ID and an API key. Neither is a secret: give both to cl-1.send.conductor.
 
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.

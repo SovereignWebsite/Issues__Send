@@ -5,6 +5,8 @@
 > **[Comment on issue #115](https://github.com/SovereignWebsite/Issues__Send/issues/115)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-115/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Letting users vote on designs: kept; the gallery in 337 asks which ways people choose. See also [send-337](../send-337/).
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to find out

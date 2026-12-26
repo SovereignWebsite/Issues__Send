@@ -5,6 +5,8 @@
 > **[Comment on issue #151](https://github.com/SovereignWebsite/Issues__Send/issues/151)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-151/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Send from any website with one line of HTML: part of the components idea in 139, which nobody builds now. See also [send-139](../send-139/).
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

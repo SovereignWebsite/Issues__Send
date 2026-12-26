@@ -5,6 +5,8 @@
 > **[Comment on issue #45](https://github.com/SovereignWebsite/Issues__Send/issues/45)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-45/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Agents file, update and close issues here from cloud sessions every day (515 itself was filed that way). See also [send-515](../send-515/).
+
 Draft id: SEND-C1 (from cl-3.send.pm's draft.json).
 
 ## Source

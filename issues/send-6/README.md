@@ -5,6 +5,8 @@
 > **[Comment on issue #6](https://github.com/SovereignWebsite/Issues__Send/issues/6)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-6/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-338](../send-338/).** Market research and positioning is carried by the later epic that compares Send with the others.
+
 Draft id: SEND-M (from cl-3.send.pm's draft.json).
 
 ## Source

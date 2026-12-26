@@ -5,6 +5,8 @@
 > **[Comment on issue #19](https://github.com/SovereignWebsite/Issues__Send/issues/19)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-19/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Text and secret sharing is live on send.sgit.ai since v0.1.6, as a picture since v0.1.22. See also https://send.sgit.ai/versions/, [send-299](../send-299/).
+
 Draft id: SEND-P10 (from cl-3.send.pm's draft.json).
 
 ## Source

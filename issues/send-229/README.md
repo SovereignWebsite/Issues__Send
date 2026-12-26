@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/plan.md](work/plan.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-303](../send-303/).** The first two group pages shipped in v0.1.8, and the use case pages of 303 carry the rest. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/). The groups and their messages are in [the draft strategy](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-195/work/strategy.md), [send-195](../send-195/).
 
 ## Why

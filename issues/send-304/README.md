@@ -5,6 +5,8 @@
 > **[Comment on issue #304](https://github.com/SovereignWebsite/Issues__Send/issues/304)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-304/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.21 added the tools section with the first four tools. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/).
 
 **In one line:** a section with small tools that people search for every day. Each one does its job in the browser, sends nothing, and has no ads.

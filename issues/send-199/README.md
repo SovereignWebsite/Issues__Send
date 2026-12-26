@@ -5,6 +5,8 @@
 > **[Comment on issue #199](https://github.com/SovereignWebsite/Issues__Send/issues/199)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-199/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-196](../send-196/).** The admin view of what accounts did and cost is the output of 196; what waits for Dinis is in 228. See also [send-228](../send-228/).
+
 Part of [send-8](../send-8/), the admin section.
 
 ## What to do

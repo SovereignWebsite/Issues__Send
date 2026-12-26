@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2-balloon/README.md](work/cl-2-balloon/README.md) · [work/cl-2-liftoff/README.md](work/cl-2-liftoff/README.md) · [work/cl-2-time/README.md](work/cl-2-time/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.29, v0.1.37 and v0.1.40 made every drawing carry the data itself. See also https://send.sgit.ai/versions/.
+
 Part of [send-164](../send-164/). It takes the place of the idea of [send-168](../send-168/), "the card on top, the strip underneath". That was our mistake.
 
 Dinis, 23 Dec 2026: "I felt that there was a confusion on the use of the encrypted data and where encrypted data actually is." The image is "a much more nicer way and visual way to transmit the data", and some had a drawing and "a rectangle below, with the encrypted data. And the point of the image is to contain the encrypted data."

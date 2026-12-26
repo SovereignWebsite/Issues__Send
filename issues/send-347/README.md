@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/prompts.md](work/cg-1/prompts.md) · [work/cg-1/tests.md](work/cg-1/tests.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-496](../send-496/).** The home page designs of v0.1.32 are overtaken by the new home page work of 496. See also https://send.sgit.ai/versions/.
+
 Part of [send-111](../send-111/).
 
 > Dinis, 23 Dec 2026: "Can you also start a design task for Claude and ChatGPT to propose alternative designs of the current home page (with its content), ask ChatGPT to use its image model to create powerful imagery. We also need a better logo and brand identity assets."

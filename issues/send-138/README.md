@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** Review process work, joined into 124, which stays open; no weakness is described or dropped.
+
 **Dinis said yes to private reports on 22 Dec 2026.** The infra agent switches them on. [The page](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-138/work/README.md) says where a weakness goes, who reads it, and when it becomes public.
 
 Part of [send-124](../send-124/), which explains the idea.

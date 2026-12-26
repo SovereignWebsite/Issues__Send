@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-210](../send-210/).** One of the synthetic user requests, kept together under 210.
+
 Part of [send-210](../send-210/).
 
 **Try:** what we say about privacy on [send.sgit.ai](https://send.sgit.ai/) and on [the page for secrets as pictures](https://send.sgit.ai/secret/).

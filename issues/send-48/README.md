@@ -5,6 +5,8 @@
 > **[Comment on issue #48](https://github.com/SovereignWebsite/Issues__Send/issues/48)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-48/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-210](../send-210/).** The synthetic users debrief is now asked through the requests for synthetic users. See also [send-5](../send-5/).
+
 Draft id: SEND-Q5 (from cl-3.send.pm's batch-2.json).
 
 ## Source

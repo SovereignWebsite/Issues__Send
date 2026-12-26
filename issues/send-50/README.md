@@ -5,6 +5,8 @@
 > **[Comment on issue #50](https://github.com/SovereignWebsite/Issues__Send/issues/50)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-50/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-175](../send-175/).** The daily check-in card was replaced by how an agent takes a task and the end of day report. See also [send-197](../send-197/).
+
 ## What this is
 
 **One account, one day, one card.** Each account's conductor opens a GitHub issue in the morning, works from it through the day, and closes the day on it with a wrap-up and a handover. One board then shows what every account is doing.

@@ -5,6 +5,8 @@
 > **[Comment on issue #126](https://github.com/SovereignWebsite/Issues__Send/issues/126)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-126/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The join prompt is shown in the admin section ready to copy at /admin/join/ since v0.1.9. See also https://send.sgit.ai/versions/.
+
 Part of [send-8](../send-8/), which explains the idea.
 
 ## What to do

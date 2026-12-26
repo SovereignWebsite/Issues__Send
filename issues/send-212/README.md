@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.md](work/cl-2.md) · [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/v0.1.15/README.md](work/cg-1/v0.1.15/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-210](../send-210/).** One of the synthetic user requests, kept together under 210.
+
 Part of [send-210](../send-210/).
 
 **Try:** [send.sgit.ai](https://send.sgit.ai/), as it is today.

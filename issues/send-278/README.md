@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.md](work/cl-2.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.15 made Prices answer first what it costs and how to get in. See also https://send.sgit.ai/versions/.
+
 Part of [send-221](../send-221/). All three reviews of [send-239](../send-239/) found it on their own: [account A](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-1/README.md), [account B](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cl-2/README.md) and [ChatGPT](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cg-1/README.md).
 
 **In one line:** somebody asks "what does it cost, and how do I get in?". [The page](https://send.sgit.ai/use/pricing/) answers with "The commercial model", and the way to get an access key stands far down.

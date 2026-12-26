@@ -5,6 +5,8 @@
 > **[Comment on issue #240](https://github.com/SovereignWebsite/Issues__Send/issues/240)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-240/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-485](../send-485/).** Keys and contacts became the swap of 410 and the user area of 485. See also [send-410](../send-410/), [send-407](../send-407/).
+
 Part of [send-62](../send-62/). It builds on [send-238](../send-238/), which makes keys and locks things to one person.
 
 **In one line:** sending to one person only works when you have a key, keep it, and have the keys of others. That becomes a main section of the site, and not a detail of the send page.

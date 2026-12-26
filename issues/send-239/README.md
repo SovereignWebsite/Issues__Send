@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/v0.1.15/README.md](work/cg-1/v0.1.15/README.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-496](../send-496/).** The review of the site by every account is done again for today's home page in 496 and 497. See also [send-497](../send-497/).
+
 Part of [send-221](../send-221/).
 
 **In one line:** the new home page and the pages around it went live tonight. Every account looks at them once, on its own, and says what to change.

@@ -5,6 +5,8 @@
 > **[Comment on issue #105](https://github.com/SovereignWebsite/Issues__Send/issues/105)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-105/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Designer mode mock-ups of whole flows: nobody works on it now; kept under the page stories in 89. See also [send-89](../send-89/).
+
 Part of [send-89](../send-89/), which explains the idea.
 
 ## What to do

@@ -5,6 +5,8 @@
 > **[Comment on issue #39](https://github.com/SovereignWebsite/Issues__Send/issues/39)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-39/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-220](../send-220/).** Designs are now shown on send.sgit.ai in the Designs pop-up (v0.1.32, v0.1.35), under the design proposals. See also [send-111](../send-111/), [send-347](../send-347/), https://send.sgit.ai/versions/.
+
 Draft id: SEND-W2 (from cl-3.send.pm's draft.json).
 
 ## Source

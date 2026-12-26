@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.16 stopped making codes of that form, and secrets now go only as pictures. See also https://send.sgit.ai/versions/, [send-299](../send-299/).
+
 **In one line:** two words and four digits are easy to say on the phone, and there are too few of them. Make the number of possibilities much larger, and keep it easy to say.
 
 Dinis, 23 Dec 2026: look at the security research we did, "about how the space is too low, and we wanted to increase the number of words", and the size of the third section.

@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/file-picture/format-1.md](work/file-picture/format-1.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.48, v0.1.49 and v0.1.53 built files inside pictures for one person. See also https://send.sgit.ai/versions/, [send-418](../send-418/).
+
 Part of [send-164](../send-164/). Its brother for a secret is [send-170](../send-170/).
 
 **In one line:** you drop somebody's key and a file on the page, and you get a picture. Only that person can open it, with their private key, so the picture can travel through any chat.

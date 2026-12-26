@@ -5,6 +5,8 @@
 > **[Comment on issue #127](https://github.com/SovereignWebsite/Issues__Send/issues/127)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-127/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-224](../send-224/).** llms.txt and findability for agents belong with being found in 224; send.sgit.ai has one since v0.1.0.
+
 Part of [send-8](../send-8/), which explains the idea.
 
 ## What to do

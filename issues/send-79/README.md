@@ -5,6 +5,8 @@
 > **[Comment on issue #79](https://github.com/SovereignWebsite/Issues__Send/issues/79)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-79/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Take it back stops the sharing and puts the file in the bin since v0.1.44. See also https://send.sgit.ai/versions/.
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

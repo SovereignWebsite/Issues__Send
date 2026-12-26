@@ -5,6 +5,8 @@
 > **[Comment on issue #114](https://github.com/SovereignWebsite/Issues__Send/issues/114)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-114/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Five designs of the home page to compare at /designs/ shipped in v0.1.15 (issue 114), eight in v0.1.32. See also https://send.sgit.ai/versions/.
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to do

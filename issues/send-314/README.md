@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** The daily quality pass is one of the never-ending reviews of 124. See also https://send.sgit.ai/versions/.
+
 Part of [send-124](../send-124/), and the daily part of the table in [send-128](../send-128/).
 
 Dinis, 23 Dec 2026: "a quality and refactoring task ... that can be done regularly ... until we kind of hit diminishing returns ... every kind of agent does a pass that basically checks the code and sees based on our coding patterns and our coding principles ... to make sure that we [are] keeping the technical debt under control, and in a way it could even open issues, right, to say, hey, this could be improved".

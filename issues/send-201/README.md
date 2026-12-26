@@ -5,6 +5,8 @@
 > **[Comment on issue #201](https://github.com/SovereignWebsite/Issues__Send/issues/201)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-201/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Returning visitors measured over months: kept under counting in 206. See also [send-206](../send-206/).
+
 **Decided by Dinis, 22 Dec 2026, by voice:** we want to see whether people come back, over months. We know a device, and not who the person is.
 
 Part of [send-200](../send-200/).

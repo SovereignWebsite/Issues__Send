@@ -5,6 +5,8 @@
 > **[Comment on issue #183](https://github.com/SovereignWebsite/Issues__Send/issues/183)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-183/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-511](../send-511/).** Where Google Drive breaks for large files is part of finding the best use of Google storage in 511.
+
 Part of [send-182](../send-182/), which tries the whole flow with one small file.
 
 ## What to find out

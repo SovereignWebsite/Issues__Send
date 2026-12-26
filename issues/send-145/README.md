@@ -5,6 +5,8 @@
 > **[Comment on issue #145](https://github.com/SovereignWebsite/Issues__Send/issues/145)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-145/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Customer components without touching our code: part of the components idea in 139, which nobody builds now. See also [send-139](../send-139/).
+
 Part of [send-139](../send-139/), which explains the idea.
 
 ## What to do

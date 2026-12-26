@@ -5,6 +5,8 @@
 > **[Comment on issue #27](https://github.com/SovereignWebsite/Issues__Send/issues/27)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-27/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Sending to one person with their public key is live since v0.1.11, with swapped keys since v0.1.50. See also https://send.sgit.ai/versions/, [send-410](../send-410/).
+
 Draft id: SEND-K01 (from cl-3.send.pm's draft.json).
 
 ## Source

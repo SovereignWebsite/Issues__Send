@@ -5,6 +5,8 @@
 > **[Comment on issue #137](https://github.com/SovereignWebsite/Issues__Send/issues/137)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-137/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-124](../send-124/).** A new model looking at everything is one of the reviews in 124.
+
 Part of [send-124](../send-124/), which explains the idea.
 
 ## What to do

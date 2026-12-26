@@ -5,6 +5,8 @@
 > **[Comment on issue #193](https://github.com/SovereignWebsite/Issues__Send/issues/193)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-193/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** The same piece by three agents side by side: kept as an experiment. See also [send-187](../send-187/).
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

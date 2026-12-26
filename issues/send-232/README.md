@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.md](work/cl-2.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A vault per synthetic user account is a good idea that nobody is doing now. See also [send-210](../send-210/), [send-220](../send-220/).
+
 Part of [send-220](../send-220/). The requests are [send-211](../send-211/) to [send-214](../send-214/), and the method is [send-210](../send-210/).
 
 ## Why

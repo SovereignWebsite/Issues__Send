@@ -5,6 +5,8 @@
 > **[Comment on issue #292](https://github.com/SovereignWebsite/Issues__Send/issues/292)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-292/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.18 put the six changes in words live. See also https://send.sgit.ai/versions/.
+
 Part of [send-220](../send-220/). From [first arrival, again](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-212/work/cg-1/v0.1.15/README.md), [ten pages, again](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-239/work/cg-1/v0.1.15/README.md) and [the round trip of account B](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-245/work/cl-2/README.md). The layout at large text is [send-284](../send-284/).
 
 **In one line:** the pages work better than on the first visit. These are the places where somebody still stops.

@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/ask-first.md](work/cl-2/ask-first.md) · [work/cl-2/numbers.md](work/cl-2/numbers.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.45 to v0.1.50 made the home page the place to drop a file or type a secret. See also https://send.sgit.ai/versions/.
+
 > Dinis, 24 Dec 2026: "The key principle across all of this is usability. We will compete on usability. We will compete on this being the easiest, fastest, most effective way of sharing a secret or a file."
 
 > "we kinda lose the easy "start here", "send now" and "drop file here" that we had in the original version, see https://dev.send.sgraph.ai/en-gb/"

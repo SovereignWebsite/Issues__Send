@@ -5,6 +5,8 @@
 > **[Comment on issue #29](https://github.com/SovereignWebsite/Issues__Send/issues/29)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-29/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Keys made in the browser and keys made by sgit work together since v0.1.11 (issue 238). See also https://send.sgit.ai/versions/.
+
 Draft id: SEND-K03 (from cl-3.send.pm's draft.json).
 
 ## Source

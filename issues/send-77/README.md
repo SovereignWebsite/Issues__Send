@@ -5,6 +5,8 @@
 > **[Comment on issue #77](https://github.com/SovereignWebsite/Issues__Send/issues/77)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-77/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Sharing a Drive file with one named Google account is not planned now. See also [send-75](../send-75/), [send-182](../send-182/).
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

@@ -5,6 +5,8 @@
 > **[Comment on issue #121](https://github.com/SovereignWebsite/Issues__Send/issues/121)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-121/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Two AI agents sharing a secret is a use case page with the product on it since v0.1.22 (issue 303). See also https://send.sgit.ai/versions/, [send-303](../send-303/).
+
 Part of [send-117](../send-117/), which explains the idea.
 
 ## What to do

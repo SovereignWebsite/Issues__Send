@@ -5,6 +5,8 @@
 > **[Comment on issue #125](https://github.com/SovereignWebsite/Issues__Send/issues/125)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-125/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A modern admin design: nobody works on it; the admin section grows through 501 and 515. See also [send-8](../send-8/).
+
 Part of [send-8](../send-8/), which explains the idea.
 
 ## What to do

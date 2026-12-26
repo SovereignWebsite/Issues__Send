@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/pieces.md](work/pieces.md)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** The review steps fit on one page and two pieces went through it; only feedback from a team that does not post yet is missing. See also [send-501](../send-501/), the media centre, where pieces are approved now.
+
 Part of [send-184](../send-184/), which has the rules for every piece.
 
 ## What to do

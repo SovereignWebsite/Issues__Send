@@ -5,6 +5,8 @@
 > **[Comment on issue #32](https://github.com/SovereignWebsite/Issues__Send/issues/32)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-32/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Test agents publish keys and open sealed drops with small programs since v0.1.12, and our agents are contacts since v0.1.20. See also https://send.sgit.ai/versions/, [send-245](../send-245/).
+
 Draft id: SEND-K06 (from cl-3.send.pm's draft.json).
 
 ## Source

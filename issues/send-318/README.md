@@ -5,6 +5,8 @@
 > **[Comment on issue #318](https://github.com/SovereignWebsite/Issues__Send/issues/318)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-318/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** v0.1.23 added the bug bounty page, security.txt and the list of who found what. See also https://send.sgit.ai/versions/.
+
 Part of [send-124](../send-124/).
 
 Dinis, 23 Dec 2026: "we should also have a bug bounty page on the site, which should have that security.txt, and the bug bounty at the moment is kudos. But we should have a leaderboard for vulnerabilities, in fact we could even populate it already for our agents who happen to find vulnerabilities. ... It's open source. Find vulnerabilities, hackers. ... And then one day we'll have a more official bug bounty."

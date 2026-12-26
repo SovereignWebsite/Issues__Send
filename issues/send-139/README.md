@@ -5,6 +5,8 @@
 > **[Comment on issue #139](https://github.com/SovereignWebsite/Issues__Send/issues/139)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-139/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Versioned web components: thought through, nobody builds it now; kept for white label in 116. See also [send-116](../send-116/).
+
 ## The idea
 
 **Everything a person sees on Send is a small part with a version: a web component.** We can share a part between our sites, and a customer can swap it for their own. That is what makes a customised version cheap to make and cheap to keep up to date.

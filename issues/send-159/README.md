@@ -5,6 +5,8 @@
 > **[Comment on issue #159](https://github.com/SovereignWebsite/Issues__Send/issues/159)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-159/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** Try a feature with some people first: part of the toggles idea in 155, which nobody builds now. See also [send-155](../send-155/).
+
 Part of [send-155](../send-155/), which explains the idea.
 
 ## What to do

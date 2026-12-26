@@ -5,6 +5,8 @@
 > **[Comment on issue #61](https://github.com/SovereignWebsite/Issues__Send/issues/61)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-61/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Done.** Issues__Send now raises a version tag at every push (its workflow came from this issue's version.yml). See also [send-60](../send-60/).
+
 ## The bug
 
 **A push to this repository does not change its version, because it has no version.** Nobody can say which state of the issues they are looking at, or which one the website was built from.

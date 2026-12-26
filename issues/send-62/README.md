@@ -5,6 +5,8 @@
 > **[Comment on issue #62](https://github.com/SovereignWebsite/Issues__Send/issues/62)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-62/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Overtaken by [send-485](../send-485/).** The four modes became Your Send: two ways in and three places to keep things. See also [send-508](../send-508/).
+
 ## The idea
 
 **One site, four ways to use it.** They differ in what is kept, where, and what a person needs. In all four, the file or secret is encrypted in the browser first.

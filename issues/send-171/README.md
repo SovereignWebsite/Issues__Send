@@ -5,6 +5,8 @@
 > **[Comment on issue #171](https://github.com/SovereignWebsite/Issues__Send/issues/171)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-171/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A company's own pictures on the card: kept as part of white label in 116. See also [send-116](../send-116/).
+
 Part of [send-164](../send-164/), which explains the idea.
 
 ## What to do

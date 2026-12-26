@@ -5,6 +5,8 @@
 > **[Comment on issue #111](https://github.com/SovereignWebsite/Issues__Send/issues/111)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-111/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **Joined into [send-220](../send-220/).** Designs were proposed and eight are live under Designs (v0.1.15, v0.1.32); its open children carry on under 220. See also https://send.sgit.ai/versions/.
+
 Part of [send-4](../send-4/), which explains the difference between a design and a theme.
 
 ## What to find out

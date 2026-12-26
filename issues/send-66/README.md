@@ -5,6 +5,8 @@
 > **[Comment on issue #66](https://github.com/SovereignWebsite/Issues__Send/issues/66)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-66/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026.** **An idea, kept.** A page comparing the four modes is no longer planned since the modes became Your Send. See also [send-485](../send-485/), [send-514](../send-514/).
+
 **All modes.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do
