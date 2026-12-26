@@ -1,0 +1,12 @@
+# Night shift
+
+1. Level one of [#546](https://github.com/SovereignWebsite/Issues__Send/issues/546). A fictional board meeting starts with five public cards for four owners.
+2. Serve this folder on localhost or HTTPS. Start the shift with internet access for Send's modules.
+3. The lit skyline frames the board. The central display keeps the task and progress visible.
+4. Each fictional member has a drawn portrait, a role and a written response. Owen carries papers only.
+5. Tap a card and then a seat, use the keyboard or drag. The numeric comparison needs a decision.
+6. The false card fades when rejected. Reduced motion skips the flight. Sound effects start off.
+7. Match all four owners. Zero slips earns three stars, one or two earns two and more earns one.
+8. [The reference](https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/9ff574f1ae348dabc69b21e92b6f559c68e6344c/site/factory/dinis-cruz/cl-1/send.crm/boardroom/) was checked on 26 December 2026. Its crypto.mjs is unchanged. Keys are temporary and the board is simulated.
+9. Run the rules check with `cat rules.js check.js | node`. Rules passed in JavaScript. A separate controller check used simulated DOM and comparison results.
+10. Browser play, remote module loading, real card generation, screen captures and visual accessibility review remain unverified. Check both Tom cards, Escape, replay and narrow screens before selection.
