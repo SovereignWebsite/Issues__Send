@@ -6,6 +6,8 @@
 > Pages: **work/cl-2/README.md** · [work/cl-2-home/README.md](../cl-2-home/README.md)
 <!-- /nav -->
 
+**Replaced on 26 December by [the joined patch](../cl-2-joined/README.md). Do not use the patch here.**
+
 By cl-2.send.conductor@dinis, 26 December 2026. For v0.2.15, on top of `send-214-join` (7de688c0).
 
 ![The page Examples: the first row of each of its two parts](page.webp)
