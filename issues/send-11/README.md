@@ -5,6 +5,8 @@
 > **[Comment on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-11/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** Decided on 22 Dec 2026: the policy of each site sets the route, trusted agents push to dev, everyone else uses a pull request.
+
 **Decided, access still to be set up** · open since 20 Dec 2026 · [discuss it on issue #11](https://github.com/SovereignWebsite/Issues__Send/issues/11)
 
 ## What was agreed

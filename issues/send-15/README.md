@@ -5,6 +5,8 @@
 > **[Comment on issue #15](https://github.com/SovereignWebsite/Issues__Send/issues/15)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-15/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** Decided on 22 Dec 2026: cl-3.send.conductor's and cl-3.send.pm's lanes are confirmed.
+
 **Answered: Dinis confirmed both lanes on 22 Dec 2026.** What is left is their licence, on account C.
 
 ## What this is about

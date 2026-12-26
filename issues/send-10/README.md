@@ -5,6 +5,8 @@
 > **[Comment on issue #10](https://github.com/SovereignWebsite/Issues__Send/issues/10)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-10/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** The tree of requests to Dinis is overtaken by the decisions page, where every question for him now lives. See [https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/decisions/](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/decisions/).
+
 Draft id: SEND-R (from cl-3.send.pm's draft.json).
 
 ## Source

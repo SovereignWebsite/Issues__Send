@@ -5,6 +5,8 @@
 > **[Comment on issue #12](https://github.com/SovereignWebsite/Issues__Send/issues/12)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-12/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** Decided on 22 Dec 2026: parity means send.sgit.ai does at least what SG/Send does today; the large-file part is answered.
+
 **Both parts are answered.** Dinis confirmed the meaning of parity on 22 Dec 2026, and the code answers the second part.
 
 ## 1. What does parity mean? Answered

@@ -5,6 +5,8 @@
 > **[Comment on issue #16](https://github.com/SovereignWebsite/Issues__Send/issues/16)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-16/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** Decided on 22 Dec 2026: only vaults with nothing but public data may be public.
+
 **Answered: a vault may only be made public if everything in it is public data.** (Dinis, by voice, 22 Dec 2026.) So customers' vaults and vaults with access keys stay private.
 
 ## What this is about

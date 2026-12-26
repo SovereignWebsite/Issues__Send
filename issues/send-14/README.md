@@ -5,6 +5,8 @@
 > **[Comment on issue #14](https://github.com/SovereignWebsite/Issues__Send/issues/14)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-14/)
 <!-- /nav -->
 
+> **Closed on 26 December 2026, by Dinis's word.** Decided: pay after the value, £5 of credit and a few pence an action (send-82); the price of each action is send-83. See [https://github.com/SovereignWebsite/Issues__Send/issues/82](https://github.com/SovereignWebsite/Issues__Send/issues/82).
+
 **Answered: the £5 Starter Pack is the only price our agents may publish, until Dinis sets another.** (Dinis, by voice, 22 Dec 2026.)
 
 ## What this is about
