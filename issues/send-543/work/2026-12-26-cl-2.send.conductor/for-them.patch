@@ -1,0 +1,58 @@
+diff --git a/tests/test_agents.mjs b/tests/test_agents.mjs
+index 2731b38d..df8e6a65 100644
+--- a/tests/test_agents.mjs
++++ b/tests/test_agents.mjs
+@@ -278,7 +278,7 @@ describe('test agents', { concurrency: 3 }, () => {
+         await go(page, '/open/'); await page.waitForLoadState('networkidle'); for (const [f, want] of [[open, /picture of a public key/], [warn, /PRIVATE key. We did not keep it/]]) { await page.setInputFiles('#open-picture', f); await says(page, '#open-box', want) }
+         await page.setInputFiles('#open-picture', { name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('x') }); await says(page, '#progress', /no message from Send in this file/)
+         await go(page, '/'); await page.waitForSelector('#choose:not([hidden])'); for (const [f, want] of [[open, /public key[\s\S]*Go to your contacts/], [warn, /PRIVATE key[\s\S]*Go to the test agents/]]) { await page.setInputFiles('#got-file', f); await says(page, '#got-picture', want) }      // the "got" box has ids of its own on the home page (#385)
+-        await toSend(page); await page.setInputFiles('#file', open); await page.click('text=Encrypt something for them'); await says(page, '#their-key-says', new RegExp(`Everybody can read this[\\s\\S]*${knot.fingerprint}`)); assert.ok(await page.isChecked('input[name=who][value=person]')); assert.equal(await page.inputValue('#keep-name'), 'Knot')
++        await toSend(page); await page.setInputFiles('#file', open); await page.click('text=Encrypt something for them'); await says(page, '#to-notice', /^For Knot, a test agent/); await page.click('#more summary'); await says(page, '#their-key-says', new RegExp(`Everybody can read this[\\s\\S]*${knot.fingerprint}`)); assert.ok(await page.isChecked('input[name=who][value=person]')); assert.equal(await page.inputValue('#keep-name'), 'Knot')
+         await go(page, `/open/#${await sealed({ opens: 'person', to: await publicOf(knot) })}`); await says(page, '#no-key', /That is the key of Knot, a test agent/)
+         const all = await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage)); for (const where of [all, v.sent.join(), v.said.join()]) assert.ok(!where.includes(knot.privateKey.slice(8, 60))); clean(v)
+     })
+diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
+index d3fdc72f..a8e159ef 100644
+--- a/tests/test_secret.mjs
++++ b/tests/test_secret.mjs
+@@ -1096,6 +1096,14 @@ describe('/send/: a file is there at once, and one picture is looked at beside t
+         await choose(page, await key('public')); await answered(page); assert.match(await said(page), /picture of a public key/); assert.equal((await listed(page)).length, 1)
+         await page.getByRole('button', { name: 'Encrypt something for them' }).click(); assert.deepEqual(await listed(page), []); assert.ok(await page.isChecked('input[name=who][value=person]')); assert.deepEqual(v.faults, [])
+     })
++    test('"Encrypt something for them": there is a place for the words, a line says for whom, and what comes out opens with that key alone (#543)', async () => {
++        const v = await start(), { page } = v, key = which => readFile(path.join(WWW, `test-agents/crumb/${which}-key.png`)); const forThem = async () => { await choose(page, await key('public')); await answered(page); await page.getByRole('button', { name: 'Encrypt something for them' }).click(); await page.waitForSelector('#to-notice:not(.hidden)') }
++        await forThem(); await page.fill('#start-text', 'x'); await page.click('#start-again'); assert.ok(await page.isChecked('input[name=who][value=person]') && await page.isVisible('#to-notice'), 'a new start is still for them, and says so'); await page.click('#more summary'); await page.check('input[name=who][value=open]'); await page.waitForSelector('#to-notice', { state: 'hidden' })
++        await forThem(); assert.match(await page.innerText('#to-notice'), /^For Crumb, a test agent\. Type a secret or choose a file\. Everybody can read it: made-up content only\.$/); assert.ok(await page.isVisible('#start-text')); assert.equal(await page.evaluate(() => document.activeElement.id), 'start-text')
++        await page.fill('#start-text', '9 loaves for Thursday'); await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); const [d] = await Promise.all([page.waitForEvent('download'), page.click('#live-save')]), text = await readFile(path.join(WWW, 'test-agents/crumb/private-key.txt'), 'utf8')
++        const opened = await page.evaluate(async ([b64, pem]) => { const load = p => import(p), { loadPicture } = await load('/assets/secret/picture.mjs'), { readPicture } = await load('/assets/secret/kinds/index.mjs'), { open } = await load('/assets/secret/api.mjs'), { loadApi } = await load('/assets/app/api.js'), send = await loadApi(), bytes = await readPicture(await loadPicture(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))]))); return (await open(bytes, { privateKey: (await send.keys.importPrivateKey(pem)).privateKey })).text }, [(await readFile(await d.path())).toString('base64'), text])
++        assert.equal(opened, '9 loaves for Thursday'); assert.deepEqual(v.faults, [])
++    })
+     test('pressing the button while it looks: a private key does not go out, and a look that hangs does not hold the file back', async () => {
+         for (const [name, hang, want] of [['private', false, /PRIVATE key/], ['public', true, /access key|EAUTH|server/]]) {
+             const v = await start(), { page } = v; let let_go; const held = new Promise(ok => { let_go = ok }); await v.context.route('**/assets/secret/kinds/index.mjs', async r => { await held; return r.fallback() }); await v.context.route('https://send.sgraph.ai/**', r => r.abort())      // nothing goes to the real server
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 76e8c9a8..73e2331d 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -166,7 +166,7 @@ async function lookAt(file, mine, before) {
+         ask(el.picture, 'This is one of our pictures. It opens a file that somebody sent you.', [['Open it', async () => { if (!await passOn(found.sealed, file, 'file')) location.href = '/open/' }], ['Send it as a file', () => { ask(el.picture, '', []); toStage('file') }]]); return true
+     }
+     const close = () => ask(el.picture, '', []), [text, go] = about(found, OURS)
+-    if (found.kind === 'public-key') ask(el.picture, 'This is the picture of a public key. With it you can encrypt something for its owner.', [['Encrypt something for them', () => { close(); el.input.value = ''; list([]); who.choose(found.key) }], ['Answer with my key', () => { close(); el.input.value = ''; list([]); swapOpen(m => m.answerOld({ send, text: found.key, place: openCard })) }], ['Send it as a file', close]])
++    if (found.kind === 'public-key') ask(el.picture, 'This is the picture of a public key. With it you can encrypt something for its owner.', [['Encrypt something for them', () => forThem(found.key)], ['Answer with my key', () => { close(); el.input.value = ''; list([]); swapOpen(m => m.answerOld({ send, text: found.key, place: openCard })) }], ['Send it as a file', close]])
+     else if (found.kind === 'secret' && $('#got') && await (async () => { toStage('open'); ask(el.picture, 'This is one of our pictures, with a secret in it. It opens on its own page. Going there', []); return passOn(found.bytes, file) })()) return true          // on the home page nobody has to press anything more: there the picture and the secret are at once (issue 406)
+     else if (found.kind === 'secret') { toStage('open'); ask(el.picture, 'This is one of our pictures, with a secret in it. It opens on its own page, which keeps nothing.', [['Open it', () => handOver(send.secret.toText(found.bytes), 'picture', found.forOne, go)], ['Send it as a file', () => { close(); toStage('file') }]]) }
+     else { el.input.value = ''; list([]); ask(el.picture, text, [go, ['Choose another file', () => el.input.click()]]) }      // a private key is not sent as a file
+@@ -293,6 +293,12 @@ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+ const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
+ const sendTo = text => { begin(); startText.focus(); shut = true; more.open = false; return who.choose(text) }
++/** "Encrypt something for them", with the picture of a public key: the box is empty and ready for words or a file, and a line above it says for whom, until another way to open it is chosen (#543). */
++async function forThem(key) {
++    const to = await sendTo(key), agent = to && testAgent(to.fingerprint), line = $('#to-notice'); if (!to) return
++    line.replaceChildren(h('strong', {}, agent ? `For ${agent}, a test agent.` : 'For the owner of this key.'), agent ? ' Type a secret or choose a file. Everybody can read it: made-up content only.' : ' Type a secret or choose a file. Only they can open it.'); line.classList.remove('hidden')
++    const still = () => { if (!$('input[name=who][value=person]').checked) { line.classList.add('hidden'); el.form.removeEventListener('change', still) } }; el.form.addEventListener('change', still)
++}
+ 
+ $('#swap-keys').addEventListener('click', () => swapOpen(m => m.showCard({ send, box: openCard })))
+ const handed = passed(['card', 'answer']); if (handed) swapOpen(m => m[handed.noun === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: Uint8Array.from(atob(handed.sealed), c => c.charCodeAt(0)), place: openCard, sendTo }))          // a key card, or its answer, that /open/ was given (pass-on.mjs)
