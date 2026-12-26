@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../../../../send-7/README.md) / [send-289: Document the REST API, with Swagger, as one of the ways to use Send](../../../README.md)<br>
 > **[Comment on issue #289](https://github.com/SovereignWebsite/Issues__Send/issues/289)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-289/)<br>
-> Pages: [work/cl-2/README.md](../README.md) · [work/cl-2/loud-skip/README.md](../loud-skip/README.md) · **work/cl-2/three-points/README.md**
+> Pages: [work/cl-2/README.md](../README.md) · [work/cl-2/loud-skip/README.md](../loud-skip/README.md) · [work/cl-2/sgit-home/README.md](../sgit-home/README.md) · **work/cl-2/three-points/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. `three.patch` is for `send-204-join` (c680d2ae). It carries v0.2.5: change the number if another change takes it first. `www/` is not in the patch, so run `python3 tools/build.py`.

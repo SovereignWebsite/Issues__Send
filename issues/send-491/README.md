@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../send-485/README.md) / **send-491**<br>
-> **[Comment on issue #491](https://github.com/SovereignWebsite/Issues__Send/issues/491)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-491/)
+> **[Comment on issue #491](https://github.com/SovereignWebsite/Issues__Send/issues/491)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-491/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 Part of [send-485](../send-485/). Read its table of levels first.

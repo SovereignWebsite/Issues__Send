@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-7](../../../../send-7/README.md) / [send-289: Document the REST API, with Swagger, as one of the ways to use Send](../../../README.md)<br>
 > **[Comment on issue #289](https://github.com/SovereignWebsite/Issues__Send/issues/289)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-289/)<br>
-> Pages: [work/cl-2/README.md](../README.md) · **work/cl-2/loud-skip/README.md** · [work/cl-2/three-points/README.md](../three-points/README.md)
+> Pages: [work/cl-2/README.md](../README.md) · **work/cl-2/loud-skip/README.md** · [work/cl-2/sgit-home/README.md](../sgit-home/README.md) · [work/cl-2/three-points/README.md](../three-points/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. `skip.patch` is for `send-205-join` (e9bfa197). It changes tests, `ci.yml` and the gate, and nothing on the site. So it has no version of its own: put it into the next one.
