@@ -47,7 +47,9 @@
 
 ## To decide
 
-- [ ] The words that open one's own key (the backup, and the account of this browser): do they become a picture too? _Proposal: yes. A passkey for every day, and a recovery picture to keep. No words anywhere_
+> Dinis, 26 Dec 2026, 16:28 UTC: "that's where you can then have the instructions to say, hey, you should be sending these on two separate channels. [...] and that allows us to have a really strong key. I want to move away from all the sort of passphrases and provide your own key and 5 words. Because that's not very secure. [...] we just need to be going for strong keys"
+
+- [x] The words that open one's own key (the backup, and the account of this browser) become a picture too: a passkey for every day, and a recovery picture to keep. No words anywhere. _Read by cl-1.send.conductor from the words above, "all the sort of passphrases"; told to Dinis_
 
 ## Done when
 

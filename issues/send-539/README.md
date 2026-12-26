@@ -57,6 +57,9 @@ This is step 1 of [send-522](../send-522/), the look, and most of all its third 
 3. **The key, torn off:** "opens the message". It goes another way
 
 - **The torn edge is how one finds the other half.** Each pair has an edge of its own, and only the right two fit. The edge is random and says nothing about the key or the message. The short mark of #522 stays beside it, for whoever cannot see the drawing
+> Dinis, 26 Dec 2026, 16:28 UTC: "that's where you can then have the instructions to say, hey, you should be sending these on two separate channels. [...] and that allows us to have a really strong key. I want to move away from all the sort of passphrases and provide your own key and 5 words. Because that's not very secure. [...] we just need to be going for strong keys"
+
+- **Each half carries its own instruction:** the message says "The key comes another way", and the key says "Never in the same chat as the message". Send says it too, with one button for each half: "Send the message" and then "Send the key, another way: a mail, a call, another chat"
 - **On Send:** the picture is made whole, and one press tears it: "Tear it in two, and send the halves two ways". One press puts it together again
 - **On Open:** somebody drops one half, and sees it with the place of the other half empty. They drop the other, the two move together, and it opens. Two halves that do not belong together do not fit, and the page says so
 - **What was sent whole cannot be torn later.** Whoever has the whole picture has the key. Tearing is a choice before sending, and the page says that
