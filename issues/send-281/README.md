@@ -6,7 +6,7 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
-> **Open again on 26 December 2026.** The old codes are gone since v0.1.16; the longer list of words waits for a yes.
+> **Closed on 26 December 2026.** **Overtaken** by [send-522](../send-522/): no words at all.
 
 **In one line:** two words and four digits are easy to say on the phone, and there are too few of them. Make the number of possibilities much larger, and keep it easy to say.
 
