@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-492](../send-492/README.md) / **send-495**<br>
-> **[Comment on issue #495](https://github.com/SovereignWebsite/Issues__Send/issues/495)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-495/)
+> **[Comment on issue #495](https://github.com/SovereignWebsite/Issues__Send/issues/495)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-495/)<br>
+> Pages: [work/cg-1.send.design/01-weekend.md](work/cg-1.send.design/01-weekend.md) · [work/cg-1.send.design/02-contract.md](work/cg-1.send.design/02-contract.md) · [work/cg-1.send.design/03-holiday.md](work/cg-1.send.design/03-holiday.md) · [work/cg-1.send.design/04-folder.md](work/cg-1.send.design/04-folder.md) · [work/cg-1.send.design/05-swap.md](work/cg-1.send.design/05-swap.md) · [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > **Closed on 26 December 2026.** **Joined into [send-492](../send-492/).** A part of 492.

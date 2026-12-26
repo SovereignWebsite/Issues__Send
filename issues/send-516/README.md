@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../send-184/README.md) / **send-516**<br>
-> **[Comment on issue #516](https://github.com/SovereignWebsite/Issues__Send/issues/516)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-516/)
+> **[Comment on issue #516](https://github.com/SovereignWebsite/Issues__Send/issues/516)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-516/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "the CRM fundamentally is the one that is going to focus and manage the sort of contacts and the outreach of the people that I want to reach about this"

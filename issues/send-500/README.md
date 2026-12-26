@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../send-496/README.md) / **send-500**<br>
-> **[Comment on issue #500](https://github.com/SovereignWebsite/Issues__Send/issues/500)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-500/)
+> **[Comment on issue #500](https://github.com/SovereignWebsite/Issues__Send/issues/500)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-500/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > **Closed on 26 December 2026.** **Joined into [send-496](../send-496/).** A part of 496.

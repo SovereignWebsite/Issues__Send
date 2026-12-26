@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../send-485/README.md) / **send-511**<br>
-> **[Comment on issue #511](https://github.com/SovereignWebsite/Issues__Send/issues/511)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-511/)
+> **[Comment on issue #511](https://github.com/SovereignWebsite/Issues__Send/issues/511)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-511/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "that's what we need to discover now, is what is the best way to do it using Google storage"
