@@ -1,5 +1,11 @@
 # Letter tiles for SGit Send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../../../send-554/README.md) / [send-555: A card that says itself how it is read: your own letters as the drawing](../../README.md)<br>
+> **[Comment on issue #555](https://github.com/SovereignWebsite/Issues__Send/issues/555)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-555/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 Open `index.html` locally. Try AÇÃO, 12J or a heart. Choose Clear to start your own. This is a simulated card for the alphabet part of [#555](https://github.com/SovereignWebsite/Issues__Send/issues/555). No message, key, storage or network access.
 
 ## For the maker

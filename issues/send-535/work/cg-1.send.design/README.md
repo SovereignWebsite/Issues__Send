@@ -1,5 +1,11 @@
 # Find the first useful failure sooner
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-289](../../../send-289/README.md) / [send-535: Look at how we test Send, and propose how to make it better: for every account](../../README.md)<br>
+> **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)<br>
+> Pages: **work/cg-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 Independent ChatGPT review for [#535](https://github.com/SovereignWebsite/Issues__Send/issues/535), 26 December 2026. [Branch checks](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/.github/workflows/ci.yml) and [release checks](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/.github/workflows/deploy-pages.yml) at 1d3bb0c. Runs below cover different commits on the same day. Keep every test and the release gate.
 
 1. **Wait for the layout in the design picker.** [The visual loop](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/tests/test_designs.mjs#L110-L112) sleeps 300 ms after the frame loads on two pages, in two themes at three widths. That adds 3.6 seconds per pass. In a local copy I replaced only that pause with `await page.evaluate(async () => { await document.fonts.ready; await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))) })`. One paired Chromium trial with axe-core 4.10.2 and Node 24 took 17.23 s before and 13.79 s after. Reversing the order took 15.69 s revised and 16.14 s original. All four runs passed 6/6. Savings varied from 0.45 to 3.44 s. Repeat on CI with slow fonts. Two frames cannot guarantee a late transition has finished. Wait for that transition if seen and keep the width and height assertions.

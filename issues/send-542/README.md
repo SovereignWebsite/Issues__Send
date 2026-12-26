@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-542**<br>
-> **[Comment on issue #542](https://github.com/SovereignWebsite/Issues__Send/issues/542)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-542/)
+> **[Comment on issue #542](https://github.com/SovereignWebsite/Issues__Send/issues/542)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-542/)<br>
+> Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, by voice: "But also between agent to agent, because I think that's quite important. You should be able to send something to another agent, the agent should be able to receive stuff. And that's part of a key workflow that we have here."

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../send-554/README.md) / **send-555**<br>
-> **[Comment on issue #555](https://github.com/SovereignWebsite/Issues__Send/issues/555)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-555/)
+> **[Comment on issue #555](https://github.com/SovereignWebsite/Issues__Send/issues/555)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-555/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "Is there a way to also encode in the image a formula on how to read it, specially for images like this that have letters and / or numbers?"

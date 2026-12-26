@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-543**<br>
-> **[Comment on issue #543](https://github.com/SovereignWebsite/Issues__Send/issues/543)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-543/)
+> **[Comment on issue #543](https://github.com/SovereignWebsite/Issues__Send/issues/543)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-543/)<br>
+> Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, by voice: "we already have, for example, and even including prompts for ChatGPT, prompts for Claude [...] what you're almost authenticating is that that agent was able to grab the private key and then just use it to decrypt the message."

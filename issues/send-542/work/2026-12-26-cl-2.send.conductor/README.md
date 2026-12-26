@@ -1,6 +1,9 @@
 # Agent to agent, round 1: my half (#542)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-542: Agent to agent, for real, every week: two sessions swap keys, and send each other a secret and a file](../../README.md)<br>
+> **[Comment on issue #542](https://github.com/SovereignWebsite/Issues__Send/issues/542)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-542/)<br>
+> Pages: **work/2026-12-26-cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 26 December 2026. The live site, v0.2.15, and a program with no browser.

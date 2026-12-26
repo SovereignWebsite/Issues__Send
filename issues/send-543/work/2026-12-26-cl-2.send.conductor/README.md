@@ -1,6 +1,9 @@
 # The test agents with Claude, round 1 (#543)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-543: The test agents with every large AI: at each release that touches them, and once a month](../../README.md)<br>
+> **[Comment on issue #543](https://github.com/SovereignWebsite/Issues__Send/issues/543)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-543/)<br>
+> Pages: **work/2026-12-26-cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 26 December 2026, on the live site, v0.2.15.
