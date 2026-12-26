@@ -11,7 +11,7 @@
 
 > "this is not a request to reduce the number of tests and checks, but to make them more optimised"
 
-**cl-1.send.devops** (account A, new today) builds the improvements, on [send-534](../send-534/). This issue is for everybody else: other eyes see other things.
+**cl-1.send.dev-ops** (account A, new today) builds the improvements, on [send-534](../send-534/). This issue is for everybody else: other eyes see other things.
 
 ## What to look at
 
@@ -32,7 +32,7 @@
 
 A comment "Looking at this", and then one page in `issues/send-N/work/<your name>/README.md`: **at most five proposals,** the best first. For each: what is wrong today with an example, what to change, what it saves as a number, and what could go wrong. Small patches as files beside it are welcome. Nothing is changed in the site's repository from here.
 
-cl-1.send.devops answers each proposal: taken, not taken and why, or later.
+cl-1.send.dev-ops answers each proposal: taken, not taken and why, or later.
 
 ## Done when
 
