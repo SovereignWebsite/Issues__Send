@@ -1,0 +1,284 @@
+diff --git a/tests/stop.mjs b/tests/stop.mjs
+index 6c3b9d4f..d9ed2821 100644
+--- a/tests/stop.mjs
++++ b/tests/stop.mjs
+@@ -6,3 +6,11 @@ export const stop = why => {
+     console.log(`SKIP: ${why}${meant ? '' : '. Nothing was tested, so this is a failure. Is that meant? Set MAY_SKIP=yes'}`)
+     process.exit(meant ? 0 : 1)
+ }
++/** The parts of a suite. PART=<name> runs one, and a name that is not in the list ends here, because it would run nothing and look well. In the suite:
++ *  const { skip } = parts('make', 'take')  and then  describe('…', { skip: skip('make') }, …), or run('make') where that reads better. */
++export function parts(...known) {
++    const want = process.env.PART
++    if (want && !known.includes(want)) stop(`there is no part "${want}" in this suite, only ${known.join(', ')}`)
++    const run = part => { if (!known.includes(part)) throw new Error(`"${part}" is not in the list of parts of this suite`); return !want || want === part }
++    return { run, skip: part => !run(part) }
++}
+diff --git a/tests/test_access.mjs b/tests/test_access.mjs
+index 724e1b32..0c8650b3 100644
+--- a/tests/test_access.mjs
++++ b/tests/test_access.mjs
+@@ -9,8 +9,9 @@ import assert from 'node:assert/strict'
+ import { WAIT, start, end, visitor, says, picture, saved, go, toSend, toOpen, give, look, agentFile, send, agents, api, origin, choice } from './browser.mjs'
+ import { pack, unpack, toCard, TEMPLATE, cardAlt, cardWords } from '../website/assets/secret/access-card.mjs'
+ import { whatIs } from '../website/assets/secret/carry.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part, { secret, keys } = send, lamp = agents.find(a => a.id === 'lamp'), WORDS = 'maple otter lemon ridge cobalt wind', DAY = 86400e3
++const { skip } = parts('make', 'take', 'strangers', 'looks'), { secret, keys } = send, lamp = agents.find(a => a.id === 'lamp'), WORDS = 'maple otter lemon ridge cobalt wind', DAY = 86400e3
+ const RING = 'send.sgit.ai.keyring.v1', OTHER = 'made-up-key-of-before-1234', TAIL = key => '…' + key.slice(-4)
+ before(start, { timeout: WAIT }); after(end)
+ 
+diff --git a/tests/test_badges.mjs b/tests/test_badges.mjs
+index ede36399..3894b5de 100644
+--- a/tests/test_badges.mjs
++++ b/tests/test_badges.mjs
+@@ -10,8 +10,9 @@ import { readFile, readdir } from 'node:fs/promises'
+ import path from 'node:path'
+ import { ROOT, WAIT, start, end, visitor, says, saved, look, go, toSend, toOpen, openText, lockSecret, send, agents, origin, choice, asSecret, ready, takePicture, intoVault } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part, KEY = 'send.sgit.ai.badges', LINE = '.badge-line', SECRET = 'tulip-ladder-42', FILE = 'quarterly-tulips.txt', NAME = 'Maren Tulipfield'
++const { skip } = parts('earn', 'keep', 'looks'), KEY = 'send.sgit.ai.badges', LINE = '.badge-line', SECRET = 'tulip-ladder-42', FILE = 'quarterly-tulips.txt', NAME = 'Maren Tulipfield'
+ const IDS = ['first-secret', 'opened-one', 'five-secrets', 'key-holder', 'for-one-person', 'contact'], crumb = agents.find(a => a.id === 'crumb')
+ let maren, today
+ before(async () => {
+diff --git a/tests/test_bounty.mjs b/tests/test_bounty.mjs
+index aee8b57c..2060c033 100644
+--- a/tests/test_bounty.mjs
++++ b/tests/test_bounty.mjs
+@@ -12,9 +12,10 @@ import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { ROOT, WWW, WAIT, start, end, visitor, says, look, go, origin } from './browser.mjs'
++import { parts } from './stop.mjs'
+ 
+ const json = async f => JSON.parse(await readFile(path.join(ROOT, f), 'utf8')), BOUNTY = '/learn/security/bounty/', FOUND = '/learn/security/found/', TXT = '/.well-known/security.txt'
+-const data = await json('website/data/findings.json'), who = Object.fromEntries(data.finders.map(f => [f.id, f])), skip = !!process.env.PART && process.env.PART !== 'bounty'
++const data = await json('website/data/findings.json'), who = Object.fromEntries(data.finders.map(f => [f.id, f])), skip = parts('bounty').skip('bounty')
+ const gate = (...more) => { const r = spawnSync('python3', ['tools/bounty.py', '--check', ...more], { cwd: ROOT, encoding: 'utf8' }); return { ok: r.status === 0, text: r.stdout + r.stderr } }
+ const python = code => execFileSync('python3', ['-c', 'import sys, json; sys.path.insert(0, "tools"); import bounty\n' + code], { cwd: ROOT, encoding: 'utf8' })
+ 
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 4d18035e..4a57b793 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -14,9 +14,10 @@ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { ROOT, WWW, WAIT, start, end, visitor, says, picture, saved, lockedText, openText, toOpen, look, go, send, agents, agentFile, origin, stop, countSteps, ready, takePicture } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
++import { parts } from './stop.mjs'
+ 
+ if (!existsSync(path.join(WWW, 'use-cases/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+-const skip = part => !!process.env.PART && process.env.PART !== part, crumb = agents.find(a => a.id === 'crumb'), PASSWORD = 'Harbour-Blue-42', { cases } = JSON.parse(await readFile(path.join(ROOT, 'website/data/use-cases.json'), 'utf8'))
++const { skip } = parts('jobs', 'looks'), crumb = agents.find(a => a.id === 'crumb'), PASSWORD = 'Harbour-Blue-42', { cases } = JSON.parse(await readFile(path.join(ROOT, 'website/data/use-cases.json'), 'utf8'))
+ const PAGES = cases.filter(c => c.page).map(c => c.id), on = (page, id) => page.waitForSelector(`#${id}:not([hidden])`, { timeout: WAIT }), at = id => `/use-cases/${id}/`
+ /** Nothing but plain requests for files, and none of `hidden` in a request, in storage as text, in the address or in the console. */
+ async function quiet(v, ...hidden) {
+diff --git a/tests/test_demo.mjs b/tests/test_demo.mjs
+index 9917a091..2ef1c55e 100644
+--- a/tests/test_demo.mjs
++++ b/tests/test_demo.mjs
+@@ -7,8 +7,9 @@ import { readFile } from 'node:fs/promises'
+ import path from 'node:path'
+ import { ROOT, WAIT, start, end, visitor, says, saved, look, go, toSend, toOpen, openText, lockSecret, lockedText, picture, give, agents, send, asFile } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
++import { parts } from './stop.mjs'
+ 
+-const TEXT = 'Bread at noon. Made up.', crumb = agents.find(a => a.id === 'crumb'), KEYS = /test-private-keys\.js/, skip = part => !!process.env.PART && process.env.PART !== part
++const TEXT = 'Bread at noon. Made up.', crumb = agents.find(a => a.id === 'crumb'), KEYS = /test-private-keys\.js/, { skip } = parts('send', 'open', 'keys')
+ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: 'dark' }
+ before(start, { timeout: WAIT }); after(end)
+ const loaded = v => v.sent.filter(r => KEYS.test(r)).length
+diff --git a/tests/test_drawn.mjs b/tests/test_drawn.mjs
+index 09f6bf28..e4e126bb 100644
+--- a/tests/test_drawn.mjs
++++ b/tests/test_drawn.mjs
+@@ -12,8 +12,9 @@ import { ROOT, WAIT, start, end, visitor, says, picture, saved, go, toSend, toOp
+ import { DRAWINGS, ALL, KEY_DRAWING, ACCESS_DRAWING } from '../website/assets/secret/drawn/index.mjs'
+ import { holds, CORNERS, SIZES } from '../website/assets/secret/drawn/engine.mjs'
+ import { rowsOf } from '../website/assets/secret/drawn/marks.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part, { secret, keys } = send, lamp = agents.find(a => a.id === 'lamp'), UNTIL = 'Our page opens it until 29 December 2026'
++const { skip } = parts('chat', 'old', 'strangers', 'pages'), { secret, keys } = send, lamp = agents.find(a => a.id === 'lamp'), UNTIL = 'Our page opens it until 29 December 2026'
+ const toLamp = async text => [...await secret.seal({ text, opens: 'person', to: (await keys.readPublicKey(lamp.publicKey)).publicKey, endsAt: null })]
+ before(start, { timeout: WAIT }); after(end)
+ 
+diff --git a/tests/test_file.mjs b/tests/test_file.mjs
+index 096917ff..b12561a5 100644
+--- a/tests/test_file.mjs
++++ b/tests/test_file.mjs
+@@ -10,8 +10,9 @@ import { randomBytes } from 'node:crypto'
+ import { start, end, visitor, says, send, api, origin, go, toSend, look, give, saved, picture, countSteps, choice, WAIT } from './browser.mjs'
+ import { pretend } from './pretend-google.mjs'
+ import { oldLink } from './old-link.mjs'
++import { parts } from './stop.mjs'
+ 
+-const PART = process.env.PART, part = name => !PART || PART === name, cleanup = []
++const { run: part } = parts('look', 'going', 'ways', 'open', 'strangers', 'looks'), cleanup = []
+ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+ const photo = { name: 'harbour-at-dusk.jpg', mimeType: 'image/jpeg' }, latin = text => Buffer.from(text, 'latin1'); let PHOTO
+ before(async () => {
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index d8318c78..66900436 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -18,7 +18,7 @@ import path from 'node:path'
+ import { forThisMachine } from '../tools/serve.mjs'
+ import { pretend, SCOPE, CLIENT, KEY, UNIT } from './pretend-google.mjs'
+ import { oldLink } from './old-link.mjs'
+-import { stop } from './stop.mjs'
++import { stop, parts } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ 
+@@ -94,7 +94,7 @@ before(async () => {
+ })
+ after(async () => { await browser?.close(); server?.closeAllConnections(); server?.close(); for (const f of cleanup) f() })
+ 
+-describe('google: a file through the sender\'s own Google Drive', { concurrency: 4, skip: !!process.env.PART && process.env.PART !== 'google' }, () => {
++describe('google: a file through the sender\'s own Google Drive', { concurrency: 4, skip: parts('google').skip('google') }, () => {
+     for (const width of [390, 1280]) test(`from the home page, ${width} px: drop a file, Google is chosen already, sign in, the card shows who, send, and another browser opens it (#385)`, async () => {
+         const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { viewport: { width, height: 900 } }), { page } = a, at = `home-${width}`
+         const real = await readFile(path.join(WWW, 'assets/obs/count.js'), 'utf8'); await a.context.route('**/assets/obs/count.js', r => r.fulfill({ contentType: 'text/javascript', body: real.replace(/export function count\(step, band\) \{[\s\S]*?\n\}/, 'export function count(step, band) { (window.__steps ||= []).push([step, band]); return true }') }))      // the steps, written down (#385)
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index 5dff6b1f..a6a73605 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -13,7 +13,7 @@ import { existsSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { countSteps } from './browser.mjs'
+-import { stop } from './stop.mjs'
++import { stop, parts } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const json = async f => JSON.parse(await readFile(path.join(ROOT, f), 'utf8'))
+@@ -24,7 +24,7 @@ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run pyth
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+ const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json', '.jpg': 'image/jpeg' }
+ const WAIT = 60000, axe = process.env.AXE && await readFile(path.join(process.env.AXE, 'axe.min.js'), 'utf8')
+-const skip = part => !!process.env.PART && process.env.PART !== part
++const { skip } = parts('home', 'look', 'size')
+ let server, origin, browser, patient, ours
+ 
+ async function visitor(options = {}) {
+diff --git a/tests/test_key_card.mjs b/tests/test_key_card.mjs
+index 25235a4c..42d98ab4 100644
+--- a/tests/test_key_card.mjs
++++ b/tests/test_key_card.mjs
+@@ -146,11 +146,13 @@ describe('the signing key: its backup, and sgit', () => {
+         assert.equal(await card.fingerprintOfSpki(spki), v.signing_fingerprint); assert.equal(await card.fingerprintOfSpki(fromPem(v.encrypt)), v.fingerprint)
+     })
+     test('sgit itself verifies a signature made here, with the card\'s keys in its bundle', { skip: !sgit && 'sgit is not installed' }, async () => {
+-        const home = await mkdtemp(path.join(os.tmpdir(), 'sgit-')), env = { ...process.env, HOME: home }
++        const home = await mkdtemp(path.join(os.tmpdir(), 'sgit-'))
++        // sgit gets a home of its own, and its code may be in the real one: pip puts it there when it is not root, as at GitHub
++        const env = { ...process.env, HOME: home, PYTHONUSERBASE: process.env.PYTHONUSERBASE || path.join(os.homedir(), '.local') }
+         try {
+             const bundle = path.join(home, 'bundle.json'), file = path.join(home, 'message.txt'), message = 'A made-up message, signed by the site for sgit.'
+             await writeFile(bundle, JSON.stringify({ v: 1, encrypt: pem('PUBLIC KEY', ben.read.encSpki), sign: pem('PUBLIC KEY', ben.read.signSpki), label: 'ben-made-up' }))
+-            execFileSync('sgit', ['pki', 'import', bundle], { env, stdio: 'ignore' })
++            execFileSync('sgit', ['pki', 'import', bundle], { env, stdio: 'pipe' })          // what it says stands in the error
+             await writeFile(file, message); const sig = await card.signBytes(ben.signing.privateKey, new TextEncoder().encode(message))
+             await writeFile(file + '.sig', JSON.stringify({ signature: Buffer.from(sig).toString('base64'), fingerprint: ben.read.signingFingerprint }))
+             const report = JSON.parse(execFileSync('sgit', ['pki', 'verify', '--json', file, file + '.sig'], { env }).toString())
+diff --git a/tests/test_modes.mjs b/tests/test_modes.mjs
+index 48e664ec..34764cfd 100644
+--- a/tests/test_modes.mjs
++++ b/tests/test_modes.mjs
+@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { ROOT, WAIT, api, origin, start, end, visitor, says, saved, openAndSave, go, toSend, toOpen, lockSecret } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part, json = async f => JSON.parse(await readFile(path.join(ROOT, 'website/data', f), 'utf8'))
++const { skip } = parts('data', 'live'), json = async f => JSON.parse(await readFile(path.join(ROOT, 'website/data', f), 'utf8'))
+ const modes = await json('modes.json'), features = await json('features.json'), status = Object.fromEntries(features.sections.flatMap(s => s.features).filter(f => f.id).map(f => [f.id, f.status]))
+ const live = modes.modes.filter(m => ['shipped', 'trial'].includes(status[m.entry])).map(m => m.id)
+ 
+diff --git a/tests/test_photo.mjs b/tests/test_photo.mjs
+index bfd000bf..d380f25e 100644
+--- a/tests/test_photo.mjs
++++ b/tests/test_photo.mjs
+@@ -12,8 +12,9 @@ import { strip, look, kindOf } from '../website/assets/secret/photo-data.mjs'
+ import { details } from '../website/assets/secret/photo-read.mjs'
+ import { edit } from '../website/assets/secret/photo-edit.mjs'
+ import { heic, technicalOnly, AUX_KEEP } from '../website/assets/secret/photo-heic.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part
++const { skip } = parts('module', 'pages', 'tool', 'open', 'heic')
+ const folder = await mkdtemp(path.join(tmpdir(), 'send-450-'))
+ execFileSync('python3', [path.join(ROOT, 'tests/photos/make.py'), folder])
+ const photo = async name => new Uint8Array(await readFile(path.join(folder, name)))
+diff --git a/tests/test_pictures.mjs b/tests/test_pictures.mjs
+index 2a9b1ecd..66083e25 100644
+--- a/tests/test_pictures.mjs
++++ b/tests/test_pictures.mjs
+@@ -10,8 +10,9 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { DRAWINGS } from '../website/assets/secret/drawn/index.mjs'
+ import { WAIT, start, end, visitor, says, picture, saved, look, go, toSend, toOpen, give, openText, lockedText, send, agents, origin, choice, asSecret, ready } from './browser.mjs'
++import { parts } from './stop.mjs'
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part, crumb = agents.find(a => a.id === 'crumb'), { secret, keys } = send
++const { skip } = parts('ways', 'cards', 'pass', 'looks'), crumb = agents.find(a => a.id === 'crumb'), { secret, keys } = send
+ const TEXT = 'tulip-ladder-42 <b>&\nsecond line, é🙂', WORDS = 'maple otter lemon ridge cobalt wind', DAY = 864e5, on = (page, id) => page.waitForSelector(`#${id}:not([hidden])`, { timeout: WAIT })
+ const ALL = ['open', 'passphrase', 'person'], where = opens => `https://send.sgit.ai/${opens === 'person' ? 'open' : 'secret'}/`
+ let me                                                   // a person with a key of their own: { publicText, pem, print, publicKey }
+diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
+index c09efda5..5267d7d5 100644
+--- a/tests/test_secret.mjs
++++ b/tests/test_secret.mjs
+@@ -21,7 +21,7 @@ import { execSync } from 'node:child_process'
+ import { createHash } from 'node:crypto'
+ import path from 'node:path'
+ import { DRAWINGS } from '../website/assets/secret/drawn/index.mjs'
+-import { stop } from './stop.mjs'
++import { stop, parts } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ 
+@@ -181,7 +181,7 @@ before(async () => {
+ })
+ after(async () => { await browser?.close(); server?.close() })
+ 
+-const skip = part => !!process.env.PART && process.env.PART !== part
++const { skip } = parts('reading', 'refusing', 'pictures', 'live', 'given', 'drawings', 'pages', 'back', 'screens-light', 'screens-dark', 'send')
+ const KINDS = AWAY ? { drawing: {} } : { drawing: {}, 'plain colour code': { strip: true }, 'QR code': { qr: true } }
+ const TEXTS = { short: {}, longest: { text: 'y'.repeat(LIMIT), gmail: true }, 'longest, no passphrase': { text: 'é🙂'.repeat(40), gmail: true, off: true } }
+ const jpeg = (q, more) => ({ type: 'image/jpeg', q, ...more }), chat = { width: 1170, height: 2532, x: 200, y: 700, w: 800, also: 'chat', ground: '#efe7dd' }, desk = { width: 1920, height: 1080, x: 700, y: 60, w: 760, also: 'chat', ground: '#101418' }
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index ab9dd990..5e38024d 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -14,8 +14,9 @@ import path from 'node:path'
+ import { ROOT, WWW, WAIT, send, origin, browser, start, end, visitor, says, saved, look, go, lockSecret, toSend, picture, openText } from './browser.mjs'
+ import { below, KINDS, ALIKE, alphabets, password, passwords, bits, howLong, strength } from '../website/assets/tools/chance.mjs'
+ import { v4, v7, shape, make as uuids } from '../website/assets/tools/ids.mjs'
++import { parts } from './stop.mjs'
+ 
+-const TOOLS = ['password', 'passphrase', 'key-pair', 'read-a-key', 'uuid', 'photo-data'], skip = part => !!process.env.PART && process.env.PART !== part
++const TOOLS = ['password', 'passphrase', 'key-pair', 'read-a-key', 'uuid', 'photo-data'], { skip } = parts('make', 'keys', 'look', 'uuid', 'hand')
+ const { WORDS } = await import(path.join(path.resolve(process.env.SEND_API ?? path.join(ROOT, '..', 'SGit-AI__Website__Send__API')), 'releases', JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')).release, 'send/send-words.js'))
+ let folder
+ before(async () => { await start(); folder = await mkdtemp(path.join(tmpdir(), 'send-tools-')) })
+diff --git a/tests/test_viewers.mjs b/tests/test_viewers.mjs
+index 73cd04bf..6b59aa02 100644
+--- a/tests/test_viewers.mjs
++++ b/tests/test_viewers.mjs
+@@ -7,8 +7,9 @@ import assert from 'node:assert/strict'
+ import { execFileSync } from 'node:child_process'
+ import { crc32, deflateRawSync } from 'node:zlib'
+ import { start, end, visitor, says, send, api, origin, go, look, saved, WAIT } from './browser.mjs'
++import { parts } from './stop.mjs'
+ 
+-const PART = process.env.PART, part = name => !PART || PART === name
++const { run: part } = parts('media', 'back', 'zip', 'bomb', 'gallery', 'writer', 'markdown', 'table', 'svg', 'looks')
+ before(start); after(end)
+ 
+ /** A file on the server, as a link. */
