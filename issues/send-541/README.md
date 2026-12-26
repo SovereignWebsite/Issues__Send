@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-541**<br>
-> **[Comment on issue #541](https://github.com/SovereignWebsite/Issues__Send/issues/541)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-541/)
+> **[Comment on issue #541](https://github.com/SovereignWebsite/Issues__Send/issues/541)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-541/)<br>
+> Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md) · [work/2026-12-26-cl-2.send.conductor/story.md](work/2026-12-26-cl-2.send.conductor/story.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, by voice: "ask the conductor to create issues so that we can keep testing this. So that our synthetic users keep testing this."

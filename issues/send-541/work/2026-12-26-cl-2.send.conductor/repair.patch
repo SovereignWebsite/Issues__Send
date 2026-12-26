@@ -1,0 +1,124 @@
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index d14ae20a..9b8f7c55 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -161,6 +161,16 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         await page.goto(origin + '/'); await page.evaluate(async src => { const d = new DataTransfer(), to = document.querySelector('#got'); d.setData('text/html', `<img src="${new URL(src, location)}" alt="x">`); for (const k of ['dragenter', 'dragover', 'drop']) { to.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: d })); if (k !== 'drop') await new Promise(ok => setTimeout(ok, 300)) } }, cards[0][1]); await read()
+         await page.goto(origin + '/'); await drop(page, '#got', { name: 'saved.webp', mimeType: 'image/webp', buffer: await readFile(path.join(WWW, cards[1][1])) }); await read(); await v.context.close()
+     })
++    test('a picture of another site, dragged here: only its address comes, so the page says it, and the browser does not go there; words and links are left alone (#541)', async () => {
++        const v = await open(), { page } = v, put = html => page.evaluate(async html => { const d = new DataTransfer(), at = document.querySelector('h1'); d.setData('text/html', html); at.dispatchEvent(new DragEvent('dragenter', { bubbles: true, cancelable: true, dataTransfer: d })); await new Promise(ok => setTimeout(ok, 400)); at.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: d })); return !at.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d })) }, html)
++        await put('<b>only words</b>'); assert.equal(await page.innerText('#got-picture'), '')
++        assert.equal(await put('<img src="https://example.org/cat.png" alt="x">'), true); await answered(page); assert.match(await page.innerText('#got-picture'), /^There was no picture in that/); assert.ok(!v.sent.some(s => /example\.org/.test(s))); await v.context.close()
++    })
++    test('a file that comes before the code of the box: the page says at once that it goes on, and then it does (#541)', async () => {
++        const { context, page } = await visitor(); let go1; const wait = new Promise(ok => { go1 = ok }); await context.route('**/assets/app/send.js', async r => { await wait; await r.fallback() })
++        await page.goto(origin + '/'); await page.waitForSelector('#choose:not([hidden])', { timeout: WAIT }); await drop(page, 'h1', text); assert.match(await page.innerText('#paste-says'), /^One moment/); go1()
++        await page.waitForFunction(() => /notes\.txt/.test(document.querySelector('#picked')?.innerText), null, { timeout: WAIT }); await page.waitForFunction(() => !document.querySelector('#paste-says').innerText, null, { timeout: WAIT }); await context.close()
++    })
+     test('the pictures at the top are real: each one opens on /secret/ with the words beside it, and both are light', async () => {
+         const { page } = await visitor(); await page.goto(origin + '/'); const words = await page.innerText('.h-hand__say b'), files = await page.locator('.h-hand img').evaluateAll(a => a.map(i => i.getAttribute('src'))); assert.equal(files.length, 2); assert.match(await page.getAttribute('.h-hand', 'aria-label'), new RegExp(`message[\\s\\S]*${words}`)); let size = 0
+         for (const f of files) { const buffer = await readFile(path.join(WWW, f)); size += buffer.length; await page.goto(origin + '/secret/'); await page.waitForSelector('#open:not([hidden])', { timeout: WAIT }); await page.setInputFiles('#file', { name: 'x.webp', mimeType: 'image/webp', buffer }); await page.waitForSelector('#ask:not([hidden])', { timeout: WAIT }); await page.fill('#phrase', words); await page.click('#ask-button'); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.textContent('#read-text'), /^Hello Maren,\nThe door code is 4071\./) }
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index 8f3ee369..a35f9744 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -215,3 +215,12 @@ test('a link that opens once: the browser asks before the only copy is gone, unt
+     }
+     assert.deepEqual(asks, [1, 0, 0])
+ })
++
++for (const how of ['drop', 'paste']) test(`a picture that comes before the code of the page (${how}): it stays, the page says so at once, and it is read once when the code is there (#541)`, async () => {
++    const v = await visitor(), { page } = v, picture = await readFile(new URL('../website/assets/examples/balloon.webp', import.meta.url)); let go1; const wait = new Promise(ok => { go1 = ok })
++    await v.context.route('https://api.send.sgit.ai/**', async r => { await wait; await r.fallback() }); await page.goto(origin + '/open/', { waitUntil: 'commit' }); await page.waitForSelector('footer'); await page.evaluate(() => { window.reads = 0; new MutationObserver(() => { if (/^Reading/.test(document.querySelector('#progress').textContent)) window.reads++ }).observe(document.querySelector('#progress'), { childList: true, characterData: true, subtree: true }) })
++    const taken = await page.evaluate(([b64, how]) => { const d = new DataTransfer(), at = document.querySelector('h1'); d.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'picture.webp', { type: 'image/webp' })); if (how === 'paste') return !document.body.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d })); return ['dragover', 'drop'].every(k => !at.dispatchEvent(new DragEvent(k, { bubbles: true, cancelable: true, dataTransfer: d }))) }, [picture.toString('base64'), how])
++    assert.ok(taken, 'the browser does not show the picture in place of the page'); assert.match(await page.innerText('#progress'), /^One moment/)
++    go1(); await page.waitForFunction(() => window.reads > 0, null, { timeout: WAIT }); const reads = await page.evaluate(() => window.reads); assert.equal(reads, 1)
++    await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.textContent('#read-text'), /MARROW/); await v.context.close()
++})
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 8ee60533..6b439dff 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -114,6 +114,9 @@ describe('two browsers side by side: three messages, two drags', () => {
+         await shot(page, '1280-5-opened'); await checkAxe(page, 'opened')
+         assert.deepEqual(ana.faults, []); assert.deepEqual(ben.faults, [])
+     })
++    test('her card, chosen under "Did somebody send you something?" on the home page: it goes on in the box at the top, and does not send one to the page where one is (#541)', async () => {
++        const { page } = ben; await home(page); await page.setInputFiles('#got-file', { name: 'card.png', mimeType: 'image/png', buffer: card }); await page.waitForSelector('#swap-have, #swap-answer', { timeout: WAIT }); assert.equal(await page.innerText('#got-picture'), '')
++    })
+     test('her card a second time: "You have them already", and one press writes to her', async () => {
+         const { page } = ben
+         assert.ok(await mineCardOf(page, 'Ana Made-Up'), 'Ben keeps with Ana the card of his that he answered with')
+diff --git a/website/assets/app/home.js b/website/assets/app/home.js
+index ee5f1387..de273b0e 100644
+--- a/website/assets/app/home.js
++++ b/website/assets/app/home.js
+@@ -15,6 +15,7 @@ let boxReady = false
+ const load = () => sendInput ? (sendBox ??= import('./send.js').then(m => { boxReady = true; if (!photo) import('./photo-in.js').then(p => p.sweep()).catch(() => {}); return m }, () => { sendBox = null })) : null          // the sweep: a photo left on the way, when a tab was closed, goes after the page works
+ for (const ev of ['pointerdown', 'focusin', 'dragenter', 'keydown', 'paste']) addEventListener(ev, load, { capture: true, passive: true, once: true })
+ document.getElementById('paste-button')?.addEventListener('click', e => { if (!boxReady) load().then(m => m && e.target.click()) })          // a press before the code is there goes on when it is
++sendInput?.addEventListener('change', () => { const says = document.getElementById('paste-says'); if (boxReady || !says) return; says.textContent = 'One moment. It goes on as soon as this page is ready.'; load()?.then(() => { says.textContent = '' }) })          // (#541)
+ const later = () => setTimeout(() => window.requestIdleCallback ? requestIdleCallback(load, { timeout: 3000 }) : load(), 1000)      // about a second after the load, when the browser is idle
+ const photo = sendInput && /"noun":"photo"/.test(sessionStorage.getItem('send.sgit.ai.pass-on')) && takeNote(['photo']); if (photo) import('./photo-in.js').then(async m => { const f = await m.take(photo.sealed); if (f?.own) sendInput.dataset.kept = f.file.size; if (f) { m.choose(f.how); toBox([f.file]) } })          // a photo from /tools/photo-data/ (#451), or what another tool made (#415): the box shows it, and nothing is sent. A note for another page stays
+ if (!navigator.connection?.saveData) { if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true }) }      // whoever saves data gets it at the first touch only
+@@ -50,6 +51,7 @@ async function take(files) {
+     if (sendInput && await import('./picture-file-look.js').then(m => m.mayBe(files[0]), () => false)) { if (mine === latest) { say('', []); toBox(files) } return }          // a file in a picture opens in the box at the top (Issues__Send #280)
+     const found = await look(files[0])
+     if (mine !== latest) return
++    if (sendInput && ['card', 'answer'].includes(found.kind)) { say('', []); return toBox(files) }          // a key card is answered in the box at the top (#541)
+     if (found.kind === 'secret' && await passOn(found.bytes, files[0]) || found.kind === 'file' && await passOn(found.sealed, files[0], 'file')) return
+     if (found.ours) { const [text, go] = about(found); say(text, [go, another]) }
+     else if (await import('./picture-file-look.js').then(m => m.lost(files[0]).then(x => x && m.LOST), () => '').then(text => text && (mine === latest && say(text, [another]), true))) return
+@@ -97,6 +99,7 @@ document.addEventListener('drop', e => {
+     const entries = entriesIn(e.dataTransfer)
+     if (sendInput && entries.some(x => x?.isDirectory)) { e.preventDefault(); load().then(m => m?.given(files, entries)); return document.getElementById('start').scrollIntoView({ block: 'nearest' }) }          // what is in a folder is not in `files`
+     if (withFiles(e)) { e.preventDefault(); if (files.length) given(files, e.target) }
++    else if (/<img/i.test(e.dataTransfer?.getData('text/html')) && !inField(e)) { e.preventDefault(); say('There was no picture in that. Save the picture, and choose the saved one.', [another]) }          // of another site: only its address came (#541)
+ })
+ document.addEventListener('paste', e => {
+     const got = [...(e.clipboardData ? e.clipboardData.files : [])]
+diff --git a/website/assets/app/open-first.js b/website/assets/app/open-first.js
+index cf654f45..7445a9e6 100644
+--- a/website/assets/app/open-first.js
++++ b/website/assets/app/open-first.js
+@@ -1,8 +1,8 @@
+ /* open-first.js: the first script on /open/. With something after the # the page is about that one thing, from the first moment: assets/open.css
+  * hides the box for a picture and the rest. open.js looks at what it is. Nothing of it is read or kept here.
+  *
+- * Until open.js is here, on a slow connection, this keeps what a person presses, so that nothing has to be pressed twice: "Open it" for the link in the
+- * address, "Open" beside the box, and a picture that was chosen. It only marks that it was pressed, and says so. open.js does it, and takes the marks away. */
++ * Until open.js is here, this keeps what a person presses, so that nothing has to be pressed twice: "Open it" for the link in the address, "Open" beside the box, and a picture that was
++ * chosen, dropped or pasted. It marks that, and says so. open.js does it, and takes the marks away. */
+ (function () {
+     'use strict'
+     var WAIT = 'One moment. It goes on as soon as this page is ready.', at = function (id) { return document.getElementById(id) }
+@@ -15,9 +15,14 @@
+         if (e.defaultPrevented || e.target.id !== 'manual-form') return             // open.js took it already
+         e.preventDefault(); e.target.dataset.pressed = 'yes'; at('progress').textContent = WAIT
+     })
+-    // The box for a file opens with the space bar by itself. Enter would send the form instead, so it opens the box too, as on every button.
++    // Enter opens the box for a file too, as on every button. It would send the form.
+     document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'open-picture') { e.preventDefault(); e.target.click() } })
+     document.addEventListener('change', function (e) { if (e.target.id === 'open-picture' && e.target.files.length) at('progress').textContent = WAIT })          // open.js empties the box when it takes the picture
++    // A picture that comes before open.js: else the browser shows it in place of this page (#541)
++    ;['dragover', 'drop', 'paste'].forEach(function (k) { document.addEventListener(k, function (e) {
++        var d = e.dataTransfer || e.clipboardData, box = at('open-picture'); if (window.openReady || !d || [].indexOf.call(d.types, 'Files') < 0) return
++        e.preventDefault(); if (d.files.length) { box.files = d.files; box.dispatchEvent(new Event('change', { bubbles: true })) }
++    }) })
+     window.addEventListener('hashchange', function () { if (at('early')) delete at('early').dataset.pressed })          // the press was for the link before
+     window.addEventListener('error', function (e) {                                 // a module did not arrive, so open.js never runs
+         if (e.target.type !== 'module') return
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 859a2dc3..2ea5c8fe 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -104,7 +104,7 @@ pastePicture.addEventListener('click', () => { const mine = ++round; import('./c
+ if (chosen.files.length) fromInput()                      // chosen before this code was here
+ else if (/^\?ex/.test(location.search)) { const mine = round; import('./example.js').then(m => m.example({ send, endpoint: cfg.endpoint, line: el.prog, open: f => mine === round && picture(f) })) }
+ else if (form.dataset.pressed) { status(el.prog, ''); form.requestSubmit() }
+-delete form.dataset.pressed
++delete form.dataset.pressed; window.openReady = 1
+ 
+ async function picture(files) {
+     const want = wanted, tell = (text, help) => { status(el.prog, text, 'error'); if (help) el.prog.append(' ', helpLink(help)) }
