@@ -6,7 +6,7 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
-> **Closed on 26 December 2026.** **Done.** v0.1.16 stopped making codes of that form, and secrets now go only as pictures. See also https://send.sgit.ai/versions/, [send-299](../send-299/).
+> **Open again on 26 December 2026.** The old codes are gone since v0.1.16; the longer list of words waits for a yes.
 
 **In one line:** two words and four digits are easy to say on the phone, and there are too few of them. Make the number of possibilities much larger, and keep it easy to say.
 

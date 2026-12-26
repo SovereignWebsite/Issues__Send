@@ -6,7 +6,7 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1/prompts.md](work/cg-1/prompts.md) · [work/cg-1/fold-kit/README.md](work/cg-1/fold-kit/README.md) · [work/cg-1/fold-motion/README.md](work/cg-1/fold-motion/README.md) · [work/cg-1-round-2/README.md](work/cg-1-round-2/README.md) · [work/cg-1-swift/README.md](work/cg-1-swift/README.md) · [work/cl-1/README.md](work/cl-1/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
-> **Closed on 26 December 2026.** **Done.** v0.1.46 shipped the new logo. See also https://send.sgit.ai/versions/.
+> **Open again on 26 December 2026.** Dinis chose the movement, Swoosh. It goes onto the site.
 
 Part of [send-220](../send-220/).
 
