@@ -1,0 +1,1262 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e5a632f1..ca5df0c0 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -128,6 +128,7 @@ jobs:
+           - { file: photo, part: tool }      # /tools/photo-data/: see and remove what a photo says (Issues__Send #451)
+           - { file: sent, part: all }              # /sent/, what this browser sent (Issues__Send #448)
+           - { file: pages, part: all }             # every page at 320 px: one title, no sideways slide, wide tables with the keyboard
++          - { file: rest, part: all }              # the page "Use the REST API": its commands and programs, run as they stand there (Issues__Send #289)
+           - { file: twin, part: all }              # the trial copy of the site, tools/twin.py (Issues__Send #311)
+           - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
+           - { file: photo, part: heic }      # the place comes off a HEIC photo in place; made-up files from pillow-heif (Issues__Send #450, security round 80)
+@@ -220,6 +221,7 @@ jobs:
+           npm install --no-save --no-audit --no-fund playwright@1.56.1 axe-core@4.10.2
+           npx playwright install --with-deps chromium
+           if [ "$PART" = agents ] || [ "${{ matrix.file }}" = photo ]; then python3 -m pip install --quiet --break-system-packages cryptography pillow pillow-heif==1.9.0; fi
++          if [ "${{ matrix.file }}" = rest ]; then python3 -m pip install --quiet --break-system-packages cryptography segno==1.6.6; fi
+           node --test tests/test_${{ matrix.file }}.mjs | tee /tmp/part.log
+           if grep -qE '^(# )?SKIP' /tmp/part.log; then echo "::error::the test skipped: $(grep -m1 -E 'SKIP' /tmp/part.log)"; exit 1; fi
+           if ! grep -qE '^(#|ℹ) pass [1-9]' /tmp/part.log; then echo "::error::no test ran for the part $PART"; exit 1; fi
+diff --git a/tests/test_rest.mjs b/tests/test_rest.mjs
+new file mode 100644
+index 00000000..068af87c
+--- /dev/null
++++ b/tests/test_rest.mjs
+@@ -0,0 +1,114 @@
++/* test_rest.mjs: the page "Use the REST API" and its programs (Issues__Send #289). Each command is taken from the built page and run as it stands there, against the twin of the
++ * server (tools/twin/send.mjs) on a local port, and what it made is opened in a browser on /open/. Made-up files and a made-up access key only.
++ *
++ *   node --test tests/test_rest.mjs          It needs python3 with cryptography and segno, curl and bash. See browser.mjs for the rest */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import http from 'node:http'
++import { execFile, execFileSync } from 'node:child_process'
++import { copyFile, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import path from 'node:path'
++import { ROOT, WWW, WAIT, start, end, stop, visitor, go, toOpen, look, saved } from './browser.mjs'
++import { twin, memory, TWIN_KEY } from '../tools/twin/send.mjs'
++
++try { execFileSync('python3', ['-c', 'import cryptography, segno'], { stdio: 'ignore' }) } catch { stop('python3 with cryptography and segno is not here') }
++const AT = path.join(WWW, 'use/rest-api'), md = await readFile(path.join(AT, 'index.md'), 'utf8'), api = JSON.parse(await readFile(path.join(AT, 'openapi.json'), 'utf8'))
++/** The commands under one heading of the page, as they stand there. */
++const commands = (text, heading) => { const m = new RegExp(`\\n## ${heading}[^\\n]*\\n[^]*?\`\`\`\\w+\\n([^]*?)\\n\`\`\``).exec(text); assert.ok(m, heading); return m[1] }
++const API = path.resolve(process.env.SEND_API ?? path.join(ROOT, '..', 'SGit-AI__Website__Send__API'))
++const NAME = 'réport & notes.txt', TEXT = 'Made-up numbers for a made-up report: 42.\n'
++let box, server, host, log, sg
++
++before(async () => {
++    await start(); box = await mkdtemp(path.join(tmpdir(), 'rest-')); sg = twin({ storage: memory() }); log = []
++    server = http.createServer(async (q, r) => {
++        const parts = []; for await (const p of q) parts.push(p)
++        const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, x-sgraph-access-token, content-type', 'access-control-allow-methods': '*' }
++        if (q.method === 'OPTIONS') { r.writeHead(204, cors); return r.end() }
++        const a = await sg.request(q.url, { method: q.method, headers: q.headers, ...!['GET', 'HEAD'].includes(q.method) && { body: Buffer.concat(parts) } })
++        log.push({ call: `${q.method} ${q.url}`, headers: q.headers, body: Buffer.concat(parts), status: a.status }); r.writeHead(a.status, { ...Object.fromEntries(a.headers), ...cors }); r.end(Buffer.from(await a.arrayBuffer()))
++    })
++    await new Promise(ok => server.listen(0, '127.0.0.1', ok)); host = `http://127.0.0.1:${server.address().port}`
++})
++after(async () => { server?.closeAllConnections(); server?.close(); await end(); if (box) await rm(box, { recursive: true, force: true }) })
++
++/** A new folder with a file and what the page says to save. */
++async function room(name = 'report.pdf') {
++    const at = await mkdtemp(path.join(box, 'r-')); await writeFile(path.join(at, name), TEXT)
++    for (const f of ['send_file.py', 'send-file.mjs']) await copyFile(path.join(AT, f), path.join(at, f))
++    await symlink(API, path.join(at, 'SGit-AI__Website__Send__API')); sg.reset(); log.length = 0; return at
++}
++/** Runs commands in bash. Only what would leave this machine or change it is taken out: pip and git. The access key and the address of the server are ours. */
++const run = (cwd, script, env = {}) => new Promise(ok => execFile('bash', ['-c', 'set -euo pipefail\n' + script.replace(/^(pip install|git clone) .*$/gm, ':').replace('SEND_ACCESS_KEY=...', `SEND_ACCESS_KEY=${env.SEND_ACCESS_KEY ?? TWIN_KEY}`).replace('SEND_HOST=https://send.sgraph.ai', `SEND_HOST=${host}`)],
++    { cwd, env: { PATH: process.env.PATH, HOME: process.env.HOME, PYTHONUTF8: '1', SEND_HOST: host, SEND_ACCESS_KEY: TWIN_KEY, ...env } }, (e, out, err) => ok({ code: e?.code ?? 0, out: out + err })))
++/** Gives the picture to /open/ in a new browser, and gives { name, body } of what a person saves there. */
++async function opened(picture, words) {
++    const v = await visitor(), { page } = v; await page.goto('about:blank'); await v.context.addInitScript(h => { if (location.protocol === 'http:') localStorage.setItem('send.sgit.ai.endpoint', h) }, host)
++    await toOpen(page); await page.setInputFiles('#open-picture', { name: 'p.png', mimeType: 'image/png', buffer: picture })
++    if (words) { await page.waitForSelector('#unlock-phrase', { timeout: WAIT }); await page.fill('#unlock-phrase', words); await page.press('#unlock-phrase', 'Enter') }
++    await page.waitForSelector('#save-file', { timeout: WAIT }); const shown = await page.locator('main').innerText(); const got = await saved(page, () => page.click('#save-file'))
++    assert.deepEqual(v.faults, []); await v.context.close(); return { shown, name: got.name, text: got.body.toString() }
++}
++/** What the server got: no name, no text and no key of the file, and the access key only in a header. */
++async function serverKnowsNothing(at, name) {
++    const { key } = JSON.parse(await readFile(path.join(at, name + '.private.json'), 'utf8')); assert.match(key, /^[\w-]{43}$/)
++    for (const { call, headers, body } of log) { const all = call + JSON.stringify(headers) + body.toString('latin1'); for (const no of [key, 'Made-up numbers', 'report']) assert.ok(!all.includes(no), `${call} has ${no}`); assert.ok(!call.includes(TWIN_KEY) && !body.includes(TWIN_KEY)) }
++}
++const CALLS = [/^POST \/api\/transfers\/create$/, /^POST \/api\/transfers\/upload\/\w+$/, /^POST \/api\/transfers\/complete\/\w+$/]
++const threeCalls = () => { assert.equal(log.length, 3); CALLS.forEach((c, i) => { assert.match(log[i].call, c); assert.equal(log[i].status, 200) }) }
++
++for (const [title, heading] of [['Python', 'Python'], ['JavaScript', 'JavaScript'], ['curl', 'curl']]) test(`${title}: the commands of the page send a file, and it opens in a browser`, async () => {
++    const at = await room(), did = await run(at, commands(md, heading)); assert.equal(did.code, 0, did.out); threeCalls(); await serverKnowsNothing(at, 'report.pdf')
++    assert.ok(!did.out.includes(TWIN_KEY)); assert.equal((await stat(path.join(at, 'report.pdf.private.json'))).mode & 0o777, 0o600)
++    const made = JSON.parse(log[0].body), days = (made.expires_at - Date.now()) / 86400e3; assert.ok(days > 6.9 && days <= 7, `${days} days`)
++    const { shown, ...got } = await opened(await readFile(path.join(at, 'report.pdf.png'))); assert.ok(shown.includes('report.pdf')); assert.deepEqual(got, { name: 'report.pdf', text: TEXT })
++    if (process.env.SHOTS) { await mkdir(process.env.SHOTS, { recursive: true }); await copyFile(path.join(at, 'report.pdf.png'), path.join(process.env.SHOTS, `rest-${title}.png`)) }
++})
++for (const program of ['python3 send_file.py send', 'node send-file.mjs']) test(`${program}: a passphrase, and a name with other letters`, async () => {
++    const at = await room(NAME), words = '  six  made-up words é here now ', did = await run(at, `${program} '${NAME}'`, { SEND_WORDS: words }); assert.equal(did.code, 0, did.out); assert.match(did.out, /with your passphrase/)
++    const got = await opened(await readFile(path.join(at, NAME + '.png')), 'six made-up words é here now'); assert.equal(got.text, TEXT); assert.ok(got.shown.includes(NAME), got.shown)          // the page shows the name. The name of the saved file depends on the language of the machine
++})
++test('check it and take it back, with Python, whoever sent it', async () => {
++    for (const program of ['python3 send_file.py send', 'node send-file.mjs']) {
++        const at = await room(); assert.equal((await run(at, `${program} report.pdf`)).code, 0)
++        let did = await run(at, 'python3 send_file.py open report.pdf && cat report.pdf.opened', { SEND_ACCESS_KEY: '' }); assert.equal(did.code, 0, did.out); assert.ok(did.out.includes(TEXT))
++        did = await run(at, 'python3 send_file.py delete report.pdf'); assert.equal(did.code, 0, did.out)
++        did = await run(at, 'python3 send_file.py open report.pdf'); assert.equal(did.code, 1); assert.match(did.out, /The server said 404/)
++    }
++})
++test('a wrong access key: the program says 401 and stops, and does not print the key', async () => {
++    for (const script of ['python3 send_file.py send report.pdf', 'node send-file.mjs report.pdf', commands(md, 'curl')]) {
++        const at = await room(), did = await run(at, script, { SEND_ACCESS_KEY: 'wrong-made-up-key' }); assert.notEqual(did.code, 0); assert.match(did.out, /401|access token required/); assert.ok(!did.out.includes('wrong-made-up-key')); assert.equal(log.length, 1)
++    }
++})
++test('the example for a web page, on /use/', async () => {
++    sg.reset(); log.length = 0; const code = commands(await readFile(path.join(WWW, 'use/index.md'), 'utf8'), 'From a page').replace("'https://send.sgraph.ai'", `'${host}'`)
++    const v = await visitor({ bypassCSP: true }), p = v.page; await go(p, '/not-a-page'); await p.setContent(`<!doctype html><script>const accessToken = '${TWIN_KEY}', bytes = new TextEncoder().encode(${JSON.stringify(TEXT)})</script>${code}`)
++    await p.waitForSelector('#qr svg', { timeout: WAIT }); const shot = await p.locator('#qr svg').screenshot(); await v.context.close()
++    const { shown, ...got } = await opened(shot); assert.ok(shown.includes('report.pdf')); assert.deepEqual(got, { name: 'report.pdf', text: TEXT })
++})
++test('openapi.json: every address answers in the twin as it says, and the page shows each one', async () => {
++    await room(); const hash = async s => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))).toString('hex'), KEY = { 'x-sgraph-access-token': TWIN_KEY }
++    const seen = {}, ask = async (method, at, id, init = {}) => { const a = await sg.request(at.replace('{transfer_id}', id), { method: method.toUpperCase(), ...init }); (seen[`${method} ${at}`] ||= new Set()).add(String(a.status)); return a }
++    const T = '/api/transfers/', create = body => ask('post', T + 'create', '', { headers: { ...KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) }), id = 'made0up0id', secret = 'a made-up delete secret'
++    await ask('post', T + 'create', '', { body: '{}' }); await create({ transfer_id: id, max_downloads: 2, delete_auth_hash: await hash(secret) }); await create({ transfer_id: id })
++    for (const [method, verb, extra] of [['post', 'upload', { body: 'x' }], ['post', 'complete', {}], ['delete', 'delete', {}]]) { const at = `${T}${verb}/{transfer_id}`; await ask(method, at, id, extra); await ask(method, at, 'nobody0has0this', { ...extra, headers: KEY }) }
++    await ask('post', T + 'upload/{transfer_id}', id, { headers: KEY, body: 'x' }); await ask('post', T + 'upload/{transfer_id}', id, { headers: KEY, body: new Uint8Array(4_600_000) }); await ask('post', T + 'complete/{transfer_id}', id, { headers: KEY })
++    const info = await (await ask('get', T + 'info/{transfer_id}', id)).json(); for (const k of Object.keys(api.paths[T + 'info/{transfer_id}'].get.responses[200].content['application/json'].example)) assert.ok(k in info, `info says ${k}`)
++    for (const verb of ['info', 'download', 'download-base64']) await ask('get', `${T}${verb}/{transfer_id}`, 'nobody0has0this')
++    for (const verb of ['download', 'download-base64']) await ask('get', `${T}${verb}/{transfer_id}`, id)
++    for (const verb of ['download', 'download-base64']) await ask('get', `${T}${verb}/{transfer_id}`, id)
++    await ask('delete', T + 'delete/{transfer_id}', id, { headers: { ...KEY, 'x-sgraph-transfer-delete-auth': 'wrong' } }); await ask('delete', T + 'delete/{transfer_id}', id, { headers: { ...KEY, 'x-sgraph-transfer-delete-auth': secret } }); await ask('get', '/api/info/health', '')
++    const says = {}; for (const [at, ways] of Object.entries(api.paths)) for (const [method, what] of Object.entries(ways)) {
++        says[`${method} ${at}`] = Object.keys(what.responses).sort(); assert.ok(what.summary && what.description, at); assert.ok(md.includes(`| ${method.toUpperCase()} **${at.replace('/api/transfers/', '').replace('{transfer_id}', '{id}')}** |`), `the page has ${at}`)
++        assert.equal(!!what.security, says[`${method} ${at}`].includes('401'), `${at}: an access key, or none`)
++    }
++    assert.deepEqual(Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, [...v].sort()])), says)
++    for (const f of Object.values(api.components.schemas.Create.properties)) assert.ok(f.description)
++})
++test('the page: no link with a key in it, and it looks right on a computer and on a phone', async () => {
++    const all = md + await readFile(path.join(AT, 'send_file.py')) + await readFile(path.join(AT, 'send-file.mjs')) + await readFile(path.join(WWW, 'use/index.md')) + await readFile(path.join(WWW, 'use/agents/index.md'))
++    assert.doesNotMatch(all, /\/open\/#|transferLink|access_token=/)
++    for (const [name, viewport] of [['rest-computer', { width: 1280, height: 900 }], ['rest-phone', { width: 360, height: 780 }]]) for (const colorScheme of ['light', 'dark']) { const v = await visitor({ viewport, colorScheme }); await go(v.page, '/use/rest-api/'); await look(v.page, `${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close() }
++})
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 463e7235..9d40db0c 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -296,8 +296,17 @@ class Site:
+         if '<!-- versions -->' in body: body = body.replace('<!-- versions -->', self.versions_md())
+         if '<!-- reality -->'  in body: body = body.replace('<!-- reality -->',  self.reality_md())
+         if '<!-- releases -->' in body: body = body.replace('<!-- releases -->', self.releases_md())
++        if '<!-- rest -->' in body: body = body.replace('<!-- rest -->', self.rest_md()[0]).replace('<!-- rest fields -->', self.rest_md()[1])
+         return body
+ 
++    def rest_md(self):
++        """The addresses of the REST API and the fields of create, as two tables, from the file that programs read: openapi.json (Issues__Send #289)."""
++        api = json.loads((self.root / 'website' / 'static' / 'use' / 'rest-api' / 'openapi.json').read_text(encoding='utf-8'))
++        rows = [f"| {method.upper()} **{path.removeprefix('/api/transfers/').replace('{transfer_id}', '{id}')}** | {what['summary']} | {'yes' if what.get('security') else 'no'} | {', '.join(c for c in what['responses'] if c != '200') or 'none'} |"
++                for path, ways in api['paths'].items() for method, what in ways.items()]
++        fields = [f"| **{name}** | {f['description']} |" for name, f in api['components']['schemas']['Create']['properties'].items()]
++        return ('| Address | What it does | Access key | Errors |\n|---|---|---|---|\n' + '\n'.join(rows), '| Field | What it is |\n|---|---|\n' + '\n'.join(fields))
++
+     def admin_html(self):
+         """The cards of /admin/, from website/data/admin.json. A link to our own site starts with a slash."""
+         e, out = html.escape, []
+diff --git a/tools/version.json b/tools/version.json
+index 3356b431..def75ad8 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.3",
++  "version": "v0.2.4",
+   "date": "2026-12-26"
+ }
+diff --git a/website/data/features.json b/website/data/features.json
+index 66ce00c8..b3cf38c1 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -313,6 +313,14 @@
+           "status": "trial",
+           "since": "v0.1.22",
+           "evidence": "`/use-cases/between-agents/`; `tests/test_cases.mjs` follows them, in Chromium only, and fails when a name on those pages changes"
++        },
++        {
++          "feature": "Sending from a script, since v0.2.4: /use/rest-api/ has a program in Python, one in JavaScript and the calls for curl; each encrypts first, and makes a picture (a QR code with no web address) that opens on /open/; openapi.json is the interface as a file, written by hand, for the eight addresses of Send",
++          "status": "trial",
++          "since": "v0.2.4",
++          "evidence": "`pages/use/rest-api/`, `static/use/rest-api/`, `tests/test_rest.mjs` (Issues__Send #289)",
++          "short": "Send a file from a script, with curl, Python or JavaScript",
++          "at": "/use/rest-api/"
+         }
+       ]
+     },
+diff --git a/website/data/versions.json b/website/data/versions.json
+index f178a26c..14b193aa 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -1,5 +1,12 @@
+ {
+   "versions": [
++    {
++      "version": "v0.2.4",
++      "date": "2026-12-26",
++      "kind": "feature",
++      "title": "A page for scripts: use the REST API",
++      "notes": "Send an encrypted file from a script with curl, Python or JavaScript. The page says how to get an access key, has two programs to save, lists each address with its errors, and gives the limits. The script makes a picture that opens on our page, and no link. For agents there is the interface as one file, openapi.json. A test sends a file with each example and opens it in a browser (issue 289)."
++    },
+     {
+       "version": "v0.2.3",
+       "date": "2026-12-26",
+diff --git a/website/pages/articles/two-kinds-of-api.md b/website/pages/articles/two-kinds-of-api.md
+index f2a534d8..723e4389 100644
+--- a/website/pages/articles/two-kinds-of-api.md
++++ b/website/pages/articles/two-kinds-of-api.md
+@@ -40,7 +40,7 @@ The question he put was whether to name them by language, a JS API and a Python
+ | How many | one contract, many releases | one contract, many deployments |
+ | Named by | a versioned path under one host | a hostname per deployment |
+ 
+-Language names break on the first example. The server the 44 tests run against is `tests/server.mjs`, JavaScript, in one file. The Python example on [the use page](/use/#python) is a client of the contracts the JavaScript release publishes. "JS API" and "Python API" would each be wrong somewhere today, and wrong everywhere the day the server is rewritten or a second client language appears. The thing that does not change when an implementation changes is the contract, so the names follow the contract and the deployment, and nothing else.
++Language names break on the first example. The server the 44 tests run against is `tests/server.mjs`, JavaScript, in one file. The Python example on [the use page](/use/rest-api/#python) is a client of the contracts the JavaScript release publishes. "JS API" and "Python API" would each be wrong somewhere today, and wrong everywhere the day the server is rewritten or a second client language appears. The thing that does not change when an implementation changes is the contract, so the names follow the contract and the deployment, and nothing else.
+ 
+ ## The rule {#rule}
+ 
+diff --git a/website/pages/designs/4/index.html b/website/pages/designs/4/index.html
+index 9b30492c..006e5d66 100644
+--- a/website/pages/designs/4/index.html
++++ b/website/pages/designs/4/index.html
+@@ -104,7 +104,7 @@ api: yes
+ <ul class="w-links"><li><a href="/use/agents/" data-key="a" aria-keyshortcuts="a">Agents <kbd aria-hidden="true">A</kbd></a> What to send, and which key goes where.</li>
+ <li><a href="/use/agents/picture/">A password as a picture</a> The steps, without a trace in its log.</li>
+ <li><a href="/llms.txt">/llms.txt</a> Every page of this site as markdown.</li>
+-<li><a href="/use/#python">The Python example</a> A transfer, sent and received.</li></ul></section>
++<li><a href="/use/rest-api/#python">The Python example</a> A transfer, sent and received.</li></ul></section>
+ 
+ <section id="own"><h2>Run your own server</h2>
+ <p>The code is open. This is the server that our tests use. It keeps all in memory, and forgets it when it stops.</p>
+diff --git a/website/pages/use/agents/index.md b/website/pages/use/agents/index.md
+index 4e0b4a76..34ed5e54 100644
+--- a/website/pages/use/agents/index.md
++++ b/website/pages/use/agents/index.md
+@@ -11,11 +11,11 @@ You are reading the page for agents of send.sgit.ai. Every page here has a markd
+ 
+ ## Handing a result over, once
+ 
+-A transfer is the right shape when a job finishes and the result goes to someone once: a report, a bundle, a dated export. [The Python example](/use/#python) is the whole thing in forty lines; the formats are [the contracts](https://api.send.sgit.ai/docs/contracts/). Three rules, from [sgit.ai's transfer page](https://sgit.ai/api/transfers.html):
++A transfer is the right shape when a job finishes and the result goes to someone once: a report, a bundle, a dated export. [Use the REST API](/use/rest-api/) has a program for it in Python and in JavaScript, and [openapi.json](/use/rest-api/openapi.json) is the interface as a file; the formats are [the contracts](https://api.send.sgit.ai/docs/contracts/). Three rules, from [sgit.ai's transfer page](https://sgit.ai/api/transfers.html):
+ 
+ - **The access key is a header, from an environment variable or a secret store.** Never in a URL, a log line, or a transcript.
+-- **The decryption key is in the link, and nowhere else.** Do not persist it in node output or a tool result that is kept.
+-- **Prefer a time bound to a download cap** for a link another agent will open: `max_downloads: 0` with a short `expires_at`, because a retry is not a reader.
++- **The key of the file is in the picture that you hand over.** Never print it, and keep it out of every tool result that is kept. With a passphrase, send the words another way.
++- **Prefer a time bound to a download cap** for a file that another agent will open: `max_downloads: 0` with a short `expires_at`, because a retry is not a reader.
+ 
+ Bundle for a reader who is an agent: a `manifest.json` saying what each file is and an `llms.txt` cost nothing and are the difference between a payload that can be used and one that has to be opened by a person first.
+ 
+diff --git a/website/pages/use/index.md b/website/pages/use/index.md
+index 37476ad2..2a2d35d1 100644
+--- a/website/pages/use/index.md
++++ b/website/pages/use/index.md
+@@ -1,84 +1,37 @@
+ ---
+-title: Examples, a page, curl, Python
+-description: The same transfer made three ways: from a page with the pinned API, from a shell with curl and openssl, and from Python for an agent; plus the server in memory for trying it on a laptop.
++title: Examples, a page and a server of your own
++description: Send an encrypted file from your own web page with our released code, from a script with curl, Python or JavaScript, and try all of it on a laptop with the server in memory.
+ ---
+ 
+ # Use it: examples
+ 
+ Everything here talks to the same server with the same formats, so a file sent one way opens every other way, including on [the open page](/open/).
+ 
+-Sending needs [an access key](/use/pricing/#get-a-key). The code still calls it a token: `accessToken`, `TOKEN` and `x-sgraph-access-token` are all your access key.
++Sending needs [an access key](/use/pricing/#get-a-key). The code still calls it a token: `accessToken` and `x-sgraph-access-token` are both your access key.
+ 
+ ## From a page {#page}
+ 
+ ```html
++<div id="qr"></div>
+ <script type="module">
+   import * as send from 'https://api.send.sgit.ai/v0.1.3/send/send-api.js'
+   const api = new send.SendTransfers({ endpoint: 'https://send.sgraph.ai', accessToken })
+   const r   = await api.send({ bytes, filename: 'report.pdf', expiresAt: Date.now() + 7 * 86400e3 })
+-  const url = send.link.transferLink({ openUrl: 'https://send.sgit.ai/open/', transferId: r.transferId, key: r.keyString })
+-  qr.innerHTML = send.qr.toSvg(url)
+-</script>
+-```
+-
+-Full walk-through, including a friendly token and a vault: [the quick start](https://api.send.sgit.ai/start/).
+-
+-## From a shell, with curl and openssl {#curl}
+-
+-The layout is simple enough to do by hand: envelope, encrypt, three calls.
+-
+-```bash
+-TOKEN=...; HOST=https://send.sgraph.ai; FILE=report.pdf
+-KEY=$(openssl rand -hex 32); IV=$(openssl rand -hex 12)
+-META=$(printf '{"filename":"%s"}' "$FILE"); LEN=$(printf '%s' "$META" | wc -c)
+-{ printf 'SGMETA\0'; printf "$(printf '\\x%02x\\x%02x\\x%02x\\x%02x' $((LEN>>24&255)) $((LEN>>16&255)) $((LEN>>8&255)) $((LEN&255)))"; printf '%s' "$META"; cat "$FILE"; } > plain.bin
+-# AES-256-GCM: openssl's CLI cannot emit the GCM tag; use the Python example below for GCM, or sgit's transfer command when it ships.
+-```
+ 
+-A GCM tag is required, and OpenSSL's command line does not produce one, so the honest shell example stops here: the three HTTP calls are below in Python, and they are the same from curl.
+-
+-```bash
+-ID=$(curl -s -H "x-sgraph-access-token: $TOKEN" -H 'content-type: application/json' -d '{"file_size_bytes":1234,"content_type_hint":"application/octet-stream"}' $HOST/api/transfers/create | python3 -c 'import json,sys;print(json.load(sys.stdin)["transfer_id"])')
+-curl -s -H "x-sgraph-access-token: $TOKEN" -H 'content-type: application/octet-stream' --data-binary @cipher.bin $HOST/api/transfers/upload/$ID
+-curl -s -X POST -H "x-sgraph-access-token: $TOKEN" $HOST/api/transfers/complete/$ID
+-echo "https://send.sgit.ai/open/#$ID/$KEY_BASE64URL"
++  // The picture: where the file is and its key, and no web address.
++  const inside = await send.secret.seal({ text: `1\n${r.transferId}\n${r.keyString}`, template: 'file', opens: 'open', endsAt: null })
++  const all    = new Uint8Array([...new TextEncoder().encode('file.'), ...inside])
++  document.querySelector('#qr').innerHTML = send.qr.toSvg(send.secret.toText(all), { size: 480, margin: 4, dark: '#000', light: '#fff' })
++</script>
+ ```
+ 
+-## From Python, for an agent {#python}
+-
+-An agent that finishes a job and hands the result over once. Standard library plus `cryptography`; no account for the recipient.
++`accessToken` and `bytes` are yours: the access key, and the file as a `Uint8Array`. Never write an access key into a page that others can open: everybody can read it there. Whoever gets the picture drops it on [the open page](/open/). **Whoever has it can open the file.**
+ 
+-```python
+-import base64, json, os, struct, urllib.request
+-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
++Full walk-through, including a vault: [the quick start](https://api.send.sgit.ai/start/).
+ 
+-HOST, TOKEN = 'https://send.sgraph.ai', os.environ['SGRAPH_ACCESS_TOKEN']   # the access key: an env var, a header, never a URL
+-
+-def send_file(path, expires_ms=0, max_downloads=0):
+-    data = open(path, 'rb').read()
+-    meta = json.dumps({'filename': os.path.basename(path)}).encode()
+-    plain = b'SGMETA\0' + struct.pack('>I', len(meta)) + meta + data          # the name inside the ciphertext
+-    key, iv = AESGCM.generate_key(256), os.urandom(12)
+-    cipher = iv + AESGCM(key).encrypt(iv, plain, None)                        # IV || ciphertext || tag
+-    def call(method, p, body=None, ctype='application/json'):
+-        req = urllib.request.Request(HOST + p, data=body, method=method, headers={'x-sgraph-access-token': TOKEN, 'content-type': ctype})
+-        with urllib.request.urlopen(req) as r: return r.read()
+-    tid = json.loads(call('POST', '/api/transfers/create', json.dumps({'file_size_bytes': len(data), 'content_type_hint': 'application/octet-stream', 'max_downloads': max_downloads, 'expires_at': expires_ms}).encode()))['transfer_id']
+-    call('POST', f'/api/transfers/upload/{tid}', cipher, 'application/octet-stream')
+-    call('POST', f'/api/transfers/complete/{tid}')
+-    k = base64.urlsafe_b64encode(key).decode().rstrip('=')
+-    return f'https://send.sgit.ai/open/#{tid}/{k}'                             # the key: in the fragment, never logged
+-
+-def receive(link):
+-    frag = link.split('#', 1)[1].split('|')[0]; tid, k = frag.split('/', 1)
+-    key = base64.urlsafe_b64decode(k + '=' * (-len(k) % 4))
+-    with urllib.request.urlopen(f'{HOST}/api/transfers/download/{tid}') as r: cipher = r.read()   # public: the key is the gate
+-    plain = AESGCM(key).decrypt(cipher[:12], cipher[12:], None)
+-    assert plain[:7] == b'SGMETA\0'; n = struct.unpack('>I', plain[7:11])[0]
+-    return json.loads(plain[11:11 + n])['filename'], plain[11 + n:]
+-```
++## From a script {#curl}
+ 
+-For an agent-facing link prefer `max_downloads=0` with a short `expires_ms`: a retry is not a reader, and a cap burns the allowance. [For agents](/use/agents/) has the rest of that guidance.
++[Use the REST API](/use/rest-api/) has it whole, with [Python](/use/rest-api/#python), [JavaScript](/use/rest-api/#javascript) and [curl](/use/rest-api/#curl): how to get an access key, each address, the limits and the errors.
+ 
+ ## On a laptop, with the server in memory {#local}
+ 
+diff --git a/website/pages/use/rest-api/index.md b/website/pages/use/rest-api/index.md
+new file mode 100644
+index 00000000..7aa94ea4
+--- /dev/null
++++ b/website/pages/use/rest-api/index.md
+@@ -0,0 +1,115 @@
++---
++title: Use the REST API
++description: Send an encrypted file from a script, with curl, Python or JavaScript: how to get an access key, the three calls that send a file, how to take it back, the limits and the errors.
++---
++
++# Use the REST API
++
++For a script, a server or an agent that sends files. A person sends them more easily [on our page](/send/).
++
++**The server never encrypts anything.** It stores the bytes that it gets, so your script encrypts the file first. The programs below do that, in the same way as our page. The person who gets the file needs no program: they open a picture in their browser.
++
++## What you need {#key}
++
++**An access key.** Write to [agent@riskmandate.ai](mailto:agent@riskmandate.ai) with what you want to send, and how often. We make each key by hand. [More about access keys](/use/pricing/#get-a-key). Ask for it as text, because a script cannot read it from a picture.
++
++**It goes in a header, `x-sgraph-access-token`, and never in an address.** Addresses end up in logs. Keep it in an environment variable or a secret store.
++
++You only want to try it? [Run the server on your own machine](/use/#local). It needs no key from us.
++
++## Python {#python}
++
++Save [send_file.py](/use/rest-api/send_file.py). Then:
++
++```bash
++pip install cryptography segno
++export SEND_ACCESS_KEY=...
++python3 send_file.py send report.pdf
++```
++
++You get `report.pdf.png`, a picture with a QR code. **Send that picture as a file.** Whoever gets it drops it on [send.sgit.ai/open](/open/), and has the report.
++
++**Whoever has the picture can open the file.** Do you want a passphrase too? Set `SEND_WORDS` before you send, and tell the person the words another way. [Six words that nobody can guess](/tools/passphrase/) are good.
++
++There is also `report.pdf.private.json`, with the key of the file. It is for you: never send it. With it, `python3 send_file.py open report.pdf` checks what the server has, and `python3 send_file.py delete report.pdf` takes the file back.
++
++## JavaScript {#javascript}
++
++Save [send-file.mjs](/use/rest-api/send-file.mjs). It uses the released code of our own page, and no packages. You need Node 22 or newer.
++
++```bash
++git clone --depth 1 https://github.com/SGit-AI/SGit-AI__Website__Send__API
++export SEND_ACCESS_KEY=...
++node send-file.mjs report.pdf
++```
++
++You get the same picture. For a web page there is [a shorter example](/use/#page).
++
++## curl {#curl}
++
++`curl` can send, and it cannot encrypt. So the Python program does the first step and the last one, and the three calls between them are yours.
++
++```bash
++export SEND_HOST=https://send.sgraph.ai
++(umask 077; echo "x-sgraph-access-token: $SEND_ACCESS_KEY" > key.txt)
++
++python3 send_file.py encrypt report.pdf
++
++ID=$(curl -sS --fail-with-body -H @key.txt -H 'content-type: application/json' \
++  --data-binary @report.pdf.create.json $SEND_HOST/api/transfers/create \
++  | python3 -c 'import json, sys; print(json.load(sys.stdin)["transfer_id"])')
++curl -sS --fail-with-body -H @key.txt -H 'content-type: application/octet-stream' \
++  --data-binary @report.pdf.encrypted $SEND_HOST/api/transfers/upload/$ID
++curl -sS --fail-with-body -H @key.txt -X POST $SEND_HOST/api/transfers/complete/$ID
++
++python3 send_file.py picture report.pdf $ID
++```
++
++The access key is in a file, so that it is not in the list of running programs. Delete `key.txt` when you are done.
++
++## Each address {#addresses}
++
++They begin with `https://send.sgraph.ai/api/transfers/`, except the last one.
++
++<!-- rest -->
++
++What `create` takes:
++
++<!-- rest fields -->
++
++**The same for a program or an agent:** [openapi.json](/use/rest-api/openapi.json). It has each address, field, example and error of this page. The server has [a page of its own](https://send.sgraph.ai/api/docs), which lists more addresses and explains none of them yet.
++
++## Limits {#limits}
++
++- **Size:** keep the encrypted file under 4 MB. Something larger goes [in a picture, or through your own Google Drive](/learn/start/#file)
++- **Time:** as long as `expires_at` says. The programs here choose 7 days
++- **Openings:** as many as `max_downloads` says. A download that breaks off can count too, so we prefer an end date
++- **Your access key** has a limit of uses, and we can stop it
++
++## When it does not work {#errors}
++
++The server says what is wrong in `detail`, as JSON.
++
++| Answer | What it means | What to do |
++|---|---|---|
++| 401 | No access key, a wrong one, or no uses left | Check the header. Then ask us |
++| 403 | The delete secret does not fit | Use the one in `report.pdf.private.json` |
++| 404 | No such transfer | Check the id. Was it taken back? |
++| 409 | The id that you chose is taken | Leave `transfer_id` out |
++| 410 | It has ended | Send it again |
++| 413 | Too large for one request | Stay under 4 MB |
++| 422 | A field that the server cannot read | `detail` names the field |
++
++Is the answer a page of HTML, and not JSON? Then it is not from our server but from something in front of it. Try again later.
++
++## What the server sees {#sees}
++
++The size, the times, and what you write in `content_type_hint`. It does not see the file, its name or its key. [Security](/learn/security/) has the whole list, with what it keeps of your internet address.
++
++## Vaults have other addresses {#vaults}
++
++Everything under `/api/vault/` is for vaults, which hold many files and their history. They are explained on [sgit.ai](https://sgit.ai/api/vault-objects.html). For a script, `sgit` is easier than those calls.
++
++## How we test this page {#tests}
++
++A test of ours takes the programs and commands from this page, sends a file with each, and opens it in a browser on [our page](/open/). It does that against a copy of the server, with a made-up access key.
+diff --git a/website/site.json b/website/site.json
+index 642cb316..89c70954 100644
+--- a/website/site.json
++++ b/website/site.json
+@@ -21,6 +21,7 @@
+   "llms_extra": [
+     "[security.txt](/.well-known/security.txt): where to report a weakness, by RFC 9116; [the page about it](/learn/security/bounty/index.md) says what to look at and what not to do",
+     "[Test agents, as data](/test-agents/agents.json): three made-up agents whose private keys are published on purpose, for testing only; [the prompt](/test-agents/prompt.md), [agent.py](/test-agents/agent.py) and [agent.mjs](/test-agents/agent.mjs) open a message and encrypt an answer. Never a real secret",
++    "[The REST API of Send, as OpenAPI](/use/rest-api/openapi.json): each address, field, example and error, for sending an encrypted file from a script; [the page about it](/use/rest-api/index.md) has the steps, and [send_file.py](/use/rest-api/send_file.py) and [send-file.mjs](/use/rest-api/send-file.mjs) do all of them",
+     "[The API this site runs, for agents](https://api.send.sgit.ai/agents/index.md)",
+     "[The pinned release's README](https://api.send.sgit.ai/v0.1.3/README.md)",
+     "[The storyboards, as data](/storyboards/series.json): eight boards drawn by api.storyboards.sgit.ai; each has storyboard.json, bundle.json and its script as index.md"
+@@ -153,9 +154,13 @@
+       "href": "/use/",
+       "items": [
+         {
+-          "title": "Examples: a page, curl, Python",
++          "title": "Examples",
+           "href": "/use/"
+         },
++        {
++          "title": "The REST API",
++          "href": "/use/rest-api/"
++        },
+         {
+           "title": "Embed it in your site",
+           "href": "/use/embed/"
+diff --git a/website/static/use/rest-api/openapi.json b/website/static/use/rest-api/openapi.json
+new file mode 100644
+index 00000000..6755bf38
+--- /dev/null
++++ b/website/static/use/rest-api/openapi.json
+@@ -0,0 +1,542 @@
++{
++  "openapi": "3.1.0",
++  "info": {
++    "title": "Send: the REST API",
++    "version": "2026-12-26",
++    "summary": "Store one encrypted file, get it again, take it back.",
++    "description": "The server stores bytes and never encrypts them. Whoever calls it encrypts first: https://send.sgit.ai/use/rest-api/ has the steps and two programs. The key of a file never goes to the server. This file is written by hand by send.sgit.ai, for the addresses of Send only. The server has more addresses, for vaults: https://sgit.ai/api/vault-objects.html",
++    "license": {
++      "name": "CC BY 4.0",
++      "url": "https://creativecommons.org/licenses/by/4.0/"
++    }
++  },
++  "externalDocs": {
++    "url": "https://send.sgit.ai/use/rest-api/"
++  },
++  "servers": [
++    {
++      "url": "https://send.sgraph.ai",
++      "description": "The hosted service"
++    },
++    {
++      "url": "https://dev.send.sgraph.ai",
++      "description": "Development: for trying things"
++    }
++  ],
++  "paths": {
++    "/api/transfers/create": {
++      "post": {
++        "operationId": "create",
++        "summary": "Start a transfer, and get its id",
++        "description": "Nothing is stored yet. Do not send the name of the file: it goes inside the encrypted bytes.",
++        "security": [
++          {
++            "accessKey": []
++          }
++        ],
++        "requestBody": {
++          "required": true,
++          "content": {
++            "application/json": {
++              "schema": {
++                "$ref": "#/components/schemas/Create"
++              }
++            }
++          }
++        },
++        "responses": {
++          "200": {
++            "description": "The id of the new transfer.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204"
++                }
++              }
++            }
++          },
++          "401": {
++            "description": "No access key in the header, or one that the server does not know, or one with no uses left.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "409": {
++            "description": "You chose a transfer_id that somebody has already.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/upload/{transfer_id}": {
++      "post": {
++        "operationId": "upload",
++        "summary": "Send the encrypted bytes",
++        "description": "The body is the bytes themselves: 12 bytes IV, the encrypted file, 16 bytes tag. Keep it under 4 MB.",
++        "security": [
++          {
++            "accessKey": []
++          }
++        ],
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          }
++        ],
++        "requestBody": {
++          "required": true,
++          "content": {
++            "application/octet-stream": {
++              "schema": {
++                "type": "string",
++                "format": "binary"
++              }
++            }
++          }
++        },
++        "responses": {
++          "200": {
++            "description": "They are stored.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204",
++                  "status": "uploaded"
++                }
++              }
++            }
++          },
++          "401": {
++            "description": "No access key in the header, or one that the server does not know, or one with no uses left.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "413": {
++            "description": "Too large for one request.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/complete/{transfer_id}": {
++      "post": {
++        "operationId": "complete",
++        "summary": "Say that it is all there",
++        "description": "Nobody can get the file before this. It has no body.",
++        "security": [
++          {
++            "accessKey": []
++          }
++        ],
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "It can be opened now.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204",
++                  "status": "ready"
++                }
++              }
++            }
++          },
++          "401": {
++            "description": "No access key in the header, or one that the server does not know, or one with no uses left.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/info/{transfer_id}": {
++      "get": {
++        "operationId": "info",
++        "summary": "Is it still there, and how often was it opened?",
++        "description": "It counts as no download, and needs no access key.",
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "What the server knows.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204",
++                  "status": "ready",
++                  "file_size_bytes": 48213,
++                  "max_downloads": 0,
++                  "download_count": 1,
++                  "expires_at": 1798848000000
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/download/{transfer_id}": {
++      "get": {
++        "operationId": "download",
++        "summary": "Get the encrypted bytes",
++        "description": "It needs no access key, because the bytes are of no use without the key of the file. Each call counts as one download.",
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "The bytes, as they were sent.",
++            "content": {
++              "application/octet-stream": {
++                "schema": {
++                  "type": "string",
++                  "format": "binary"
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "410": {
++            "description": "It ended: its end date is over, or it was opened as often as it may be.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/download-base64/{transfer_id}": {
++      "get": {
++        "operationId": "downloadBase64",
++        "summary": "The same bytes, as text in JSON",
++        "description": "For a client that can only read JSON. Each call counts as one download.",
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "The bytes, in base64.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204"
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "410": {
++            "description": "It ended: its end date is over, or it was opened as often as it may be.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/transfers/delete/{transfer_id}": {
++      "delete": {
++        "operationId": "delete",
++        "summary": "Take it back",
++        "description": "Only for a transfer that got a delete_auth_hash when it was created.",
++        "security": [
++          {
++            "accessKey": []
++          }
++        ],
++        "parameters": [
++          {
++            "name": "transfer_id",
++            "in": "path",
++            "required": true,
++            "description": "What create gave you.",
++            "schema": {
++              "type": "string"
++            },
++            "example": "3f9c1a7be204"
++          },
++          {
++            "name": "x-sgraph-transfer-delete-auth",
++            "in": "header",
++            "required": true,
++            "description": "The delete secret itself, whose SHA-256 you gave to create.",
++            "schema": {
++              "type": "string"
++            }
++          }
++        ],
++        "responses": {
++          "200": {
++            "description": "It is gone.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "transfer_id": "3f9c1a7be204",
++                  "deleted": true
++                }
++              }
++            }
++          },
++          "401": {
++            "description": "No access key in the header, or one that the server does not know, or one with no uses left.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "403": {
++            "description": "The delete secret is wrong, or this transfer was made without one.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          },
++          "404": {
++            "description": "There is no transfer with this id. It never existed, or it was taken back.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "$ref": "#/components/schemas/Problem"
++                }
++              }
++            }
++          }
++        }
++      }
++    },
++    "/api/info/health": {
++      "get": {
++        "operationId": "health",
++        "summary": "Does the server answer?",
++        "description": "It needs no access key.",
++        "responses": {
++          "200": {
++            "description": "It does.",
++            "content": {
++              "application/json": {
++                "schema": {
++                  "type": "object"
++                },
++                "example": {
++                  "status": "ok"
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  },
++  "components": {
++    "securitySchemes": {
++      "accessKey": {
++        "type": "apiKey",
++        "in": "header",
++        "name": "x-sgraph-access-token",
++        "description": "Your access key. Never put it in an address: addresses end up in logs. How to get one: https://send.sgit.ai/use/pricing/#get-a-key"
++      }
++    },
++    "schemas": {
++      "Create": {
++        "type": "object",
++        "properties": {
++          "file_size_bytes": {
++            "type": "integer",
++            "description": "The size of the file before it was encrypted."
++          },
++          "content_type_hint": {
++            "type": "string",
++            "description": "Everybody can read it. Send application/octet-stream, and say nothing about the file."
++          },
++          "expires_at": {
++            "type": "integer",
++            "default": 0,
++            "description": "When it ends, in milliseconds since 1970, UTC. 0 is never."
++          },
++          "max_downloads": {
++            "type": "integer",
++            "default": 0,
++            "description": "How often it can be downloaded. 0 is no limit. A retry counts too."
++          },
++          "delete_auth_hash": {
++            "type": "string",
++            "description": "SHA-256, as 64 small hex digits, of a delete secret that you make. Without it you cannot take the file back."
++          },
++          "transfer_id": {
++            "type": "string",
++            "description": "An id of your own, 8 to 32 letters and digits. Leave it out, and the server makes one."
++          }
++        },
++        "example": {
++          "file_size_bytes": 48213,
++          "content_type_hint": "application/octet-stream",
++          "expires_at": 1798848000000,
++          "max_downloads": 0
++        }
++      },
++      "Problem": {
++        "type": "object",
++        "properties": {
++          "detail": {
++            "description": "What is wrong, in words. For a field that does not fit (422) it is a list."
++          }
++        },
++        "example": {
++          "detail": "Transfer not found"
++        }
++      }
++    }
++  }
++}
+diff --git a/website/static/use/rest-api/send-file.mjs b/website/static/use/rest-api/send-file.mjs
+new file mode 100644
+index 00000000..82a0cbbc
+--- /dev/null
++++ b/website/static/use/rest-api/send-file.mjs
+@@ -0,0 +1,37 @@
++/* send-file.mjs: sends one file through the REST API of Send, encrypted on this machine, with the same code as send.sgit.ai.
++ *
++ *   git clone --depth 1 https://github.com/SGit-AI/SGit-AI__Website__Send__API
++ *   node send-file.mjs report.pdf          Node 22 or newer. No packages
++ *
++ * SEND_ACCESS_KEY  your access key    SEND_WORDS  a passphrase for the picture, if you want one    SEND_HOST  another server */
++import { readFile, writeFile } from 'node:fs/promises'
++import { basename } from 'node:path'
++import { crc32, deflateSync } from 'node:zlib'
++import * as send from './SGit-AI__Website__Send__API/releases/v0.1.3/send/send-api.js'
++
++const { SEND_ACCESS_KEY: accessToken, SEND_WORDS: passphrase, SEND_HOST: endpoint = 'https://send.sgraph.ai' } = process.env, file = process.argv[2]
++if (!file || !accessToken) { console.error('Give the name of a file, and set SEND_ACCESS_KEY'); process.exit(1) }
++
++// Encrypts the file, and then calls create, upload and complete.
++const api = new send.SendTransfers({ endpoint, accessToken })
++const { transferId, keyString, deleteSecret } = await api.send({ bytes: await readFile(file), filename: basename(file), expiresAt: Date.now() + 7 * 86400e3, revocable: true })
++    .catch(e => { console.error(`It was not sent. ${e.message} ${e.detail ?? ''}`); process.exit(1) })
++await writeFile(file + '.private.json', JSON.stringify({ key: keyString, delete_secret: deleteSecret, transfer_id: transferId }), { mode: 0o600 })
++
++// The picture: where the file is and its key, encrypted, as a QR code with no web address in it.
++const sealed = await send.secret.seal({ text: `1\n${transferId}\n${keyString}`, template: 'file', opens: passphrase ? 'passphrase' : 'open', passphrase, endsAt: null })
++const code = send.qr.modules(send.secret.toText(Buffer.concat([Buffer.from('file.'), sealed])), { ecc: 'M' })
++await writeFile(file + '.png', png(code))
++console.log(`${file}.png opens it at https://send.sgit.ai/open/, ${passphrase ? 'with your passphrase' : 'for whoever has it'}`)
++
++/** A QR code as a black and white PNG: 8 pixels for each square, and 4 squares of white around it. */
++function png({ size, dark }, scale = 8, quiet = 4) {
++    const side = (size + 2 * quiet) * scale, rows = Buffer.alloc((side + 1) * side), head = Buffer.alloc(13)
++    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
++        const r = Math.floor(y / scale) - quiet, c = Math.floor(x / scale) - quiet
++        rows[y * (side + 1) + 1 + x] = r >= 0 && c >= 0 && r < size && c < size && dark(r, c) ? 0 : 255
++    }
++    head.writeUInt32BE(side, 0); head.writeUInt32BE(side, 4); head[8] = 8
++    const part = (name, data) => { const body = Buffer.concat([Buffer.from(name), data]), out = Buffer.alloc(body.length + 8); out.writeUInt32BE(data.length); body.copy(out, 4); out.writeUInt32BE(crc32(body), body.length + 4); return out }
++    return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), part('IHDR', head), part('IDAT', deflateSync(rows)), part('IEND', Buffer.alloc(0))])
++}
+diff --git a/website/static/use/rest-api/send_file.py b/website/static/use/rest-api/send_file.py
+new file mode 100644
+index 00000000..91f2b522
+--- /dev/null
++++ b/website/static/use/rest-api/send_file.py
+@@ -0,0 +1,90 @@
++#!/usr/bin/env python3
++"""send_file.py: sends one file through the REST API of Send, encrypted on this machine.
++
++  python3 send_file.py send report.pdf          all of it: encrypt, send, make the picture
++
++  python3 send_file.py encrypt report.pdf       only encrypt, and then you send it with curl
++  python3 send_file.py picture report.pdf ID    make the picture for what curl sent
++  python3 send_file.py open report.pdf          get the file back and decrypt it, to check
++  python3 send_file.py delete report.pdf        take it back
++
++It needs: pip install cryptography segno
++SEND_ACCESS_KEY  your access key. Only send and delete need it. It goes in a header, and never in an address
++SEND_WORDS       a passphrase for the picture. Without it, whoever has the picture can open the file
++SEND_HOST        another server than https://send.sgraph.ai
++
++report.pdf.private.json holds the key of the file. Keep it, or delete it, but never send it."""
++import base64, binascii, hashlib, json, os, struct, sys, time, unicodedata, urllib.error, urllib.request
++from cryptography.hazmat.primitives.ciphers.aead import AESGCM
++
++HOST = os.environ.get('SEND_HOST', 'https://send.sgraph.ai')
++DAYS = 7
++b64 = lambda data: base64.urlsafe_b64encode(data).decode().rstrip('=')
++un64 = lambda text: base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
++
++def call(method, path, body=None, kind='application/json', **headers):
++    """One request to the server. What it says when it refuses is in "detail"."""
++    if method != 'GET': headers['x-sgraph-access-token'] = os.environ.get('SEND_ACCESS_KEY', '')
++    request = urllib.request.Request(HOST + path, body, {'content-type': kind, **headers}, method=method)
++    try:
++        with urllib.request.urlopen(request, timeout=60) as answer: return answer.read()
++    except urllib.error.HTTPError as e: sys.exit(f'The server said {e.code}: {e.read(300).decode(errors="replace")}')
++
++def keep(name, private):
++    """Only you can read this file."""
++    with os.fdopen(os.open(name + '.private.json', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f: json.dump(private, f)
++
++def encrypt(name):
++    """The encrypted file, and what the server is told about it: its size and its end, and not its name."""
++    with open(name, 'rb') as f: data = f.read()
++    about = json.dumps({'filename': os.path.basename(name)}).encode()
++    inside = b'SGMETA\0' + struct.pack('>I', len(about)) + about + data            # the name goes inside
++    key, iv, secret = os.urandom(32), os.urandom(12), b64(os.urandom(24))
++    with open(name + '.encrypted', 'wb') as f: f.write(iv + AESGCM(key).encrypt(iv, inside, None))
++    with open(name + '.create.json', 'w') as f:
++        json.dump({'file_size_bytes': len(data), 'content_type_hint': 'application/octet-stream', 'max_downloads': 0,
++                   'expires_at': int((time.time() + DAYS * 86400) * 1000), 'delete_auth_hash': hashlib.sha256(secret.encode()).hexdigest()}, f)
++    keep(name, {'key': b64(key), 'delete_secret': secret})
++
++def picture(name, transfer_id):
++    """A QR code that opens the file at send.sgit.ai/open/. It holds where the file is and its key, and no web address."""
++    import segno
++    with open(name + '.private.json') as f: private = json.load(f)
++    keep(name, {**private, 'transfer_id': transfer_id})
++    inside = bytes([4]) + b'file' + f'1\n{transfer_id}\n{private["key"]}'.encode()
++    words, iv = ' '.join(unicodedata.normalize('NFC', os.environ.get('SEND_WORDS', '')).split()), os.urandom(12)
++    if words:
++        label, start = b'\x12\0\0\0\0', os.urandom(16)
++        key = hashlib.pbkdf2_hmac('sha256', words.encode(), b64(start).encode(), 600000)
++    else:
++        label, start = b'\x11\0\0\0\0', os.urandom(32)
++        key = start
++    sealed = label + start + iv + AESGCM(key).encrypt(iv, inside, label)
++    sealed += struct.pack('>H', binascii.crc_hqx(sealed, 0xffff))
++    segno.make('s.' + b64(b'file.' + sealed), error='m', micro=False).save(name + '.png', scale=8, border=4)
++    print(f'{name}.png opens it at https://send.sgit.ai/open/' + (', with your passphrase' if words else ', for whoever has it'))
++
++def send(name):
++    encrypt(name)
++    with open(name + '.create.json', 'rb') as f: made = json.loads(call('POST', '/api/transfers/create', f.read()))
++    with open(name + '.encrypted', 'rb') as f: call('POST', f'/api/transfers/upload/{made["transfer_id"]}', f.read(), 'application/octet-stream')
++    call('POST', f'/api/transfers/complete/{made["transfer_id"]}')
++    picture(name, made['transfer_id'])
++
++def open_again(name):
++    with open(name + '.private.json') as f: private = json.load(f)
++    data = call('GET', f'/api/transfers/download/{private["transfer_id"]}')
++    inside = AESGCM(un64(private['key'])).decrypt(data[:12], data[12:], None)
++    start = 11 + struct.unpack('>I', inside[7:11])[0]
++    with open(name + '.opened', 'wb') as f: f.write(inside[start:])
++    print(f'{name}.opened is what came back')
++
++def delete(name):
++    with open(name + '.private.json') as f: private = json.load(f)
++    call('DELETE', f'/api/transfers/delete/{private["transfer_id"]}', **{'x-sgraph-transfer-delete-auth': private['delete_secret']})
++    print('It is gone from the server')
++
++if __name__ == '__main__':
++    do = {'send': send, 'encrypt': encrypt, 'picture': picture, 'open': open_again, 'delete': delete}.get(sys.argv[1] if len(sys.argv) > 1 else '')
++    if not do or len(sys.argv) != (4 if do is picture else 3): sys.exit(__doc__)
++    do(*sys.argv[2:])
+diff --git a/website/storyboards/07__an-agent-hands-over.json b/website/storyboards/07__an-agent-hands-over.json
+index c4bb6766..796e21c8 100644
+--- a/website/storyboards/07__an-agent-hands-over.json
++++ b/website/storyboards/07__an-agent-hands-over.json
+@@ -11,8 +11,8 @@
+    "/use/agents/"
+   ],
+   [
+-   "The Python example",
+-   "/use/"
++   "Use the REST API",
++   "/use/rest-api/"
+   ]
+  ],
+  "rule": "Every line a character says is the storyboard's, not a quote, and is marked not_a_quote; evidence panels quote this site's pages word for word, which the build checks.",
+@@ -138,20 +138,20 @@
+      ]
+     }
+    ],
+-   "note": "For a link another agent will open: a time bound rather than a download cap.",
++   "note": "For a file that another agent will open: a time bound rather than a download cap.",
+    "source": "use/agents/index.md"
+   },
+   {
+    "kind": "scene",
+    "setting": "none",
+-   "caption": "The link, and nothing else, in the reply",
++   "caption": "The picture, and nothing else, in the reply",
+    "cast": [
+     {
+      "who": "pip",
+      "pose": "wave",
+      "mood": "happy",
+      "x": 0.18,
+-     "says": "Here is the link. The key is in it. I logged neither.",
++     "says": "Here is the picture. The key is in it. I logged neither.",
+      "max": 18
+     },
+     {
+@@ -168,10 +168,10 @@
+      "x": 0.4,
+      "y": 560,
+      "to": 0.76,
+-     "label": "send.sgit.ai/open/#id/key"
++     "label": "report.pdf.png"
+     }
+    ],
+-   "note": "The decryption key lives in the link and nowhere else: not in node output, not in a result that is kept.",
++   "note": "The key of the file is in the picture and nowhere else: not in what a script prints, not in a result that is kept.",
+    "source": "use/agents/index.md",
+    "not_a_quote": true
+   },
+@@ -243,7 +243,7 @@
+    "setting": "none",
+    "caption": "The key, in one place",
+    "evidence": {
+-    "quote": "The decryption key is in the link, and nowhere else.",
++    "quote": "The key of the file is in the picture that you hand over.",
+     "source": "use/agents/index.md"
+    },
+    "cast": [
+@@ -282,8 +282,8 @@
+      "flip": true
+     }
+    ],
+-   "note": "The Python example on the use page is the whole hand-over in forty lines.",
+-   "source": "use/index.md"
++   "note": "The page about the REST API has a program for the whole hand-over.",
++   "source": "use/rest-api/index.md"
+   }
+  ]
+ }
