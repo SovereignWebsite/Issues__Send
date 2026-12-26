@@ -49,11 +49,28 @@ board.seats.forEach((name,j)=>{
   button.ondrop=e=>{e.preventDefault();if(e.dataTransfer.getData('text/plain')==='night-card')give(j)}
   seats.push(button);$('#chairs').append(button);face(j,'waits',roles[j])
 })
+// Shuffled positions carry the symbols. Neither the key nor its owner sets the cue.
+const cues=[
+  ['Moon','#3e3979','M34 4A22 22 0 1 0 58 38A20 20 0 0 1 34 4Z'],
+  ['Peak','#004e56','M3 48L24 11L34 27L43 17L62 48ZM19 30L26 26L30 30L24 20Z'],
+  ['Bolt','#894016','M35 3H53L37 24H54L17 60L27 34H10Z'],
+  ['Kite','#8a2f46','M32 3L55 24L32 51L9 24ZM31 55L24 60H40Z'],
+  ['Star','#16467a','M32 2L40 22L62 23L45 37L50 59L32 46L14 59L19 37L2 23L24 22Z']
+]
+function markCard(el,index){
+  const [name,colour,d]=cues[index]
+  const badge=document.createElement('span')
+  badge.className='cue'
+  badge.innerHTML='<svg aria-hidden="true" viewBox="0 0 64 64"><path fill="'+colour+'" fill-rule="evenodd" d="'+d+'"/></svg>'
+  badge.append(document.createTextNode(name))
+  el.prepend(badge)
+  el.cue=name
+}
 function select(el){
   if(busy)return
   selected=el
   for(const b of tray.children)b.setAttribute('aria-pressed',String(b===el))
-  say('Choose the owner of the '+board.cards[el.slotIndex]+' card.')
+  say('Choose the owner of the '+board.cards[el.slotIndex]+' card ('+el.cue+').')
 }
 function dispose(el){
   URL.revokeObjectURL(el.querySelector('img').src)
@@ -85,9 +102,10 @@ async function start(){
       el.ondragstart=e=>{select(el);e.dataTransfer.setData('text/plain','night-card')}
       deck.splice(Math.floor(Math.random()*(deck.length+1)),0,el)
     }
+    deck.forEach(markCard)
     tray.append(...deck)
     say('Pick a card, then its owner. You can also drag it.')
-    $('#help').textContent='The courier carries papers only. Check both numbers on the call with Finance.'
+    $('#help').textContent='The symbols help you find a card again. Only the numbers on the call can tell the two Tom cards apart.'
     deck[0].focus()
   }catch{
     say('Could not prepare the cards. Check your connection and try again.')
@@ -102,6 +120,7 @@ async function give(j){
   try{
     const i=selected.slotIndex,out=board.judge(i,j)
     if(out==='call'){
+      $('#call').textContent='Is the '+selected.cue+' card Tom’s?'
       face(j,'reads','Calling')
       const [a,b]=await Promise.all([api.pairNumber(me,people[i].card),api.pairNumber(people[1],me.card)])
       $('#mine').textContent=a.join(' ');$('#his').textContent=b.join(' ')
