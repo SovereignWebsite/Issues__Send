@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-289](../send-289/README.md) / **send-535**<br>
-> **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)
+> **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "also why are tests running once there is a failed one? isn't it better to stop it all immediately and fix that one?"

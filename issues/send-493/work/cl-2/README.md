@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-492](../../../send-492/README.md) / [send-493: Examples, 1: the public vault, with twelve things to open](../../README.md)<br>
 > **[Comment on issue #493](https://github.com/SovereignWebsite/Issues__Send/issues/493)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-493/)<br>
-> Pages: **work/cl-2/README.md**
+> Pages: **work/cl-2/README.md** · [work/cl-2-home/README.md](../cl-2-home/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. For v0.2.15, on top of `send-214-join` (7de688c0).

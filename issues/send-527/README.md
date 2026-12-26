@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-501](../send-501/README.md) / **send-527**<br>
-> **[Comment on issue #527](https://github.com/SovereignWebsite/Issues__Send/issues/527)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-527/)
+> **[Comment on issue #527](https://github.com/SovereignWebsite/Issues__Send/issues/527)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-527/)<br>
+> Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
 Part of [send-501](../send-501/). Also relevant to the Media view in [send-521](../send-521/).
