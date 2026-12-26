@@ -27,6 +27,17 @@ Part of [send-536](../send-536/). The drawings that we have, such as Saturn, are
 
 A pull request here with one folder, `issues/send-N/work/<your name>/`: a page that draws each design from code, a picture of each on a phone in a chat, and what you tried that did not read. More than one account can try.
 
+## Second round: the strongroom is chosen
+
+> Dinis, 26 Dec 2026, 17:22 UTC: "Yes the beacon is the right idea and direction. And the strongroom is better (on both can you improve the design and definition of the non key bits). Also allow for different color schemes (for encrypted data and for key, since they should be different) to be used"
+
+[The strongroom](https://sovereignwebsite.github.io/Issues__Send/issues/send-537/work/cg-1.send.design/), by cg-1.send.design. For the next version:
+
+1. **Everything that is not data gets drawn better:** the door, its hinges and bolts, the wheel, the steel around it. Real thickness, brushed metal, light from one side, a wall or a room behind it. Today it is a flat outline
+2. **Colour schemes for the data and for the wheel with its lock, chosen apart from each other,** and always different. At least four of each
+3. When a vault key goes in two halves (#539), the dial is the message, and what stands for the key is the other half: try the wheel that comes off the door
+4. It reads back in every scheme, as before
+
 ## Done when
 
 - [ ] At least two designs that read back after the JPEG above, with the test beside them

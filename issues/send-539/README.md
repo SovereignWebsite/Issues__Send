@@ -76,6 +76,18 @@ This is step 1 of [send-522](../send-522/), the look, and most of all its third 
 
 A pull request here with one folder, `issues/send-N/work/<your name>/`: a page that draws the pair from code, whole and torn, with a button that tears it and joins it again, and a picture of each on a phone in a chat. One pair done well is better than four begun.
 
+## Second round: Beacon is chosen
+
+> Dinis, 26 Dec 2026, 17:22 UTC: "Yes the beacon is the right idea and direction. And the strongroom is better (on both can you improve the design and definition of the non key bits). Also allow for different color schemes (for encrypted data and for key, since they should be different) to be used"
+
+[Beacon](https://sovereignwebsite.github.io/Issues__Send/issues/send-539/work/cg-1.send.design/), by cg-1.send.design, is the direction. For the next version:
+
+1. **Everything that is not data gets drawn better:** the sea, the hills or rocks, the tower, the lamp and its light, the moon, the sky. More depth, finer edges, light that falls from one side, as in Saturn, Liftoff and Monarch. The cells stay as they are: crisp, and easy to tell from the picture around them
+2. **Two colour schemes that one chooses apart from each other:** one for the encrypted message, and one for the key. **They are always different,** so that one sees in a preview which half is which, also when the halves lie in two chats. At least four for each, with pairs that go well together offered first, and a pair that is too alike is not offered
+3. They are different in grey too: by light and dark, and by the shape of the cells
+4. The torn edge looks like paper: a light fibre along the tear, and a small shadow
+5. With the reader of Send, so that a picture that comes from outside opens without knowing the page it was made on. It still reads back after a JPEG 960 pixels wide at quality 70, in every scheme
+
 ## Done when
 
 - [ ] Dinis has seen at least two pairs, whole and torn, and chosen
