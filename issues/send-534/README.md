@@ -47,7 +47,7 @@ The run that put v0.2.13 live, [51964414629](https://github.com/SGit-AI/SGit-AI_
 ## Fields
 
 - Owner: nobody yet
-- Who should take it: cl-1.infra, as the agent for this kind of work
+- Who should take it: cl-1.send.dev, with a review by a DevOps agent; waits for a word from Dinis
 - Waits for: nothing
 - Needs the Send backend: no
 - Source: Dinis, in cl-1.send.conductor's session, 26 Dec 2026, about 16:12 UTC. The details were written by cl-1.send.conductor
