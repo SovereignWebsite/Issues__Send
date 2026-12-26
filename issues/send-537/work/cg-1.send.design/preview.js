@@ -1,7 +1,7 @@
 // The offline preview follows the patch curves with decorative marks only.
 // check.py replaces these with real output from the Send drawing engine.
 const chats=document.querySelector('section')
-for(const plan of vaultPlans){
+for(const plan of [vaultPlans[0],vaultPlans[2]]){
   const card=document.createElement('article')
   card.innerHTML='<h2></h2><div class="phone"><b>Sample chat</b><figure><canvas width="800" height="1000"></canvas><figcaption>Vault key · Simulation</figcaption></figure></div><p></p>'
   card.querySelector('h2').textContent=plan.name
@@ -30,15 +30,43 @@ function preview(d,canvas,mood){
     }
   }
   ctx.textAlign='center';ctx.fillStyle=colours[night?3:0]
-  ctx.font='bold 84px Georgia';ctx.fillText('A vault key',800,221)
+  ctx.font='bold 84px Georgia';ctx.fillText(d===vaultPlans[2]?'The wheel':split?'The dial':'A vault key',800,221)
   ctx.font='54px system-ui';ctx.fillText('Simulation only',800,1835)
 }
-function paint(i){
-  document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
-  document.querySelectorAll('canvas').forEach((c,j)=>preview(vaultPlans[j],c,i))
+let dialChoice=0,wheelChoice=0,split=false
+const cards=chats.querySelectorAll('article')
+function paint(){
+  const dial=door(wheelChoice,split)
+  for(const [i,plan] of [dial,vaultPlans[2]].entries()){
+    const card=cards[i]
+    card.hidden=i===1&&!split
+    const label=split?(i?'Wheel · Key':'Dial · Message'):'The strongroom'
+    card.querySelector('h2').textContent=label
+    card.querySelector('figcaption').textContent=label+' · Simulation'
+    const canvas=card.querySelector('canvas')
+    const alt=split&&!i?'The wheel is off. The message stays on the door.':plan.alt
+    canvas.setAttribute('aria-label',alt)
+    card.querySelector('p').textContent=alt
+    if(!card.hidden) preview(plan,canvas,i?wheelChoice:dialChoice)
+  }
+  document.querySelectorAll('nav').forEach((row,i)=>{
+    row.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===(i?wheelChoice:dialChoice))))
+  })
 }
-vaultPlans[0].moods.forEach(({name},i)=>{
-  const b=document.createElement('button');b.textContent=name;b.onclick=()=>paint(i)
-  document.querySelector('nav').append(b)
+document.querySelectorAll('nav').forEach((row,i)=>{
+  vaultPlans[i?2:0].moods.forEach(({name,colours},j)=>{
+    const b=document.createElement('button')
+    b.innerHTML='<i></i>'+name
+    b.firstChild.style.background='linear-gradient(135deg,'+colours[1]+' 50%,'+colours[2]+' 50%)'
+    b.onclick=()=>{if(i)wheelChoice=j;else dialChoice=j;paint()}
+    row.append(b)
+  })
 })
-paint(0)
+const toggle=document.querySelector('#split')
+toggle.onclick=()=>{
+  split=!split
+  toggle.textContent=split?'Fit wheel':'Remove wheel'
+  toggle.setAttribute('aria-pressed',String(split))
+  paint()
+}
+paint()
