@@ -1,0 +1,522 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index ca5df0c0..568f9337 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -92,15 +92,17 @@ jobs:
+           set -euo pipefail
+           npm install --no-save --no-audit --no-fund playwright@1.56.1
+           npx playwright install --with-deps chromium
+-          node tests/test_app.mjs | tee /tmp/app.log
++          code=0; node tests/test_app.mjs | tee /tmp/app.log || code=$?
+           if grep -q '^SKIP' /tmp/app.log; then echo "::error::the app test skipped: $(grep -m1 '^SKIP' /tmp/app.log)"; exit 1; fi
++          if [ "$code" != 0 ]; then exit "$code"; fi
+       - name: The storyboards, validated by the kit and drawn in Chromium
+         env:
+           STORYBOARDS_API: ${{ github.workspace }}/.storyboards-api
+         run: |
+           set -euo pipefail
+-          node tests/test_storyboards.mjs | tee /tmp/sb.log
++          code=0; node tests/test_storyboards.mjs | tee /tmp/sb.log || code=$?
+           if grep -q '^SKIP' /tmp/sb.log; then echo "::error::the storyboards test skipped: $(grep -m1 '^SKIP' /tmp/sb.log)"; exit 1; fi
++          if [ "$code" != 0 ]; then exit "$code"; fi
+   parts:
+     # The home page with /admin/ and the menu, /secret/ with pictures on /send/, who can open it, opening one link after another, the contacts, the test agents, Google Drive against a pretend Google, the policy, the tools, a secret that is only ever a picture, the use cases, and the badges. One machine for each part, because
+     # reading pictures is heavy work.
+@@ -222,6 +224,9 @@ jobs:
+           npx playwright install --with-deps chromium
+           if [ "$PART" = agents ] || [ "${{ matrix.file }}" = photo ]; then python3 -m pip install --quiet --break-system-packages cryptography pillow pillow-heif==1.9.0; fi
+           if [ "${{ matrix.file }}" = rest ]; then python3 -m pip install --quiet --break-system-packages cryptography segno==1.6.6; fi
+-          node --test tests/test_${{ matrix.file }}.mjs | tee /tmp/part.log
++          # two tests compare us with the sgit program itself. Without it they are skipped one by one, which no check here sees
++          case "${{ matrix.file }}" in lock|key_card) python3 -m pip install --quiet --break-system-packages sgit-ai==0.27.0; sgit --help > /dev/null;; esac
++          code=0; node --test tests/test_${{ matrix.file }}.mjs | tee /tmp/part.log || code=$?
+           if grep -qE '^(# )?SKIP' /tmp/part.log; then echo "::error::the test skipped: $(grep -m1 -E 'SKIP' /tmp/part.log)"; exit 1; fi
++          if [ "$code" != 0 ]; then exit "$code"; fi
+           if ! grep -qE '^(#|ℹ) pass [1-9]' /tmp/part.log; then echo "::error::no test ran for the part $PART"; exit 1; fi
+diff --git a/tests/browser.mjs b/tests/browser.mjs
+index 7c394757..9a6e0335 100644
+--- a/tests/browser.mjs
++++ b/tests/browser.mjs
+@@ -8,11 +8,12 @@ import { existsSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { page as local } from '../tools/serve.mjs'
++import { stop } from './stop.mjs'
+ 
+ export const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www'), WAIT = Number(process.env.WAIT) || 60000
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-export const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
++export { stop }
+ if (!existsSync(path.join(RELEASE, 'send/send-keys.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'contacts/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ export const send = await import(path.join(RELEASE, 'send/send-api.js'))
+diff --git a/tests/stop.mjs b/tests/stop.mjs
+new file mode 100644
+index 00000000..6c3b9d4f
+--- /dev/null
++++ b/tests/stop.mjs
+@@ -0,0 +1,8 @@
++/* stop.mjs: what every test does when something that it needs is not here. Nothing was tested then, so it ends with an error and says what is missing (Issues__Send #289).
++ * A skip that is meant: MAY_SKIP=yes node --test tests/test_X.mjs. At GitHub nobody sets that, and ci.yml looks for the word SKIP as well.
++ * tools/check.py refuses a test that ends well in a way of its own. */
++export const stop = why => {
++    const meant = process.env.MAY_SKIP === 'yes'
++    console.log(`SKIP: ${why}${meant ? '' : '. Nothing was tested, so this is a failure. Is that meant? Set MAY_SKIP=yes'}`)
++    process.exit(meant ? 0 : 1)
++}
+diff --git a/tests/test_agents.mjs b/tests/test_agents.mjs
+index 4b0e3347..2731b38d 100644
+--- a/tests/test_agents.mjs
++++ b/tests/test_agents.mjs
+@@ -4,8 +4,8 @@
+  *
+  *   node --test tests/test_agents.mjs
+  *
+- * See browser.mjs for what it needs, and Python with cryptography and pillow. It prints SKIP when something is missing, and CI
+- * treats a skip as a failure. */
++ * See browser.mjs for what it needs, and Python with cryptography and pillow. When something is missing it says SKIP
++ * and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { execFile, execFileSync } from 'node:child_process'
+diff --git a/tests/test_app.mjs b/tests/test_app.mjs
+index d1fdc1af..4fde8d8e 100644
+--- a/tests/test_app.mjs
++++ b/tests/test_app.mjs
+@@ -14,6 +14,7 @@ import path from 'path'
+ import { execSync } from 'child_process'
+ import { forThisMachine } from '../tools/serve.mjs'
+ import { oldLink } from './old-link.mjs'
++import { stop } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ 
+@@ -27,13 +28,13 @@ const CORS = { 'access-control-allow-origin': '*' }
+ let failed = 0
+ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++ }
+ 
+-if (!fs.existsSync(path.join(RELEASE, 'send/send-api.js'))) { console.log(`SKIP: the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`); process.exit(0) }
+-if (!fs.existsSync(path.join(WWW, 'index.html'))) { console.log('SKIP: www/ is not built; run python3 tools/build.py'); process.exit(0) }
++if (!fs.existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
++if (!fs.existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ 
+ async function playwright() {
+     try { return await import('playwright') } catch (e) {
+         try { const g = execSync('npm root -g').toString().trim(); return await import(path.join(g, 'playwright', 'index.mjs')) }
+-        catch (e2) { console.log('SKIP: playwright is not installed'); process.exit(0) }
++        catch (e2) { stop('playwright is not installed') }
+     }
+ }
+ const serve = (root) => new Promise(resolve => {
+@@ -53,7 +54,7 @@ const origin = `http://127.0.0.1:${site.address().port}`
+ const pw = await playwright()
+ let browser
+ try { browser = await pw.chromium.launch() } catch (e) {
+-    try { browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }) } catch (e2) { console.log('SKIP: chromium is not available'); process.exit(0) }
++    try { browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }) } catch (e2) { stop('chromium is not available') }
+ }
+ const ctx = await browser.newContext({ acceptDownloads: true })
+ const apiHits = []
+diff --git a/tests/test_contacts.mjs b/tests/test_contacts.mjs
+index 335550ba..857595ba 100644
+--- a/tests/test_contacts.mjs
++++ b/tests/test_contacts.mjs
+@@ -2,7 +2,7 @@
+  *
+  *   node --test tests/test_contacts.mjs
+  *
+- * See browser.mjs for what it needs. It prints SKIP when that is missing, and CI treats a skip as a failure. */
++ * See browser.mjs for what it needs. When that is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { spawnSync } from 'node:child_process'
+diff --git a/tests/test_file_picture.mjs b/tests/test_file_picture.mjs
+index 2d5838c5..4ea431d3 100644
+--- a/tests/test_file_picture.mjs
++++ b/tests/test_file_picture.mjs
+@@ -6,7 +6,7 @@
+  *   node --test tests/test_file_picture.mjs
+  *
+  * The encryption is the pinned release of the SG/Send API (SEND_API=<checkout>, as in test_lock.mjs). The browser part needs
+- * Playwright and Chromium. It prints SKIP when the release or Playwright is missing. CI treats a skip as a failure. */
++ * Playwright and Chromium. When the release or Playwright is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -16,11 +16,11 @@ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { waves, photo, LOOKS, CARDS, DESIGNS } from '../website/assets/secret/file-picture-art.mjs'
+ import { makePicture, makePixels, sizeFor, cardHeight, toPng, readPicture, openPicture, pixelsOf, PictureError, SAY, LIMITS } from '../website/assets/secret/file-picture.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ const send = await import(path.join(RELEASE, 'send/send-api.js'))
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+diff --git a/tests/test_file_picture_page.mjs b/tests/test_file_picture_page.mjs
+index 7dba63b7..2d65e095 100644
+--- a/tests/test_file_picture_page.mjs
++++ b/tests/test_file_picture_page.mjs
+@@ -6,7 +6,7 @@
+  *   node --test tests/test_file_picture_page.mjs
+  *
+  * Serves www/ on a local port, with the pinned release of the SG/Send API (SEND_API=<checkout>), as test_lock.mjs. SHOTS=/some/folder
+- * keeps pictures at 390 and 1280 px. It prints SKIP when the release, Playwright, Chromium or www/ is missing. CI treats a skip as a failure. */
++ * keeps pictures at 390 and 1280 px. When the release, Playwright, Chromium or www/ is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -16,11 +16,11 @@ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { createHash } from 'node:crypto'
+ import { forThisMachine } from '../tools/serve.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'send/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index e11bddb6..d8318c78 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -5,7 +5,7 @@
+  * The real pages, the pinned release of the API (SEND_API=<checkout>), and a pretend Google on another port (pretend-google.mjs): a sign-in
+  * page that cuts the tie to its opener as Google's may, uploads in pieces that can lose the connection, sharing, the
+  * public address, and the bin. Nothing here reaches the real Google. AXE=/path/to/axe-core adds the accessibility check,
+- * SHOTS=/some/folder keeps pictures. It prints SKIP when something is missing. CI treats a skip as a failure. */
++ * SHOTS=/some/folder keeps pictures. When something is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -18,6 +18,7 @@ import path from 'node:path'
+ import { forThisMachine } from '../tools/serve.mjs'
+ import { pretend, SCOPE, CLIENT, KEY, UNIT } from './pretend-google.mjs'
+ import { oldLink } from './old-link.mjs'
++import { stop } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ 
+@@ -25,7 +26,6 @@ process.env.LC_ALL ??= 'C.UTF-8'          // Chromium reads the names of files o
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index d6d06551..5dff6b1f 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -4,7 +4,7 @@
+  *
+  * Serves www/ and the pinned release of the API, as test_secret.mjs does (SEND_API=<checkout>).
+  * PART=home, look or size runs one part. AXE=/path/to/axe-core adds the accessibility check. SHOTS=/some/folder keeps pictures.
+- * It prints SKIP when the release, Playwright, Chromium or www/ is missing. CI treats a skip as a failure. */
++ * When the release, Playwright, Chromium or www/ is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -13,12 +13,12 @@ import { existsSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { countSteps } from './browser.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const json = async f => JSON.parse(await readFile(path.join(ROOT, f), 'utf8'))
+ const pin = await json('tools/api.json'), site = await json('website/site.json'), admin = await json('website/data/admin.json'), { version } = await json('tools/version.json'), FREE = !!(await json('website/data/free.json')).key      // the words differ while the site has a free access key
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-secret.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+diff --git a/tests/test_key_card.mjs b/tests/test_key_card.mjs
+index ced602f1..25235a4c 100644
+--- a/tests/test_key_card.mjs
++++ b/tests/test_key_card.mjs
+@@ -7,7 +7,7 @@
+  *
+  *   node --test tests/test_key_card.mjs
+  *
+- * The encryption is the pinned release of the SG/Send API (SEND_API=<checkout>, as in test_lock.mjs). It prints SKIP when that is missing. */
++ * The encryption is the pinned release of the SG/Send API (SEND_API=<checkout>, as in test_lock.mjs). When that is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
+@@ -16,11 +16,12 @@ import { execFileSync } from 'node:child_process'
+ import os from 'node:os'
+ import path from 'node:path'
+ import * as card from '../website/assets/secret/key-card.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) { console.log(`SKIP: the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`); process.exit(0) }
++if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ const send = await import(path.join(RELEASE, 'send/send-api.js'))
+ const refused = (promise, code) => assert.rejects(promise, e => { assert.ok(e instanceof card.CardError, String(e)); assert.equal(e.code, code, e.message); assert.equal(e.message, card.SAY[code] ?? e.message); return true })
+ const pem = (name, der) => `-----BEGIN ${name}-----\n${Buffer.from(der).toString('base64').replace(/.{1,64}/g, '$&\n')}-----END ${name}-----\n`
+diff --git a/tests/test_keys_picture.mjs b/tests/test_keys_picture.mjs
+index e2ef1b03..55f70420 100644
+--- a/tests/test_keys_picture.mjs
++++ b/tests/test_keys_picture.mjs
+@@ -8,7 +8,7 @@
+  *   node --test tests/test_swap.mjs
+  *
+  * Serves www/ with the pinned release of the SG/Send API (SEND_API=<checkout>), as test_lock.mjs. AXE=<axe-core> adds the accessibility
+- * check, SHOTS=<folder> keeps pictures at 390 and 1280 px. It prints SKIP when something it needs is missing. CI treats a skip as a failure. */
++ * check, SHOTS=<folder> keeps pictures at 390 and 1280 px. When something it needs is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -17,11 +17,11 @@ import { existsSync, mkdirSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { forThisMachine } from '../tools/serve.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { startServer } = await import(path.join(RELEASE, 'tests/server.mjs'))
+diff --git a/tests/test_lock.mjs b/tests/test_lock.mjs
+index e4a2a4a2..90a89c45 100644
+--- a/tests/test_lock.mjs
++++ b/tests/test_lock.mjs
+@@ -6,7 +6,7 @@
+  * Serves www/ on a local port, and the SG/Send API in memory. Requests for https://api.send.sgit.ai/<release>/ are answered from
+  * the pinned release in SEND_API=<checkout>, or ../SGit-AI__Website__Send__API, as in test_app.mjs. A key of 4096 bits is slow to
+  * make, so one is made in the browser and one here. AXE=/path/to/axe-core adds the accessibility check. SHOTS=/some/folder keeps
+- * pictures. It prints SKIP when the release, Playwright, Chromium or www/ is missing. CI treats a skip as a failure. */
++ * pictures. When the release, Playwright, Chromium or www/ is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -16,6 +16,7 @@ import { execSync, spawnSync } from 'node:child_process'
+ import path from 'node:path'
+ import { forThisMachine } from '../tools/serve.mjs'
+ import { oldLink } from './old-link.mjs'
++import { stop } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ /** One box (Issues__Send #385): a secret begins when something is typed in it, and its field is then empty again for the test; a file
+@@ -30,7 +31,6 @@ async function asFile(page) { if (await page.locator('#start-again').isVisible()
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-keys.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'send/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const send = await import(path.join(RELEASE, 'send/send-api.js')), { startServer } = await import(path.join(RELEASE, 'tests/server.mjs'))
+diff --git a/tests/test_obs.mjs b/tests/test_obs.mjs
+index ad67ddfa..5f23603d 100644
+--- a/tests/test_obs.mjs
++++ b/tests/test_obs.mjs
+@@ -5,16 +5,16 @@
+  * Every page is served from www/ as https://send.sgit.ai, so the counter believes it is live. Requests to the note host
+  * (dev.send.sgraph.ai) are answered here and never leave this machine; every other outside request is refused. The
+  * notes are read with SGObs.sent(), which lists them as they were before they were sealed.
+- * It prints SKIP when Playwright, Chromium or www/ is missing. CI treats a skip as a failure. */
++ * When Playwright, Chromium or www/ is missing it says SKIP and fails: stop.mjs. */
+ import { test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
+ import { existsSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(WWW, 'secret/done/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+ const TYPES = { '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json' }
+diff --git a/tests/test_policy.mjs b/tests/test_policy.mjs
+index 715231a0..b92cd33f 100644
+--- a/tests/test_policy.mjs
++++ b/tests/test_policy.mjs
+@@ -4,7 +4,7 @@
+  *
+  * The other tests serve the pages from this machine, with this machine added to the policy (tools/serve.mjs). Here https://send.sgit.ai
+  * is answered with the files of www/ as they are, https://api.send.sgit.ai with the pinned release (SEND_API=<checkout>), and
+- * https://send.sgraph.ai by the SG/Send API in memory. Nothing reaches the real ones. CI treats a SKIP as a failure. */
++ * https://send.sgraph.ai by the SG/Send API in memory. Nothing reaches the real ones. When something is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { createHash } from 'node:crypto'
+@@ -16,11 +16,11 @@ import http from 'node:http'
+ import path from 'node:path'
+ import { TYPES, page as localPage } from '../tools/serve.mjs'
+ import { oldLink } from './old-link.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www'), SITE = 'https://send.sgit.ai', SERVER = 'https://send.sgraph.ai', FAR = 'https://stranger.example'
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 285c2731..531d5a48 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -4,7 +4,7 @@
+  *
+  *   node --test tests/test_problems.mjs
+  *
+- * See browser.mjs for what it needs. It prints SKIP when something is missing, and CI treats a skip as a failure. */
++ * See browser.mjs for what it needs. When something is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
+diff --git a/tests/test_rest.mjs b/tests/test_rest.mjs
+index b0559977..5aae392d 100644
+--- a/tests/test_rest.mjs
++++ b/tests/test_rest.mjs
+@@ -10,10 +10,10 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { createHash } from 'node:crypto'
+-import { ROOT, WWW, WAIT, start, end, visitor, go, toOpen, look, saved } from './browser.mjs'
++import { ROOT, WWW, WAIT, start, end, stop, visitor, go, toOpen, look, saved } from './browser.mjs'
+ import { twin, memory, TWIN_KEY } from '../tools/twin/send.mjs'
+ 
+-try { execFileSync('python3', ['-c', 'import cryptography, segno'], { stdio: 'ignore' }) } catch { console.error('SKIP: nothing was tested. Run this first: python3 -m pip install cryptography segno'); process.exit(1) }          // a failure, and not a skip that looks like a pass
++try { execFileSync('python3', ['-c', 'import cryptography, segno'], { stdio: 'ignore' }) } catch { stop('run this first: python3 -m pip install cryptography segno') }
+ const AT = path.join(WWW, 'use/rest-api'), md = await readFile(path.join(AT, 'index.md'), 'utf8'), api = JSON.parse(await readFile(path.join(AT, 'openapi.json'), 'utf8'))
+ /** The commands under one heading of the page, as they stand there. */
+ const commands = (text, heading) => { const part = text.split(/\n## /).find(p => p.startsWith(heading)), all = [...part?.matchAll(/```\w+\n([^]*?)\n```/g) ?? []].map(m => m[1]); assert.ok(all.length, heading); return all.join('\n') }
+diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
+index 256e8895..c09efda5 100644
+--- a/tests/test_secret.mjs
++++ b/tests/test_secret.mjs
+@@ -8,7 +8,7 @@
+  * WHERE=/use-cases/send-a-password/ runs the parts reading, refusing and pictures on that page, which has the same product on it (issue 303). It starts with
+  * the form, so each visit first presses the button that leads to the first screen of /secret/; and it has decided for a drawing.
+  * AXE=/path/to/axe-core adds the accessibility check. SHOTS=/some/folder keeps a picture of every screen.
+- * It prints SKIP when the release, Playwright, Chromium or www/ is missing. CI treats a skip as a failure.
++ * When the release, Playwright, Chromium or www/ is missing it says SKIP and fails: stop.mjs.
+  *
+  * No test here measures time, because a busy machine is slower. The reader of the strip stops after 2 seconds, so the
+  * tests give it more, see `patient`. How much work a large picture is, is counted in pixels. */
+@@ -21,13 +21,13 @@ import { execSync } from 'node:child_process'
+ import { createHash } from 'node:crypto'
+ import path from 'node:path'
+ import { DRAWINGS } from '../website/assets/secret/drawn/index.mjs'
++import { stop } from './stop.mjs'
+ /** "Who can open it" and "Where" are under "More choices" (Issues__Send #385): open it, then choose. */
+ const choice = async (page, selector) => { const more = page.locator('#more'); if (await more.count() && !(await more.evaluate(d => d.open))) await page.click('#more summary'); await page.check(selector) }
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www'), ASSETS = path.join(WWW, 'assets/secret')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')), API = `${pin.host}/${pin.release}/`
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-secret.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'secret/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { seal, fromText, toText, checksum } = await import(path.join(RELEASE, 'send/send-secret.js'))
+diff --git a/tests/test_storyboards.mjs b/tests/test_storyboards.mjs
+index d36b8464..2c04dd5d 100644
+--- a/tests/test_storyboards.mjs
++++ b/tests/test_storyboards.mjs
+@@ -13,6 +13,7 @@ import http from 'http'
+ import path from 'path'
+ import { createRequire } from 'module'
+ import { execSync } from 'child_process'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+ const WWW = path.join(ROOT, 'www')
+@@ -24,8 +25,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
+ let failed = 0
+ const check = (ok, what) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++ }
+ 
+-if (!fs.existsSync(path.join(KIT, 'storyboard.js'))) { console.log(`SKIP: the pinned kit ${pin.release} is not at ${KIT}; set STORYBOARDS_API=<a checkout of ${pin.host}>`); process.exit(0) }
+-if (!fs.existsSync(path.join(WWW, 'storyboards/index.html'))) { console.log('SKIP: www/ is not built; run python3 tools/build.py'); process.exit(0) }
++if (!fs.existsSync(path.join(KIT, 'storyboard.js'))) stop(`the pinned kit ${pin.release} is not at ${KIT}; set STORYBOARDS_API=<a checkout of ${pin.host}>`)
++if (!fs.existsSync(path.join(WWW, 'storyboards/index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ 
+ // --- Node: the kit's own validator over every storyboard ----------------------------------------------------------
+ const require = createRequire(import.meta.url)
+@@ -46,7 +47,7 @@ check(pinManifest.release === pin.release && (pinManifest.files || []).every(f =
+ async function playwright() {
+     try { return await import('playwright') } catch (e) {
+         try { const g = execSync('npm root -g').toString().trim(); return await import(path.join(g, 'playwright', 'index.mjs')) }
+-        catch (e2) { console.log('SKIP: playwright is not installed'); process.exit(0) }
++        catch (e2) { stop('playwright is not installed') }
+     }
+ }
+ const site = http.createServer((req, res) => {
+@@ -60,7 +61,7 @@ const origin = `http://127.0.0.1:${site.address().port}`
+ const pw = await playwright()
+ let browser
+ try { browser = await pw.chromium.launch() } catch (e) {
+-    try { browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }) } catch (e2) { console.log('SKIP: chromium is not available'); process.exit(0) }
++    try { browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }) } catch (e2) { stop('chromium is not available') }
+ }
+ const ctx = await browser.newContext()
+ await ctx.route(`${pin.host}/**`, route => {
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 5ce17518..8ee60533 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -6,7 +6,7 @@
+  *   node --test tests/test_swap.mjs
+  *
+  * Serves www/ with the pinned release of the SG/Send API (SEND_API=<checkout>), as test_lock.mjs. AXE=<axe-core> adds the accessibility
+- * check, SHOTS=<folder> keeps pictures at 390 and 1280 px. It prints SKIP when something it needs is missing. CI treats a skip as a failure. */
++ * check, SHOTS=<folder> keeps pictures at 390 and 1280 px. When something it needs is missing it says SKIP and fails: stop.mjs. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+@@ -15,11 +15,11 @@ import { existsSync, mkdirSync } from 'node:fs'
+ import { execSync } from 'node:child_process'
+ import path from 'node:path'
+ import { forThisMachine } from '../tools/serve.mjs'
++import { stop } from './stop.mjs'
+ 
+ const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
+ const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release)
+-const stop = why => { console.log('SKIP: ' + why); process.exit(0) }
+ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned release ${pin.release} is not at ${RELEASE}; set SEND_API=<a checkout of ${pin.host}>`)
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { startServer } = await import(path.join(RELEASE, 'tests/server.mjs'))
+diff --git a/tools/check.py b/tools/check.py
+index 1e81fd6a..fc5731fa 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -104,6 +104,11 @@ class Gate:
+                 r = subprocess.run([sys.executable, '-m', 'py_compile', str(f)], capture_output=True, text=True)
+                 if r.returncode: self.fail(f'py_compile {f.relative_to(ROOT)}: {r.stderr.strip()[:200]}')
+ 
++    def skips(self):
++        """A test that cannot run fails, and only tests/stop.mjs may say that a skip is meant (Issues__Send #289)."""
++        for f in sorted((ROOT / 'tests').glob('*.mjs')):
++            if f.name != 'stop.mjs' and re.search(r'process\.exit\(\s*(0\s*)?\)|[\'"`]SKIP', f.read_text(encoding='utf-8')): self.fail(f'tests/{f.name}: ends well when it did not run. Use stop() from tests/stop.mjs')
++
+     def links(self):
+         print('== links, twins, llms.txt, origins')
+         pages = sorted(p for p in WWW.rglob('*.html'))
+@@ -423,7 +428,7 @@ class Gate:
+         self.run_step('python3 tools/modes.py --check', [sys.executable, 'tools/modes.py', '--check'])
+         self.run_step('python3 tools/hashes.py --check', [sys.executable, 'tools/hashes.py', '--check'])
+         self.run_step('python3 tools/words.py', [sys.executable, 'tools/words.py'])
+-        self.syntax(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.versions()
++        self.syntax(); self.skips(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.versions()
+         for a in self.advisories: print(f'advisory: {a}')
+         for f in self.failures: print(f'FAIL: {f}')
+         print(f'gate: {"PASSED" if not self.failures else "FAILED"} ({len(self.failures)} failure(s), {len(self.advisories)} advisory)')
