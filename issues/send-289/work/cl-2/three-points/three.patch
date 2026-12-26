@@ -1,0 +1,356 @@
+diff --git a/tests/test_rest.mjs b/tests/test_rest.mjs
+index 068af87c..b0559977 100644
+--- a/tests/test_rest.mjs
++++ b/tests/test_rest.mjs
+@@ -6,22 +6,26 @@ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+ import { execFile, execFileSync } from 'node:child_process'
+-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
++import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+-import { ROOT, WWW, WAIT, start, end, stop, visitor, go, toOpen, look, saved } from './browser.mjs'
++import { createHash } from 'node:crypto'
++import { ROOT, WWW, WAIT, start, end, visitor, go, toOpen, look, saved } from './browser.mjs'
+ import { twin, memory, TWIN_KEY } from '../tools/twin/send.mjs'
+ 
+-try { execFileSync('python3', ['-c', 'import cryptography, segno'], { stdio: 'ignore' }) } catch { stop('python3 with cryptography and segno is not here') }
++try { execFileSync('python3', ['-c', 'import cryptography, segno'], { stdio: 'ignore' }) } catch { console.error('SKIP: nothing was tested. Run this first: python3 -m pip install cryptography segno'); process.exit(1) }          // a failure, and not a skip that looks like a pass
+ const AT = path.join(WWW, 'use/rest-api'), md = await readFile(path.join(AT, 'index.md'), 'utf8'), api = JSON.parse(await readFile(path.join(AT, 'openapi.json'), 'utf8'))
+ /** The commands under one heading of the page, as they stand there. */
+-const commands = (text, heading) => { const m = new RegExp(`\\n## ${heading}[^\\n]*\\n[^]*?\`\`\`\\w+\\n([^]*?)\\n\`\`\``).exec(text); assert.ok(m, heading); return m[1] }
+-const API = path.resolve(process.env.SEND_API ?? path.join(ROOT, '..', 'SGit-AI__Website__Send__API'))
++const commands = (text, heading) => { const part = text.split(/\n## /).find(p => p.startsWith(heading)), all = [...part?.matchAll(/```\w+\n([^]*?)\n```/g) ?? []].map(m => m[1]); assert.ok(all.length, heading); return all.join('\n') }
++const RELEASE = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')).release)
+ const NAME = 'réport & notes.txt', TEXT = 'Made-up numbers for a made-up report: 42.\n'
+ let box, server, host, log, sg
+ 
+ before(async () => {
+-    await start(); box = await mkdtemp(path.join(tmpdir(), 'rest-')); sg = twin({ storage: memory() }); log = []
++    await start(); box = await mkdtemp(path.join(tmpdir(), 'rest-'))
++    // api.send.sgit.ai for the program in Node: the checkout of the release, and no network. BAD: a file that somebody changed. Each file that was asked for is written down
++    await writeFile(path.join(box, 'release.mjs'), `import { appendFileSync, readFileSync } from 'node:fs'\nconst real = fetch, R = 'https://api.send.sgit.ai/v0.1.3/'\nglobalThis.fetch = async (u, i) => { if (!String(u).startsWith(R)) return real(u, i); const f = String(u).slice(R.length); appendFileSync('asked.txt', f + '\\n'); return new Response(readFileSync(${JSON.stringify(RELEASE)} + '/' + f) + (f === process.env.BAD ? ' ' : '')) }\n`)
++    sg = twin({ storage: memory() }); log = []
+     server = http.createServer(async (q, r) => {
+         const parts = []; for await (const p of q) parts.push(p)
+         const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*, x-sgraph-access-token, content-type', 'access-control-allow-methods': '*' }
+@@ -37,11 +41,11 @@ after(async () => { server?.closeAllConnections(); server?.close(); await end();
+ async function room(name = 'report.pdf') {
+     const at = await mkdtemp(path.join(box, 'r-')); await writeFile(path.join(at, name), TEXT)
+     for (const f of ['send_file.py', 'send-file.mjs']) await copyFile(path.join(AT, f), path.join(at, f))
+-    await symlink(API, path.join(at, 'SGit-AI__Website__Send__API')); sg.reset(); log.length = 0; return at
++    sg.reset(); log.length = 0; return at
+ }
+-/** Runs commands in bash. Only what would leave this machine or change it is taken out: pip and git. The access key and the address of the server are ours. */
+-const run = (cwd, script, env = {}) => new Promise(ok => execFile('bash', ['-c', 'set -euo pipefail\n' + script.replace(/^(pip install|git clone) .*$/gm, ':').replace('SEND_ACCESS_KEY=...', `SEND_ACCESS_KEY=${env.SEND_ACCESS_KEY ?? TWIN_KEY}`).replace('SEND_HOST=https://send.sgraph.ai', `SEND_HOST=${host}`)],
+-    { cwd, env: { PATH: process.env.PATH, HOME: process.env.HOME, PYTHONUTF8: '1', SEND_HOST: host, SEND_ACCESS_KEY: TWIN_KEY, ...env } }, (e, out, err) => ok({ code: e?.code ?? 0, out: out + err })))
++/** Runs commands in bash. Only pip is taken out. The access key, which is also what is typed, and the address of the server are ours. */
++const run = (cwd, script, env = {}) => new Promise(ok => { const child = execFile('bash', ['-c', 'set -euo pipefail\n' + script.replace(/^pip install .*$/gm, ':').replace('SEND_HOST=https://send.sgraph.ai', `SEND_HOST=${host}`)],
++    { cwd, env: { PATH: process.env.PATH, HOME: process.env.HOME, PYTHONUTF8: '1', NODE_OPTIONS: `--import=${path.join(box, 'release.mjs')}`, SEND_HOST: host, SEND_ACCESS_KEY: TWIN_KEY, ...env } }, (e, out, err) => ok({ code: e?.code ?? 0, out: out + err })); child.stdin.on('error', () => {}); child.stdin.end((env.SEND_ACCESS_KEY ?? TWIN_KEY) + '\n') })
+ /** Gives the picture to /open/ in a new browser, and gives { name, body } of what a person saves there. */
+ async function opened(picture, words) {
+     const v = await visitor(), { page } = v; await page.goto('about:blank'); await v.context.addInitScript(h => { if (location.protocol === 'http:') localStorage.setItem('send.sgit.ai.endpoint', h) }, host)
+@@ -77,6 +81,38 @@ test('check it and take it back, with Python, whoever sent it', async () => {
+         did = await run(at, 'python3 send_file.py open report.pdf'); assert.equal(did.code, 1); assert.match(did.out, /The server said 404/)
+     }
+ })
++/** Runs a command in a terminal of its own, and types an answer after each question. Gives what stood on the screen. */
++const typed = (cwd, command, answers) => new Promise((ok, no) => execFile('python3', ['-c', `import os, pty, sys, time
++pid, fd = pty.fork()
++if pid == 0: os.execvp(sys.argv[1], sys.argv[1:])
++screen, answers = b'', ${JSON.stringify(answers)}
++while True:
++    try: data = os.read(fd, 4096)
++    except OSError: break
++    if not data: break
++    screen += data
++    if answers and screen.endswith(b': '): time.sleep(.3); os.write(fd, answers.pop(0).encode() + b'\\r')
++sys.stdout.buffer.write(screen); sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))`, ...command], { cwd, timeout: WAIT, env: { PATH: process.env.PATH, HOME: process.env.HOME, PYTHONUTF8: '1', NODE_OPTIONS: `--import=${path.join(box, 'release.mjs')}`, SEND_HOST: host } }, (e, out, err) => e ? no(new Error(out + err)) : ok(out)))
++for (const command of [['python3', 'send_file.py', 'send', 'report.pdf'], ['node', 'send-file.mjs', 'report.pdf']]) test(`${command[0]}: it asks for the access key and the passphrase, and shows neither`, async () => {
++    const at = await room(), screen = await typed(at, command, [TWIN_KEY, 'made-up words one', 'made-up words two', 'six  made-up words', 'six made-up words']); threeCalls(); await serverKnowsNothing(at, 'report.pdf')
++    assert.match(screen, /access key \(it is not shown\)/); assert.match(screen, /That was not the same/); assert.match(screen, /with your passphrase/); assert.ok(!screen.includes(TWIN_KEY) && !screen.includes('made-up words'), screen)
++    assert.equal((await opened(await readFile(path.join(at, 'report.pdf.png')), 'six made-up words')).text, TEXT)
++    const open = await room(); assert.match(await typed(open, command, [TWIN_KEY, '']), /for whoever has it/)
++})
++test('files with a key in them are always new, and only their owner can read them', async () => {
++    for (const script of ['python3 send_file.py send report.pdf', 'node send-file.mjs report.pdf', commands(md, 'curl')]) {
++        const at = await room(), old = ['report.pdf.private.json', 'key.txt']; for (const f of old) await writeFile(path.join(at, f), 'old', { mode: 0o644 })
++        const did = await run(at, script); assert.equal(did.code, 0, did.out); for (const f of script.includes('key.txt') ? old : old.slice(0, 1)) { const s = await stat(path.join(at, f)); assert.equal(s.mode & 0o777, 0o600, `${script.slice(0, 30)} ${f}`); assert.notEqual(await readFile(path.join(at, f), 'utf8'), 'old') }
++    }
++})
++test('the program in Node runs only the code that we released', async () => {
++    const program = await readFile(path.join(AT, 'send-file.mjs'), 'utf8'), list = await readFile(path.join(ROOT, 'tools/api-manifest.json')); assert.ok(program.includes(createHash('sha256').update(list).digest('hex')), 'the hash of the list of this release'); assert.ok(program.includes(path.basename(RELEASE)))
++    const asked = async at => (await readFile(path.join(at, 'asked.txt'), 'utf8').catch(() => '')).split('\n').filter(Boolean)
++    for (const BAD of ['manifest.json', 'send/send-crypto.js']) { const at = await room(), did = await run(at, 'node send-file.mjs report.pdf', { BAD }); assert.equal(did.code, 1); assert.match(did.out, /is not the file that we released/); assert.equal(log.length, 0) }
++    const at = await room(); assert.equal((await run(at, 'node send-file.mjs report.pdf')).code, 0); const first = (await asked(at)).length; assert.ok(first > 10)
++    await run(at, 'node send-file.mjs report.pdf'); assert.equal((await asked(at)).length, first, 'the second time nothing is asked for')
++    await writeFile(path.join(at, 'send-v0.1.3/send/send-crypto.js'), 'throw new Error("changed")'); const did = await run(at, 'node send-file.mjs report.pdf'); assert.equal(did.code, 0, did.out); assert.deepEqual((await asked(at)).slice(first), ['send/send-crypto.js'], 'a file that was changed here comes again')
++})
+ test('a wrong access key: the program says 401 and stops, and does not print the key', async () => {
+     for (const script of ['python3 send_file.py send report.pdf', 'node send-file.mjs report.pdf', commands(md, 'curl')]) {
+         const at = await room(), did = await run(at, script, { SEND_ACCESS_KEY: 'wrong-made-up-key' }); assert.notEqual(did.code, 0); assert.match(did.out, /401|access token required/); assert.ok(!did.out.includes('wrong-made-up-key')); assert.equal(log.length, 1)
+diff --git a/tools/version.json b/tools/version.json
+index def75ad8..d6d79f68 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.4",
++  "version": "v0.2.5",
+   "date": "2026-12-26"
+ }
+diff --git a/website/data/versions.json b/website/data/versions.json
+index 14b193aa..7e4bff2f 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -1,5 +1,12 @@
+ {
+   "versions": [
++    {
++      "version": "v0.2.5",
++      "date": "2026-12-26",
++      "kind": "fix",
++      "title": "The programs for scripts ask for your access key, and never show it",
++      "notes": "The two programs of the page \"Use the REST API\" ask for the access key and for a passphrase without showing them, so neither stays in the history of a shell. The file with the key of what you sent is always a new one that only you can read. The program in JavaScript gets the released code of Send itself, and checks every file of it before it runs (issue 289)."
++    },
+     {
+       "version": "v0.2.4",
+       "date": "2026-12-26",
+diff --git a/website/pages/use/rest-api/index.md b/website/pages/use/rest-api/index.md
+index 7aa94ea4..dc2ad914 100644
+--- a/website/pages/use/rest-api/index.md
++++ b/website/pages/use/rest-api/index.md
+@@ -13,7 +13,7 @@ For a script, a server or an agent that sends files. A person sends them more ea
+ 
+ **An access key.** Write to [agent@riskmandate.ai](mailto:agent@riskmandate.ai) with what you want to send, and how often. We make each key by hand. [More about access keys](/use/pricing/#get-a-key). Ask for it as text, because a script cannot read it from a picture.
+ 
+-**It goes in a header, `x-sgraph-access-token`, and never in an address.** Addresses end up in logs. Keep it in an environment variable or a secret store.
++**It goes in a header, `x-sgraph-access-token`, and never in an address.** Addresses end up in logs. Do not type it in a command either: the history of your shell keeps that.
+ 
+ You only want to try it? [Run the server on your own machine](/use/#local). It needs no key from us.
+ 
+@@ -23,35 +23,44 @@ Save [send_file.py](/use/rest-api/send_file.py). Then:
+ 
+ ```bash
+ pip install cryptography segno
+-export SEND_ACCESS_KEY=...
+ python3 send_file.py send report.pdf
+ ```
+ 
++It asks for your access key and for a passphrase, and shows neither.
++
+ You get `report.pdf.png`, a picture with a QR code. **Send that picture as a file.** Whoever gets it drops it on [send.sgit.ai/open](/open/), and has the report.
+ 
+-**Whoever has the picture can open the file.** Do you want a passphrase too? Set `SEND_WORDS` before you send, and tell the person the words another way. [Six words that nobody can guess](/tools/passphrase/) are good.
++**Without a passphrase, whoever has the picture can open the file.** [Six words that nobody can guess](/tools/passphrase/) are a good one. Tell them to the person another way, for example on a call.
++
++**Nobody is there to answer?** Then let your secret store put the access key in the environment variable `SEND_ACCESS_KEY`, and the passphrase in `SEND_WORDS`. Without `SEND_WORDS` the picture has no passphrase.
+ 
+ There is also `report.pdf.private.json`, with the key of the file. It is for you: never send it. With it, `python3 send_file.py open report.pdf` checks what the server has, and `python3 send_file.py delete report.pdf` takes the file back.
+ 
+ ## JavaScript {#javascript}
+ 
+-Save [send-file.mjs](/use/rest-api/send-file.mjs). It uses the released code of our own page, and no packages. You need Node 22 or newer.
++Save [send-file.mjs](/use/rest-api/send-file.mjs). You need Node 22 or newer, and no packages.
+ 
+ ```bash
+-git clone --depth 1 https://github.com/SGit-AI/SGit-AI__Website__Send__API
+-export SEND_ACCESS_KEY=...
+ node send-file.mjs report.pdf
+ ```
+ 
+-You get the same picture. For a web page there is [a shorter example](/use/#page).
++The first time, it gets the released code of our own page, v0.1.3, and keeps it in a folder beside it. Each time it checks every file of that code before it runs any of it. It asks the same two questions, and you get the same picture. For a web page there is [a shorter example](/use/#page).
+ 
+ ## curl {#curl}
+ 
+ `curl` can send, and it cannot encrypt. So the Python program does the first step and the last one, and the three calls between them are yours.
+ 
++First your access key. Paste it and press Enter, and it is not shown:
++
++```bash
++read -rs SEND_ACCESS_KEY
++```
++
++Then the rest:
++
+ ```bash
+ export SEND_HOST=https://send.sgraph.ai
+-(umask 077; echo "x-sgraph-access-token: $SEND_ACCESS_KEY" > key.txt)
++(umask 077; rm -f key.txt; echo "x-sgraph-access-token: $SEND_ACCESS_KEY" > key.txt)
+ 
+ python3 send_file.py encrypt report.pdf
+ 
+@@ -65,7 +74,7 @@ curl -sS --fail-with-body -H @key.txt -X POST $SEND_HOST/api/transfers/complete/
+ python3 send_file.py picture report.pdf $ID
+ ```
+ 
+-The access key is in a file, so that it is not in the list of running programs. Delete `key.txt` when you are done.
++The access key is in a file, so that it is not in the list of running programs. Delete `key.txt` when you are done. The last command asks for a passphrase.
+ 
+ ## Each address {#addresses}
+ 
+diff --git a/website/static/use/rest-api/send-file.mjs b/website/static/use/rest-api/send-file.mjs
+index 82a0cbbc..56f560d9 100644
+--- a/website/static/use/rest-api/send-file.mjs
++++ b/website/static/use/rest-api/send-file.mjs
+@@ -1,22 +1,37 @@
+ /* send-file.mjs: sends one file through the REST API of Send, encrypted on this machine, with the same code as send.sgit.ai.
+  *
+- *   git clone --depth 1 https://github.com/SGit-AI/SGit-AI__Website__Send__API
+  *   node send-file.mjs report.pdf          Node 22 or newer. No packages
+  *
+- * SEND_ACCESS_KEY  your access key    SEND_WORDS  a passphrase for the picture, if you want one    SEND_HOST  another server */
+-import { readFile, writeFile } from 'node:fs/promises'
+-import { basename } from 'node:path'
++ * The first time it gets our code, the release v0.1.3 of api.send.sgit.ai, into the folder send-v0.1.3. Each time it checks
++ * every file of it against the list of hashes of that release, and the list against the hash that stands below.
++ *
++ * It asks for your access key and for a passphrase, and shows neither. With nobody there to answer, it takes them from the
++ * environment variables SEND_ACCESS_KEY and SEND_WORDS. SEND_HOST is another server than https://send.sgraph.ai */
++import { createHash } from 'node:crypto'
++import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
++import path from 'node:path'
++import { createInterface } from 'node:readline/promises'
++import { Writable } from 'node:stream'
++import { pathToFileURL } from 'node:url'
+ import { crc32, deflateSync } from 'node:zlib'
+-import * as send from './SGit-AI__Website__Send__API/releases/v0.1.3/send/send-api.js'
+ 
+-const { SEND_ACCESS_KEY: accessToken, SEND_WORDS: passphrase, SEND_HOST: endpoint = 'https://send.sgraph.ai' } = process.env, file = process.argv[2]
+-if (!file || !accessToken) { console.error('Give the name of a file, and set SEND_ACCESS_KEY'); process.exit(1) }
++const RELEASE = 'https://api.send.sgit.ai/v0.1.3/', LIST = 'cd619b9e99d3ab95b1d62ef7336136b31e5f16978b91924a3665ba394dbf8bd5'
++const { env } = process, endpoint = env.SEND_HOST || 'https://send.sgraph.ai', file = process.argv[2]
++const stop = why => { console.error(why); process.exit(1) }
++if (!file) stop('Give the name of a file.')
++const bytes = await readFile(file).catch(() => stop('There is no such file.'))
++const send = await ourCode()
++
++const accessToken = env.SEND_ACCESS_KEY || (await ask('Your access key (it is not shown): ')).trim() || stop('There is no access key. Put it in the environment variable SEND_ACCESS_KEY.')
++let passphrase = send.secret.tidy(env.SEND_WORDS ?? await ask('A passphrase for the picture (it is not shown), or only Enter for none: '))
++while (passphrase && env.SEND_WORDS === undefined && passphrase !== send.secret.tidy(await ask('The same once more: '))) passphrase = send.secret.tidy(await ask('That was not the same. The passphrase again, or only Enter for none: '))
+ 
+ // Encrypts the file, and then calls create, upload and complete.
+ const api = new send.SendTransfers({ endpoint, accessToken })
+-const { transferId, keyString, deleteSecret } = await api.send({ bytes: await readFile(file), filename: basename(file), expiresAt: Date.now() + 7 * 86400e3, revocable: true })
+-    .catch(e => { console.error(`It was not sent. ${e.message} ${e.detail ?? ''}`); process.exit(1) })
+-await writeFile(file + '.private.json', JSON.stringify({ key: keyString, delete_secret: deleteSecret, transfer_id: transferId }), { mode: 0o600 })
++const { transferId, keyString, deleteSecret } = await api.send({ bytes, filename: path.basename(file), expiresAt: Date.now() + 7 * 86400e3, revocable: true })
++    .catch(e => stop(`It was not sent. ${e.message} ${e.detail ?? ''}`))
++await rm(file + '.private.json', { force: true })          // an old one would keep the rights that it had
++await writeFile(file + '.private.json', JSON.stringify({ key: keyString, delete_secret: deleteSecret, transfer_id: transferId }), { mode: 0o600, flag: 'wx' })
+ 
+ // The picture: where the file is and its key, encrypted, as a QR code with no web address in it.
+ const sealed = await send.secret.seal({ text: `1\n${transferId}\n${keyString}`, template: 'file', opens: passphrase ? 'passphrase' : 'open', passphrase, endsAt: null })
+@@ -24,6 +39,33 @@ const code = send.qr.modules(send.secret.toText(Buffer.concat([Buffer.from('file
+ await writeFile(file + '.png', png(code))
+ console.log(`${file}.png opens it at https://send.sgit.ai/open/, ${passphrase ? 'with your passphrase' : 'for whoever has it'}`)
+ 
++/** Our released code. Nothing of it runs before all of it is checked. */
++async function ourCode() {
++    const folder = path.join(import.meta.dirname, 'send-v0.1.3')
++    /** A file from the folder, or from the release when it is not there or not the right one. */
++    async function get(name, hash) {
++        const at = path.join(folder, name), right = data => createHash('sha256').update(data).digest('hex') === hash
++        const kept = await readFile(at).catch(() => null)
++        if (kept && right(kept)) return kept
++        const data = Buffer.from(await fetch(RELEASE + name).then(a => a.ok ? a.arrayBuffer() : stop(`${RELEASE}${name} did not come: ${a.status}`), () => stop(`${RELEASE}${name} did not come.`)))
++        if (!right(data)) stop(`${RELEASE}${name} is not the file that we released. Nothing was run and nothing was sent.`)
++        await mkdir(path.dirname(at), { recursive: true }); await writeFile(at, data)
++        return data
++    }
++    const { entries } = JSON.parse(await get('manifest.json', LIST))
++    for (const [name, { sha256 }] of Object.entries(entries)) if (/^(send|vendor)\/.*\.m?js$/.test(name)) await get(name, sha256)
++    await writeFile(path.join(folder, 'package.json'), '{ "type": "module" }')
++    return import(pathToFileURL(path.join(folder, 'send/send-api.js')))
++}
++/** An answer that is not shown while it is typed. Empty when nobody is there. */
++async function ask(question) {
++    if (!process.stdin.isTTY) return ''
++    process.stderr.write(question)
++    const lines = createInterface({ input: process.stdin, output: new Writable({ write: (a, b, ok) => ok() }), terminal: true })
++    lines.on('SIGINT', () => { process.stderr.write('\n'); process.exit(130) })
++    const answer = await lines.question(''); lines.close(); process.stderr.write('\n')
++    return answer
++}
+ /** A QR code as a black and white PNG: 8 pixels for each square, and 4 squares of white around it. */
+ function png({ size, dark }, scale = 8, quiet = 4) {
+     const side = (size + 2 * quiet) * scale, rows = Buffer.alloc((side + 1) * side), head = Buffer.alloc(13)
+diff --git a/website/static/use/rest-api/send_file.py b/website/static/use/rest-api/send_file.py
+index 91f2b522..6b6e2d81 100644
+--- a/website/static/use/rest-api/send_file.py
++++ b/website/static/use/rest-api/send_file.py
+@@ -9,12 +9,15 @@
+   python3 send_file.py delete report.pdf        take it back
+ 
+ It needs: pip install cryptography segno
++It asks for your access key and for a passphrase, and shows neither. With nobody there to answer, it takes them from
++these environment variables. Do not type them in a command, because the history of your shell keeps that.
++
+ SEND_ACCESS_KEY  your access key. Only send and delete need it. It goes in a header, and never in an address
+-SEND_WORDS       a passphrase for the picture. Without it, whoever has the picture can open the file
++SEND_WORDS       a passphrase for the picture. Without one, whoever has the picture can open the file
+ SEND_HOST        another server than https://send.sgraph.ai
+ 
+ report.pdf.private.json holds the key of the file. Keep it, or delete it, but never send it."""
+-import base64, binascii, hashlib, json, os, struct, sys, time, unicodedata, urllib.error, urllib.request
++import base64, binascii, functools, getpass, hashlib, json, os, struct, sys, time, unicodedata, urllib.error, urllib.request
+ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+ 
+ HOST = os.environ.get('SEND_HOST', 'https://send.sgraph.ai')
+@@ -22,17 +25,34 @@ DAYS = 7
+ b64 = lambda data: base64.urlsafe_b64encode(data).decode().rstrip('=')
+ un64 = lambda text: base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
+ 
++@functools.cache
++def access_key():
++    key = os.environ.get('SEND_ACCESS_KEY') or (getpass.getpass('Your access key (it is not shown): ').strip() if sys.stdin.isatty() else '')
++    return key or sys.exit('There is no access key. Put it in the environment variable SEND_ACCESS_KEY.')
++
++@functools.cache
++def passphrase():
++    """Empty: whoever has the picture can open the file."""
++    tidy = lambda words: ' '.join(unicodedata.normalize('NFC', words).split())
++    if 'SEND_WORDS' in os.environ or not sys.stdin.isatty(): return tidy(os.environ.get('SEND_WORDS', ''))
++    while True:
++        words = tidy(getpass.getpass('A passphrase for the picture (it is not shown), or only Enter for none: '))
++        if not words or words == tidy(getpass.getpass('The same once more: ')): return words
++        print('That was not the same. Try again.')
++
+ def call(method, path, body=None, kind='application/json', **headers):
+     """One request to the server. What it says when it refuses is in "detail"."""
+-    if method != 'GET': headers['x-sgraph-access-token'] = os.environ.get('SEND_ACCESS_KEY', '')
++    if method != 'GET': headers['x-sgraph-access-token'] = access_key()
+     request = urllib.request.Request(HOST + path, body, {'content-type': kind, **headers}, method=method)
+     try:
+         with urllib.request.urlopen(request, timeout=60) as answer: return answer.read()
+     except urllib.error.HTTPError as e: sys.exit(f'The server said {e.code}: {e.read(300).decode(errors="replace")}')
+ 
+ def keep(name, private):
+-    """Only you can read this file."""
+-    with os.fdopen(os.open(name + '.private.json', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f: json.dump(private, f)
++    """Only you can read this file. It is always a new one, because an old one would keep the rights that it had."""
++    try: os.remove(name + '.private.json')
++    except FileNotFoundError: pass
++    with os.fdopen(os.open(name + '.private.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as f: json.dump(private, f)
+ 
+ def encrypt(name):
+     """The encrypted file, and what the server is told about it: its size and its end, and not its name."""
+@@ -52,7 +72,7 @@ def picture(name, transfer_id):
+     with open(name + '.private.json') as f: private = json.load(f)
+     keep(name, {**private, 'transfer_id': transfer_id})
+     inside = bytes([4]) + b'file' + f'1\n{transfer_id}\n{private["key"]}'.encode()
+-    words, iv = ' '.join(unicodedata.normalize('NFC', os.environ.get('SEND_WORDS', '')).split()), os.urandom(12)
++    words, iv = passphrase(), os.urandom(12)
+     if words:
+         label, start = b'\x12\0\0\0\0', os.urandom(16)
+         key = hashlib.pbkdf2_hmac('sha256', words.encode(), b64(start).encode(), 600000)
+@@ -65,6 +85,7 @@ def picture(name, transfer_id):
+     print(f'{name}.png opens it at https://send.sgit.ai/open/' + (', with your passphrase' if words else ', for whoever has it'))
+ 
+ def send(name):
++    access_key(), passphrase()                                                     # asked first, before anything is made
+     encrypt(name)
+     with open(name + '.create.json', 'rb') as f: made = json.loads(call('POST', '/api/transfers/create', f.read()))
+     with open(name + '.encrypted', 'rb') as f: call('POST', f'/api/transfers/upload/{made["transfer_id"]}', f.read(), 'application/octet-stream')
