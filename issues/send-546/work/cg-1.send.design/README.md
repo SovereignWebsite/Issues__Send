@@ -14,5 +14,5 @@
 6. The false card fades when rejected. Reduced motion skips the flight. Sound effects start off.
 7. Match all four owners. Zero slips earns three stars, one or two earns two and more earns one.
 8. [The reference](https://github.com/SovereignWebsite/Site__Agent__Conductor/tree/9ff574f1ae348dabc69b21e92b6f559c68e6344c/site/factory/dinis-cruz/cl-1/send.crm/boardroom/) was checked on 26 December 2026. Its crypto.mjs is unchanged. Keys are temporary and the board is simulated.
-9. Run the rules check with `cat rules.js check.js | node`. Rules passed in JavaScript. A separate controller check used simulated DOM and comparison results.
-10. Browser play, remote module loading, real card generation, screen captures and visual accessibility review remain unverified. Check both Tom cards, Escape, replay and narrow screens before selection.
+9. Five named shapes follow shuffled positions, never owners. Check the selected shape on the call and compare the numbers. Run `cat rules.js check.js | node`.
+10. Chromium completed rounds at 320, 390 and 1280 px with local copies of Send modules, including Escape, both Tom cards and a wrong answer. Narrow runs used keyboard and reduced motion, desktop used dragging. Live loading and screen readers remain to check.

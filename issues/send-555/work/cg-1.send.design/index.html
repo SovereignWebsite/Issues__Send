@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Letter tiles · SGit Send</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f1;color:#102e31;font:16px/1.4 system-ui,sans-serif}
+main{width:min(1090px,92%);margin:auto;padding:24px 0}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{padding-bottom:18px;border-bottom:1px solid #c6c9bf}
+header strong{font-size:22px;letter-spacing:-1px}span{color:#066c63}
+small{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+article{display:grid;grid-template-columns:1fr 1fr;gap:5%;align-items:start;padding-top:34px}
+h1{font-size:clamp(32px,4vw,54px);line-height:1;margin:0;letter-spacing:-.055em}
+p{margin:.7em 0 1.1em}
+figure{margin:0}
+.paper{background:#113d3b;border-radius:20px;padding:20px;color:#fff6de;box-shadow:0 12px 25px #123c3617}
+.paper b{font:italic 24px Georgia,serif}
+canvas{width:100%;display:block}
+button,input{font:inherit;color:inherit;min-height:44px;border:1px solid #a9b9b3;border-radius:10px;background:#fffcf6}
+button{font-weight:650;cursor:pointer;padding:6px 10px}
+button:hover{background:#d8ede0}
+:focus-visible{outline:3px solid #bd4117;outline-offset:2px}
+.examples{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
+.examples button[aria-pressed=true]{background:#11695e;color:white}
+.entry{display:flex;gap:8px}
+input{padding:8px 12px;width:100%;min-width:0;font-size:24px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+#status{min-height:32px;font-size:14px;margin:6px 0}
+#keys{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+#keys button{padding:0;min-width:0}
+.accent{color:#00574c;background:#e1efe6}
+.icon{color:#972e13;background:#ffdfc8}
+figcaption{font-size:14px;color:#435859}
+label{font-weight:bold;display:block;margin-bottom:6px}
+@media(max-width:840px){
+  article{display:flex;flex-direction:column;gap:18px;padding-top:14px}
+  figure,section{width:100%;max-width:560px;margin:auto}
+  main{padding:12px 0}header{padding-bottom:10px}
+  .paper{padding:12px}.paper b{font-size:18px}
+  .examples{margin:10px 0}.examples button{flex:1;font-size:14px;padding:5px}
+  small{font-size:10px}#keys{grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+}
+</style>
+<main>
+<header><strong><span>SGit</span> Send</strong><small>Design study · 555</small></header>
+<article>
+<figure>
+<div class="paper">
+<div class="row"><b>Letter tiles</b><small>64 × 48</small></div>
+<canvas id="art" role="img" aria-label="Sample letters" width="1152" height="864"></canvas>
+<div class="row"><small>Simulated card</small><small id="count"></small></div>
+</div>
+<div class="examples" aria-label="Examples"></div>
+<figcaption>Shape preview only. These tiles carry no message or key.</figcaption>
+</figure>
+<section>
+<h1>Make it yours.</h1>
+<p>Try a word, initials or a favourite number. Choose up to four signs.</p>
+<label for="word">Your letters</label>
+<div class="entry"><input id="word" value="AÇÃO" autocomplete="off" spellcheck="false" aria-describedby="status"><button id="clear">Clear</button></div>
+<div id="status" role="status"></div>
+<div id="keys" role="group" aria-label="Available signs"></div>
+</section>
+</article>
+</main>
+<script src="letters.js"></script>
+<script>
+const get=id=>document.getElementById(id), word=get('word'),art=get('art'),ctx=art.getContext('2d')
+const describe=s=>[...s].map(c=>({'♥':'heart','★':'star'})[c]||c).join(' ')
+function draw(){
+  const value=word.value.normalize('NFC')
+  let on
+  try{on=value && Letters.grid(value)} catch{on=null}
+  get('status').textContent=on===null?'Choose one to four signs from the buttons below.':
+    !value?'Choose a sign to start.':value.length===4?'Four signs. Clear to start again.':(4-value.length)+' left'
+  word.setAttribute('aria-invalid',String(on===null))
+  art.setAttribute('aria-label',on?'Tile drawing of '+describe(value):'Empty grid')
+  document.querySelectorAll('.examples button').forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===value)))
+  ctx.clearRect(0,0,art.width,art.height)
+  let cells=0
+  for(let i=0;i<3072;i++){
+    const c=i%64,r=Math.floor(i/64),x=c*18,y=r*18
+    if(on && on[i]){
+      cells++
+      ctx.fillStyle=['#fff1cd','#ffbd77','#f58b56','#ffbd77','#ffe2ad'][Math.floor((c+2*r)/8)%5]
+      ctx.beginPath();ctx.roundRect(x+.7,y+.7,16.6,16.6,2.7);ctx.fill()
+    }else{
+      ctx.fillStyle='#49716b';ctx.fillRect(x+7,y+7,3,3)
+    }
+  }
+  get('count').textContent=cells+' tiles'
+}
+function add(parent,sign,fn,style){
+  const b=document.createElement('button')
+  b.textContent=sign
+  b.className=style||''
+  if(/[♥★]/.test(sign)) b.setAttribute('aria-label',describe(sign))
+  b.onclick=fn
+  parent.append(b)
+}
+for(const s of ['AÇÃO','12J','CAFÉ','I1O0','♥★']) add(document.querySelector('.examples'),s,()=>{word.value=s;draw()})
+for(const s of Letters.signs) add(get('keys'),s,()=>{
+  const v=word.value.normalize('NFC')
+  if(v.length>=4 || word.getAttribute('aria-invalid')==='true'){
+    get('status').textContent='Clear or edit the letters to add another sign.'
+    return
+  }
+  word.value=v+s
+  draw()
+},/[♥★]/.test(s)?'icon':/[À-Ü]/.test(s)?'accent':'')
+get('clear').onclick=()=>{word.value='';draw();word.focus()}
+word.oninput=draw
+draw()
+</script>
+</html>
