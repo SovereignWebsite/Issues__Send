@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-522](../send-522/README.md) / **send-539**<br>
-> **[Comment on issue #539](https://github.com/SovereignWebsite/Issues__Send/issues/539)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-539/)
+> **[Comment on issue #539](https://github.com/SovereignWebsite/Issues__Send/issues/539)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-539/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, by voice, about the pictures that we have: "I really like the sense of movement that they provide. But I think it would be really powerful also to have a set of images that [...] have almost like two sections, which is a section for the encrypted message and a section for the key. Which I also think that's a good one to explain what's going on, and especially for those cases where we have to send the key with the message."
