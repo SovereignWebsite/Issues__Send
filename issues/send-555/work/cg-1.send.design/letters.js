@@ -27,7 +27,7 @@ const Letters = (() => {
     X:[[0,0, 8,12],[0,12, 8,0]],
     Y:[[0,0, 4,6, 8,0],[4,6, 4,12]],
     Z:[[0,0, 8,0, 0,12, 8,12]],
-    0:[[2,0, 6,0, 8,2, 8,10, 6,12, 2,12, 0,10, 0,2, 2,0],[1,10, 7,2]],
+    0:[[4,0, 6,1, 7,3, 7,9, 6,11, 4,12, 2,11, 1,9, 1,3, 2,1, 4,0]],
     1:[[1,3, 5,0, 5,12],[1,12, 8,12]],
     2:[[0,2, 2,0, 6,0, 8,2, 8,4, 0,12, 8,12]],
     3:[[0,1, 2,0, 6,0, 8,2, 8,4, 6,6, 3,6, 6,6, 8,8, 8,10, 6,12, 2,12, 0,11]],
@@ -72,12 +72,13 @@ const Letters = (() => {
     const on=new Uint8Array(64*48)
     const scale=[0,2.55,2.35,1.65,1.2][word.length]
     const top=/[ÁÀÂÃÉÊÍÓÔÕÚÜ]/.test(word)?5:0, bottom=word.includes('Ç')?4:0
-    const s=Math.min(scale,46/(15+top+bottom))
+    // Reserve the accent and cedilla before stretching the capitals.
+    const height=Math.min([0,3,2.9,2.55,2.2][word.length],46/(15+top+bottom))
     for(let i=0;i<word.length;i++){
       const [base,accent]=word[i].normalize('NFD')
-      const cx=32+(i-(word.length-1)/2)*13*s, cy=24+(top-bottom)*s/2
+      const cx=32+(i-(word.length-1)/2)*13*scale, cy=24+(top-bottom)*height/2
       for(let r=0;r<48;r++) for(let c=0;c<64;c++){
-        const x=(c+.5-cx)/s+4, y=(r+.5-cy)/s+6
+        const x=(c+.5-cx)/scale+4, y=(r+.5-cy)/(shapes[base]?scale:height)+6
         if(x< -1.5 || x>9.5) continue
         const ink=shapes[base]?inside(x,y,shapes[base]):hits(x,y,strokes[base],1.4)
         if(ink || (accent && hits(x,y,marks[accent],1))) on[r*64+c]=1

@@ -6,20 +6,23 @@
 > Pages: **work/cg-1.send.design/README.md**
 <!-- /nav -->
 
-Open index.html in a modern Chromium browser. Local simulation for [#539](https://github.com/SovereignWebsite/Issues__Send/issues/539) and [#522](https://github.com/SovereignWebsite/Issues__Send/issues/522), 26 December 2026. All content is fictional. There is no sending service or external file input.
+## Second round, 26 December 2026
 
-## Try the three views
+Open **beacon.html** in the private review folder for the working local simulation. The source page **index.html** alone is a visual preview. Nothing is sent. Only use fictional samples.
 
-1. Whole. Anyone with the whole picture has the key. Press Send the whole picture to try the receiver. Once sent, tearing is disabled.
-2. New pair. Tear it in two. Compare the edges and the eight-character mark. Join before sending, or send the halves separately. In real use they would go through different channels. Drag either drawing to Open, or use the buttons. Check the missing half, try a different key, then supply the match. Repeat in reverse order.
-3. For one person. A portrait replaces the lantern cells. This is a visual proposal only. No private recipient or identity check exists in the demo.
+Pick one of four cool seas and one of four warm lamps. A wide curved strip carries the message and a square panel carries the key. Try greyscale, the two torn edges and both orders. The shapes, headings and matching mark give cues without colour. The portrait option is a visual study only.
 
-Try all three palettes and Greyscale. The wide wave, tall tower and complete landscape keep different silhouettes. The captions repeat the instructions. Reduced motion suppresses the join animation.
+## Build and check
 
-## What the test covers
+Use the [Send site checkout](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8), Python, Playwright and Chromium. Copy this folder outside Git before building. The build verifies the pinned [Send strip source](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/www/assets/secret/strip.mjs), wraps its exports for offline use and copies its licence. Set CHROMIUM if needed.
 
-The 48 by 18 wave contains a 12-byte IV and 96 bytes of encrypted content including the authentication tag. The 16 by 16 lantern contains a fresh 256-bit key. The fictional message uses browser AES-GCM. The independent random mark shapes the torn edge and is authenticated with the message. It is a visual hint, not proof of a match.
+    python build.py /path/to/site
+    python check.py
 
-Each send redraws the picture at 960 pixels wide, encodes a quality 0.70 JPEG and reads the cell centres from decoded pixels. This local reader knows the layout and uses the in-page mark and half identity. It does not recognise arbitrary files. No Send wire format or service integration is implied.
+Each part stores a simulation version, part type, four-byte random mark and payload in a Send strip. The receiver straightens the wave before calling readStrip. It reads the mark from each picture and checks the match before trying the fictional message. The drawing uses a fresh browser AES-GCM key held in memory. No server, vault or live recipient.
 
-Run `python check.py` with Playwright and Chromium. Set CHROMIUM for an existing executable. An optional output directory receives private previews. Checked at 320, 390, 820 and 1280 CSS pixels. Whole, both orders, internal desktop drag, mismatched halves, three palettes, byte comparisons and covered lantern checks passed. A first-time reader assessment and design selection remain open.
+## Evidence and limits
+
+Chromium checked 320, 390, 820 and 1280 px, desktop drag, both orders, a mismatched part and a covered lamp. All 16 colour combinations read as whole, message and key JPEGs at 960 px wide and quality 70. A separate document with its own state received just two JPEG files, key first, and opened the fictional text.
+
+Use the file chooser only for this Beacon simulation. The envelope and wave layout are proposals for [#522](https://github.com/SovereignWebsite/Issues__Send/issues/522). The production /open/ page does not have this adapter. Real chat forwarding, cropping, first-time recognition and production integration remain untested.

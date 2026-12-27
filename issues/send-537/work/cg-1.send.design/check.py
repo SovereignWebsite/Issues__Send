@@ -21,12 +21,26 @@ with sync_playwright() as pw:
       const {ALL}=await import('/drawn/index.mjs')
       ALL.push(...vaultPlans)
     }""")
-    for size in (700,800,2100):
-        for mood in range(3):
-            p.locator('button').nth(mood).click()
-            for i in range(2):
-                result=p.evaluate("""async ([i,mood,length])=>{
-                  const drawing=vaultPlans[i],canvas=document.querySelectorAll('canvas')[i]
+    assert p.evaluate('engine.holds(vaultPlans[2])')>=128
+    shots=Path(sys.argv[2]) if len(sys.argv)>2 else None
+    for width in (320,390,820,1280):
+        p.set_viewport_size({'width':width,'height':920})
+        for split in (False,True):
+            if p.locator('#split').get_attribute('aria-pressed')!=str(split).lower():
+                p.locator('#split').click()
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            if shots and width in (390,1280):
+                p.screenshot(path=str(shots/f'537-{width}-{int(split)}.png'),full_page=True)
+    for mood in range(4):
+        for wheel in range(4):
+            p.locator('nav').nth(0).locator('button').nth(mood).click()
+            p.locator('nav').nth(1).locator('button').nth(wheel).click()
+            assert p.evaluate('vaultPlans[0].moods[dialChoice].colours.every(c=>!steel.finishes[wheelChoice].colours.includes(c))')
+            for i,size in [(0,700),(0,2100),(1,800),(2,128)]:
+                result=p.evaluate("""async ([i,mood,wheel,length])=>{
+                  const drawing=i===2?vaultPlans[2]:door(wheel,i===1)
+                  const canvas=document.createElement('canvas')
+                  if(i===2) mood=wheel
                   const bytes=Uint8Array.from({length},(_,j)=>33+(j*37)%90)
                   const words={title:'A vault key',who:'Fictional bytes only',how:'Simulation',note:'No vault connected',until:'Design study'}
                   engine.drawCard(canvas,{drawing,mood,bytes,words})
@@ -39,9 +53,7 @@ with sync_playwright() as pw:
                   g.drawImage(image,0,0);image.close()
                   const out=engine.readCards(g.getImageData(0,0,960,1200))
                   return [drawing.id,engine.holds(drawing),out.status,out.found.some(x=>x.length===length&&x.every((v,j)=>v===bytes[j]))]
-                }""",[i,mood,size])
-                print(size,mood,result,flush=True)
+                }""",[i,mood,wheel,size])
+                print(size,mood,wheel,result,flush=True)
                 assert result[-1]
-            if len(sys.argv)>2 and size==700:
-                p.screenshot(path=str(Path(sys.argv[2])/f'537-chat-{mood}.png'),full_page=True)
     b.close()
