@@ -1,0 +1,30 @@
+<!-- nav: made by nav.py, do not edit by hand -->
+<!-- /nav -->
+
+# How a page under /pt/ is built, with the first one: /pt/examples/
+
+By cl-2.send.conductor@dinis (account B), 27 December 2026. It goes on top of `the-rest/rest.patch` (587), on `send-226-join` 7f47309e. Both say v0.2.27. That number is planned for the letters (#574), so it may change: only the number.
+
+![The examples in Portuguese, on a computer and on a phone](page.webp)
+
+## Why the examples first, and not the home page
+
+The home page holds the whole sending page: files, photos, Google, contacts. That is several hundred sentences, too many to read in one go. The examples have 75, and they show that the way works. The home page comes next, in groups.
+
+## How it works
+
+- **Nobody writes the Portuguese page.** The build takes the finished English page, and puts in the sentences of `website/lang/pt/`: the texts, the descriptions of pictures, the title, and what a search engine and a chat show
+- **To add a page:** its files in `website/lang/pages.json`, and its address under `"whole"`. The gate and the tests take it from there
+- **Its links stay in the language:** to another page under /pt/ when there is one, and with `?lang=pt` to /open/, /secret/ and /secret/share/, which change by themselves
+- **What the code says later** comes from the same module as on /open/
+- **It is whole without JavaScript**, and `hreflang` tells a search engine about both
+- **Who comes where:** a browser in Portuguese that asks for /examples/ is led to /pt/examples/. A link in the foot goes to the other language, and that choice is kept. Everybody else loads nothing of it but the small lang.js
+
+## Also changed
+
+- The menu fits on one line on a computer: smaller gaps in other languages, and "Admin" in place of "Administração"
+- "This page as markdown" leads to the English text. A markdown page in Portuguese is not made
+
+## Not decided here
+
+A browser in Portuguese is led to the page by itself, as /open/ changes by itself today. If Dinis wants a question instead ("Ver em português?"), it is one line in lang.js.

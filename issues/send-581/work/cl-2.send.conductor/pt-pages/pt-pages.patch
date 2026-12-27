@@ -1,0 +1,458 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index d5d3ce21..4648299d 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -6,7 +6,7 @@ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, readdir } from 'node:fs/promises'
+ import path from 'node:path'
+-import { ROOT, WAIT, start, end, visitor, go, look, saved, choice, toSend } from './browser.mjs'
++import { ROOT, WAIT, origin, start, end, visitor, go, look, saved, choice, toSend } from './browser.mjs'
+ import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises'
+ import { execFileSync } from 'node:child_process'
+ import os from 'node:os'
+@@ -21,7 +21,7 @@ const pt = (en, ...x) => { assert.ok(WORDS[en], en); return WORDS[en].replace(/\
+ before(start); after(end)
+ const PT = { locale: 'pt-PT', viewport: { width: 390, height: 844 } }, card = MESSAGES.find(m => m.id === 'alpine'), example = async id => ({ name: 'imagem.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, `website/assets/examples/${id}.webp`)) })
+ /** What may stand there in any language: names, addresses, code, numbers. */
+-const ANY = /^(send\.|sgit\.ai|\/open\/ ou send\.|https?:\/\/\S+|[\w.-]+\.(sgit|sgraph)\.ai|CC BY 4\.0|RiskMandate|llms\.txt|SGit|Send|beta|English|Site|Menu|sgit clone.*|sgit\.send\.ui\.theme|#\S+|v[\d.]+|[\d.,:%·\s()/=+-]*|\?|…|☰|‹|›|[\d.]+ (B|KB|MB))$/
++const ANY = /^(send\.|sgit\.ai|\/open\/ ou send\.|https?:\/\/\S+|[\w.-]+\.(sgit|sgraph)\.ai|CC BY 4\.0|RiskMandate|llms\.txt|SGit|Send|beta|English|Site|Menu|sgit clone.*|sgit\.send\.ui\.theme|#\S+|v[\d.]+|[\d.,:%·\s()/=+-]*|\?|…|☰|▾|‹|›|[\d.]+ (B|KB|MB))$/
+ const forms = Object.values(WORDS).filter(w => /\{[\d!]?\}/.test(w)).map(w => Object.assign(new RegExp('^' + w.split(/\{[\d!]?\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), { theirs: [...w.matchAll(/\{([\d!]?)\}/g)].map(m => m[1] === '!') })), known = new Set(Object.values(WORDS)), ENGLISH = /\b(the|this|you|your|is|are|it|and|with|not|we|that|of|to)\b/i
+ /** The texts that one can see now and that are not in the list of Portuguese. theirs: what the sender wrote. */
+ async function english(page, ...theirs) {
+@@ -123,7 +123,7 @@ test('the tool for a translator: a new sentence is found, with its file, and put
+     const at = await mkdtemp(path.join(os.tmpdir(), 'lang-'))
+     try {
+         for (const d of ['tools', 'website']) await cp(path.join(ROOT, d), path.join(at, d), { recursive: true, filter: f => !/static|__pycache__|\.webp$|\.png$|\.jpg$/.test(f) })
+-        for (const d of ['open', 'secret', 'secret/share']) await cp(path.join(ROOT, 'www', d, 'index.html'), path.join(at, 'www', d, 'index.html')); const run = (...args) => { try { return { ok: true, out: execFileSync('python3', ['tools/lang.py', ...args], { cwd: at, stdio: ['ignore', 'pipe', 'ignore'] }).toString() } } catch (e) { return { ok: false, out: e.stdout.toString() } } }
++        for (const d of Object.keys(JSON.parse(await readFile(path.join(ROOT, 'website/lang/pages.json'), 'utf8')).pages).map(x => x.slice(1, -1))) await cp(path.join(ROOT, 'www', d, 'index.html'), path.join(at, 'www', d, 'index.html')); const run = (...args) => { try { return { ok: true, out: execFileSync('python3', ['tools/lang.py', ...args], { cwd: at, stdio: ['ignore', 'pipe', 'ignore'] }).toString() } } catch (e) { return { ok: false, out: e.stdout.toString() } } }
+         const page = path.join(at, 'www/open/index.html'), en = 'A made-up sentence, for {}.', html = await readFile(page, 'utf8'); await writeFile(page, html.replace('</h1>', '</h1><p>A made-up sentence.</p><p translate="no">Not this one.</p><img alt="A made-up picture">'))
+         const found = JSON.parse(run('missing', 'pt').out), [file] = Object.keys(found); assert.match(file, /^open-/); assert.deepEqual(Object.keys(found[file]), ['A made-up sentence.', 'A made-up picture'])
+         const put = async x => { await writeFile(path.join(at, 'new.json'), JSON.stringify(x)); return run('add', 'pt', 'new.json') }, one = await put({ [file]: { 'A made-up sentence.': 'Um dois', 'A made-up picture': '' } }); assert.ok(one.ok, one.out); assert.match(one.out, /1 added, 1 with no answer yet/)
+@@ -132,7 +132,25 @@ test('the tool for a translator: a new sentence is found, with its file, and put
+         for (const [x, want] of [[{ [file]: { [en]: 'Um dois' } }, /same places/], [{ [file]: { [en]: '<b>{}</b>' } }, /has a </], [{ [file]: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`Sentence ${i} is here, and it is made up`, 'Um dois'])) }, /is the most: cut it in two/], [{ other: { 'A made-up word': 'Um' } }, /no page in pages\.json names it/], [{ [file]: { '{} and {} and {} and {}': '{} e {} e {} e {}' } }, /more than three places/], [{ [file]: { 'Nobody says this one': 'Um' } }, /stands nowhere on the site/]]) { const did = await put(x); assert.ok(!did.ok); assert.match(did.out, want) }
+     } finally { await rm(at, { recursive: true, force: true }) }
+ })
++const PAGES = JSON.parse(await readFile(path.join(ROOT, 'website/lang/pages.json'), 'utf8')), WHOLE = PAGES.whole.map(at => '/pt' + at)
++test('a page with an address of its own: whole without JavaScript too, its links stay in the language, and a search engine finds both', async () => {
++    for (const at of WHOLE) {
++        const w = await visitor({ javaScriptEnabled: false }); await w.page.goto(origin + at); const html = await w.page.content(), first = await readFile(path.join(ROOT, 'www', at.slice(3), 'index.html'), 'utf8')
++        assert.match(html, /<html[^>]* lang="pt-PT"/); assert.match(html, new RegExp(`rel="canonical" href="[^"]*${at}"`)); for (const [t, me] of [[html, at], [first, at.slice(3)]]) { assert.match(t, new RegExp(`rel="canonical" href="[^"]*\\.ai${me}"`)); for (const [c, to] of [['en', at.slice(3)], ['pt', at]]) assert.match(t, new RegExp(`hreflang="${c}" href="[^"]*\\.ai${to}"`)) }
++        assert.deepEqual(await english(w.page), [], at + ' without JavaScript'); assert.ok(await w.page.locator('main a').count() > 0); for (const a of await w.page.locator('a').evaluateAll(l => l.map(x => x.getAttribute('href')))) { const to = a.split(/[?#]/)[0]; assert.ok(!PAGES.whole.includes(to) || /lang=en/.test(a), a); if (to in PAGES.pages && !PAGES.whole.includes(to)) assert.match(a, /[?&]lang=pt/) } await w.context.close()
++        const v = await visitor({ ...PT, locale: 'en-GB' }), { page } = v; await go(page, at); await page.waitForLoadState('networkidle'); assert.deepEqual(await english(page), [], at + ' in a browser in English'); assert.equal(new URL(page.url()).pathname, at); for (const width of [1160, 1280, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok((await page.locator('nav.site').boundingBox()).height < 80, `${at}: the bar at the top is one line, at ${width}`) } assert.deepEqual(v.faults, []); await v.context.close()
++    }
++})
++test('who has a browser in Portuguese is led to the Portuguese page, everybody else stays, and a choice is kept', async () => {
++    const at = PAGES.whole[0], v = await visitor(PT), { page } = v, where = () => page.evaluate(() => location.pathname); await go(page, at + '?via=x'); await page.waitForURL('**/pt' + at + '?via=x', { timeout: WAIT })
++    await page.locator('footer [data-other]').click(); await page.waitForLoadState('networkidle'); assert.equal(await where(), at); await go(page, at); await page.waitForLoadState('networkidle'); assert.equal(await where(), at, 'English was chosen'); await page.locator('footer [data-other]').click(); await page.waitForURL('**/pt' + at + '**', { timeout: WAIT }); await go(page, at); await page.waitForURL('**/pt' + at, { timeout: WAIT })
++    for (const locale of ['en-GB', 'fr-FR']) { const w = await visitor({ locale }); await go(w.page, at); await w.page.waitForLoadState('networkidle'); assert.equal(new URL(w.page.url()).pathname, at); assert.ok(!w.sent.some(s => s.includes('/lang/pt/'))); await w.context.close() } await v.context.close()
++})
++test('from the Portuguese examples to the message: "open it here", saved, and what the page says when a file does not come', async () => {
++    const v = await visitor(PT), { page } = v; await go(page, '/pt/examples/'); await page.locator('#x-alpine .h-btn').click(); await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page, card.secret), [])
++    await v.context.route(/amazonaws|sgraph/, r => r.abort()); await go(page, '/pt/examples/'); await page.waitForLoadState('networkidle'); await page.locator('#x-notes button').click(); await page.waitForFunction(w => document.querySelector('#x-notes .m-says').textContent.startsWith(w), pt('It did not come: {}. Press again.', '\u0000').split('\u0000')[0], { timeout: WAIT }); await v.context.close()
++})
+ for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, async () => {
+-    const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', 'secret']) { await go(page, `/${at}/`); await english(page); await look(page, `pt-${at}-${name}-${colorScheme}`) }
++    const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', ...WHOLE.map(x => x.slice(1, -1)), 'secret']) { await go(page, `/${at}/`); await english(page); await page.evaluate(async () => { for (const i of document.images) if (i.src && i.checkVisibility()) { i.loading = 'eager'; await i.decode().catch(() => {}) } }); await look(page, `pt-${at.replaceAll('/', '-')}-${name}-${colorScheme}`) }
+     await page.setInputFiles('#file', await example('alpine')); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); await page.waitForTimeout(300); await look(page, `pt-read-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+diff --git a/tools/check.py b/tools/check.py
+index fe53cb8a..eab20ef9 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -116,6 +116,7 @@ class Gate:
+         for what in media.problems(*media.load()) + examples_page.problems(examples_page.load()) + letters_page.problems(letters_page.load()) + lang.problems(): self.fail(what)
+ 
+     def links(self):
++        import lang
+         print('== links, twins, llms.txt, origins')
+         pages = sorted(p for p in WWW.rglob('*.html'))
+         linked = set()
+@@ -125,7 +126,8 @@ class Gate:
+             rel = page.relative_to(WWW).as_posix()
+             twin = page.with_suffix('.md')
+             if rel == '404.html': continue
+-            if not twin.exists(): self.fail(f'{rel}: no markdown twin')
++            if rel.split('/')[0] in lang.languages(): pass          # /pt/: its twin is the English one, and the foot of the page leads there
++            elif not twin.exists(): self.fail(f'{rel}: no markdown twin')
+             elif '(/' + twin.relative_to(WWW).as_posix() + ')' not in llms: self.fail(f'{rel}: twin not in llms.txt')
+             for m in re.finditer(r'(?:href|src)="([^"]+)"', text):
+                 ref = m.group(1)
+@@ -320,6 +322,7 @@ class Gate:
+             except ValueError: self.fail(f'{f.relative_to(ROOT)}: not JSON')
+ 
+     def previews(self):
++        import lang
+         print('== the preview of a link, and code shown as text')
+         c = json.loads((ROOT / 'website' / 'site.json').read_text(encoding='utf-8'))
+         def wanted(url):
+@@ -330,7 +333,8 @@ class Gate:
+             for url in q['pages']:
+                 if not (WWW / url.strip('/') / 'index.html').is_file(): self.fail(f'site.json: a preview for {url}, and there is no such page')
+         for page in WWW.rglob('*.html'):
+-            text, rel = page.read_text(encoding='utf-8'), page.relative_to(WWW); want = wanted('/' + rel.as_posix().removesuffix('index.html'))
++            text, rel = page.read_text(encoding='utf-8'), page.relative_to(WWW); url = '/' + rel.as_posix().removesuffix('index.html'); code = next((x for x in lang.languages() if url.startswith(f'/{x}/')), ''); want = wanted(url[len(code) + 1:] if code else url)
++            if code: want = {k: lang.in_words(code, url[len(code) + 1:], v) if k.endswith(':alt') else v for k, v in want.items()}          # the same picture, and its words in the language of the page
+             got = {m.group(1): html.unescape(m.group(2)) for m in re.finditer(r'<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">', text)}
+             for name, value in want.items():
+                 if not got.get(name) or (value and got[name] != value): self.fail(f'{rel}: no {name}, or not the right one')
+diff --git a/tools/lang.py b/tools/lang.py
+index dcbf6793..0dcad258 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -22,6 +22,7 @@ def folder(root): return root / 'website' / 'lang'
+ def languages(root=ROOT): return sorted(f.parent.name for f in folder(root).glob('*/settings.json'))
+ def files(code, root=ROOT): return {f.stem: read(f) for f in sorted((folder(root) / code).glob('*.json')) if f.stem not in OTHER}
+ def pages(root=ROOT): return read(folder(root) / 'pages.json')['pages']
++def whole(root=ROOT): return read(folder(root) / 'pages.json')['whole']          # the pages that have an address of their own in each language, as /pt/examples/
+ def of(names, have): return [f for f in have if any(fnmatch.fnmatchcase(f, n) for n in names)]
+ def slug(url): return url.strip('/').replace('/', '-') or 'home'
+ 
+@@ -44,6 +45,79 @@ def write(out, root=ROOT):
+         if card.exists(): (at / 'card.mjs').write_text(made.format(c) + f'export default {value({**read(card), "english": settings["english"]})}\n', encoding='utf-8'); cards.append([c, settings['name']])
+     (out / 'assets' / 'lang' / 'cards.mjs').write_text(f'/* Made by tools/lang.py: the languages that a card can have, besides English. */\nexport const CARDS = {value(cards)}\n', encoding='utf-8')
+ 
++def translator(words):
++    """What assets/lang/say.mjs does with a text, for the HTML of a page. None: the list does not have it."""
++    exact = {en: to for en, to in words.items() if '{}' not in en}; forms = [(form(en), to, sum(map(str.isalpha, en)) < 4) for en, to in sorted(words.items(), key=lambda w: -len(w[0])) if '{}' in en]
++    def turn(t, deep=0):
++        if t in exact: return exact[t]
++        for f, to, loose in forms:
++            m = f.match(t)
++            if not m or loose and any(len(x.split(' ')) > 4 for x in m.groups()): continue
++            n = iter(range(1, 99))
++            def part(p):
++                it = m[int(p[1])] if p[1].isdigit() else m[next(n)]
++                return it if p[1] == '!' else (turn(it, deep + 1) if deep < 2 else None) or it
++            return re.sub(r'\{([\d!]?)\}', part, to)
++        return None
++    return turn
++
++def in_words(code, url, text, root=ROOT):
++    """One text as this page has it in that language."""
++    have = files(code, root); return translator({en: to for f in of(pages(root)[url], have) for en, to in have[f].items()})(text) or text
++
++TAGS = re.compile(r'(<!--.*?-->|<script\b.*?</script>|<style\b.*?</style>|<[^>]*>)', re.S)
++
++def page_in(code, url, text, root=ROOT):
++    """The HTML of a page in another language, from the English one that the build made: its texts, its links, and what a search engine reads. The code of the page is the same."""
++    settings, have, host = read(folder(root) / code / 'settings.json'), files(code, root), read(root / 'website/site.json')['host']; turn = translator({en: to for f in of(pages(root)[url], have) for en, to in have[f].items()})
++    theirs = Texts(theirs_of(root)); at, out = [], []
++    def said_(s, quote=False):
++        t = tidy(html.unescape(s)); to = turn(t) if t else None
++        return s if to is None else re.match(r'\s*', s)[0] + html.escape(to, quote=quote) + re.search(r'\s*$', s)[0]
++    def link(m):          # to the page in this language when there is one, and with the language when it is one that changes by itself
++        path, rest = re.match(r'([^?#]*)(.*)', html.unescape(m[2]), re.S).groups()
++        if path in whole(root): return f'{m[1]}"/{code}{path}{html.escape(rest)}"'
++        if path in pages(root): return f'{m[1]}"{path}{html.escape((rest.split("#")[0] + "&" if rest.startswith("?") else "?") + "lang=" + code + ("#" + rest.split("#", 1)[1] if "#" in rest else ""))}"'
++        return m[0]
++    for piece in TAGS.split(text):
++        if not piece.startswith('<'): out.append(piece if at and at[-1][1] else said_(piece)); continue
++        m = re.match(r'<(/?)([a-zA-Z][\w-]*)', piece)
++        if not m or piece.startswith(('<script', '<style')): out.append(piece); continue
++        tag = m[2].lower()
++        if m[1]:
++            while at and at.pop()[0] != tag: pass
++            out.append(piece); continue
++        a = dict((k, v) for k, v in re.findall(r'([\w:-]+)(?:="([^"]*)")?', piece[len(m[0]):])); skip = bool(at and at[-1][1]) or theirs.leave(tag, a)
++        if not skip:
++            piece = re.sub(r'(\s(?:aria-label|placeholder|title|alt)=)"([^"]*)"', lambda x: f'{x[1]}"{said_(x[2], True)}"', piece)
++            if tag == 'meta' and re.search(r'(?:name|property)="(?:description|og:title|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)"', piece): piece = re.sub(r'(\scontent=)"([^"]*)"', lambda x: f'{x[1]}"{said_(x[2], True)}"', piece)
++            if tag == 'a': piece = re.sub(r'(\shref=)"(/[^"]*)"', link, piece)
++        if tag == 'html': piece = re.sub(r'lang="[^"]*"', f'lang="{settings["code"]}"', piece)
++        if tag == 'link' and 'rel="canonical"' in piece or 'property="og:url"' in piece: piece = piece.replace(host + url, f'{host}/{code}{url}')
++        if tag not in Texts.VOID and not piece.endswith('/>'): at.append((tag, skip))
++        out.append(piece)
++    return ''.join(out).replace('</head>', f'<script type="module" src="/assets/lang/{code}/{slug(url)}.mjs"></script>\n</head>', 1)
++
++def others(url, root=ROOT, code=None):
++    """For the head of a page that has an address in each language: where the others are. A search engine reads it, and assets/lang.js."""
++    if url not in whole(root): return ''
++    host = read(root / 'website/site.json')['host']
++    return ''.join(f'<link rel="alternate" hreflang="{c}" href="{host}{at}{url}">\n' for c, at in [('en', ''), *((c, '/' + c) for c in languages(root))]) + '<script src="/assets/lang.js"></script>\n'
++
++def foot(url, root=ROOT):
++    """The link to the same page in the other language, in the foot."""
++    return ''.join(f'<a href="/{c}{url}?lang={c}" lang="{c}" hreflang="{c}" data-other>{html.escape(read(folder(root) / c / "settings.json")["name"])}</a> · ' for c in languages(root)) if url in whole(root) else ''
++
++def write_pages(out, rewrite, preload, root=ROOT):
++    """out/<language>/<page>/index.html, for every page that is whole. The words come from website/lang/. rewrite: gives an address of code this build's folder (tools/versions.py). preload: the lines for the modules of a page (tools/modules.py), because this one has more."""
++    made = []
++    for c in languages(root):
++        for url in whole(root):
++            english = f'<a href="{url}?lang=en" lang="en" hreflang="en" data-other>English</a>'
++            text = (out / url.strip('/') / 'index.html').read_text(encoding='utf-8'); text = re.sub(rf'<a href="/{c}{re.escape(url)}\?lang={c}"[^>]*data-other>[^<]*</a>', lambda m: '\0', text)
++            to = out / c / url.strip('/') / 'index.html'; to.parent.mkdir(parents=True, exist_ok=True); t = rewrite(page_in(c, url, text, root).replace('\0', english)); lines = re.search(r'(?:<link rel="modulepreload"[^\n]*\n)+', t); to.write_text(t.replace(lines[0], preload(t)) if lines else t, encoding='utf-8'); made.append(f'/{c}{url}')
++    return made
++
+ def problems(root=ROOT):
+     """A sentence for everything that is wrong with the files."""
+     out, places = [], lambda s: len(re.findall(r'\{[\d!]?\}', s))
+@@ -74,14 +148,16 @@ tidy = lambda s: re.sub(r'\s+', ' ', s).strip()
+ class Texts(HTMLParser):
+     """The texts of a page as assets/lang/say.mjs sees them: each text by itself, and four attributes. What a sender writes is left out (THEIRS in say.mjs), and what stands there without JavaScript, because then no word changes."""
+     VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+-    def __init__(self, theirs):
+-        super().__init__(convert_charrefs=True); self.theirs = {x.strip() for x in theirs.split(',')}; self.at, self.out, self.held = [], [], ''
+-    def leave(self, tag, a): return tag == 'noscript' or tag in self.theirs or a.get('translate') == 'no' or f"#{a.get('id')}" in self.theirs or any(f'.{c}' in self.theirs for c in (a.get('class') or '').split()) or 'data-lang' in a
++    def __init__(self, theirs, whole=True):
++        super().__init__(convert_charrefs=True); self.whole = whole          # with an address of its own, what stands there without JavaScript changes too, and what a search engine reads
++        self.theirs = {x.strip() for x in theirs.split(',')}; self.at, self.out, self.held = [], [], ''
++    def leave(self, tag, a): return tag == 'noscript' and not self.whole or tag in self.theirs or a.get('translate') == 'no' or f"#{a.get('id')}" in self.theirs or any(f'.{c}' in self.theirs for c in (a.get('class') or '').split()) or 'data-lang' in a or 'data-other' in a
+     def flush(self): self.out.append(tidy(self.held)); self.held = ''
+     def handle_starttag(self, tag, attrs):
+         self.flush(); a = dict(attrs); skip = bool(self.at and self.at[-1][1]) or self.leave(tag, a) or tag == 'head'
+         if not skip: self.out += [tidy(a[k]) for k in ('aria-label', 'placeholder', 'title', 'alt') if a.get(k)]
+         if tag == 'title': skip = False
++        if tag == 'meta' and self.whole and (a.get('name') == 'description' or a.get('property') == 'og:image:alt'): self.out.append(tidy(a.get('content') or ''))
+         if tag not in self.VOID: self.at.append((tag, skip))
+     def handle_startendtag(self, tag, attrs):
+         self.handle_starttag(tag, attrs)
+@@ -92,9 +168,11 @@ class Texts(HTMLParser):
+     def handle_data(self, data):
+         if self.at and not self.at[-1][1]: self.held += data
+ 
++def theirs_of(root): return re.search(r"const THEIRS = '([^']+)'", (root / 'website/assets/lang/say.mjs').read_text(encoding='utf-8'))[1]
++
+ def said(url, root=ROOT):
+     """The texts of a page that stand in its HTML, as the build made it."""
+-    t = Texts(re.search(r"const THEIRS = '([^']+)'", (root / 'website/assets/lang/say.mjs').read_text(encoding='utf-8'))[1])
++    t = Texts(theirs_of(root), whole=url in whole(root))
+     t.feed((root / 'www' / url.strip('/') / 'index.html').read_text(encoding='utf-8')); t.close(); return list(dict.fromkeys(x for x in t.out if x))
+ 
+ def modules_of(url, root=ROOT):
+@@ -147,7 +225,7 @@ def pattern(words):
+     return listed
+ 
+ def names(root=ROOT): return set(read(folder(root) / 'pages.json')['same'])
+-def same(t, known): return t in known or not re.search(r'[A-Za-z]{2}', t) or bool(re.fullmatch(r'(https?://)?[\w.-]+\.(ai|com|org)(/\S*)?', t))
++def same(t, known): return t in known or bool(re.fullmatch(r'[\d.,]+ (B|KB|MB)', t)) or not re.search(r'[A-Za-z]{2}', t) or bool(re.fullmatch(r'(https?://)?[\w.-]+\.(ai|com|org)(/\S*)?', t))
+ 
+ def missing(code, root=ROOT, code_too=False):
+     """{ file: { English: '' } }: the sentences in the HTML of the pages that the list does not have. code_too: also strings of their code that look like a sentence, and may never be seen there."""
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 4959b085..8f269782 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -632,7 +632,7 @@ class Site:
+ <meta property="og:description" content="{html.escape(desc)}">
+ <meta property="og:url" content="{html.escape(c['host'] + page['url'])}">
+ {self.preview_tags(title, desc, page['url'])}
+-{self.designs_script(page)}<script src="/assets/theme.js"></script>
++{lang.others(page['url'], self.root)}{self.designs_script(page)}<script src="/assets/theme.js"></script>
+ <link rel="stylesheet" href="{styles[0]}">
+ {'<link rel="stylesheet" href="/assets/designs/bar.css">' + chr(10) if design else ''}<link rel="stylesheet" href="{styles[1]}">
+ {look}{'' if design else '<script src="/assets/nav.js" defer></script>'}
+@@ -672,7 +672,7 @@ class Site:
+ {self.foot_html()}</div>
+ <p class="counts">{counts}</p>
+ <p>{c['footer']}</p>
+-<p><a href="{twin}">This page as markdown</a> · <a href="/llms.txt">llms.txt</a> · {c['network']}</p>
++<p>{lang.foot(page['url'], self.root)}<a href="{twin}">This page as markdown</a> · <a href="/llms.txt">llms.txt</a> · {c['network']}</p>
+ </div></footer>'''
+ 
+     def logo(self, home=''):
+@@ -773,6 +773,7 @@ class Site:
+         for page in self.pages:
+             f = out / page['out']; text = f.read_text(encoding='utf-8')
+             if self.MODULES in text: f.write_text(text.replace(self.MODULES, modules.links(text, lambda a: (out / a).read_text(encoding='utf-8'))), encoding='utf-8')
++        lang.write_pages(out, lambda t: versions.rewrite(t, rid), lambda t: modules.links(t, lambda a: (out / a).read_text(encoding='utf-8')), self.root)          # /pt/examples/ and the others
+         for page in self.pages:                                    # the counting frames of the closed pages (Issues__Send #206, group B)
+             if self.closed(page): (out / 'count').mkdir(exist_ok=True); (out / 'count' / f'{self.closed(page)}.htm').write_text(versions.rewrite(self.count_frame(page), rid), encoding='utf-8')
+         (out / 'version.json').write_text(json.dumps(self.version) + '\n', encoding='utf-8')
+@@ -797,7 +798,7 @@ class Site:
+ 
+     def sitemap(self):
+         today = self.version['date']
+-        urls = ''.join(f"<url><loc>{html.escape(self.cfg['host'] + p['url'])}</loc><lastmod>{today}</lastmod></url>" for p in self.pages if p['meta'].get('index') != 'no')
++        urls = ''.join(f"<url><loc>{html.escape(self.cfg['host'] + u)}</loc><lastmod>{today}</lastmod></url>" for u in [*(p['url'] for p in self.pages if p['meta'].get('index') != 'no'), *(f'/{c}{u}' for c in lang.languages(self.root) for u in lang.whole(self.root))])
+         return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
+ 
+ 
+diff --git a/website/assets/lang.js b/website/assets/lang.js
+index 44c48db3..f4fbdbe7 100644
+--- a/website/assets/lang.js
++++ b/website/assets/lang.js
+@@ -1,7 +1,10 @@
+-/* lang.js: a page in the language of the browser, or of the link on the page (#554). The languages are the links with data-lang. tools/lang.py makes a module for each language and page, lang/<language>/<page>.mjs. */
++/* lang.js: a page in the language of the browser, or of the link on the page (#554). A page whose links have data-lang changes by itself: tools/lang.py makes a module for each language and page,
++ * lang/<language>/<page>.mjs. A page that has an address of its own in each language (#581) says so in its head with hreflang, and then the browser goes there. */
+ (function () {
+     'use strict'
+-    var key = 'send.sgit.ai.lang', asked = /[?&]lang=(\w\w)\b/.exec(location.search), code = asked ? asked[1] : navigator.language.slice(0, 2)
+-    try { if (!asked) code = localStorage[key] || code; else if (location.pathname === '/open/') localStorage[key] = code } catch (e) { /* no storage */ }          // /secret/ stores nothing
+-    if (/^\w\w$/.test(code) && document.querySelector('[data-lang][lang="' + code + '"]')) import('/assets/lang/' + code + '/' + document.body.dataset.page.slice(1, -1).replace(/\//g, '-') + '.mjs').catch(function () {})
++    var key = 'send.sgit.ai.lang', asked = /[?&]lang=(\w\w)\b/.exec(location.search), code = asked ? asked[1] : navigator.language.slice(0, 2), here = document.documentElement.lang.slice(0, 2), other
++    try { if (!asked) code = localStorage[key] || code; else if (!/^\/secret\//.test(location.pathname)) localStorage[key] = code } catch (e) { /* no storage */ }          // /secret/ stores nothing
++    if (!/^\w\w$/.test(code)) return
++    if (document.querySelector('[data-lang][lang="' + code + '"]')) import('/assets/lang/' + code + '/' + document.body.dataset.page.slice(1, -1).replace(/\//g, '-') + '.mjs').catch(function () {})
++    else if (!asked && here === 'en' && code !== here && (other = document.querySelector('link[hreflang="' + code + '"]'))) location.replace(new URL(other.href).pathname + location.search)          // only from English: an address in another language was chosen by whoever gave it
+ }())
+diff --git a/website/assets/site.css b/website/assets/site.css
+index d9ce1315..99768b45 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -79,6 +79,7 @@ nav.site .sub-note { color: var(--sg-text-muted); font-size: var(--sg-fs-xs); li
+     nav.site .row { max-width: 72.5rem; padding: 0 20px; }            /* as wide on every page as on the wide ones */
+     nav.site .nl { font-size: 0.85rem; gap: 4px; } .nav-items { gap: 10px; }   /* ten entries on one row, with wide letters too */
+ }
++@media (min-width: 1160px) { html:not([lang^=en]) nav.site .nl { font-size: 0.82rem; gap: 3px; } html:not([lang^=en]) .nav-items { gap: 7px; } html:not([lang^=en]) nav.site .row { gap: 0 10px; } }          /* longer words in other languages, still on one line */
+ @container (max-width: 72.49rem) {
+     .nav-toggle { background: none; border: 1px solid var(--sg-control-border); border-radius: 10px; color: var(--sg-text-heading); cursor: pointer; display: inline-block; font: inherit; font-weight: 600; margin-left: auto; min-height: 44px; padding: 0 14px; }
+     .nav-items { background: var(--sg-bg); border-bottom: 1px solid var(--sg-border); box-shadow: var(--sg-shadow); display: none; flex-direction: column; gap: 0; left: 0; max-height: calc(100vh - var(--sg-head)); max-height: calc(100dvh - var(--sg-head)); overflow-y: auto; padding: 4px 20px 16px; position: absolute; right: 0; top: 100%; }
+diff --git a/website/data/features.json b/website/data/features.json
+index 4068895b..6da215eb 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -959,6 +959,12 @@
+           "since": "v0.2.13",
+           "evidence": "`website/assets/app/accounts.mjs`, `website/assets/app/sealed-key.mjs`, `website/assets/app/login.js`, `tests/test_login.mjs`, `tests/test_accounts.mjs`, `tests/test_sealed_page.mjs` (Issues__Send #507, #486)"
+         },
++        {
++          "feature": "Pages with an address of their own in Portuguese, since v0.2.27: the build makes them from the English page and website/lang/, with hreflang, and a link in the foot leads to the other language. /pt/examples/ is the first",
++          "status": "shipped",
++          "since": "v0.2.27",
++          "evidence": "`tools/lang.py`, `website/lang/pages.json`, `website/assets/lang.js`, `tests/test_lang.mjs` (Issues__Send #581)"
++        },
+         {
+           "feature": "Portuguese, since v0.2.23: /open/, /secret/ and /secret/share/ are in Portuguese of Portugal for a browser in Portuguese, with a link on the page to change it; what a sender wrote and the names of files are not translated; everybody else loads nothing of it; the card creator makes cards with Portuguese words on the picture; /secret/ stores no choice, and the picture of a secret, the message to go with it and the suggested words are still in English",
+           "status": "shipped",
+diff --git a/website/data/versions.json b/website/data/versions.json
+index 478ea7df..41c8a81d 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -11,7 +11,7 @@
+       "date": "2026-12-27",
+       "kind": "fix",
+       "title": "The rest of the Portuguese on Open and on the pages for secrets",
+-      "notes": "What Send says inside the browser of another app, the answers of Google Drive, a key that is sealed in an account, what is wrong with a picture, and the descriptions of pictures for somebody who cannot see them are in Portuguese too. In the foot of every page one line had stayed in English. The pictures of \"The letters are the message\" come a little earlier for somebody who goes through them quickly (issues 581, 571)."
++      "notes": "What Send says inside the browser of another app, the answers of Google Drive, a key that is sealed in an account, what is wrong with a picture, and the descriptions of pictures for somebody who cannot see them are in Portuguese too. In the foot of every page one line had stayed in English. The examples have an address of their own in Portuguese, /pt/examples/, the first page of the site that does: whole without JavaScript, found by a search engine, and with a link in the foot to the same page in the other language. A browser in Portuguese is led there, and a choice is kept. The pictures of \"The letters are the message\" come a little earlier for somebody who goes through them quickly (issues 581, 571)."
+     },
+     {
+       "version": "v0.2.26",
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index f4a1c6f3..584e7d43 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -1,9 +1,11 @@
+ {
+- "about": "Which files of a language each page needs. A page gets its own words and no others. A * at the end stands for every file that begins like that. A file that no page names stops the build. \"same\" has the names that no language changes.",
++ "about": "Which files of a language each page needs. A page gets its own words and no others. A * at the end stands for every file that begins like that. A file that no page names stops the build. \"whole\": the pages that also have an address of their own in each language, as /pt/examples/, made by the build. \"same\" has the names that no language changes.",
+  "pages": {
+   "/open/": ["every-*", "shared*", "open-*"],
+   "/secret/": ["every-*", "shared*", "secret-*"],
+-  "/secret/share/": ["every-*", "shared*", "secret-*"]
++  "/secret/share/": ["every-*", "shared*", "secret-*"],
++  "/examples/": ["every-*", "examples"]
+  },
++ "whole": ["/examples/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/every-around.json b/website/lang/pt/every-around.json
+index d935d6fb..acd1e76f 100644
+--- a/website/lang/pt/every-around.json
++++ b/website/lang/pt/every-around.json
+@@ -29,6 +29,7 @@
+  "Resume": "Continuar",
+  "Select the address, copy it, and paste it in Safari:": "Seleciona o endereço, copia-o e cola-o no Safari:",
+  "Select the address, copy it, and paste it in your browser:": "Seleciona o endereço, copia-o e cola-o no teu navegador:",
++ "Send a file or a secret, encrypted before it leaves you. An evening in the hills, and two pictures with a secret encrypted in them: Saturn, whose ring is the message, and a butterfly.": "Envia um ficheiro ou um segredo, encriptado antes de sair daí. Um fim de tarde nas colinas, e duas imagens com um segredo encriptado dentro: Saturno, com o anel que é a mensagem, e uma borboleta.",
+  "Tell us": "Diz-nos",
+  "The picture that you saved": "A imagem que guardaste",
+  "This address can hold the key, and then whoever sees it can open the file.": "Este endereço pode ter a chave, e então quem o vir consegue abrir o ficheiro.",
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index e2459793..f876508a 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -9,7 +9,7 @@
+  "A secret for you": "Um segredo para ti",
+  "About": "Sobre",
+  "About this site": "Sobre este site",
+- "Admin": "Administração",
++ "Admin": "Admin",
+  "All designs": "Todos os desenhos",
+  "An icon on your phone": "Um ícone no teu telemóvel",
+  "Articles": "Artigos",
+diff --git a/website/lang/pt/examples.json b/website/lang/pt/examples.json
+new file mode 100644
+index 00000000..20e5ae11
+--- /dev/null
++++ b/website/lang/pt/examples.json
+@@ -0,0 +1,77 @@
++{
++ ", or download it and drop it there, as you would with one from a chat. The key is in each picture too, so whoever has it can open it. Every name, place and password here is made up.": ", ou descarrega-a e larga-a lá, como farias com uma que veio de um chat. A chave também está em cada imagem, por isso quem a tiver consegue abri-la. Todos os nomes, lugares e palavras-passe daqui são inventados.",
++ "A CSV file, shown as a table.": "Um ficheiro CSV, mostrado como tabela.",
++ "A contract": "Um contrato",
++ "A contract with four points": "Um contrato com quatro pontos",
++ "A drawing": "Um desenho",
++ "A file, inside a picture": "Um ficheiro, dentro de uma imagem",
++ "A film of a harbour, ready to play": "Um filme de um porto, pronto a ver",
++ "A folder": "Uma pasta",
++ "A folder with folders in it": "Uma pasta com pastas dentro",
++ "A gallery: a train on a bridge, a harbour": "Uma galeria: um comboio numa ponte, um porto",
++ "A login": "Os dados para entrar numa conta",
++ "A map with a lake, a station and a harbour": "Um mapa com um lago, uma estação e um porto",
++ "A page of notes with a table of six days": "Uma página de notas com uma tabela de seis dias",
++ "A page of paper, as one picture in a chat.": "Uma folha de papel, numa só imagem, num chat.",
++ "A password or a few words, inside a drawing": "Uma palavra-passe ou umas palavras, dentro de um desenho",
++ "A photo": "Uma fotografia",
++ "A photo, a film, a whole folder. On the left is the picture that you send, on the right what your friend sees.": "Uma fotografia, um filme, uma pasta inteira. À esquerda está a imagem que envias, à direita o que o teu amigo vê.",
++ "A picture from Send: A file for you, {}. {}.": "Uma imagem do Send: um ficheiro para ti, {}. {}.",
++ "A picture from Send: A secret for you, {}": "Uma imagem do Send: um segredo para ti, {}",
++ "A player for a sound": "Um leitor para um som",
++ "A secret recipe": "Uma receita secreta",
++ "A short film": "Um filme curto",
++ "A sound": "Um som",
++ "A table": "Uma tabela",
++ "A table with days, tickets and prices": "Uma tabela com dias, bilhetes e preços",
++ "A voucher": "Um vale",
++ "An SVG file: a map of a place that does not exist.": "Um ficheiro SVG: o mapa de um lugar que não existe.",
++ "An invitation": "Um convite",
++ "Download": "Descarregar",
++ "Download the picture: {}, {}": "Descarregar a imagem: {}, {}",
++ "Drop a file or type a password, and Send makes the picture, in your browser.": "Larga um ficheiro ou escreve uma palavra-passe, e o Send faz a imagem, no teu navegador.",
++ "Eight photos in one zip": "Oito fotografias num zip",
++ "Examples to open, send.sgit.ai": "Exemplos para abrir, send.sgit.ai",
++ "Getting it from the vault…": "A buscar ao cofre…",
++ "Houses and boats at a harbour in the evening": "Casas e barcos num porto ao fim da tarde",
++ "In a double helix.": "Numa dupla hélice.",
++ "In a mountain lake.": "Num lago de montanha.",
++ "In the cloth of a balloon.": "No pano de um balão.",
++ "In the fire of a rocket.": "No fogo de um foguetão.",
++ "In the petals of a flower.": "Nas pétalas de uma flor.",
++ "In the ring of Saturn.": "No anel de Saturno.",
++ "In the wings of a butterfly.": "Nas asas de uma borboleta.",
++ "Inside: {}, {}.": "Dentro: {!}, {}.",
++ "It did not come: {}. Press again.": "Não veio: {}. Carrega outra vez.",
++ "It plays on the page. On the picture is another photo of the sender.": "Vê-se na própria página. Na imagem está outra fotografia de quem enviou.",
++ "Nine seconds of a tune. It plays on the page.": "Nove segundos de uma melodia. Ouve-se na própria página.",
++ "Notes, in Markdown": "Notas, em Markdown",
++ "Nothing is hidden behind the drawing: its small marks are the encrypted message. These seven are all the drawings that you can choose.": "Não há nada escondido atrás do desenho: as suas pequenas marcas são a mensagem encriptada. Estes sete são todos os desenhos que podes escolher.",
++ "Now one of yours": "Agora um teu",
++ "Open it here": "Abrir aqui",
++ "Open it here: {}": "Abrir aqui: {}",
++ "Open one, and see what your friend would see": "Abre um, e vê o que o teu amigo veria",
++ "Photos, a gallery, notes, a table, a folder, a drawing, a film, a sound and seven messages, each encrypted inside a picture by Send. Open one, drag it, or download it.": "Fotografias, uma galeria, notas, uma tabela, uma pasta, um desenho, um filme, um som e sete mensagens, cada um encriptado dentro de uma imagem feita pelo Send. Abre um, arrasta-o ou descarrega-o.",
++ "Press a picture to open it. Or drag it to": "Carrega numa imagem para a abrir. Ou arrasta-a para",
++ "See the use cases": "Ver para que serve",
++ "Send a password": "Enviar uma palavra-passe",
++ "Send makes a picture, and what you send is encrypted inside it.": "O Send faz uma imagem, e o que envias vai encriptado dentro dela.",
++ "Shown as a page, with its table and its list of things to do.": "Aparecem como uma página, com a tabela e a lista de coisas a fazer.",
++ "Some news": "Uma novidade",
++ "The password for the wi-fi": "A palavra-passe do wi-fi",
++ "The picture shows the photo too, because the sender chose that. You can also keep it a surprise.": "A imagem também mostra a fotografia, porque quem a enviou quis assim. Também podes guardar a surpresa.",
++ "They open as a gallery. Go through them, large, and save one or all.": "Abrem como uma galeria. Vê-as em grande, uma a uma, e guarda uma ou todas.",
++ "What is in it. {}.": "O que tem dentro. {}.",
++ "Where the key is": "Onde está a chave",
++ "With folders in it. You see the tree, and open each file on the page.": "Com pastas dentro. Vês a árvore, e abres cada ficheiro na página.",
++ "in a double helix.": "numa dupla hélice.",
++ "in a mountain lake.": "num lago de montanha.",
++ "in the cloth of a balloon.": "no pano de um balão.",
++ "in the fire of a rocket.": "no fogo de um foguetão.",
++ "in the petals of a flower.": "nas pétalas de uma flor.",
++ "in the ring of Saturn.": "no anel de Saturno.",
++ "in the wings of a butterfly.": "nas asas de uma borboleta.",
++ "the file in the vault is not the one on our list, so it is not shown": "o ficheiro do cofre não é o da nossa lista, por isso não é mostrado",
++ "the page that opens pictures": "a página que abre imagens",
++ "these files are on {}, and Settings has another server": "estes ficheiros estão em {}, e as Definições têm outro servidor"
++}
