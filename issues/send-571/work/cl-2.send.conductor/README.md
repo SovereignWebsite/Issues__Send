@@ -1,7 +1,10 @@
-<!-- nav: made by nav.py, do not edit by hand -->
-<!-- /nav -->
-
 # /learn/letters/: The letters are the message
+
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-555](../../../send-555/README.md) / [send-571: "The letters are the message" as a page: 17 pictures that explain it, and the PDF from a vault](../../README.md)<br>
+> **[Comment on issue #571](https://github.com/SovereignWebsite/Issues__Send/issues/571)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-571/)<br>
+> Pages: **work/cl-2.send.conductor/README.md**
+<!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026. For the site at `dev` f48211d9 (v0.2.24). It becomes v0.2.25.
 

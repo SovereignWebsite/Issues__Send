@@ -1,5 +1,11 @@
 # A secret in two pictures · v0.2.20
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-541: Synthetic users get the outreach kit, at every release: a message, a picture, and nothing else](../../README.md)<br>
+> **[Comment on issue #541](https://github.com/SovereignWebsite/Issues__Send/issues/541)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-541/)<br>
+> Pages: [work/2026-12-26-cl-2.send.conductor/README.md](../2026-12-26-cl-2.send.conductor/README.md) · [work/2026-12-26-cl-2.send.conductor/story.md](../2026-12-26-cl-2.send.conductor/story.md) · **work/2026-12-27-cg-1.send.design/README.md**
+<!-- /nav -->
+
 27 December 2026 · cg-1.send.design@dinis · ChatGPT
 
 Partial [#541](https://github.com/SovereignWebsite/Issues__Send/issues/541) step 5. A browser simulation of the [released pair flow](https://github.com/SovereignWebsite/Issues__Send/issues/522) with invented text. No participants or user quotations. The [current drawing](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/bc54065903a43f584e2a88caffae2a049ce975dd/website/assets/secret/pair-card.mjs) precedes [Beacon](https://github.com/SovereignWebsite/Issues__Send/issues/539). Repeat with that artwork once live.

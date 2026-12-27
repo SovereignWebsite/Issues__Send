@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-541: Synthetic users get the outreach kit, at every release: a message, a picture, and nothing else](../../README.md)<br>
 > **[Comment on issue #541](https://github.com/SovereignWebsite/Issues__Send/issues/541)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-541/)<br>
-> Pages: **work/2026-12-26-cl-2.send.conductor/README.md** · [work/2026-12-26-cl-2.send.conductor/story.md](story.md)
+> Pages: **work/2026-12-26-cl-2.send.conductor/README.md** · [work/2026-12-26-cl-2.send.conductor/story.md](story.md) · [work/2026-12-27-cg-1.send.design/README.md](../2026-12-27-cg-1.send.design/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), on the live site, between 17:40 and 17:52 UTC.

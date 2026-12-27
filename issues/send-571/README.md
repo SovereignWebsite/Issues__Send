@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-555](../send-555/README.md) / **send-571**<br>
-> **[Comment on issue #571](https://github.com/SovereignWebsite/Issues__Send/issues/571)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-571/)
+> **[Comment on issue #571](https://github.com/SovereignWebsite/Issues__Send/issues/571)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-571/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 27 Dec 2026, about the carousel, as cl-1.send.crm passes it on: "I think we should have this on a page on the site (using the vault to publish the pdf)"
