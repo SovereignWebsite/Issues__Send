@@ -1,0 +1,163 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+new file mode 100644
+index 0000000..2cad563
+--- /dev/null
++++ b/tests/test_browser_notes.mjs
+@@ -0,0 +1,54 @@
++/* #509. Local simulation with made-up settings. Never print the storage contents. */
++import test, { before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { start, end, visitor, go, WAIT } from './browser.mjs'
++import { pt } from './lang.mjs'
++
++before(start)
++after(end)
++
++for (const path of ['/keys/', '/pt/keys/']) test(path + ' list browser and tab notes without showing values', async () => {
++    const translate = path.startsWith('/pt/') ? pt : s => s
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await go(page, path)
++        const panel = page.locator('#browser-notes'), toggle = panel.locator(':scope > summary')
++        await toggle.waitFor({ timeout: WAIT })
++        await page.waitForLoadState('networkidle')
++        await page.evaluate(() => {
++            localStorage.setItem('sgit.send.ui.theme', 'ocean')
++            sessionStorage.setItem('future-sample-name', 'maré')
++        })
++        const unchanged = () => page.evaluate(() => localStorage.getItem('sgit.send.ui.theme') === 'ocean' && sessionStorage.getItem('future-sample-name') === 'maré')
++        v.sent.length = 0
++        await toggle.press('Enter')
++        await panel.locator('li').first().waitFor({ timeout: WAIT })
++        const theme = panel.locator('li').filter({ hasText: translate('Page colours') })
++        assert.match(await theme.innerText(), /5 B/)
++        assert.equal(await theme.locator('code').isVisible(), false)
++        await theme.locator('summary').press('Space')
++        assert.equal(await theme.locator('code').innerText(), 'sgit.send.ui.theme')
++        assert.equal(await panel.locator('h3').last().innerText(), translate('In this tab'))
++        assert.ok(await panel.locator('h3 + ul').last().locator('li').filter({ hasText: translate('Other entry') }).filter({ hasText: '5 B' }).count())
++        assert.ok(!/ocean|future-sample-name|maré/.test(await panel.innerHTML()))
++        assert.ok(await unchanged())
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        assert.equal(v.sent.length, 0)
++        await toggle.press('Enter')
++        await panel.locator('li').first().waitFor({ state: 'detached', timeout: WAIT })
++        await page.evaluate(() => {
++            sessionStorage.clear()
++            const get = Storage.prototype.getItem
++            Storage.prototype.getItem = function (k) {
++                if (this === localStorage) throw new Error('unavailable')
++                return get.call(this, k)
++            }
++        })
++        await toggle.press('Enter')
++        await panel.locator('h3').first().waitFor({ timeout: WAIT })
++        const text = await panel.innerText()
++        assert.ok(text.includes(translate('This browser did not allow a check here.')))
++        assert.ok(text.includes(translate('Nothing stored here.')))
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
+diff --git a/tests/test_device.mjs b/tests/test_device.mjs
+index 8091405..71ffac4 100644
+--- a/tests/test_device.mjs
++++ b/tests/test_device.mjs
+@@ -12,3 +12,4 @@ before(start, { timeout: WAIT }); after(end)
+ async function stored(v) {
+-    const { origins, cookies } = await v.context.storageState({ indexedDB: true }), mine = origins.find(o => o.origin === origin) ?? { localStorage: [], indexedDB: [] }
++    // Only names matter. Reading the records with Playwright can hold the database open during removal.
++    const { origins, cookies } = await v.context.storageState(), mine = origins.find(o => o.origin === origin) ?? { localStorage: [] }
+     const more = await v.page.evaluate(async () => ({ session: Object.keys(sessionStorage), caches: await caches.keys(), dbs: (await indexedDB.databases()).map(d => d.name) }))
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index bb7f004..d665286 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -91,3 +91,45 @@ export function thisDevice({ send, ring, box }) {
+     }
+-    box.replaceChildren(row(start), says, place)
++    box.replaceChildren(browserNotes(), row(start), says, place)
++}
++
++/** Read Web Storage only on request. Unknown names may contain user data. */
++function browserNotes() {
++    const known = new Map([
++        ['send.sgit.ai.keyring.v1', 'Keyring for files, vaults and access'],
++        ['send.sgit.ai.badges', 'Progress towards badges'],
++        ['send.sgit.ai.endpoint', 'Server for transfers'],
++        ['sgit.send.ui.theme', 'Page colours'],
++        ['sgit.send.ui.design', 'Home page design'],
++        ['send.sgit.ai.acct.here', 'Account to use in this browser'],
++        ['send.sgit.ai.acct.tab', 'Account to use in this tab'],
++        ['send.sgit.ai.pass-on', 'Note for the next page'],
++        ['sg.obs.off', 'Pause for counting visits'],
++        ['sg.obs.vid', 'Browser number for counting visits'],
++        ['sg.obs.who', 'Choice about counting signed-in visits']
++    ])
++    function list(get) {
++        try {
++            const store = get(), entries = [], encoder = new TextEncoder()
++            for (let i = 0; i < store.length; i++) {
++                const key = store.key(i)
++                if (key === null) continue
++                const value = store.getItem(key)
++                if (value === null) continue
++                const size = encoder.encode(value).length
++                entries.push(h('li', {}, h('strong', {}, known.get(key) ?? 'Other entry'), ' ', h('span', { class: 'muted' }, size + ' B'),
++                    known.has(key) && h('details', {}, h('summary', {}, 'Storage name'), h('code', { class: 'mono' }, key))))
++            }
++            return entries.length ? h('ul', {}, entries) : h('p', {}, 'Nothing stored here.')
++        } catch { return h('p', {}, 'This browser did not allow a check here.') }
++    }
++    const content = h('div', {}), panel = h('details', { id: 'browser-notes', class: 'card' }, h('summary', {}, 'See what this browser keeps'), content)
++    panel.addEventListener('toggle', () => {
++        if (!panel.open) return content.replaceChildren()
++        content.replaceChildren(
++            h('p', {}, 'These are the settings and notes that Send can read here. Keys and contacts in the separate database are outside this list.'),
++            h('h3', {}, 'In this browser'), list(() => localStorage),
++            h('h3', {}, 'In this tab'), list(() => sessionStorage),
++            h('p', { class: 'muted' }, 'Sizes count the bytes of each value in UTF-8. The browser gives no date. Values and unfamiliar names stay hidden. Close and reopen to check again.'))
++    })
++    return panel
+ }
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index a33fbd4..4b21746 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -6,2 +6,6 @@
+  "A vault key that is not written down somewhere else is a vault that is lost.": "Uma chave de cofre que não está escrita noutro lado é um cofre perdido.",
++ "Account to use in this browser": "Conta a usar neste navegador",
++ "Account to use in this tab": "Conta a usar neste separador",
++ "Browser number for counting visits": "Número do navegador para contar visitas",
++ "Choice about counting signed-in visits": "Escolha sobre a contagem de visitas com sessão iniciada",
+  "Everything is removed": "Está tudo tirado",
+@@ -9,6 +13,16 @@
+  "Go to the first page": "Ir para a primeira página",
++ "Home page design": "Aspeto da página inicial",
++ "In this browser": "Neste navegador",
++ "In this tab": "Neste separador",
+  "Keep it": "Deixar ficar",
++ "Keyring for files, vaults and access": "Porta-chaves para ficheiros, cofres e acesso",
+  "Nobody can bring it back, and we cannot either: we have no copy.": "Ninguém o consegue trazer de volta, nem nós: não temos cópia.",
+  "Not on this computer, if you do not trust it.": "Não neste computador, se não confias nele.",
++ "Note for the next page": "Nota para a página seguinte",
++ "Nothing stored here.": "Não há nada guardado aqui.",
++ "Other entry": "Outra entrada",
++ "Page colours": "Cores da página",
+  "Pages count again, until you pause it once more on What this site counts (/about/privacy/).": "As páginas voltam a contar, até fazeres outra vez pausa em O que este site conta (/about/privacy/).",
++ "Pause for counting visits": "Pausa na contagem das visitas",
++ "Progress towards badges": "Progresso para ganhar distintivos",
+  "Remove everything from this browser": "Tirar tudo deste navegador",
+@@ -18,4 +32,8 @@
+  "Save the keyring": "Guardar o porta-chaves",
++ "See what this browser keeps": "Ver o que este navegador guarda",
++ "Server for transfers": "Servidor para transferências",
+  "Settings:": "Definições:",
++ "Sizes count the bytes of each value in UTF-8. The browser gives no date. Values and unfamiliar names stay hidden. Close and reopen to check again.": "Os tamanhos indicam os bytes de cada valor em UTF-8. O navegador não indica a data. Os valores e nomes desconhecidos ficam ocultos. Fecha e volta a abrir para verificar de novo.",
+  "Something is left": "Ficou alguma coisa",
++ "Storage name": "Nome no armazenamento",
+  "The history of this browser.": "O histórico deste navegador.",
+@@ -26,2 +44,4 @@
+  "There is nothing to remove": "Não há nada para tirar",
++ "These are the settings and notes that Send can read here. Keys and contacts in the separate database are outside this list.": "Estas são as definições e notas que o Send consegue ler aqui. As chaves e os contactos na base de dados separada ficam de fora.",
++ "This browser did not allow a check here.": "Este navegador não deixou verificar o que está aqui.",
+  "This browser did not let us remove all of it. Close every other tab of Send, load this page again, and try once more.": "Este navegador não nos deixou tirar tudo. Fecha todos os outros separadores do Send, carrega esta página outra vez, e tenta de novo.",
