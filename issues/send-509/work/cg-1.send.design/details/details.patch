@@ -1,0 +1,137 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index f52af64..ea5a895 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -53,4 +53,45 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' list browser and tab n
+     } finally { await v.context.close() }
+ })
++for (const path of ['/keys/', '/pt/keys/']) test(path + ' refresh both note lists in place and report a partial check', async () => {
++    const tr = path.startsWith('/pt/') ? pt : s => s
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await go(page, path)
++        await page.waitForLoadState('networkidle')
++        const panel = page.locator('#browser-notes'), refresh = panel.locator('#refresh-notes')
++        v.sent.length = 0
++        await panel.locator(':scope > summary').press('Enter')
++        await panel.getByText(tr('How Send reads settings and notes'), { exact: true }).press('Enter')
++        for (const text of [
++            'This page can read the stored text without asking you to unlock it. It measures the text in UTF-8 bytes. It does not open the files listed in it.',
++            'The browser gives no date for when each setting or note was saved. Values and unfamiliar names stay hidden.'
++        ]) assert.ok((await panel.innerText()).includes(tr(text)))
++        await page.evaluate(() => {
++            localStorage.setItem('sgit.send.ui.theme', 'sample-colour')
++            sessionStorage.setItem('future-note', 'maré')
++        })
++        assert.equal(await refresh.innerText(), tr('Refresh settings and notes'))
++        await refresh.press('Space')
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'refresh-notes')
++        const status = panel.locator(':scope > div > [role=status]')
++        assert.equal(await status.innerText(), tr('Checked both lists again.'))
++        const entries = panel.locator('h3 + ul li')
++        assert.match(await entries.filter({ hasText: tr('Page colours') }).innerText(), /13 B/)
++        assert.ok(await entries.filter({ hasText: tr('Other entry') }).filter({ hasText: '5 B' }).count())
++        assert.doesNotMatch(await panel.innerHTML(), /sample-colour|future-note|maré/)
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        await page.evaluate(() => {
++            localStorage.removeItem('sgit.send.ui.theme')
++            Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('unavailable') } })
++        })
++        await refresh.press('Enter')
++        assert.equal(await status.innerText(), tr('Some settings or notes could not be checked.'))
++        assert.equal(await entries.filter({ hasText: tr('Page colours') }).count(), 0)
++        assert.ok((await panel.innerText()).includes(tr('This browser did not allow a check here.')))
++        assert.equal(v.sent.length, 0)
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
++
+ // Seed after loading so no setting can affect the page that reads the list.
+ for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and one-use notes without consuming them', async () => {
+diff --git a/tests/test_lang_keys.mjs b/tests/test_lang_keys.mjs
+index 55d0e30..1035be9 100644
+--- a/tests/test_lang_keys.mjs
++++ b/tests/test_lang_keys.mjs
+@@ -25,7 +25,7 @@ test('/send/: the page, a secret and a file', async () => {
+ test('/keys/: a key is made, its backup saved, and the key deleted; badges; and everything removed', async () => {
+     const v = await visit('/keys/'), { page } = v; await unfold(page); await none(page, 'no key yet'); await page.click('#make-key'); await page.click('#backup-offer summary', { timeout: WAIT }); await none(page, 'the words'); await saved(page, () => page.click('#save-backup')); await page.waitForTimeout(800); await unfold(page); await none(page, 'the key')
+-    await page.locator('#this-device button').first().click(); await page.waitForTimeout(500); await none(page, 'what will be gone'); await page.click('#remove-no'); await page.waitForTimeout(300)
++    await page.click('#remove-all'); await page.waitForTimeout(500); await none(page, 'what will be gone'); await page.click('#remove-no'); await page.waitForTimeout(300)
+     await page.getByRole('button', { name: pt('Delete this key') }).click(); await page.waitForTimeout(800); assert.ok(v.asked.startsWith(pt('Delete the key {} from this browser?', '\u0000').split('\u0000')[0]), v.asked); await none(page, 'deleted')
+-    await page.locator('#this-device button').first().click(); await page.waitForTimeout(300); if (await page.isVisible('#remove-yes')) await page.click('#remove-yes'); await page.waitForTimeout(1500); await none(page, 'everything removed'); assert.deepEqual(v.faults, []); await v.context.close()
++    await page.click('#remove-all'); await page.waitForTimeout(300); if (await page.isVisible('#remove-yes')) await page.click('#remove-yes'); await page.waitForTimeout(1500); await none(page, 'everything removed'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ test('/contacts/: somebody is added with a name that is a word of ours, compared, renamed, saved in a file and removed', async () => {
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 6b7d670..630883e 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -128,14 +128,25 @@ function browserNotes(accountKeys, tabOnly) {
+             }
+             return entries.length ? h('ul', {}, entries) : h('p', {}, 'Nothing stored here.')
+-        } catch { return h('p', {}, 'This browser did not allow a check here.') }
++        } catch { return null }
+     }
+     const content = h('div', {}), panel = h('details', { id: 'browser-notes', class: 'card' }, h('summary', {}, 'See what this browser keeps'), content)
+     panel.addEventListener('toggle', () => {
+         if (!panel.open) return content.replaceChildren()
++        const lists = h('div', {}), feedback = h('p', { role: 'status', class: 'muted' })
++        function refresh(announce) {
++            const browser = list(() => localStorage), tab = list(() => sessionStorage)
++            const blocked = () => h('p', {}, 'This browser did not allow a check here.')
++            lists.replaceChildren(h('h3', {}, 'In this browser'), browser ?? blocked(),
++                h('h3', {}, 'In this tab'), tab ?? blocked())
++            if (announce) feedback.textContent = browser && tab ? 'Checked both lists again.' : 'Some settings or notes could not be checked.'
++        }
++        refresh(false)
+         content.replaceChildren(
+             keyCounts(accountKeys, tabOnly),
+-            h('h3', {}, 'In this browser'), list(() => localStorage),
+-            h('h3', {}, 'In this tab'), list(() => sessionStorage),
+-            h('p', { class: 'muted' }, 'Sizes apply to settings and notes only, in UTF-8 bytes. Values and unfamiliar names stay hidden. Close and reopen to check again.'))
++            h('details', {}, h('summary', {}, 'How Send reads settings and notes'),
++                h('p', {}, 'This page can read the stored text without asking you to unlock it. It measures the text in UTF-8 bytes. It does not open the files listed in it.'),
++                h('p', {}, 'The browser gives no date for when each setting or note was saved. Values and unfamiliar names stay hidden.')),
++            row(button('Refresh settings and notes', () => refresh(true), 'secondary', { id: 'refresh-notes' })),
++            feedback, lists)
+     })
+     return panel
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index 15b67c1..ae1a2e6 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -9,4 +9,5 @@
+  "Alternative source for the Send API": "Origem alternativa da API do Send",
+  "Browser number for counting visits": "Número do navegador para contar visitas",
++ "Checked both lists again.": "As duas listas foram verificadas de novo.",
+  "Choice about counting signed-in visits": "Escolha sobre a contagem de visitas com sessão iniciada",
+  "Contact chosen for the next send": "Contacto escolhido para o próximo envio",
+@@ -18,4 +19,5 @@
+  "Google Drive trial in this tab": "Teste do Google Drive neste separador",
+  "Home page design": "Aspeto da página inicial",
++ "How Send reads settings and notes": "Como o Send lê as definições e as notas",
+  "In this browser": "Neste navegador",
+  "In this tab": "Neste separador",
+@@ -37,4 +39,5 @@
+  "Progress towards badges": "Progresso para ganhar distintivos",
+  "Public key chosen for the next send": "Chave pública escolhida para o próximo envio",
++ "Refresh settings and notes": "Atualizar definições e notas",
+  "Reminder to finish moving contacts": "Lembrete para terminar a transferência de contactos",
+  "Remove everything from this browser": "Tirar tudo deste navegador",
+@@ -46,8 +49,9 @@
+  "Server for transfers": "Servidor para transferências",
+  "Settings:": "Definições:",
+- "Sizes apply to settings and notes only, in UTF-8 bytes. Values and unfamiliar names stay hidden. Close and reopen to check again.": "Os tamanhos em bytes UTF-8 referem-se apenas às definições e notas. Os valores e nomes desconhecidos ficam ocultos. Fecha e volta a abrir para verificar de novo.",
++ "Some settings or notes could not be checked.": "Não foi possível verificar algumas definições ou notas.",
+  "Something is left": "Ficou alguma coisa",
+  "Step to count after making or opening a secret": "Passo a contar depois de criar ou abrir um segredo",
+  "Storage name": "Nome no armazenamento",
++ "The browser gives no date for when each setting or note was saved. Values and unfamiliar names stay hidden.": "O navegador não indica a data em que cada definição ou nota foi guardada. Os valores e os nomes desconhecidos ficam ocultos.",
+  "The history of this browser.": "O histórico deste navegador.",
+  "The links go on working. After this you cannot stop them any more.": "Os links continuam a funcionar. Depois disto já não os podes parar.",
+@@ -61,4 +65,5 @@
+  "This browser keeps nothing of Send.": "Este navegador não guarda nada do Send.",
+  "This key lives in this page only. It goes when you leave or reload the page, and with it whatever was encrypted for it. For a key that stays, make an identity that ends after a day, or when you remove it.": "Esta chave vive só nesta página. Desaparece quando sais da página ou a recarregas, e com ela tudo o que foi encriptado para ela. Para teres uma chave que fica, cria uma identidade que acaba ao fim de um dia, ou quando a removeres.",
++ "This page can read the stored text without asking you to unlock it. It measures the text in UTF-8 bytes. It does not open the files listed in it.": "Esta página pode ler o texto guardado sem te pedir para o desbloqueares. Mede o texto em bytes UTF-8. Não abre os ficheiros indicados no texto.",
+  "This will be gone": "Isto vai desaparecer",
+  "What was encrypted for it opens again only with the backup file and its words.": "O que foi encriptado para ela só volta a abrir com o ficheiro da cópia de segurança e as palavras.",
