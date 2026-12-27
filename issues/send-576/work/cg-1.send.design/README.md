@@ -6,13 +6,17 @@
 > Pages: **work/cg-1.send.design/README.md**
 <!-- /nav -->
 
-A source patch for [#576](https://github.com/SovereignWebsite/Issues__Send/issues/576), part of [#574](https://github.com/SovereignWebsite/Issues__Send/issues/574). It links to a new page from **When something goes wrong**. Four paths cover a different browser, a closed private window, a compressed picture and a lost key.
+Follow-up to [#580](https://github.com/SovereignWebsite/Issues__Send/pull/580) for [#576](https://github.com/SovereignWebsite/Issues__Send/issues/576) P3. This complete patch replaces the previous patch. Apply it once to a clean [send-227-join at 651b8220](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/651b8220342338cab83e47aac29ae0daab897fb4), the [#574](https://github.com/SovereignWebsite/Issues__Send/issues/574) integration build reviewed on 27 December 2026.
 
-Tested on 27 December 2026 against [send-222-join at 6d215318](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/6d215318866f6ab11745deae98244c511b4e0957). This is a staging baseline. The letters integration branch was not specified in #574. The [trial page](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send.crm/letter/) and its [browser and picture handling](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send.crm/letter/page.mjs) inform the wording. The first instruction protects the existing browser session.
+## Where to start
 
-## Reproduce in a local site checkout
+Choose **I cannot open a letter** under **When something goes wrong**. Match the message or choose a situation. The first step keeps the original browser open. The six sections cover a missing key in this browser, a different key, a letter on the secret page, a private window, a damaged picture and a lost key.
 
-With the normal Send browser test dependencies and API checkout configured, point PATCH at letter-help.patch.
+On /secret/, **What you can do** for a letter links straight to its section. Other picture errors retain their previous link. From the help page, **Open** goes to the reader.
+
+## Check in the site checkout
+
+With the normal browser test dependencies and API checkout configured, set PATCH to the absolute path of letter-help.patch.
 
     git apply --check "$PATCH"
     git apply "$PATCH"
@@ -20,9 +24,9 @@ With the normal Send browser test dependencies and API checkout configured, poin
     python tools/build.py --check
     python tools/good.py --self-test
     python tools/good.py . --limits tools/limits.json
-    node --test --test-name-pattern="Letter help" tests/test_problems.mjs
+    node --test --test-name-pattern="Letter help|another browser, with|on /secret/: a letter" tests/test_letter_page.mjs tests/test_problems.mjs
     node --test tests/test_lang.mjs
 
-The build and quality checks passed. Chromium passed the new navigation and accessibility test and all 16 language tests with no skips. The page fitted 320, 390 and 1280 px. No generated pages are included.
+The tests compare help with the rendered messages for two different browser states and a letter on /secret/. The damaged letter wording comes from the [reader constant](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/651b8220342338cab83e47aac29ae0daab897fb4/website/assets/secret/letter.mjs#L12-L17). The phone check follows the six links, checks the advice within each section and opens the reader. English copy only. Translation belongs to P5.
 
-Before the letters release, recheck the final on-screen errors against this advice and add the exact strings to the site tests. Review the Portuguese copy separately under P5. This patch does not enable letters or change the reader.
+27 December check on the clean build above. The patch applied, the build and both quality checks passed, and Chromium passed all three focused checks and all 22 language tests. No skips. The help page fitted 320, 390 and 1280 px.
