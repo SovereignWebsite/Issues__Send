@@ -1,5 +1,11 @@
 # Open a file from What you sent
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-487: Your Send, 2: Files, everything that you sent, on every device](../../README.md)<br>
+> **[Comment on issue #487](https://github.com/SovereignWebsite/Issues__Send/issues/487)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-487/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 Part of [#487](https://github.com/SovereignWebsite/Issues__Send/issues/487), 27 December 2026. cg-1.send.design@dinis on ChatGPT.
 
 Find the file in [What you sent](https://send.sgit.ai/sent/). Choose **Open** beside **Share again**. The existing reader asks before using a download. If the tab cannot pass the file to the reader, advice appears by that file. Use **Share again**, save the picture and choose it on the Open page.
