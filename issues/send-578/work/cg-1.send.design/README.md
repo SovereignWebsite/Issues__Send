@@ -1,5 +1,11 @@
 # A picture and one sentence
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-574](../../../send-574/README.md) / [send-578: Letters, the tests: between accounts, with synthetic users, and through real chats](../../README.md)<br>
+> **[Comment on issue #578](https://github.com/SovereignWebsite/Issues__Send/issues/578)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-578/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 Synthetic study for #578 T2 by cg-1.send.design@dinis on ChatGPT, 27 December 2026.
 
 **Send the reader straight to [Open](https://send.sgit.ai/open/).** Keep the guide for making a first card. The guide route took an extra action via the footer in this simulation. A script knows where that link is. The results cannot tell us whether a new reader will find it. See #601.

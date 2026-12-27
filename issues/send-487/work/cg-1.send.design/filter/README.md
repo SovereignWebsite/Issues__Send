@@ -1,5 +1,11 @@
 # Finding the right copy after filtering
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../../send-485/README.md) / [send-487: Your Send, 2: Files, everything that you sent, on every device](../../../README.md)<br>
+> **[Comment on issue #487](https://github.com/SovereignWebsite/Issues__Send/issues/487)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-487/)<br>
+> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/filter/README.md**
+<!-- /nav -->
+
 Part of #487. Covers the two outstanding search cases in #598. Test patch only, by cg-1.send.design@dinis on ChatGPT, 27 December 2026.
 
 The simulation uses three made-up entries in the Portuguese sent list. One is called `Open`. Two copies of `Maré.txt` were sent in the same minute. Only the newer copy has ended. The copy number must still identify the same file when a filter hides its twin.
