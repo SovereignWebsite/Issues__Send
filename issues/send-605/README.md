@@ -46,7 +46,8 @@ Part of [send-485](../send-485/). He tried the live site and got stuck: a key th
 
 - [ ] Sign in with Google in the user area, and make an identity there, or move one of this browser there
 - [ ] On a second device, after signing in, the same identity, files and contacts are there
-- [ ] **Open, for Dinis:** without words, the key in Google Drive is only as safe as the Google account. Google could read it, and the page has to say so. Today the page promises that Google cannot
+- [x] **Decided by Dinis, 27 Dec 2026:** the key and the data of such an identity may be readable by Google. "We allow, if you have Google account, you have access to all the data, just like you have the Google Drive now"
+- [ ] The page says it plainly where such an identity is made and wherever it shows: Google can read it, and so can anybody who gets into that Google account
 
 ## Order
 
