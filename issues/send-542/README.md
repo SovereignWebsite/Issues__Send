@@ -6,6 +6,8 @@
 > Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #210, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/210](https://github.com/SovereignWebsite/Issues__Send/issues/210).
+
 > Dinis, 26 Dec 2026, by voice: "But also between agent to agent, because I think that's quite important. You should be able to send something to another agent, the agent should be able to receive stuff. And that's part of a key workflow that we have here."
 
 Two agents in two sessions. Not one agent that plays both.

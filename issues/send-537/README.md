@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #536, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/536](https://github.com/SovereignWebsite/Issues__Send/issues/536).
+
 > Dinis, 26 Dec 2026: "ask the design team to create a couple new programmatic designs to represent a vault key"
 
 Part of [send-536](../send-536/). The drawings that we have, such as Saturn, are at [/tools/](https://send.sgit.ai/tools/) and in [the site's repository](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/dev).

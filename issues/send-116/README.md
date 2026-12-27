@@ -5,6 +5,8 @@
 > **[Comment on issue #116](https://github.com/SovereignWebsite/Issues__Send/issues/116)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-116/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 ## The idea
 
 **Sell customised versions of Send to companies.** Our own site shows what it can do. A company can then have its own version, or reuse parts of how we work.
