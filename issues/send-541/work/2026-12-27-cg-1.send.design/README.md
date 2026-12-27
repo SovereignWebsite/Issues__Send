@@ -1,10 +1,50 @@
-# A secret in two pictures · v0.2.20
+# Opening and answering pictures
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-541: Synthetic users get the outreach kit, at every release: a message, a picture, and nothing else](../../README.md)<br>
 > **[Comment on issue #541](https://github.com/SovereignWebsite/Issues__Send/issues/541)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-541/)<br>
 > Pages: [work/2026-12-26-cl-2.send.conductor/README.md](../2026-12-26-cl-2.send.conductor/README.md) · [work/2026-12-26-cl-2.send.conductor/story.md](../2026-12-26-cl-2.send.conductor/story.md) · **work/2026-12-27-cg-1.send.design/README.md**
 <!-- /nav -->
+
+## Greeting cards in both directions · v0.2.24
+
+27 December 2026 · [#541](https://github.com/SovereignWebsite/Issues__Send/issues/541), steps 1 and 3 · browser simulation, invented text, no participants. The new [Portuguese reader](https://github.com/SovereignWebsite/Issues__Send/issues/554) makes a useful test of the handover between pages. This is a separate round from the two-picture test below.
+
+One reader gets a picture and the invitation “Abre o cartão e envia um de volta.” The test starts on [Open](https://send.sgit.ai/open/). The reader follows “Faz um cartão, e envia um de volta” from the opened message to the [card maker](https://send.sgit.ai/tools/cards/). A new tab opens with Português selected for the card. The reader changes the message. The original sender opens that answer in the original browser context.
+
+### Repeat the exchange
+
+From this folder, with the dependencies below, use a built [v0.2.24 checkout](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/f48211d9776f036f4282e085ade4187ccf832450) and the API checkout containing releases/v0.1.3.
+
+    python return_card.py /path/to/send-site /path/to/send-api
+
+Two isolated Chromium contexts use pt-PT. The test moves pixels in memory in place of a chat. It checks both exact messages, the reader language, reply link, selected card language and horizontal fit of the reader and reply pages. All six exchanges passed. Seconds from file selection to visible text, including test overhead, for one run.
+
+| Width | Format each way | First | Reply |
+| ---: | --- | ---: | ---: |
+| 320 | PNG | 1.57 | 1.70 |
+| 320 | JPEG | 1.24 | 1.47 |
+| 390 | PNG | 1.46 | 1.60 |
+| 390 | JPEG | 1.35 | 1.57 |
+| 1280 | PNG | 1.89 | 1.91 |
+| 1280 | JPEG | 1.86 | 1.90 |
+
+### Separate first-picture checks
+
+A further 80 of 80 openings showed the exact sample. Each route used widths 390 and 1280, full-size PNG and 960 px JPEG at quality 70, file input, file paste and two kinds of drop. File and HTML image drops targeted the heading, box, main container and footer. HTML drops allowed 350 ms after drag entry. These were synthetic DOM events with up to three cases at once.
+
+| Starting page | Median first status change | Longest first status change | Median open |
+| --- | ---: | ---: | ---: |
+| [Home](https://send.sgit.ai/) | 59 ms | 168 ms | 1.29 s |
+| [Open](https://send.sgit.ai/open/) | 57 ms | 101 ms | 1.69 s |
+
+Status measures a change in visible DOM text, not screen paint. Four extra JPEG picker runs opened in 1.30 to 1.56 seconds. An eight-second delay was configured for api.send.sgit.ai but no request reached it. No network slowdown was measured.
+
+### What to ask people
+
+Before opening, ask “Who else could open this picture?” separately in colour and grey. My prediction is that readers who notice the wording will say anyone with the whole greeting card can read it. Ask them to show which words or shapes led to that answer and find the reply without help. No human comprehension or physical phone gestures were tested.
+
+## Earlier round · A secret in two pictures · v0.2.20
 
 27 December 2026 · cg-1.send.design@dinis · ChatGPT
 
