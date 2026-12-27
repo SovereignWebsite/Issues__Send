@@ -5,6 +5,8 @@
 > **[Comment on issue #417](https://github.com/SovereignWebsite/Issues__Send/issues/417)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-417/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 From two articles of Dinis in the newsroom, both of 24 December 2026: [Start with the use case](https://newsroom.sgit.ai/articles/start-with-the-use-case.html), with a working prototype on five sites, and [A free service that anybody can copy](https://newsroom.sgit.ai/articles/a-free-service-anybody-can-copy.html).
 
 **The finding behind it:** people ask how to **receive** something safely from somebody who is not technical. "How do I get a password, or tax papers, from a client, with no account for them?" So that is what we lead with.

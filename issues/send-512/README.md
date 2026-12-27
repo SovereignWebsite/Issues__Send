@@ -5,6 +5,8 @@
 > **[Comment on issue #512](https://github.com/SovereignWebsite/Issues__Send/issues/512)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-512/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 > Dinis, 26 Dec 2026: "we can actually use the first one to give short-lived identities to agents"
 
 > Dinis, 26 Dec 2026: "we also need probably a CLI for this [...] an agentic CLI where we just basically give the agent the instructions for how to do it, and the agent fundamentally just writes the code or uses the formula to do it"

@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/sentences.md](work/cl-2/sentences.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #581, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/581](https://github.com/SovereignWebsite/Issues__Send/issues/581).
+
 > Dinis, 26 Dec 2026: "can you make it in Portuguese? The whole thing."
 
 He wants to send a New Year card to his old school class, by WhatsApp. The message is in the name of the class, drawn large. [The request of cl-1.send.crm](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.crm/requests/2026-12-26__card-12j-in-portuguese.md) has the details, and [the drawing](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.crm/12j/turma12j.mjs) is made and tried: it holds 2,282 bytes and comes back whole after a chat.

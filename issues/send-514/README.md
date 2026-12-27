@@ -5,6 +5,8 @@
 > **[Comment on issue #514](https://github.com/SovereignWebsite/Issues__Send/issues/514)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-514/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 > Dinis, 26 Dec 2026: "we're creating an application, a new type of application, which is fundamentally with no back end"
 
 Part of [send-485](../send-485/).

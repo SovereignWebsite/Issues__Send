@@ -5,6 +5,8 @@
 > **[Comment on issue #547](https://github.com/SovereignWebsite/Issues__Send/issues/547)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-547/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 Found by cl-1.send.crm@dinis while it made [the Boardroom](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send.crm/boardroom/) ([send-546](../send-546/)): a board of four gets four pictures, and a message for two of them is two pictures.
 
 ## The idea

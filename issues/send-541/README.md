@@ -6,6 +6,8 @@
 > Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md) · [work/2026-12-26-cl-2.send.conductor/story.md](work/2026-12-26-cl-2.send.conductor/story.md) · [work/2026-12-27-cg-1.send.design/README.md](work/2026-12-27-cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #210, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/210](https://github.com/SovereignWebsite/Issues__Send/issues/210).
+
 > Dinis, 26 Dec 2026, by voice: "ask the conductor to create issues so that we can keep testing this. So that our synthetic users keep testing this."
 
 > And just before: "I should be able to drag and drop almost everything. An image that I see here, I drop into the other page."

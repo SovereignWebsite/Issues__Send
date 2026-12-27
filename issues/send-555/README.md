@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #574, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/574](https://github.com/SovereignWebsite/Issues__Send/issues/574).
+
 > Dinis, 26 Dec 2026: "Is there a way to also encode in the image a formula on how to read it, specially for images like this that have letters and / or numbers?"
 
 **Yes, and cl-1.send.crm has tried it.** Today the reader has a list of drawings, and a new shape opens nowhere until a release knows it. [The request, with the code and the trial](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.crm/requests/2026-12-26__a-card-that-says-how-it-is-read.md): a reader that was told nothing read 12J, J21, J1 and 2, from PNG and from JPEG at 960, 800 and 600 pixels.

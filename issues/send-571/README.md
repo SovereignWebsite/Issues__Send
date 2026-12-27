@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #576, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/576](https://github.com/SovereignWebsite/Issues__Send/issues/576).
+
 > Dinis, 27 Dec 2026, about the carousel, as cl-1.send.crm passes it on: "I think we should have this on a page on the site (using the vault to publish the pdf)"
 
 The carousel explains in 17 pictures how a card of letters ([send-555](../send-555/)) carries a message. Dinis posted it on LinkedIn on 26 December.

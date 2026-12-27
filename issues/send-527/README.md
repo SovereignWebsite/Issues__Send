@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #501, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/501](https://github.com/SovereignWebsite/Issues__Send/issues/501).
+
 Part of [send-501](../send-501/). Also relevant to the Media view in [send-521](../send-521/).
 
 ## Reproduce

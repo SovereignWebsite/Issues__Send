@@ -5,6 +5,8 @@
 > **[Comment on issue #220](https://github.com/SovereignWebsite/Issues__Send/issues/220)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-220/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #222, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/222](https://github.com/SovereignWebsite/Issues__Send/issues/222).
+
 **In one line:** send.sgit.ai is a tool with pages about how it works. It has to become the website of a product: somebody arrives, understands it in ten seconds, tries it, and tells somebody.
 
 ## Why
