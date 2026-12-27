@@ -1,8 +1,30 @@
+diff --git a/tests/test_letter_page.mjs b/tests/test_letter_page.mjs
+index 49d3686..e026546 100644
+--- a/tests/test_letter_page.mjs
++++ b/tests/test_letter_page.mjs
+@@ -69,2 +69,6 @@ describe('a letter, opened where a key is', () => {
+         await nobody.page.waitForSelector('#letter-wrong', { timeout: WAIT }); assert.match(await nobody.page.textContent('#letter-wrong'), /^You have no key in this browser/)
++        const messages = [await nobody.page.innerText('#letter-wrong'), await mal.page.innerText('#letter-wrong'), L.SAY.damaged]
++        await M.go(nobody.page, '/learn/problems/letter/')
++        const help = await nobody.page.innerText('main')
++        for (const message of messages) assert.ok(help.includes(message), message)
+         await mal.context.close(); await nobody.context.close()
+@@ -73,3 +77,9 @@ describe('a letter, opened where a key is', () => {
+         const v = await M.visitor(); await M.go(v.page, '/secret/'); await v.page.setInputFiles('#file', M.picture(picture, 'a-letter.png')); await v.page.waitForSelector('#open-error p', { timeout: WAIT })
+-        assert.match(await v.page.innerText('#open-error'), /This is a letter, and not a secret\.[\s\S]*Go to the page Open/); await v.context.close()
++        assert.match(await v.page.innerText('#open-error'), /This is a letter, and not a secret\.[\s\S]*Go to the page Open/)
++        const message = await v.page.locator('#open-error p').first().innerText()
++        const helpLink = await v.page.getAttribute('#open-error a', 'href')
++        assert.equal(helpLink, '/learn/problems/letter/#open')
++        await M.go(v.page, helpLink)
++        assert.ok((await v.page.innerText('main')).includes(message))
++        await v.context.close()
+     })
 diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
-index 07c63f6..51286cd 100644
+index f79c9cb..cc4dac4 100644
 --- a/tests/test_problems.mjs
 +++ b/tests/test_problems.mjs
-@@ -194 +194,18 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+@@ -194 +194,26 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
  })
 +
 +test('Letter help separates a damaged picture from a missing key on a phone', async () => {
@@ -11,16 +33,33 @@ index 07c63f6..51286cd 100644
 +        await go(page, '/learn/problems/')
 +        await page.getByRole('link', { name: 'I cannot open a letter', exact: true }).click()
 +        await page.waitForURL('**/learn/problems/letter/')
-+        for (const [id, words] of [['browser', 'same device'], ['private', 'last private window'],
++        for (const [id, words] of [['browser', 'same device'], ['other', 'which one they used'],
++            ['open', 'choose the letter picture'], ['private', 'last private window'],
 +            ['picture', 'file or document'], ['gone', 'write a new letter']]) {
 +            await page.locator('a[href="#' + id + '"]').first().click()
 +            assert.equal(new URL(page.url()).hash, '#' + id)
 +            assert.equal(await page.locator('#' + id).count(), 1)
-+            assert.ok((await page.innerText('main')).includes(words))
++            assert.ok(await page.locator('#' + id).evaluate((h, word) => {
++                for (let p = h.nextElementSibling; p && p.tagName !== 'H2'; p = p.nextElementSibling) {
++                    if (p.innerText.includes(word)) return true
++                }
++                return false
++            }, words), id)
 +        }
 +        await look(page, 'letter-help-phone')
++        await page.locator('main a[href="/open/"]').first().click()
++        await page.waitForSelector('#open-picture', { state: 'attached', timeout: WAIT })
 +    } finally { await v.context.close() }
 +})
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 251e060..cd053de 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -357,3 +357,3 @@ function problem(code) {
+     a.className = 'msg err'; a.textContent = `${what} Nothing was opened.`; b.textContent = next + ' '
+-    b.append(Object.assign(document.createElement('a'), { href: '/learn/problems/#picture', textContent: 'What you can do', target: '_blank', rel: 'noopener' }))
++    b.append(Object.assign(document.createElement('a'), { href: code === 'ELETTER' ? '/learn/problems/letter/#open' : '/learn/problems/#picture', textContent: 'What you can do', target: '_blank', rel: 'noopener' }))
+     $('open-error').replaceChildren(a, b); show($('open-who'), false)
 diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
 index 0cc02ff..fc07a57 100644
 --- a/website/pages/learn/problems/index.md
@@ -31,10 +70,10 @@ index 0cc02ff..fc07a57 100644
  - ["Paste picture" finds nothing](#paste)
 diff --git a/website/pages/learn/problems/letter/index.md b/website/pages/learn/problems/letter/index.md
 new file mode 100644
-index 0000000..9cf2983
+index 0000000..80faf86
 --- /dev/null
 +++ b/website/pages/learn/problems/letter/index.md
-@@ -0,0 +1,41 @@
+@@ -0,0 +1,61 @@
 +---
 +title: I cannot open a letter
 +description: Find the browser that holds your key, try the original picture or ask for a new letter.
@@ -44,16 +83,34 @@ index 0000000..9cf2983
 +
 +**Keep the original browser open.** If you used a private window, leave it open too. Do not clear the browser while you try these steps.
 +
-+- [I am on another phone or browser](#browser)
++A letter is a message written for your key. A card with large letters that form a picture is a different kind of message. You can try either on [Open](/open/).
++
++- [You have no key in this browser](#browser)
++- [This letter is for another key](#other)
++- [This is a letter, and not a secret](#open)
 +- [I used a private window](#private)
 +- [The picture looks small or cut off](#picture)
 +- [My key has gone](#gone)
 +
-+## I am on another phone or browser {#browser}
++## No key in this browser {#browser}
++
++“You have no key in this browser, so a letter for you cannot be opened here. Open it in the browser where you made your key.”
 +
 +Open the letter where you made the key picture you gave the writer. Use the same device, browser and profile. A link in a chat can open a different browser.
 +
-+Save the letter picture from the chat. Go back to the original browser and choose the saved picture there. Opening the wrong browser does not delete the key in the right one.
++Save the letter picture from the chat. In the original browser, go to [Open](/open/). Select **Choose a picture or a file** and choose the saved picture.
++
++## Another key {#other}
++
++“This letter is for another key, not for yours. Nothing was opened.”
++
++Check which key picture you gave the writer. If you have more than one, ask which one they used. Try the browser that holds that key. If the writer chose an old key you no longer have, [ask for a new letter](#gone).
++
++## A letter on the secret page {#open}
++
++“This is a letter, and not a secret. Nothing was opened.”
++
++Go to [Open](/open/) in the same browser and choose the letter picture there. You can use the picture you already have.
 +
 +## I used a private window {#private}
 +
@@ -63,15 +120,17 @@ index 0000000..9cf2983
 +
 +## The picture looks small or cut off {#picture}
 +
-+Open the picture in the chat so it fills the screen. Save the full picture, including all four round corner marks. Choose that copy instead of the small preview.
++“This letter is damaged or incomplete. Ask for it again, as a file.”
++
++If you saved a preview, open the picture in the chat so it fills the screen. Save the full picture, including all four round corner marks. Choose that copy instead of the small preview.
 +
 +If the chat shrank it too much, ask the writer to send the original picture as a file or document. They can send the same letter again if you still have the key.
 +
 +## My key has gone {#gone}
 +
-+A key made for one exchange can expire. You could also have deleted it or cleared the browser. If the only private key has gone, a new key cannot open the old letter.
++You may have deleted the key or cleared the browser. If the only private key has gone, a new key cannot open the old letter.
 +
-+1. Make a new key in a browser you can return to.
++1. In a browser you can return to, go to the [home page](/) and choose **Swap keys with somebody**.
 +2. Give the writer the new public key picture. Compare the new number together.
 +3. Ask the writer to write a new letter for that key. Sending the old picture again will not help.
 +
