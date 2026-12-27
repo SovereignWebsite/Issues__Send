@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../../../send-554/README.md) / [send-581: The whole site in Portuguese, from small language files in JSON](../../README.md)<br>
 > **[Comment on issue #581](https://github.com/SovereignWebsite/Issues__Send/issues/581)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-581/)<br>
-> Pages: **work/cl-2.send.conductor/README.md**
+> Pages: **work/cl-2.send.conductor/README.md** · [work/cl-2.send.conductor/pt-pages/README.md](pt-pages/README.md) · [work/cl-2.send.conductor/the-rest/README.md](the-rest/README.md) · [work/cl-2.send.conductor/the-rest/sentences.md](the-rest/sentences.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026. It goes on top of the page of #571 ([letters-page.patch](../../../send-571/work/cl-2.send.conductor/README.md)), on `dev` f48211d9, in the same version, v0.2.25. Nothing on the pages looks different.

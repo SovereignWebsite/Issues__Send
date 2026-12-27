@@ -1,7 +1,10 @@
-<!-- nav: made by nav.py, do not edit by hand -->
-<!-- /nav -->
-
 # The new sentences in Portuguese, to read
+
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../../../../send-554/README.md) / [send-581: The whole site in Portuguese, from small language files in JSON](../../../README.md)<br>
+> **[Comment on issue #581](https://github.com/SovereignWebsite/Issues__Send/issues/581)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-581/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](../README.md) · [work/cl-2.send.conductor/pt-pages/README.md](../pt-pages/README.md) · [work/cl-2.send.conductor/the-rest/README.md](README.md) · **work/cl-2.send.conductor/the-rest/sentences.md**
+<!-- /nav -->
 
 218 sentences, 27 December 2026. Groups 1 to 3 are what people see most. To change one, its number and the new words are enough: "12: ...". {} is what changes, for example a name; {!} is a name that stays as it is.
 

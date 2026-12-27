@@ -1,7 +1,10 @@
-<!-- nav: made by nav.py, do not edit by hand -->
-<!-- /nav -->
-
 # How a page under /pt/ is built, with the first one: /pt/examples/
+
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../../../../send-554/README.md) / [send-581: The whole site in Portuguese, from small language files in JSON](../../../README.md)<br>
+> **[Comment on issue #581](https://github.com/SovereignWebsite/Issues__Send/issues/581)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-581/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/pt-pages/README.md** · [work/cl-2.send.conductor/the-rest/README.md](../the-rest/README.md) · [work/cl-2.send.conductor/the-rest/sentences.md](../the-rest/sentences.md)
+<!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026. It goes on top of `the-rest/rest.patch` (587), on `send-226-join` 7f47309e. Both say v0.2.27. That number is planned for the letters (#574), so it may change: only the number.
 
