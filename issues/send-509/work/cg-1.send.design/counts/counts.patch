@@ -1,0 +1,190 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index 2cad563..ac289cf 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -54 +54,79 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' list browser and tab n
+ })
++// Synthetic records only. No keys or contact details are needed to count records.
++async function seed(page) {
++    await page.evaluate(() => new Promise((resolve, reject) => {
++        const req = indexedDB.open('send.sgit.ai.keys', 2)
++        req.onerror = () => reject(req.error)
++        req.onsuccess = () => {
++            const tx = req.result.transaction(['mine', 'contacts'], 'readwrite')
++            tx.objectStore('mine').put({ fingerprint: 'sample-one' })
++            for (const id of ['sample-two', 'sample-three']) tx.objectStore('contacts').put({ fingerprint: id, name: 'Blue boat' })
++            tx.oncomplete = () => { req.result.close(); resolve() }
++            tx.onabort = () => reject(tx.error)
++        }
++    }))
++}
++
++async function totals(page) {
++    await page.locator('#browser-notes > summary').press('Enter')
++    await page.waitForFunction(() => {
++        const numbers = document.querySelectorAll('#key-counts strong')
++        return numbers.length === 2 && [...numbers].every(n => n.textContent !== '…')
++    }, null, { timeout: WAIT })
++    return page.locator('#key-counts strong').allTextContents()
++}
++
++for (const path of ['/keys/', '/pt/keys/']) test(path + ' count records on request, including when only one store is available', async () => {
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await go(page, path)
++        await page.waitForSelector('#make-key', { timeout: WAIT })
++        await page.waitForLoadState('networkidle')
++        await seed(page)
++        v.sent.length = 0
++        await page.evaluate(() => {
++            window.reads = []
++            for (const op of ['count', 'getAll', 'get', 'openCursor']) {
++                const f = IDBObjectStore.prototype[op]
++                IDBObjectStore.prototype[op] = function (...args) { window.reads.push(op); return f.apply(this, args) }
++            }
++        })
++        assert.deepEqual(await totals(page), ['1', '2'])
++        assert.deepEqual(await page.evaluate(() => window.reads), ['count', 'count'])
++        const panel = page.locator('#browser-notes')
++        assert.ok(!/sample-|Blue boat/.test(await panel.innerHTML()))
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        assert.equal(v.sent.length, 0)
++        await panel.locator(':scope > summary').press('Space')
++        await page.waitForSelector('#key-counts', { state: 'detached', timeout: WAIT })
++        await page.evaluate(() => {
++            const run = IDBDatabase.prototype.transaction
++            IDBDatabase.prototype.transaction = function (store, mode) {
++                if (store === 'contacts') throw new Error('unavailable')
++                return run.call(this, store, mode)
++            }
++        })
++        const unavailable = 'Count unavailable'
++        assert.deepEqual(await totals(page), ['1', path === '/keys/' ? unavailable : pt(unavailable)])
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
++
++for (const ends of ['never', 'tab']) test('account ' + ends + ' keeps its counts separate from the browser', async () => {
++    const v = await visitor(), { page } = v
++    try {
++        await go(page, '/keys/')
++        await page.waitForSelector('#make-key', { timeout: WAIT })
++        await seed(page)
++        await go(page, '/login/')
++        await page.check('input[name=ends][value=' + ends + ']')
++        await page.click('#start')
++        if (ends === 'never') await page.click('#leave', { timeout: WAIT })
++        await page.waitForSelector('#line', { timeout: WAIT })
++        await go(page, '/keys/')
++        await page.waitForSelector('#sealed-key', { timeout: WAIT })
++        assert.deepEqual(await totals(page), ['0', '0'])
++        assert.match(await page.innerText('#key-counts h3'), ends === 'tab' ? /page only/ : /this account/)
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index b5c4fad..1e9316d 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -42,3 +42,3 @@ export async function removeAll() {
+ /** Puts the button on the page. ring: the keyring. */
+-export function thisDevice({ send, ring, box }) {
++export function thisDevice({ send, ring, box, accountKeys, tabOnly }) {
+     const { ACCESS_TOKEN, TRANSFER } = send.KEYRING_KINDS
+@@ -91,3 +91,3 @@ export function thisDevice({ send, ring, box }) {
+     }
+-    box.replaceChildren(browserNotes(), row(start), says, place)
++    box.replaceChildren(browserNotes(accountKeys, tabOnly), row(start), says, place)
+ }
+@@ -95,3 +95,3 @@ export function thisDevice({ send, ring, box }) {
+ /** Read Web Storage only on request. Unknown names may contain user data. */
+-function browserNotes() {
++function browserNotes(accountKeys, tabOnly) {
+     const known = new Map([
+@@ -129,6 +129,6 @@ function browserNotes() {
+         content.replaceChildren(
+-            h('p', {}, 'These are the settings and notes that Send can read here. Keys and contacts in the separate database are outside this list.'),
++            keyCounts(accountKeys, tabOnly),
+             h('h3', {}, 'In this browser'), list(() => localStorage),
+             h('h3', {}, 'In this tab'), list(() => sessionStorage),
+-            h('p', { class: 'muted' }, 'Sizes count the bytes of each value in UTF-8. The browser gives no date. Values and unfamiliar names stay hidden. Close and reopen to check again.'))
++            h('p', { class: 'muted' }, 'Sizes apply to settings and notes only, in UTF-8 bytes. Values and unfamiliar names stay hidden. Close and reopen to check again.'))
+     })
+@@ -136 +136,18 @@ function browserNotes() {
+ }
++
++/** Count records without loading names or key material. An account already counts its own key on this page.
++ * Each opening has its own nodes, so a late answer cannot replace a newer count. */
++function keyCounts(accountKeys, tabOnly) {
++    const title = tabOnly ? 'Keys and contacts in this page only' : accountKeys ? 'Keys and contacts in this account' : 'Keys and contacts in this browser'
++    const line = (label, read) => {
++        const value = h('strong', {}, '…')
++        Promise.resolve().then(read).then(n => {
++            value.textContent = Number.isInteger(n) ? String(n) : 'Count unavailable'
++        }, () => { value.textContent = 'Count unavailable' })
++        return h('li', {}, h('span', {}, label), value)
++    }
++    return h('div', { id: 'key-counts' }, h('h3', {}, title),
++        h('div', { role: 'status', 'aria-atomic': 'true' }, h('ul', { class: 'list' },
++            line('Your keys for opening messages', accountKeys ?? myKeys.count),
++            line('Contacts you can send to', contacts.count))))
++}
+diff --git a/website/assets/app/keys.js b/website/assets/app/keys.js
+index 8d7730c..5d34b67 100644
+--- a/website/assets/app/keys.js
++++ b/website/assets/app/keys.js
+@@ -23,3 +23,3 @@ else myKey({ send, given: takeNote(['backup'])?.sealed ?? null, box: $('#my-key'
+
+-thisDevice({ send, ring, box: $('#this-device') })
++thisDevice({ send, ring, box: $('#this-device'), accountKeys: accountNow() ? () => mine : null, tabOnly: accountNow()?.keys === null })
+
+diff --git a/website/assets/app/keystore.js b/website/assets/app/keystore.js
+index 4611be8..e1f0ac4 100644
+--- a/website/assets/app/keystore.js
++++ b/website/assets/app/keystore.js
+@@ -28,3 +28,3 @@ export function place(name) {
+     const work = async (mode, f) => {
+-        if (acct() && !acct().keys) { m ??= new Map(); return f({ getAll: () => [...m.values()], get: id => m.get(id), put: e => m.set(e[STORES[name]], e), delete: id => m.delete(id) }) }          // a tab account: memory
++        if (acct() && !acct().keys) { m ??= new Map(); return f({ count: () => m.size, getAll: () => [...m.values()], get: id => m.get(id), put: e => m.set(e[STORES[name]], e), delete: id => m.delete(id) }) }          // a tab account: memory
+         const t = (await open()).transaction(name, mode), done = new Promise((ok, no) => { t.oncomplete = ok; t.onabort = t.onerror = () => no(t.error) })
+@@ -34,2 +34,3 @@ export function place(name) {
+     return {
++        count:  () => work('readonly', s => s.count()),
+         list:   async () => (await work('readonly', s => s.getAll())).sort((a, b) => String(b.created).localeCompare(String(a.created))),
+diff --git a/website/assets/site.css b/website/assets/site.css
+index bb2bb8a..8c48f32 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -157,2 +157,4 @@ details + .row-actions { margin-top: var(--sg-sp-3); }
+ .kv { display: grid; gap: var(--sg-sp-1) var(--sg-sp-4); grid-template-columns: max-content 1fr; font-size: var(--sg-fs-small); }
++#key-counts li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); align-items: baseline; gap: var(--sg-sp-3); padding: var(--sg-sp-2) 0; }
++#key-counts strong { color: var(--sg-accent); font-size: var(--sg-fs-lg); text-align: end; overflow-wrap: anywhere; }
+ .kv dt { color: var(--sg-text-muted); }
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index f48f0f1..83ed048 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -10,2 +10,4 @@
+  "Choice about counting signed-in visits": "Escolha sobre a contagem de visitas com sessão iniciada",
++ "Contacts you can send to": "Contactos a quem podes enviar",
++ "Count unavailable": "Não foi possível contar",
+  "Everything is removed": "Está tudo tirado",
+@@ -18,2 +20,5 @@
+  "Keyring for files, vaults and access": "Porta-chaves para ficheiros, cofres e acesso",
++ "Keys and contacts in this account": "Chaves e contactos nesta conta",
++ "Keys and contacts in this browser": "Chaves e contactos neste navegador",
++ "Keys and contacts in this page only": "Chaves e contactos só nesta página",
+  "Language of the pages": "Língua das páginas",
+@@ -36,3 +41,3 @@
+  "Settings:": "Definições:",
+- "Sizes count the bytes of each value in UTF-8. The browser gives no date. Values and unfamiliar names stay hidden. Close and reopen to check again.": "Os tamanhos indicam os bytes de cada valor em UTF-8. O navegador não indica a data. Os valores e nomes desconhecidos ficam ocultos. Fecha e volta a abrir para verificar de novo.",
++ "Sizes apply to settings and notes only, in UTF-8 bytes. Values and unfamiliar names stay hidden. Close and reopen to check again.": "Os tamanhos em bytes UTF-8 referem-se apenas às definições e notas. Os valores e nomes desconhecidos ficam ocultos. Fecha e volta a abrir para verificar de novo.",
+  "Something is left": "Ficou alguma coisa",
+@@ -45,3 +50,2 @@
+  "There is nothing to remove": "Não há nada para tirar",
+- "These are the settings and notes that Send can read here. Keys and contacts in the separate database are outside this list.": "Estas são as definições e notas que o Send consegue ler aqui. As chaves e os contactos na base de dados separada ficam de fora.",
+  "This browser did not allow a check here.": "Este navegador não deixou verificar o que está aqui.",
+@@ -57,2 +61,3 @@
+  "Your access key.": "A tua chave de acesso.",
++ "Your keys for opening messages": "As tuas chaves para abrir mensagens",
+  "Your own key cannot be saved here again. You saved its backup when you made it.": "A tua própria chave não se pode guardar aqui outra vez. Guardaste a cópia de segurança quando a fizeste.",
