@@ -1,0 +1,1010 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index fe898c5d..e8f9da22 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -30,7 +30,9 @@
+   {"file": "examples", "part": "all", "seconds": 101, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
+   {"file": "lang_keys", "part": "all", "seconds": 105, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+   {"file": "lang_home", "part": "all", "seconds": 95, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
+-  {"file": "lang", "part": "all", "seconds": 199, "about": "/open/, /secret/ and /secret/share/ in Portuguese, and no English word on the way (Issues__Send #554); and every page with an address of its own, also without JavaScript (#581)"},
++  {"file": "lang", "part": "way", "seconds": 86, "about": "/open/, /secret/ and /secret/share/ in Portuguese, and no English word on the way (Issues__Send #554)"},
++  {"file": "lang", "part": "list", "seconds": 101, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
++  {"file": "lang", "part": "looks", "seconds": 99},
+   {"file": "places", "part": "all", "seconds": 48, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
+   {"file": "login", "part": "all", "seconds": 9, "about": "/login/, the first screen of Your Send (Issues__Send #507)"},
+   {"file": "accounts", "part": "all", "seconds": 1, "about": "which account a page is in, and its end (Issues__Send #507, step 2)"},
+@@ -118,7 +120,7 @@
+   {"file": "letters_way", "part": "all", "seconds": 50, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
+   {"file": "feedback_page", "part": "all", "seconds": 4, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
+   {"file": "feedback", "part": "all", "seconds": 2, "about": "one message of feedback, signed and encrypted for the reader of the lane (Issues__Send #228)"},
+-  {"file": "letters_page", "part": "all", "seconds": 37, "about": "/learn/letters/: 17 pictures out of a vault, their words, the PDF in parts and a real card (Issues__Send #571)"},
++  {"file": "letters_page", "part": "all", "seconds": 60, "about": "/learn/letters/: 17 pictures out of a vault, their words, the PDF in parts and a real card (Issues__Send #571)"},
+   {"file": "letters", "part": "all", "seconds": 15, "about": "a card that says itself where its marks are (#555)"}
+  ]
+ }
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 0b881195..59f58d8a 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -1,7 +1,7 @@
+ /* test_lang.mjs: /open/ and /secret/ in another language (Issues__Send #554): who opens a card with a phone in Portuguese sees no English word on the way, what the sender wrote is never touched,
+  * nobody else loads a byte of it, and a sentence that changes in English is found here.
+  *
+- *   node --test tests/test_lang.mjs          See browser.mjs for what it needs */
++ *   node --test tests/test_lang.mjs          PART=way, list or looks runs one part. See browser.mjs for what it needs */
+ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, readdir } from 'node:fs/promises'
+@@ -12,15 +12,17 @@ import { execFileSync } from 'node:child_process'
+ import os from 'node:os'
+ import { LANG, WORDS, english, pt } from './lang.mjs'
+ import { MESSAGES } from '../tools/examples/files.mjs'
++import { parts } from './stop.mjs'
+ 
+ /** "Swap keys with somebody" asks for a name first, the first time (#574 A1): the made-up name, or this one. */
+ const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); await page.click('#swap-make') } }
+ 
+ before(start); after(end)
++const { skip } = parts('way', 'list', 'looks')
+ const PT = { locale: 'pt-PT', viewport: { width: 390, height: 844 } }, card = MESSAGES.find(m => m.id === 'alpine'), example = async id => ({ name: 'imagem.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, `website/assets/examples/${id}.webp`)) })
+ /** A file in a picture, made on the page that sends, with its key in it. */
+ async function pictureOf(name, mimeType, buffer) { const v = await visitor(), a = v.page; await toSend(a); await a.setInputFiles('#file', { name, mimeType, buffer }); await a.check('input[name=via][value=picture]'); await choice(a, 'input[name=who][value=open]'); await a.click('#go'); await a.waitForSelector('#give-save', { timeout: WAIT }); const { body } = await saved(a, () => a.click('#give-save')); await v.context.close(); return { name: 'imagem.png', mimeType: 'image/png', buffer: body } }
+-test('a card, on a phone in Portuguese: from the first screen to the message there is no English word, and the message is as it was written', async () => {
++test('a card, on a phone in Portuguese: from the first screen to the message there is no English word, and the message is as it was written', { skip: skip('way') }, async () => {
+     for (const at of ['/open/', '/secret/']) {
+         const v = await visitor(PT), { page } = v; await go(page, at); assert.deepEqual(await english(page), [], at); for (const d of await page.locator('details:visible > summary').all()) await d.click(); assert.deepEqual(await english(page), [], at + ' with everything open')
+         await page.setInputFiles(at === '/open/' ? '#open-picture' : '#file', await example('alpine')); await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT })
+@@ -28,12 +30,12 @@ test('a card, on a phone in Portuguese: from the first screen to the message the
+         await page.click('#hide'); assert.deepEqual(await english(page), [], 'hidden'); assert.deepEqual(v.faults, []); await v.context.close()
+     }
+ })
+-test('a picture that is not ours, and one that asks for words: said in Portuguese', async () => {
++test('a picture that is not ours, and one that asks for words: said in Portuguese', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 'notas.txt', mimeType: 'text/plain', buffer: Buffer.from('nada') }); await page.waitForFunction(w => document.querySelector('#progress').textContent.startsWith(w), pt('There is no message from Send in this file. Choose the picture, or the encrypted .txt file, that you got.'), { timeout: WAIT }); assert.deepEqual(await english(page), [])
+     const other = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 400; c.getContext('2d').fillRect(90, 90, 99, 99); return c.toDataURL().split(',')[1] }), 'base64'); await page.setInputFiles('#open-picture', { name: 'gato.png', mimeType: 'image/png', buffer: other }); await page.waitForFunction(w => document.querySelector('#progress').textContent.startsWith(w), pt('This is not one of our pictures: we found no secret in it. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.'), { timeout: WAIT }); assert.deepEqual(await english(page), [])
+     await go(page, '/secret/'); await page.setInputFiles('#file', { name: 'monarch.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/home/monarch.webp')) }); await page.waitForSelector('#ask:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page), []); await v.context.close()
+ })
+-test('in the browser of another app, and what this page sent: in Portuguese too (#430)', async () => {
++test('in the browser of another app, and what this page sent: in Portuguese too (#430)', { skip: skip('way') }, async () => {
+     const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', app = 'Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0 Mobile Safari/537.36'
+     const picture = await pictureOf('Trip.txt', 'text/plain', Buffer.from('nada'))
+     for (const userAgent of [safari + ' Instagram 350.0', safari, app]) {
+@@ -43,12 +45,12 @@ test('in the browser of another app, and what this page sent: in Portuguese too
+     }
+     const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.locator('.sg-obs-panel-btn').click(); await page.waitForTimeout(300); const data = await page.locator('[role=dialog] pre').allTextContents(); assert.deepEqual(await english(page, ...data.map(x => x.replace(/\s+/g, ' ').trim())), []); await v.context.close()
+ })
+-test('a file in a picture: its card is in Portuguese, and its name and its words are the sender\'s, also when they are words of ours', async () => {
++test('a file in a picture: its card is in Portuguese, and its name and its words are the sender\'s, also when they are words of ours', { skip: skip('way') }, async () => {
+     const words = 'Open it\nSend\nKeys\n', picture = await pictureOf('Copy.txt', 'text/plain', Buffer.from(words))
+     const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', picture); await page.waitForSelector('#save-file', { timeout: WAIT }); assert.deepEqual(await english(page, 'Copy.txt', words.replace(/\s+/g, ' ').trim()), [])
+     assert.equal(await page.textContent('#file-text'), words); assert.equal(await page.innerText('#got strong'), 'Copy.txt'); assert.equal(await page.innerText('#link-title'), pt('Here it is')); const got = await saved(page, () => page.click('#save-file')); assert.equal(got.name, 'Copy.txt'); assert.equal(got.body.toString(), words); await v.context.close()
+ })
+-test('a zip: our words are in Portuguese, and the names of its files and folders stay as they are, also when they are words of ours', async () => {
++test('a zip: our words are in Portuguese, and the names of its files and folders stay as they are, also when they are words of ours', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page)
+     const zip = Buffer.from(await page.evaluate(async () => { const { writeZip } = await import('/assets/app/zip.js'), made = await writeZip([['Keys/Copy', 'Back'], ['Send/Open.txt', 'Save it\n'], ['Done', 'words']].map(([path, x]) => ({ path, file: new File([x], path.split('/').pop()) }))), b = new Uint8Array(await new Response(made.blob ?? made).arrayBuffer()); return btoa(String.fromCharCode(...b)) }), 'base64')
+     await page.setInputFiles('#open-picture', await pictureOf('Trip.zip', 'application/zip', zip)); await page.waitForSelector('#zip-files', { state: 'attached', timeout: WAIT }); const theirs = ['Trip.zip', 'Keys', 'Send', 'Copy', 'Open.txt', 'Done', 'Back', 'Save it', 'words', 'Keys/Copy', 'Send/Open.txt', 'TXT', 'txt']
+@@ -56,14 +58,14 @@ test('a zip: our words are in Portuguese, and the names of its files and folders
+     await page.click('#zip-other'); await page.waitForSelector('#zip-pictures:not([hidden]) .zip-tile', { timeout: WAIT }); assert.deepEqual((await page.locator('.zip-card-name').allTextContents()).sort(), ['Copy', 'Done', 'Open.txt']); assert.deepEqual(await english(page, ...theirs), [], 'the gallery')
+     await page.locator('.zip-tile', { hasText: 'Open.txt' }).click(); await page.waitForSelector('#zip-one:not([hidden]) #zip-save', { timeout: WAIT }); assert.equal(await page.innerText('#zip-name'), 'Send/Open.txt'); assert.deepEqual(await english(page, ...theirs), [], 'one file of it'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+-test('who sends a secret, by the way through /secret/: every screen is in Portuguese, and the secret and the words are not touched', async () => {
++test('who sends a secret, by the way through /secret/: every screen is in Portuguese, and the secret and the words are not touched', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/secret/'); await english(page); await page.click('#doors a[href="/secret/share/"]'); await page.waitForSelector('#secret', { state: 'visible', timeout: WAIT }); const names = ['Gmail', 'Saturn', 'Monarch', 'Alpine', 'Liftoff', 'Blossom', 'Double helix', 'Balloon', 'Daylight', 'Aurora']
+     await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT }); assert.deepEqual(await english(page, ...names), []); await page.click('#more-choices summary'); assert.deepEqual(await english(page, ...names), [], 'more choices'); const words = await page.inputValue('#words')
+     await saved(page, () => page.click('#save-picture')); await page.waitForSelector('#say:not([hidden])', { timeout: WAIT }); assert.equal((await page.innerText('#say-words')).trim(), words); assert.deepEqual(await english(page, words), [], 'the words to say'); await page.locator('#say button', { hasText: pt('I have told them') }).click(); await page.waitForTimeout(400); assert.deepEqual(await english(page), [], 'the end'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ /** What a page says when one half of a pair is there: the sentence up to its number. */
+ const HALVES = Object.keys(WORDS).filter(en => /\(pair \{\}\)$/.test(en)).map(en => WORDS[en].split('{}')[0])
+-test('a secret in two pictures: made, given one after the other on /open/ and on /secret/, and opened, with no English word (#522)', async () => {
++test('a secret in two pictures: made, given one after the other on /open/ and on /secret/, and opened, with no English word (#522)', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v, names = ['Gmail', 'Saturn', 'Monarch', 'Alpine', 'Liftoff', 'Blossom', 'Double helix', 'Balloon', 'Daylight', 'Aurora']; await go(page, '/secret/share/'); await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT })
+     await page.click('#to-pair'); await page.waitForFunction(() => document.querySelector('#pair-key')?.src && !document.querySelector('#save-key').disabled, null, { timeout: WAIT }); assert.deepEqual(await english(page, ...names), [], 'the two pictures')
+     const data = await saved(page, () => page.click('#save-part')); assert.deepEqual(await english(page), [], 'the data is saved'); const key = await saved(page, () => page.click('#save-key')); assert.deepEqual(await english(page), [], 'the key is saved'); await page.click('#pair-done'); await page.waitForSelector('#done:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page), [], 'the end')
+@@ -73,26 +75,26 @@ test('a secret in two pictures: made, given one after the other on /open/ and on
+     }
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
+-test('a text that is made to keep the patterns busy costs nothing, in a secret and anywhere else on the page (security, round 181)', async () => {
++test('a text that is made to keep the patterns busy costs nothing, in a secret and anywhere else on the page (security, round 181)', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/secret/'); await english(page)
+     const took = await page.evaluate(async () => { const out = []; for (const text of [', '.repeat(8000), ', '.repeat(290), 'a, '.repeat(190) + '1 KB']) for (const at of ['#read-text', 'main']) { const p = document.createElement('p'), t = performance.now(); p.textContent = text; document.querySelector(at).append(p); await new Promise(ok => setTimeout(ok, 0)); out.push(performance.now() - t); p.title = text; await new Promise(ok => setTimeout(ok, 0)); out.push(performance.now() - t); p.remove() } return Math.max(...out) })
+     assert.ok(took < 1500, `${Math.round(took)} ms`); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+-test('a key card on /open/: read, answered and compared in Portuguese, and the name on it is not touched, also when it is a word of ours', async () => {
++test('a key card on /open/: read, answered and compared in Portuguese, and the name on it is not touched, also when it is a word of ours', { skip: skip('way') }, async () => {
+     const a = await visitor(); await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.click('#swap-keys'); await named(a.page); await a.page.waitForSelector('#swap-picture img', { timeout: WAIT }); await a.page.fill('#swap-name', 'Done'); await a.page.waitForSelector('#swap-picture img[alt*="It says: Done."]', { timeout: WAIT }); const { body } = await saved(a.page, () => a.page.click('#save-card'))
+     const v = await visitor(PT), { page } = v, theirs = ['Done']; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 'cartao.png', mimeType: 'image/png', buffer: body }); await page.waitForSelector('#swap-answer', { timeout: WAIT }); assert.equal(await page.innerText('#swap-title'), pt('Calls themselves {}, not compared yet', 'Done')); const hex = await page.textContent('.swap-one-card .mono'); await page.click('.swap-one-card summary'); assert.deepEqual(await english(page, ...theirs, hex), [])
+     await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT }); const { body: answer } = await saved(page, () => page.click('#save-answer')); for (const d of await page.locator('#swap-place details:visible > summary').all()) await d.click(); assert.deepEqual(await english(page, ...theirs, hex), [], 'the answer'); await page.click('#swap-same'); await page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.deepEqual(await english(page, ...theirs, hex), [], 'compared')
+     await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.setInputFiles('#file', { name: 'answer.png', mimeType: 'image/png', buffer: answer }); await a.page.click('#swap-keep', { timeout: WAIT }); await a.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); await a.page.fill('#start-text', 'Open it'); await a.page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT })
+     const secret = await saved(a.page, () => a.page.click('#live-save')); await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 's.png', mimeType: 'image/png', buffer: secret.body }); await page.waitForSelector('#signed-by', { timeout: WAIT }); await page.click('#signed-by summary'); assert.ok((await page.innerText('#signed-by')).startsWith(pt('From {}, compared.', 'Done'))); assert.deepEqual(await english(page, ...theirs, 'Open it'), [], 'a signed message'); assert.deepEqual(v.faults, []); await a.context.close(); await v.context.close()
+ })
+-test('a letter in Portuguese: somebody with no key answers a card, the letter is opened, the number stands in groups to read aloud, and it is compared, with no English word (#574)', async () => {
++test('a letter in Portuguese: somebody with no key answers a card, the letter is opened, the number stands in groups to read aloud, and it is compared, with no English word (#574)', { skip: skip('way') }, async () => {
+     const theirs = ['Ana', 'Done', 'Open it'], a = await visitor(), n = await visitor(PT), { page } = n; await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.click('#swap-keys'); await named(a.page, 'Ana'); await a.page.waitForSelector('#swap-picture img', { timeout: WAIT }); const card = await saved(a.page, () => a.page.click('#save-card'))
+     const made = page => page.locator('.mono, [translate=no], #swap-pair span').allTextContents(), none = async (page, where) => assert.deepEqual(await english(page, ...theirs, ...await made(page), ...(await page.locator('#swap-pair').allTextContents())), [], where)
+     await go(page, '/open/'); await page.setInputFiles('#open-picture', { name: 'c.png', mimeType: 'image/png', buffer: card.body }); await page.getByRole('button', { name: pt('Write a letter to {}', 'Ana') }).click({ timeout: WAIT }); await page.waitForSelector('#letter-first-name', { timeout: WAIT }); await page.check('#letter-once'); await none(page, 'a first letter'); await page.fill('#letter-first-name', 'Done'); await page.fill('#letter-write', 'Open it'); await page.check('#letter-names'); await page.click('#letter-make'); await page.waitForSelector('#letter-picture', { timeout: WAIT }); await none(page, 'it is ready'); const letter = await saved(page, () => page.click('#letter-save'))
+     await a.page.evaluate(() => { localStorage['send.sgit.ai.lang'] = 'pt' }); await go(a.page, '/open/'); await a.page.setInputFiles('#open-picture', { name: 'l.png', mimeType: 'image/png', buffer: letter.body }); await a.page.waitForSelector('#swap-same', { timeout: WAIT }); await none(a.page, 'opened'); assert.match(await a.page.textContent('#swap-pair'), /^\d{5}( \d{5}){7}$/); const tops = await a.page.locator('#swap-pair span').evaluateAll(l => l.map(x => { const { left, right, top } = x.getBoundingClientRect(); return [left, right, Math.round(top)] })); for (let i = 1; i < tops.length; i++) assert.ok(tops[i][2] > tops[i - 1][2] || tops[i][0] - tops[i - 1][1] > 3, 'a gap between the groups')
+     await a.page.click('#swap-same'); await a.page.waitForSelector('#swap-compared', { timeout: WAIT }); await none(a.page, 'compared'); assert.deepEqual([...a.faults, ...n.faults], []); await a.context.close(); await n.context.close()
+ })
+-test('everybody else: the pages are in English and load nothing of it. The link changes it, the choice stays, and /secret/ stores nothing', async () => {
++test('everybody else: the pages are in English and load nothing of it. The link changes it, the choice stays, and /secret/ stores nothing', { skip: skip('way') }, async () => {
+     for (const locale of ['en-GB', 'fr-FR', 'es-ES']) { const v = await visitor({ locale }); for (const at of ['/open/', '/secret/', '/secret/share/']) { await go(v.page, at); await v.page.waitForLoadState('networkidle'); assert.equal(await v.page.evaluate(() => document.documentElement.lang), 'en-GB'); assert.equal(await v.page.locator('[data-lang]').innerText(), 'Português') } assert.ok(!v.sent.some(s => /\/lang\//.test(s))); await v.context.close() }
+     const v = await visitor(), { page } = v, lang = () => page.evaluate(() => document.documentElement.lang), kept = () => page.evaluate(() => localStorage['send.sgit.ai.lang'])
+     await go(page, '/secret/'); await page.click('[data-lang]'); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); assert.equal(await kept(), undefined, '/secret/ stores nothing')
+@@ -102,10 +104,10 @@ test('everybody else: the pages are in English and load nothing of it. The link
+     const w = await visitor(PT); await go(w.page, '/open/'); await english(w.page); await w.page.click('[data-lang]'); await w.page.waitForLoadState('networkidle'); assert.equal(await w.page.evaluate(() => document.documentElement.lang), 'en-GB', 'a phone in Portuguese can have English too'); await w.context.close()
+ })
+ const tool = (...args) => execFileSync('python3', ['tools/lang.py', ...args], { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+-test('the list: no sentence of the pages is without Portuguese, and every English sentence in it is still on the site', () => {
++test('the list: no sentence of the pages is without Portuguese, and every English sentence in it is still on the site', { skip: skip('list') }, () => {
+     assert.deepEqual(JSON.parse(tool('missing', 'pt')), {}, 'new in English: python3 tools/lang.py missing pt > new.json'); assert.deepEqual(JSON.parse(tool('unused', 'pt')), {}, 'changed in English, or gone: python3 tools/lang.py unused pt')
+ })
+-test('no word of a translation stands in code, in a page or in a test, and each page loads only its own words', async () => {
++test('no word of a translation stands in code, in a page or in a test, and each page loads only its own words', { skip: skip('list') }, async () => {
+     const card = JSON.parse(await readFile(path.join(LANG, 'card.json'), 'utf8')), long = [...Object.entries(WORDS).filter(([en, to]) => en !== to).map(([, to]) => to), card.title, card.line, ...Object.values(card.words), ...card.occasions.map(o => o.text), ...Object.values(card.says).flat()].map(x => x.split(/\{[\d!]?\}/).sort((a, b) => b.length - a.length)[0].trim()).filter(x => x.length > 12 && /[ãçõáéêíóúà]| /.test(x))
+     for (const d of ['website/assets', 'website/pages', 'website/parts', 'tools', 'tests']) for (const f of await readdir(path.join(ROOT, d), { recursive: true })) if (/\.(m?js|html|md|py|json)$/.test(f)) { const t = await readFile(path.join(ROOT, d, f), 'utf8'); assert.deepEqual(long.filter(x => t.includes(x)), [], `${d}/${f}`) }
+     for (const [at, own, not] of [['/open/', 'open-swap', 'secret-share'], ['/secret/', 'secret-wrong', 'open-swap']]) {
+@@ -114,7 +116,7 @@ test('no word of a translation stands in code, in a page or in a test, and each
+         await v.context.close()
+     }
+ })
+-test('the tool for a translator: a new sentence is found, with its file, and put there, sorted; a changed one is named; and what is wrong stops the build', async () => {
++test('the tool for a translator: a new sentence is found, with its file, and put there, sorted; a changed one is named; and what is wrong stops the build', { skip: skip('list') }, async () => {
+     const at = await mkdtemp(path.join(os.tmpdir(), 'lang-'))
+     try {
+         for (const d of ['tools', 'website']) await cp(path.join(ROOT, d), path.join(at, d), { recursive: true, filter: f => !/static\/(?!api(\/|$))|__pycache__|\.webp$|\.png$|\.jpg$/.test(f) })
+@@ -128,7 +130,7 @@ test('the tool for a translator: a new sentence is found, with its file, and put
+     } finally { await rm(at, { recursive: true, force: true }) }
+ })
+ const PAGES = JSON.parse(await readFile(path.join(ROOT, 'website/lang/pages.json'), 'utf8')), WHOLE = PAGES.whole.map(at => '/pt' + at)
+-test('a page with an address of its own: whole without JavaScript too, its links stay in the language, and a search engine finds both', async () => {
++test('a page with an address of its own: whole without JavaScript too, its links stay in the language, and a search engine finds both', { skip: skip('list') }, async () => {
+     for (const at of WHOLE) {
+         const w = await visitor({ javaScriptEnabled: false }); await w.page.goto(origin + at); const html = await w.page.content(), first = await readFile(path.join(ROOT, 'www', at.slice(3), 'index.html'), 'utf8')
+         assert.match(html, /<html[^>]* lang="pt-PT"/); assert.match(html, new RegExp(`rel="canonical" href="[^"]*${at}"`)); for (const [t, me] of [[html, at], [first, at.slice(3)]]) { assert.match(t, new RegExp(`rel="canonical" href="[^"]*\\.ai${me}"`)); for (const [c, to] of [['en', at.slice(3)], ['pt', at]]) assert.match(t, new RegExp(`hreflang="${c}" href="[^"]*\\.ai${to}"`)) }
+@@ -136,16 +138,16 @@ test('a page with an address of its own: whole without JavaScript too, its links
+         const v = await visitor({ ...PT, locale: 'en-GB' }), { page } = v; await go(page, at); await page.waitForLoadState('networkidle'); assert.deepEqual(await english(page), [], at + ' in a browser in English'); assert.equal(new URL(page.url()).pathname, at); for (const width of [1160, 1280, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok((await page.locator('nav.site').boundingBox()).height < 80, `${at}: the bar at the top is one line, at ${width}`) } assert.deepEqual(v.faults, []); await v.context.close()
+     }
+ })
+-test('who has a browser in Portuguese is led to the Portuguese page, everybody else stays, and a choice is kept', async () => {
++test('who has a browser in Portuguese is led to the Portuguese page, everybody else stays, and a choice is kept', { skip: skip('way') }, async () => {
+     const at = PAGES.whole[0], v = await visitor(PT), { page } = v, where = () => page.evaluate(() => location.pathname); await go(page, at + '?via=x#made-up'); await page.waitForURL('**/pt' + at + '?via=x#made-up', { timeout: WAIT })          // with the part after the #: on other pages it holds a key
+     await page.locator('footer [data-other]').click(); await page.waitForLoadState('networkidle'); assert.equal(await where(), at); await go(page, at); await page.waitForLoadState('networkidle'); assert.equal(await where(), at, 'English was chosen'); await page.locator('footer [data-other]').click(); await page.waitForURL('**/pt' + at + '**', { timeout: WAIT }); await go(page, at); await page.waitForURL('**/pt' + at, { timeout: WAIT })
+     for (const locale of ['en-GB', 'fr-FR']) { const w = await visitor({ locale }); await go(w.page, at); await w.page.waitForLoadState('networkidle'); assert.equal(new URL(w.page.url()).pathname, at); assert.ok(!w.sent.some(s => s.includes('/lang/pt/'))); await w.context.close() } await v.context.close()
+ })
+-test('from the Portuguese examples to the message: "open it here", saved, and what the page says when a file does not come', async () => {
++test('from the Portuguese examples to the message: "open it here", saved, and what the page says when a file does not come', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/pt/examples/'); await page.locator('#x-alpine .h-btn').click(); await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page, card.secret), [])
+     await v.context.route(/amazonaws|sgraph/, r => r.abort()); await go(page, '/pt/examples/'); await page.waitForLoadState('networkidle'); await page.locator('#x-notes button').click(); await page.waitForFunction(w => document.querySelector('#x-notes .m-says').textContent.startsWith(w), pt('It did not come: {}. Press again.', '\u0000').split('\u0000')[0], { timeout: WAIT }); await v.context.close()
+ })
+-for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, async () => {
++for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, { skip: skip('looks') }, async () => {
+     const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', ...WHOLE.map(x => x.slice(1, -1)), 'secret']) { await go(page, `/${at}/`); await english(page); await page.evaluate(async () => { for (const i of document.images) if (i.src && i.checkVisibility()) { i.loading = 'eager'; await i.decode().catch(() => {}) } }); await look(page, `pt-${at.replaceAll('/', '-')}-${name}-${colorScheme}`) }
+     await page.setInputFiles('#file', await example('alpine')); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); await page.waitForTimeout(300); await look(page, `pt-read-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+diff --git a/tests/test_letters_page.mjs b/tests/test_letters_page.mjs
+index 3f56347c..3854d923 100644
+--- a/tests/test_letters_page.mjs
++++ b/tests/test_letters_page.mjs
+@@ -9,6 +9,7 @@ import { createHash, randomBytes } from 'node:crypto'
+ import { readFile } from 'node:fs/promises'
+ import path from 'node:path'
+ import { ROOT, WAIT, origin, start, end, api, send, visitor, go, look, says, saved } from './browser.mjs'
++import { english, pt } from './lang.mjs'
+ 
+ const data = JSON.parse(await readFile(path.join(ROOT, 'website/data/letters.json'), 'utf8')), { pages, pdf } = data, N = pages.length, picture = await readFile(path.join(ROOT, 'website/assets/letters/01.webp'))
+ const files = Object.fromEntries([...pages.map(p => [p.file, picture]), ...pdf.parts.map((p, n) => [p.file, randomBytes(n === pdf.parts.length - 1 ? 1000 : 60000)])]), sum = b => createHash('sha256').update(b).digest('hex'), split = f => ['/' + f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('/') + 1)]; let key
+@@ -66,6 +67,12 @@ for (const [n, keys] of [[3, false], [17, false], [17, true]]) test(`picture ${n
+     await press(); await shown(page, n); await at(page, n); await says(page, '#says', new RegExp(`^Picture ${n} is here`)); assert.equal(await again.isVisible(), false); if (keys) assert.equal(await page.evaluate(() => document.activeElement.id), 'strip')
+     assert.equal(await box.locator('img').getAttribute('alt'), p.alt); await page.click('#back'); await at(page, n - 1); assert.equal(await page.locator('#says').textContent(), ''); await v.context.close()
+ })
++test('in Portuguese: through all pictures, their descriptions, the PDF, and a picture that does not come (#581)', async () => {
++    const v = await open({ locale: 'pt-PT', wrong: pages[N - 1].file, viewport: { width: 390, height: 844 } }), { page } = v, none = async where => assert.deepEqual(await english(page, pdf.name), [], where), step = n => page.waitForFunction(w => document.querySelector('#at').textContent === w, pt('{} of {}', n, N), { timeout: WAIT })
++    assert.equal(new URL(page.url()).pathname, '/pt/learn/letters/'); await page.locator('.l-more summary').click(); await none('the page')
++    for (let n = 2; n < N; n++) { await page.click('#next'); await step(n); await shown(page, n); assert.equal(await page.locator('.l-one').nth(n - 1).locator('img').getAttribute('alt'), pt(pages[n - 1].alt)); await none(`picture ${n}`) }
++    await page.click('#next'); await page.waitForSelector('#again:not([hidden])', { timeout: WAIT }); await none('it did not come'); await saved(page, () => page.click('#pdf')); await says(page, '#pdf-says', new RegExp(pdf.name)); await none('the PDF'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+ test('the card at the end is real: pressed, saved and chosen, it opens', async () => {
+     const v = await open(), { page } = v, read = async () => { await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.locator('#read-text').textContent(), /Every small square in these letters is a piece of this message/) }
+     const got = await saved(page, () => page.getByRole('link', { name: 'Save it' }).click()); await page.locator('.l-card').click(); await read()
+diff --git a/tools/version.json b/tools/version.json
+index c9c643c9..006d45b7 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.31",
++  "version": "v0.2.32",
+   "date": "2026-12-27"
+ }
+diff --git a/website/data/features.json b/website/data/features.json
+index de95595c..4ceba8f6 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -976,6 +976,12 @@
+           "since": "v0.2.13",
+           "evidence": "`website/assets/app/accounts.mjs`, `website/assets/app/sealed-key.mjs`, `website/assets/app/login.js`, `tests/test_login.mjs`, `tests/test_accounts.mjs`, `tests/test_sealed_page.mjs` (Issues__Send #507, #486)"
+         },
++        {
++          "feature": "How it works, in Portuguese, since v0.2.32: /pt/learn/, /pt/learn/what-a-letter-proves/, /pt/learn/letters/, /pt/learn/qr-codes/ and /pt/learn/vaults-and-keys/",
++          "status": "shipped",
++          "since": "v0.2.32",
++          "evidence": "`website/lang/pt/`, `tests/test_lang.mjs`, `tests/test_letters_page.mjs` (Issues__Send #581)"
++        },
+         {
+           "feature": "The first five minutes, and what to do when something goes wrong, in Portuguese, since v0.2.31: /pt/learn/start/, /pt/learn/problems/ and /pt/learn/problems/letter/, in the words that the buttons and messages have",
+           "status": "shipped",
+diff --git a/website/data/versions.json b/website/data/versions.json
+index 8ebf331b..085fa2e2 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -6,6 +6,13 @@
+     "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the drawing that holds the message": "/learn/letters/", "the home page": "/"
+   },
+   "versions": [
++    {
++      "version": "v0.2.32",
++      "date": "2026-12-27",
++      "kind": "feature",
++      "title": "How it works, in Portuguese",
++      "notes": "/pt/learn/ and its pages are in Portuguese: what a letter is and what it proves, how it works step by step, the letters that are the message with the descriptions of all 17 pictures, QR codes, and vaults with their keys. The link under an opened letter leads there. Security, From send.sgraph.ai to here, and the pages about weaknesses are still in English only (issue 581)."
++    },
+     {
+       "version": "v0.2.31",
+       "date": "2026-12-27",
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index e877468c..d2e415e4 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -14,8 +14,13 @@
+   "/learn/start/": ["every-*", "learn-start"],
+   "/learn/problems/": ["every-*", "problems-*"],
+   "/learn/problems/letter/": ["every-*", "learn-letter"],
+-  "/examples/": ["every-*", "examples"]
++  "/learn/what-a-letter-proves/": ["every-*", "learn-proves"],
++  "/learn/": ["every-*", "learn-how*"],
++  "/learn/letters/": ["every-*", "learn-cards*", "vault-files"],
++  "/learn/qr-codes/": ["every-*", "learn-codes"],
++  "/learn/vaults-and-keys/": ["every-*", "learn-vaults"],
++  "/examples/": ["every-*", "examples", "vault-files"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/examples/"],
++ "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index cd695328..e296964b 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -1,5 +1,8 @@
+ {
+  "A message to go with it": "Uma mensagem para ir junto",
++ "Access keys": "Chaves de acesso",
++ "As a storyboard:": "Numa história em desenhos:",
++ "Back": "Voltar",
+  "Breadcrumb": "Caminho",
+  "Choose a picture": "Escolher uma imagem",
+  "Choose a picture or a file": "Escolher imagem ou ficheiro",
+@@ -8,19 +11,45 @@
+  "Go to": "Vai a",
+  "Home": "Início",
+  "I have told them": "Já disse",
++ "In a picture": "Numa imagem",
++ "Looks like": "Parece",
+  "Make the picture": "Fazer a imagem",
++ "On": "Em",
++ "One person, with their key": "Uma só pessoa, com a chave dela",
+  "Open a picture that you got": "Abrir uma imagem que recebeste",
+  "Project files": "Ficheiros do projeto",
++ "Read keys": "Chaves de leitura",
++ "Save it": "Guardar",
+  "Save the picture": "Guardar a imagem",
++ "Saved as {}.": "Guardado como {!}.",
++ "Send a file. Keep the key.": "Envia um ficheiro e guarda a chave.",
++ "Send a secret": "Enviar um segredo",
+  "Share a secret": "Partilhar um segredo",
+  "Share the picture": "Partilhar a imagem",
+  "Sign in with Google and send": "Entrar com o Google e enviar",
++ "Step": "Passo",
+  "Swap keys with somebody": "Trocar chaves com alguém",
++ "The picture": "A imagem",
+  "The picture does not open": "A imagem não abre",
+  "This picture is the secret.": "Esta imagem é o segredo.",
+  "Try it: open it as they will": "Experimenta: abre-o como a outra pessoa",
+  "Use a made-up one": "Usar um inventado",
++ "Vault keys": "Chaves de cofres",
++ "What a letter is, and what it proves": "O que é uma carta, e o que ela prova",
++ "Who can open it": "Quem o consegue abrir",
++ "Who sent it?": "Quem enviou isto?",
++ "You need": "Precisas de",
++ "Your own Google Drive": "O teu próprio Google Drive",
++ "and": "e",
+  "nothing": "nada",
++ "on": "em",
++ "or": "ou",
++ "read and write": "ler e escrever",
++ "test agents": "agentes de teste",
++ "the open page": "Abrir",
++ "the page that opens pictures": "a página que abre imagens",
+  "your contacts": "teus contactos",
+- "your own key": "a tua própria chave"
++ "your keys": "as tuas chaves",
++ "your own key": "a tua própria chave",
++ "{} of {}": "{} de {}"
+ }
+diff --git a/website/lang/pt/examples.json b/website/lang/pt/examples.json
+index d0b6aaec..5495aa18 100644
+--- a/website/lang/pt/examples.json
++++ b/website/lang/pt/examples.json
+@@ -43,7 +43,6 @@
+  "In the ring of Saturn.": "No anel de Saturno.",
+  "In the wings of a butterfly.": "Nas asas de uma borboleta.",
+  "Inside: {}, {}.": "Dentro: {!}, {}.",
+- "It did not come: {}. Press again.": "Não veio: {}. Carrega outra vez.",
+  "It plays on the page. On the picture is another photo of the sender.": "Vê-se na própria página. Na imagem está outra fotografia de quem enviou.",
+  "Nine seconds of a tune. It plays on the page.": "Nove segundos de uma melodia. Ouve-se na própria página.",
+  "Notes, in Markdown": "Notas, em Markdown",
+@@ -71,8 +70,5 @@
+  "in the fire of a rocket.": "no fogo de um foguetão.",
+  "in the petals of a flower.": "nas pétalas de uma flor.",
+  "in the ring of Saturn.": "no anel de Saturno.",
+- "in the wings of a butterfly.": "nas asas de uma borboleta.",
+- "the file in the vault is not the one on our list, so it is not shown": "o ficheiro do cofre não é o da nossa lista, por isso não é mostrado",
+- "the page that opens pictures": "a página que abre imagens",
+- "these files are on {}, and Settings has another server": "estes ficheiros estão em {}, e as Definições têm outro servidor"
++ "in the wings of a butterfly.": "nas asas de uma borboleta."
+ }
+diff --git a/website/lang/pt/keys-page.json b/website/lang/pt/keys-page.json
+index 2a2dcc6c..9ef23d2f 100644
+--- a/website/lang/pt/keys-page.json
++++ b/website/lang/pt/keys-page.json
+@@ -3,7 +3,6 @@
+  ". To try the whole way with nothing real, there are": ". Para experimentares tudo sem nada de verdadeiro, há",
+  ". You have your own key, and a backup of it.": ". Tens a tua própria chave, e uma cópia de segurança dela.",
+  "/ Keys": "/ Chaves",
+- "Access keys": "Chaves de acesso",
+  "Backup": "Cópia de segurança",
+  "Badges are off. This browser notes nothing new.": "Os distintivos estão desligados. Este navegador não guarda nada de novo.",
+  "Badges are off. This browser notes nothing new. What it noted before is still here, until you remove it.": "Os distintivos estão desligados. Este navegador não guarda nada de novo. O que guardou antes ainda está aqui, até o tirares.",
+@@ -31,7 +30,6 @@
+  "None yet. There is no hurry.": "Ainda nenhum. Não há pressa.",
+  "Note my badges in this browser": "Guardar os meus distintivos neste navegador",
+  "Open a file that somebody sent you, on": "Abre um ficheiro que alguém te enviou, em",
+- "Read keys": "Chaves de leitura",
+  "Remove my badges": "Tirar os meus distintivos",
+  "Remove your badges from this browser?": "Tirar os teus distintivos deste navegador?",
+  "Removed. This browser keeps no badges for you now.": "Tirados. Este navegador já não te guarda distintivos.",
+@@ -54,7 +52,6 @@
+  "This browser keeps no keys for you yet.": "Este navegador ainda não te guarda nenhuma chave.",
+  "This device": "Este aparelho",
+  "Transfers sent": "Ficheiros enviados",
+- "Vault keys": "Chaves de cofres",
+  "What this browser keeps for them": "O que este navegador guarda para eles",
+  "What this keyring is, and is not.": "O que este porta-chaves é, e o que não é.",
+  "You can still get": "Ainda podes ganhar",
+@@ -78,7 +75,6 @@
+  "lists them, with no keys to see.": "tem a lista deles, sem chaves à vista.",
+  "says where each kind of key should live.": "diz onde deve estar cada tipo de chave.",
+  "stopped on {}": "parado em {}",
+- "test agents": "agentes de teste",
+  "the tools": "as ferramentas",
+  "the use cases": "para que serve",
+  "when it shows you a secret. So nothing that you do there earns a badge. The pages of": "quando te mostra um segredo. Por isso, nada do que lá fazes ganha um distintivo. As páginas de",
+diff --git a/website/lang/pt/learn-cards-pictures.json b/website/lang/pt/learn-cards-pictures.json
+new file mode 100644
+index 00000000..c0970c4f
+--- /dev/null
++++ b/website/lang/pt/learn-cards-pictures.json
+@@ -0,0 +1,21 @@
++{
++ "A card like this one: whoever has the picture can read it. A real secret: only the key of one person opens it": "Um cartão como este: quem tiver a imagem consegue lê-lo. Um segredo a sério: só a chave de uma pessoa o abre",
++ "A card with the word Alice in large letters made of very small squares": "Um cartão com a palavra Alice em letras grandes feitas de quadrados muito pequenos",
++ "A message, a new key of 256 bits, and under it five rows of bytes that say nothing": "Uma mensagem, uma chave nova de 256 bits, e por baixo cinco filas de bytes que não dizem nada",
++ "A picture of a paper bird over waves. In it, in the colour of every dot, is a film of 1.7 MB": "Uma imagem de um pássaro de papel sobre ondas. Nela, na cor de cada ponto, está um filme de 1,7 MB",
++ "Getting it from the vault, part {} of {}…": "A buscar ao cofre, parte {} de {}…",
++ "Getting the picture…": "A buscar a imagem…",
++ "One byte, e4, as 11, 10, 01 and 00, and each pair as a square of one colour": "Um byte, e4, em 11, 10, 01 e 00, e cada par num quadrado de uma cor",
++ "Picture {} is here.": "A imagem {} está aqui.",
++ "Six cards: Team 2027, Happy Birthday, a star, Bom Ano Novo, a cup, and Save the date": "Seis cartões: Team 2027, Happy Birthday, uma estrela, Bom Ano Novo, uma taça, e Save the date",
++ "Squares become bytes, the bytes are repaired and the checksum is right, and the message is there to read": "Os quadrados passam a bytes, os bytes são reparados e a soma de verificação está certa, e a mensagem fica pronta a ler",
++ "The band over the letters, marked. In it: yes or no for each of the 3,072 cells, in 180 bytes": "A faixa por cima das letras, marcada. Nela: sim ou não para cada uma das 3072 células, em 180 bytes",
++ "The letters in four colours: the key, 32 bytes. Your message, encrypted, 79 bytes. Repair, 64 bytes. The rest, 58 bytes": "As letras em quatro cores: a chave, 32 bytes. A tua mensagem, encriptada, 79 bytes. Reparação, 64 bytes. O resto, 58 bytes",
++ "The parts of the card: the map says which cells hold data, the letters hold the encrypted message and its key, the corners say where the card is, the colours say which one is 00, 01, 10 or 11": "As partes do cartão: o mapa diz que células têm dados, as letras têm a mensagem encriptada e a chave, os cantos dizem onde está o cartão, as cores dizem qual delas é 00, 01, 10 ou 11",
++ "The picture did not come: {}. Its words are here.": "A imagem não veio: {}. As palavras dela estão aqui.",
++ "The same card again, Hello 2027, to open": "O mesmo cartão outra vez, Hello 2027, para abrir",
++ "The same card with three brown stains on its letters. It still opens": "O mesmo cartão com três manchas castanhas nas letras. Ainda abre",
++ "The same picture of a bird. One line of 358 dots at its top is the key, about 777 lines hold the film, and the rest is only drawing": "A mesma imagem de um pássaro. Uma linha de 358 pontos no topo é a chave, cerca de 777 linhas têm o filme, e o resto é só desenho",
++ "The word Alice in three colours: the key, 32 bytes, in small pieces near the top. The text, 1,836 bytes. Repair, 768 bytes": "A palavra Alice em três cores: a chave, 32 bytes, em pedacinhos perto do topo. O texto, 1836 bytes. Reparação, 768 bytes",
++ "The words Hello 2027 with a grid over them. The cells inside the letters are filled": "As palavras Hello 2027 com uma grelha por cima. As células dentro das letras estão cheias"
++}
+diff --git a/website/lang/pt/learn-cards.json b/website/lang/pt/learn-cards.json
+new file mode 100644
+index 00000000..954919ad
+--- /dev/null
++++ b/website/lang/pt/learn-cards.json
+@@ -0,0 +1,75 @@
++{
++ ". The picture is not sent to us.": ". A imagem não nos é enviada.",
++ "17 pictures. Slide sideways, or use the arrow keys": "17 imagens. Desliza para o lado, ou usa as teclas das setas",
++ "64 × 48 cells lie over the picture. Only a cell that is wholly inside a letter may hold data. On this card: 937 of 3,072.": "Há 64 × 48 células sobre a imagem. Só uma célula que está toda dentro de uma letra pode ter dados. Neste cartão: 937 de 3072.",
++ "A card from Send with the words Hello 2027 in large letters made of small coloured squares. Whoever has this can read it": "Um cartão do Send com as palavras Hello 2027 em letras grandes feitas de quadradinhos coloridos. Quem o tiver consegue lê-lo",
++ "A card with the words Hello 2027 in large letters made of small coloured squares, over a drawing of London at night": "Um cartão com as palavras Hello 2027 em letras grandes feitas de quadradinhos coloridos, sobre um desenho de Londres à noite",
++ "A greeting, a heart, a city, a logo. Each of these six pictures holds a message in its squares.": "Uma saudação, um coração, uma cidade, um logótipo. Cada uma destas seis imagens tem uma mensagem nos quadrados.",
++ "A grid finds the space inside.": "Uma grelha encontra o espaço lá dentro.",
++ "A page of a book in one word.": "Uma página de um livro numa só palavra.",
++ "Another kind of picture. Send it as a file, not as a photo: if a chat squeezes it, the file is lost.": "É outro tipo de imagem. Envia-a como ficheiro, e não como fotografia: se um chat a comprimir, o ficheiro perde-se.",
++ "Any shape": "Qualquer forma",
++ "Be careful": "Tem cuidado",
++ "Chats squeeze pictures. That’s fine.": "Os chats comprimem as imagens. Não faz mal.",
++ "Download as a PDF": "Descarregar em PDF",
++ "Even more": "Ainda mais",
++ "For a real secret, encrypt it for one person. Then only their key opens it, even when everybody can see the picture.": "Se é um segredo a sério, encripta-o para uma só pessoa. Então só a chave dessa pessoa o abre, mesmo que toda a gente possa ver a imagem.",
++ "For a team, a birthday, a prize or an invitation. Choose the background and the colours too.": "Para uma equipa, um aniversário, um prémio ou um convite. Escolhe também o fundo e as cores.",
++ "Four colours can stand for 00, 01, 10 and 11. So each byte becomes four small squares.": "Quatro cores podem querer dizer 00, 01, 10 e 11. Assim, cada byte dá quatro quadradinhos.",
++ "Four parts, four jobs.": "Quatro partes, quatro tarefas.",
++ "Here, the key is encrypted.": "Aqui, a chave está encriptada.",
++ "How a card carries an encrypted message in the small squares of its letters, in 17 pictures, with a real card to open at the end.": "Como um cartão leva uma mensagem encriptada nos quadradinhos das letras, em 17 imagens, com um cartão verdadeiro para abrir no fim.",
++ "How it works, in 17 pictures": "Como funciona, em 17 imagens",
++ "How much fits?": "Quanto cabe?",
++ "Ideas": "Ideias",
++ "In a public vault: encrypted files that your browser gets and decrypts, with a read key that is in this page on purpose. The page shows a picture only when it is, byte for byte, the one on our list. The text in the word Alice is the opening of Alice's Adventures in Wonderland, by Lewis Carroll.": "Num cofre público: ficheiros encriptados que o teu navegador vai buscar e desencripta, com uma chave de leitura que está nesta página de propósito. A página só mostra uma imagem quando é, byte a byte, a da nossa lista. O texto na palavra Alice é o princípio de Alice's Adventures in Wonderland, de Lewis Carroll.",
++ "In small pieces, near the top.": "Em pedacinhos, perto do topo.",
++ "It is a line of 358 dots, encrypted for one person. For everybody else, this picture opens nothing.": "É uma linha de 358 pontos, encriptada para uma só pessoa. Para todas as outras, esta imagem não abre nada.",
++ "It is a real card, with a message in its letters. Press it, and your browser reads it.": "É um cartão verdadeiro, com uma mensagem nas letras. Carrega nele, e o teu navegador lê-o.",
++ "It opens on your device.": "Abre no teu aparelho.",
++ "More examples to open": "Mais exemplos para abrir",
++ "Next": "Seguinte",
++ "No link, and nothing hidden behind the drawing. Go through the pictures to see how it works. At the end there is a real card to open.": "Sem link, e sem nada escondido atrás do desenho. Passa pelas imagens para veres como funciona. No fim há um cartão verdadeiro para abrir.",
++ "Now open this one": "Agora abre este",
++ "One idea, any shape.": "Uma ideia, qualquer forma.",
++ "Open this card": "Abrir este cartão",
++ "Open this one.": "Abre este.",
++ "Or a whole file, up to 20 MB.": "Ou um ficheiro inteiro, até 20 MB.",
++ "Or do what your friends would do: take a screenshot of the whole card, or save it, and give it to": "Ou faz o que os teus amigos fariam: faz uma captura de ecrã do cartão inteiro, ou guarda-o, e usa",
++ "Repair bytes travel with the message: 64 in each block of up to 255. They put right up to 32 wrong bytes in a block.": "Com a mensagem viajam bytes para reparar: 64 em cada bloco de até 255. Corrigem até 32 bytes errados num bloco.",
++ "Send can do both: whoever has the picture, or one person only. The picture says in words which one it is.": "O Send faz as duas coisas: para quem tiver a imagem, ou para uma só pessoa. A imagem diz por palavras qual delas é.",
++ "Six cards: Happy New Year, a heart, Olá Lisboa, Thank you, London, and a bird as a logo": "Seis cartões: Happy New Year, um coração, Olá Lisboa, Thank you, London, e um pássaro como logótipo",
++ "So the reader needs no font and no alphabet. Any shape can carry a message: a name, a year, or a logo.": "Assim, quem lê não precisa de tipo de letra nem de alfabeto. Qualquer forma pode levar uma mensagem: um nome, um ano, ou um logótipo.",
++ "So whoever has this picture can open it. The band above the letters is only the map, and holds no key.": "Por isso, quem tiver esta imagem consegue abri-la. A faixa por cima das letras é só o mapa, e não tem nenhuma chave.",
++ "Step 1: encrypt": "Passo 1: encriptar",
++ "Step 2: colour": "Passo 2: cor",
++ "Step 3: place": "Passo 3: lugar",
++ "Step 4: the map": "Passo 4: o mapa",
++ "Step 5: the key": "Passo 5: a chave",
++ "Step 6: repair": "Passo 6: reparar",
++ "Step 7: read": "Passo 7: ler",
++ "Step 8: open": "Passo 8: abrir",
++ "Take a screenshot of the card, and choose it at send.sgit.ai/open/. Or open it here, under these pictures.": "Faz uma captura de ecrã do cartão, e escolhe-a em send.sgit.ai/open/. Ou abre-o aqui, debaixo destas imagens.",
++ "The background has no job. It is only there to be beautiful.": "O fundo não tem nenhuma tarefa. Só lá está para ser bonito.",
++ "The band says where to look.": "A faixa diz onde procurar.",
++ "The data is cut in 12 blocks that take turns, so that a stain is shared between all of them.": "Os dados estão cortados em 12 blocos que se alternam, para que uma mancha fique repartida por todos.",
++ "The key is in the letters too. That is right for a greeting or an invitation, and wrong for a password.": "A chave também está nas letras. Isso serve para uma saudação ou um convite, e não serve para uma palavra-passe.",
++ "The key is inside the letters.": "A chave está dentro das letras.",
++ "The letters are the message.": "As letras são a mensagem.",
++ "The letters are the message. An encrypted message, in a picture you can open. A card with the word Alice in large letters, made of small coloured squares.": "As letras são a mensagem. Uma mensagem encriptada, numa imagem que podes abrir. Um cartão com a palavra Alice em letras grandes, feitas de quadradinhos coloridos.",
++ "The opening of Alice in Wonderland, 347 words, inside the word ALICE.": "O princípio de Alice in Wonderland, 347 palavras em inglês, dentro da palavra ALICE.",
++ "The small squares in these letters are an encrypted message.": "Os quadradinhos nestas letras são uma mensagem encriptada.",
++ "The squares inside these letters are an encrypted message.": "Os quadrados dentro destas letras são uma mensagem encriptada.",
++ "Try it": "Experimenta",
++ "Try this picture again": "Tentar esta imagem outra vez",
++ "Two bits make one square.": "Dois bits fazem um quadrado.",
++ "What will yours say?": "O que vai dizer o teu?",
++ "Where is the key?": "Onde está a chave?",
++ "Where the pictures and the PDF are": "Onde estão as imagens e o PDF",
++ "Who can read a card like this?": "Quem consegue ler um cartão destes?",
++ "Who can read it?": "Quem o consegue ler?",
++ "Whoever has the picture.": "Quem tiver a imagem.",
++ "Your browser makes a new key and encrypts the text with AES-256-GCM. What comes out are bytes that say nothing without the key.": "O teu navegador faz uma chave nova e encripta o texto com AES-256-GCM. O que sai são bytes que não dizem nada sem a chave.",
++ "Your browser reads the picture and decrypts the message. The picture is not sent to us. If one thing does not fit, nothing is shown.": "O teu navegador lê a imagem e desencripta a mensagem. A imagem não nos é enviada. Se uma só coisa não bater certo, nada é mostrado.",
++ "Your words turn into noise.": "As tuas palavras tornam-se ruído."
++}
+diff --git a/website/lang/pt/learn-codes.json b/website/lang/pt/learn-codes.json
+new file mode 100644
+index 00000000..64ddb6be
+--- /dev/null
++++ b/website/lang/pt/learn-codes.json
+@@ -0,0 +1,31 @@
++{
++ ", and nowhere else. The secret, or the key of a file, is in the drawing. If a code on a picture leads to another address, the picture is not from us: type nothing there.": ", e a mais lado nenhum. O segredo, ou a chave de um ficheiro, está no desenho. Se um código numa imagem leva a outro endereço, a imagem não é nossa: não escrevas nada lá.",
++ ", and one made there opens on": ", e um feito lá abre em",
++ ", and send it again as a link.": ", e envia outra vez como link.",
++ "/ QR codes and friendly tokens": "/ Códigos QR e códigos fáceis de dizer",
++ "A file goes as a picture, or as a link and a picture. Under \"More choices\" there is still the link from before, with the key in it, and it comes with a QR code, drawn in your browser by the pinned release's QR module from the link itself. Nothing is sent to make it; it is an SVG of the same characters you can copy. A phone's camera opens the link, and the key in the fragment reaches the phone's browser and no server.": "Um ficheiro vai como imagem, ou como um link e uma imagem. Em \"Mais escolhas\" ainda está o link de antes, com a chave lá dentro, e vem com um código QR, desenhado no teu navegador, a partir do próprio link, pelo módulo QR da versão fixada. Nada é enviado para o fazer; é um SVG dos mesmos caracteres que podes copiar. A câmara de um telemóvel abre o link, e a chave, na parte depois do #, chega ao navegador do telemóvel e a nenhum servidor.",
++ "A link made here opens on": "Um link feito aqui abre em",
++ "A token that you got still opens": "Um código que recebeste ainda abre",
++ "A token you can say aloud": "Um código que podes dizer em voz alta",
++ "Compatibility": "Compatibilidade",
++ "Did you send something with one?": "Enviaste alguma coisa com um?",
++ "Friendly tokens: we make no new ones": "Códigos fáceis de dizer: já não fazemos novos",
++ "Issue 281": "O tema 281",
++ "On a picture with a secret,": "Numa imagem com um segredo,",
++ "Scanning": "Ler um código com a câmara",
++ "Something you can say": "Uma coisa que se possa dizer",
++ "That makes the QR code the first way to hand a link over when the two people are in the same room, on a call with a screen, or when one of them is on a phone and the other is not. It replaces the step that broke most hand-overs before: reading out or pasting a long key. The code carries everything the link carries, so it is as secret as the link: do not put it on a slide you will publish.": "Por isso o código QR é a primeira maneira de entregar um link quando as duas pessoas estão na mesma sala, numa chamada com ecrã, ou quando uma está num telemóvel e a outra não. Substitui o passo em que quase tudo falhava antes: ler em voz alta ou colar uma chave comprida. O código leva tudo o que o link leva, por isso é tão secreto como o link: não o ponhas num diapositivo que vais publicar.",
++ "The QR code is the link": "O código QR é o link",
++ "The QR code on a picture": "O código QR numa imagem",
++ "The contracts": "Os contratos",
++ "This release draws codes; it does not scan them. A phone's camera app opens a scanned link in the browser, which is the common case. Scanning with the page's own camera is proposed and listed as such in": "Esta versão desenha códigos; não os lê. A aplicação da câmara de um telemóvel abre no navegador o link que leu, que é o caso mais comum. Ler com a câmara na própria página é uma proposta, e está assim na lista em",
++ "Whoever knows or guesses the token can open the file. If you would mind that, stop it under": "Quem souber ou adivinhar o código consegue abrir o ficheiro. Se isso te incomoda, para o envio em",
++ "Why the link is drawn as a QR code, what the code carries and does not, and the trade a friendly token makes against a random key.": "Porque é que o link é desenhado como código QR, o que o código leva e não leva, e o que um código fácil de dizer perde ao lado de uma chave ao acaso.",
++ "are written down on the API's site.": "estão escritos no site da API.",
++ "has the research.": "tem a investigação.",
++ "here: the fragment grammar, the token derivations and the word list are the same, copied from the SG/Send repository and held by tests.": "aqui: a forma da parte depois do #, a maneira de tirar a chave de um código e a lista de palavras são as mesmas, copiadas do repositório do SG/Send e confirmadas por testes.",
++ "may come back in a stronger form.": "pode voltar numa forma mais forte.",
++ "the code is only the way to our page: it leads to": "o código é só o caminho para a nossa página: leva a",
++ "the reality file": "O que já existe",
++ "was a link that you could say on the phone: two words and four digits. We took it off the Send page on 23 December 2026, because there are too few of them, and a program can try them all.": "era um link que podias dizer ao telefone: duas palavras e quatro algarismos. Tirámo-lo da página Enviar a 23 de dezembro de 2026, porque há poucos, e um programa consegue tentá-los todos."
++}
+diff --git a/website/lang/pt/learn-how-who.json b/website/lang/pt/learn-how-who.json
+new file mode 100644
+index 00000000..5715b271
+--- /dev/null
++++ b/website/lang/pt/learn-how-who.json
+@@ -0,0 +1,69 @@
++{
++ "), what you send them is also signed with your key, and their page says from whom it is, and if they compared your key. When your browser cannot sign it, it says so, and it goes unsigned. Without a signature, nothing says who sent it.": "), o que lhe envias também vai assinado com a tua chave, e a página dessa pessoa diz de quem é, e se ela comparou a tua chave. Quando o teu navegador não consegue assinar, diz isso, e vai sem assinatura. Sem assinatura, nada diz quem enviou.",
++ ", a 43-character random key": ", uma chave ao acaso com 43 caracteres",
++ ", derived one way from the vault key: it opens every file and every version, and can change nothing. The": ", tirada da chave do cofre num só sentido: abre todos os ficheiros e todas as versões, e não pode mudar nada. A",
++ ", your own, or": ", o teu próprio, ou",
++ ". It has two halves. The public half is a key that they give to everybody, as a picture. The private half is the only thing that opens it, and it stays in their browser. If they clear the browser and have no backup, what was encrypted for them stays encrypted.": ". Tem duas metades. A metade pública é uma chave que dá a toda a gente, numa imagem. A metade privada é a única coisa que abre, e fica no seu navegador. Se limpar o navegador e não tiver cópia de segurança, o que foi encriptado para essa pessoa fica encriptado.",
++ ". It is always encrypted, and our page asks before a browser keeps it.": ". Vai sempre encriptada, e a nossa página pergunta antes de um navegador ficar com ela.",
++ ": the hosted one at": ": o que já está pronto a usar em",
++ ": the id and the key both derive from it": ": o número do ficheiro e a chave tiram-se os dois dele",
++ ": the key, encrypted with a passphrase or to one person": ": a chave, encriptada com palavras secretas ou para uma só pessoa",
++ "A friendly token": "Um código fácil de dizer",
++ "A link and a key, separately": "Um link e uma chave, separados",
++ "A link stays in the history of a browser, and a chat may cut it. For somebody who cannot see a picture, and for an agent, the same is there as encrypted text to paste.": "Um link fica no histórico de um navegador, e um chat pode cortá-lo. Para quem não consegue ver uma imagem, e para um agente, há o mesmo em texto encriptado para colar.",
++ "A link with an encrypted key": "Um link com uma chave encriptada",
++ "A link with the key": "Um link com a chave",
++ "A passphrase": "Umas palavras secretas",
++ "A picture from the send page has room for 1,500 bytes, about 1,500 plain letters. For more than that, send a file. Links with a secret in them that were made before 23 December 2026 still open, until their end date.": "Uma imagem da página Enviar tem lugar para 1500 bytes, cerca de 1500 letras simples. Para mais do que isso, envia um ficheiro. Os links com um segredo lá dentro, feitos antes de 23 de dezembro de 2026, ainda abrem, até à data em que acabam.",
++ "A secret is short, so it fits in a picture. Your browser encrypts it, and draws a picture from the encrypted secret: the small coloured marks in the drawing are the secret, for example in the ring of Saturn, or in the wings of a butterfly. The picture itself says which colour means what, where to start and which way to go. You send the picture in any chat, with the plain address of the page that opens it. We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. That is so with a passphrase, or for one person. A picture that is open for all can be read by whoever has it, the chat service too.": "Um segredo é curto, por isso cabe numa imagem. O teu navegador encripta-o, e desenha uma imagem com o segredo encriptado: as marcas pequenas e coloridas do desenho são o segredo, por exemplo no anel de Saturno, ou nas asas de uma borboleta. A própria imagem diz que cor quer dizer o quê, onde começar e em que sentido seguir. Envias a imagem em qualquer chat, com o endereço simples da página que a abre. Nós não recebemos nada e não guardamos nada. O serviço de chat ou de e-mail que leva a imagem guarda-a encriptada, e não a consegue ler. É assim com palavras secretas, ou para uma só pessoa. Uma imagem aberta a todos pode ser lida por quem a tiver, e também pelo serviço de chat.",
++ "An access key for sending files can go in a picture too:": "Uma chave de acesso para enviar ficheiros também pode ir numa imagem:",
++ "Carries": "Leva",
++ "Everybody who has somebody's public half can encrypt something for them. After you swapped keys with a person (\"Swap keys with somebody\" on": "Toda a gente que tem a metade pública de alguém pode encriptar uma coisa para essa pessoa. Depois de trocares chaves com alguém (\"Trocar chaves com alguém\" na",
++ "Form": "Forma",
++ "Give somebody an access key": "Dar uma chave de acesso a alguém",
++ "Good for": "Serve para",
++ "How the key is in the picture": "Como a chave está na imagem",
++ "Is it really their key?": "É mesmo a chave dessa pessoa?",
++ "Nobody can take a secret back. You can choose an end date, and our page refuses after it. It is checked with the clock of the device that opens it and with nothing else, so it is a help and not a guarantee.": "Ninguém pode retirar um segredo. Podes escolher uma data em que acaba, e depois dela a nossa página recusa abri-lo. Isso é visto só pelo relógio do aparelho que o abre, por isso é uma ajuda e não uma garantia.",
++ "One person": "Uma pessoa",
++ "Or in two parts:": "Ou em duas partes:",
++ "Sending a secret": "Enviar um segredo",
++ "Sending into a vault instead": "Enviar antes para um cofre",
++ "Steps 1 to 3 are the same, per file. Instead of one transfer, the files are committed into a vault: each file becomes an encrypted object, the folder listing is itself encrypted entry by entry, a commit points at the tree, and the whole thing is published with a compare-and-swap so that two devices never overwrite each other. The link carries the": "Os passos 1 a 3 são os mesmos, para cada ficheiro. Em vez de um só envio, os ficheiros são juntos a um cofre: cada ficheiro passa a ser um objeto encriptado, a própria lista da pasta é encriptada entrada a entrada, um commit aponta para a árvore, e tudo é publicado com um compare-and-swap, para que dois aparelhos nunca escrevam um por cima do outro. O link leva a",
++ "The pages are this site's. The code that encrypts and decrypts is": "As páginas são deste site. O código que encripta e desencripta é",
++ "Ways to hand over": "Maneiras de entregar",
++ "We never put a secret in a link.": "Nunca pomos um segredo num link.",
++ "What runs where": "O que corre onde",
++ "What they need": "O que precisa de ter",
++ "Who": "Quem",
++ "Whoever can change the link that they sent you can put another key in it. So compare the fingerprint with them, on a call. It is short:": "Quem conseguir mudar o link que te enviaram pode pôr lá outra chave. Por isso compara a impressão digital com essa pessoa, numa chamada. É curta:",
++ "Whoever has it": "Quem a tiver",
++ "Whoever has it and knows the passphrase": "Quem a tiver e souber as palavras secretas",
++ "a link in a message; a QR code on a screen": "um link numa mensagem; um código QR num ecrã",
++ "a link in one chat, with only the address of the file, and a picture with the key in another. Each of them alone opens nothing.": "um link num chat, só com o endereço do ficheiro, e uma imagem com a chave noutro. Cada um deles, sozinho, não abre nada.",
++ "and 16 letters and digits.": "e 16 letras e algarismos.",
++ "any chat. It is what the page gives you": "qualquer chat. É o que a página te dá",
++ "by one channel, the key by another": "por um lado, a chave por outro",
++ "explains the trade each makes.": "explica o que se ganha e o que se perde com cada um.",
++ "has the rest.": "tem o resto.",
++ "makes a key once, on": "faz uma chave uma só vez, em",
++ "one in memory on your laptop": "um em memória no teu portátil",
++ "opening what was sent before 23 December 2026. The Send page makes no new ones": "abrir o que foi enviado antes de 23 de dezembro de 2026. A página Enviar já não faz novos",
++ "protects the picture when somebody else sees it. But whoever has that can let a program try passphrases, as fast as they can pay for. So take the six words that the page makes.": "protegem a imagem quando outra pessoa a vê. Mas quem tiver a imagem pode pôr um programa a tentar palavras, tão depressa quanto puder pagar. Por isso usa as seis palavras que a página faz.",
++ "read key": "chave de leitura",
++ "stays in": "fica entre",
++ "the address and the key, or the file or secret itself": "o endereço e a chave, ou o próprio ficheiro ou segredo",
++ "the home page": "página inicial",
++ "the key itself": "a própria chave",
++ "the key, encrypted to their public key": "a chave, encriptada para a chave pública dessa pessoa",
++ "the key, encrypted with the passphrase": "a chave, encriptada com as palavras secretas",
++ "the picture, and the browser that has their private key": "a imagem, e o navegador que tem a sua chave privada",
++ "the picture, and the words, which you tell them another way": "a imagem, e as palavras, que tu dizes por outro meio",
++ "the send page": "Enviar",
++ "v0.1.3, pinned by address, with a manifest of every file's hash copied into this repository and checked by the gate. The server is whichever SG/Send host you choose in": "v0.1.3, fixado pelo endereço, com uma lista do hash de cada ficheiro copiada para este repositório e verificada antes de cada publicação. O servidor é o servidor SG/Send que escolheres em",
++ "vault key": "chave do cofre",
++ "when one channel alone should not be enough": "quando um só lado não deve chegar",
++ "when the link may be seen by others;": "quando outros podem ver o link;",
++ "who can open it": "quem o pode abrir",
++ "you choose one of three. It works in the same way for a file and for a secret. You hand over a picture. A secret is in it, encrypted. For a file in Google Drive or on our server it holds the address of the encrypted file, and its key. A file in a picture is in there itself. After a file is sent you can still change this, and nothing is sent again.": "escolhes uma de três maneiras. Funciona da mesma maneira para um ficheiro e para um segredo. Entregas uma imagem. Um segredo está lá dentro, encriptado. Para um ficheiro no Google Drive ou no nosso servidor, a imagem tem o endereço do ficheiro encriptado, e a chave. Um ficheiro numa imagem está ele próprio lá dentro. Depois de um ficheiro ser enviado ainda podes mudar isto, e nada é enviado outra vez."
++}
+diff --git a/website/lang/pt/learn-how.json b/website/lang/pt/learn-how.json
+new file mode 100644
+index 00000000..9e465070
+--- /dev/null
++++ b/website/lang/pt/learn-how.json
+@@ -0,0 +1,62 @@
++{
++ ", how a card carries an encrypted message in its letters, and one to open.": ", como um cartão leva uma mensagem encriptada nas letras, e um para abrir.",
++ ", in theirs;": ", no seu;",
++ ", in your browser;": ", no teu navegador;",
++ ", nine panels, no cryptography required.": ", nove desenhos, sem precisares de saber criptografia.",
++ ", which serves pages and code and receives nothing. Here is what each holds at every step.": ", que dá páginas e código e não recebe nada. Aqui está o que cada parte tem em cada passo.",
++ ", which stores ciphertext; and": ", que guarda dados encriptados; e",
++ "/ How it works: your file is encrypted in your browser": "/ Como funciona: o teu ficheiro é encriptado no teu navegador",
++ "1. You drop a file": "1. Largas um ficheiro",
++ "2. The name is wrapped in front of the file in an envelope": "2. O nome é posto à frente do ficheiro, num envelope",
++ "3. A fresh AES-256-GCM key is made and the buffer is encrypted": "3. É feita uma chave AES-256-GCM nova, e o bloco é encriptado",
++ "4. The ciphertext is uploaded: create, upload, complete": "4. Os dados encriptados são enviados: criar, enviar, concluir",
++ "5. A picture is drawn with the address of the file and its key. A link with both is made only when you ask for it": "5. É desenhada uma imagem com o endereço do ficheiro e a chave. Um link com os dois só é feito quando o pedes",
++ "6. You hand the picture over, by any channel": "6. Entregas a imagem, por onde quiseres",
++ "7. The recipient opens it: download, decrypt, unwrap": "7. Quem recebe abre-o: descarregar, desencriptar, tirar do envelope",
++ "A file in a picture": "Um ficheiro numa imagem",
++ "Does something not work?": "Alguma coisa não funciona?",
++ "Four parties:": "Quatro partes:",
++ "In pictures:": "Em imagens:",
++ "Letters for one key:": "Cartas para uma só chave:",
++ "New here?": "É a primeira vez?",
++ "Security: what the server sees": "Segurança: o que o servidor vê",
++ "Sending a file: three ways": "Enviar um ficheiro: três caminhos",
++ "The server could not read the file at any step, and never learned its name.": "O servidor não conseguiu ler o ficheiro em nenhum passo, e nunca soube o nome dele.",
++ "The server holds": "O servidor tem",
++ "Through our server": "Pelo nosso servidor",
++ "Through our server, step by step": "Pelo nosso servidor, passo a passo",
++ "Up to": "Até",
++ "Way": "Caminho",
++ "What happens to a file between the drop zone and the recipient, step by step, with what each party holds at every step.": "O que acontece a um ficheiro entre o sítio onde o largas e quem o recebe, passo a passo, com o que cada parte tem em cada passo.",
++ "Where it happens": "Onde acontece",
++ "Who keeps the encrypted file": "Quem guarda o ficheiro encriptado",
++ "You hold": "Tu tens",
++ "Your browser encrypts the file first, whichever way you choose. Then it goes:": "O teu navegador encripta primeiro o ficheiro, seja qual for o caminho. Depois ele segue:",
++ "a Google account": "uma conta Google",
++ "an access key": "uma chave de acesso",
++ "file and name, as one buffer": "o ficheiro e o nome, num só bloco",
++ "goes step by step.": "vai passo a passo.",
++ "has the words that you see, and what to do.": "tem as frases que vês, e o que fazer.",
++ "is really in there: the small dots of the picture are the encrypted file. So send it as a file or a document. A chat that makes a photo of it makes it smaller, and then the file is lost.": "está mesmo lá dentro: os pontinhos da imagem são o ficheiro encriptado. Por isso envia-a como ficheiro ou documento. Um chat que faz dela uma fotografia torna-a mais pequena, e então o ficheiro perde-se.",
++ "is the full list.": "é a lista completa.",
++ "the ciphertext": "os dados encriptados",
++ "the ciphertext, and a download count": "os dados encriptados, e quantas vezes foi descarregado",
++ "the ciphertext, its size, the time, a hashed IP, a content type hint": "os dados encriptados, o tamanho, a hora, um hash do IP, uma indicação do tipo de conteúdo",
++ "the file": "o ficheiro",
++ "the key": "a chave",
++ "the key, the ciphertext": "a chave, os dados encriptados",
++ "the picture": "a imagem",
++ "the picture, and the key in your keys": "a imagem, e a chave nas tuas chaves",
++ "the recipient": "quem recebe",
++ "the server": "o servidor",
++ "the server, until the end date. It cannot read it": "o servidor, até à data em que acaba. Não o consegue ler",
++ "their browser": "o navegador de quem recebe",
++ "this site": "este site",
++ "under 4 MB": "menos de 4 MB",
++ "whoever carries the picture. No server of ours gets anything": "quem leva a imagem. Nenhum servidor nosso recebe nada",
++ "you": "tu",
++ "you to the recipient": "de ti para quem recebe",
++ "your Drive, until you remove it. Google cannot read it": "o teu Drive, até o tirares de lá. O Google não o consegue ler",
++ "your browser": "o teu navegador",
++ "your browser to the server": "do teu navegador para o servidor"
++}
+diff --git a/website/lang/pt/learn-proves.json b/website/lang/pt/learn-proves.json
+new file mode 100644
+index 00000000..2379efc1
+--- /dev/null
++++ b/website/lang/pt/learn-proves.json
+@@ -0,0 +1,32 @@
++{
++ "/ What a letter is, and what it proves": "/ O que é uma carta, e o que ela prova",
++ "A key for one exchange": "Uma chave de uma só troca",
++ "A letter is a short message, up to 800 bytes, written in your browser for one person's key. It travels as a picture through your chat. It is made and opened in the browser: nothing of it is sent to us. The site counts only that a picture was read, by name, as": "Uma carta é uma mensagem curta, até 800 bytes, escrita no teu navegador para a chave de uma só pessoa. Viaja como imagem pelo teu chat. É feita e aberta no navegador: nada dela nos é enviado. O site só conta que uma imagem foi lida, pelo nome desse passo, como",
++ "An envelope, and small marks along it. The marks are the encrypted letter. The words printed on the picture, such as \"Open it at send.sgit.ai/open/\", prove nothing: anybody can print them. The page that opens the letter checks everything again.": "Um envelope, e marcas pequenas ao longo dele. As marcas são a carta encriptada. As palavras escritas na imagem, como \"Open it at send.sgit.ai/open/\" (abre-a nesse endereço), não provam nada: qualquer pessoa as pode escrever. A página que abre a carta verifica tudo outra vez.",
++ "Inside the marks are three things: the card of the writer (the name they call themselves, their key that encrypts and their key that signs), the message, and a signature.": "Dentro das marcas estão três coisas: o cartão de quem escreve (o nome que essa pessoa se dá, a sua chave que encripta e a sua chave que assina), a mensagem, e uma assinatura.",
++ "It does not say who that person is. A name on a card is what somebody calls themselves, and anybody can make a card with any name. Until you compare the number, a letter is \"from somebody who calls themselves\" that name.": "Não diz quem é essa pessoa. O nome num cartão é o que alguém diz chamar-se, e qualquer pessoa pode fazer um cartão com qualquer nome. Até comparares o número, uma carta é \"de alguém que diz chamar-se\" assim.",
++ "It was written for your key.": "Foi escrita para a tua chave.",
++ "Nobody changed it on the way.": "Ninguém a mudou pelo caminho.",
++ "Not the same as a card whose letters are the message": "Não é o mesmo que um cartão cujas letras são a mensagem",
++ "Only your key opens it.": "Só a tua chave a abre.",
++ "Others can check it too.": "Outros também a podem verificar.",
++ "Something did not work? See": "Alguma coisa não funcionou? Vê",
++ "The letter and the key inside it come from the same person. If one letter or one number of it was changed, the page shows nothing of it and says so. Somebody else could still write you a whole letter of their own: that is what the number is for.": "A carta e a chave que vem dentro dela são da mesma pessoa. Se uma só letra ou um só algarismo foi mudado, a página não mostra nada dela e diz isso. Outra pessoa ainda te podia escrever uma carta inteira sua: é para isso que serve o número.",
++ "The letter is encrypted for the key on your card. In another browser, or with another key, nothing is opened.": "A carta está encriptada para a chave do teu cartão. Noutro navegador, ou com outra chave, nada é aberto.",
++ "The names and your stamp are on the picture only when the writer switches them on. Anyone who sees two letters with the same stamp can tell that they come from the same key.": "Os nomes e o selo só estão na imagem quando quem escreve os liga. Quem vir duas cartas com o mesmo selo percebe que vêm da mesma chave.",
++ "The signature names your card. A letter that was signed for somebody else does not open as a letter for you.": "A assinatura diz qual é o teu cartão. Uma carta que foi assinada para outra pessoa não abre como uma carta para ti.",
++ "The stamp helps you recognise a key. It is not a proof.": "O selo ajuda-te a reconhecer uma chave. Não é uma prova.",
++ "Under a letter that you have not compared yet stands a number of 40 digits, in 8 groups of 5. It is made from both keys together, yours and theirs, so you both see the same number. Read it to each other on a call or in person. If it is the same, these two cards are each other's, with nobody in between: somebody in the middle of your chats would give each of you another number. Then press \"We compared it\", and your contacts say so for that card.": "Debaixo de uma carta que ainda não comparaste está um número de 40 algarismos, em 8 grupos de 5. É feito das duas chaves juntas, a tua e a da outra pessoa, por isso ambos veem o mesmo número. Leiam-no um ao outro numa chamada ou em pessoa. Se for o mesmo, estes dois cartões são um do outro, sem ninguém no meio: alguém no meio dos vossos chats daria a cada um de vocês um número diferente. Depois carrega em \"Já comparámos\", e os teus contactos dizem isso para esse cartão.",
++ "What a letter is, and what it proves, send.sgit.ai": "O que é uma carta, e o que ela prova, send.sgit.ai",
++ "What is on the picture": "O que está na imagem",
++ "What is on the picture of a letter, what its signature says and does not say, what the number to compare is for, and what a key for one exchange loses.": "O que está na imagem de uma carta, o que a assinatura diz e não diz, para que serve o número a comparar, e o que uma chave de uma só troca perde.",
++ "What the number is for": "Para que serve o número",
++ "What the signature does not say": "O que a assinatura não diz",
++ "What the signature says": "O que a assinatura diz",
++ "What this site counts": "O que este site conta",
++ "When they answer your letter, the page says \"It answers your last letter: your number came back.\" Each letter carries a new number that the answer gives back.": "Quando respondem à tua carta, a página diz \"Responde à tua última carta: o teu número voltou.\" Cada carta leva um número novo, que a resposta devolve.",
++ "When you make a key, you can keep it, or take it for one exchange. A key for one exchange has no backup. It can no longer be used after a day, and it is deleted the next time you open this site, or when you delete it after reading their letter. A private window that is closed, a browser that is cleared, or Safari after 7 days without a visit lose it sooner, with every letter written for it. A letter for a key that is gone opens for nobody. A backup brings back your key, but not yet your card: after a restore, letters written for your old card no longer open, and you swap with your contacts again.": "Quando fazes uma chave, podes ficar com ela, ou fazê-la para uma só troca. Uma chave de uma só troca não tem cópia de segurança. Deixa de servir ao fim de um dia, e é apagada na próxima vez que abrires este site, ou quando a apagares depois de leres a carta. Perde-se antes, com todas as cartas escritas para ela, se fechares uma janela privada, se limpares o navegador, ou no Safari ao fim de 7 dias sem visitas. Uma carta para uma chave que já não existe não abre para ninguém. Uma cópia de segurança traz de volta a tua chave, mas ainda não o teu cartão: depois de a trazeres de volta, as cartas escritas para o teu cartão antigo já não abrem, e voltas a trocar chaves com os teus contactos.",
++ "Whoever gets a letter can show others that your key signed it. A letter is not deniable.": "Quem recebe uma carta pode mostrar a outros que a tua chave a assinou. Não podes negar que essa chave a assinou.",
++ "is another thing: a card whose large letters carry an encrypted message in their small squares. A letter, on this page, is the envelope that is written for one key and signed.": "é outra coisa: um cartão cujas letras grandes levam uma mensagem encriptada nos seus quadradinhos. Uma carta, nesta página, é o envelope escrito para uma só chave e assinado.",
++ "says.": "explica."
++}
+diff --git a/website/lang/pt/learn-start.json b/website/lang/pt/learn-start.json
+index c376e6d8..4e7f5f52 100644
+--- a/website/lang/pt/learn-start.json
++++ b/website/lang/pt/learn-start.json
+@@ -49,7 +49,6 @@
+  "Two agents, one secret": "Dois agentes, um segredo",
+  "When it does not work": "Quando não funciona",
+  "Whoever has a picture with no passphrase can open the file, so do not put it where others can see it. A file inside a picture asks for six words, so tell them on a call. For the two other ways the page can also give you a link and a picture, for two different chats: only both together open the file.": "Quem tiver uma imagem sem palavras secretas consegue abrir o ficheiro, por isso não a ponhas onde outros a possam ver. Um ficheiro dentro de uma imagem pede seis palavras, por isso diz-as numa chamada. Nos outros dois caminhos, a página também te pode dar um link e uma imagem, para dois chats diferentes: só os dois juntos abrem o ficheiro.",
+- "You need": "Precisas de",
+  "You need an": "Precisas de uma",
+  "You need no account, and no server has the file: the picture itself holds all of it. Up to 20 MB. Send it as a file or a document, because a chat that makes a photo of it loses what is in it": "Não precisas de conta, e nenhum servidor tem o ficheiro: a própria imagem leva-o todo. Até 20 MB. Envia-a como ficheiro ou documento, porque um chat que faz dela uma fotografia perde o que está lá dentro",
+  "You sign in with Google, and need no access key. Up to 100 MB": "Entras com o Google, e não precisas de chave de acesso. Até 100 MB",
+@@ -58,12 +57,10 @@
+  "Your first five minutes with Send, send.sgit.ai": "Os teus primeiros cinco minutos com o Send, send.sgit.ai",
+  "Your own Google Drive.": "O teu próprio Google Drive.",
+  "access key": "chave de acesso",
+- "and": "e",
+  "and choose your file": "e escolhe o teu ficheiro",
+  "ask for one": "pede uma",
+  "has the words that you may see, and what to do. One thing to try first: if a chat made the picture very small, ask for it again as a file.": "tem as frases que podes ver, e o que fazer. Experimenta isto primeiro: se um chat fez a imagem muito pequena, pede-a outra vez como ficheiro.",
+  "nothing, for up to 20 MB,": "nada, até 20 MB,",
+- "or": "ou",
+  "or a": "ou",
+  "or a short secret": "ou um segredo curto",
+  "our page": "a nossa página",
+@@ -71,7 +68,6 @@
+  "press": "carrega em",
+  "see below": "vê em baixo",
+  "that you got": "que recebeste",
+- "the open page": "Abrir",
+  "the picture, and the words if it asks": "a imagem, e as palavras, se ela as pedir",
+  "three taps": "três toques",
+  "your key": "a tua chave"
+diff --git a/website/lang/pt/learn-vaults.json b/website/lang/pt/learn-vaults.json
+new file mode 100644
+index 00000000..df5f1abf
+--- /dev/null
++++ b/website/lang/pt/learn-vaults.json
+@@ -0,0 +1,57 @@
++{
++ "'s passkey-unlocked keyring when it ships; a registry vault fed over an append lane, as": ", o porta-chaves que abre com uma chave-passe, quando sair; um cofre de registo onde só se pode acrescentar, como",
++ ", plaintext, per device; export to move": ", em texto simples, por aparelho; exporta para as mudar de sítio",
++ ", with private keys that we publish on purpose.": ", com chaves privadas que publicamos de propósito.",
++ ". They stay in this browser too, and they are not secret. What matters is that each one is the right one, so compare the longer text with the person once. To try the whole way with nothing real, there are three": ". Também ficam neste navegador, e não são secretas. O que importa é que cada uma seja a certa, por isso compara uma vez o texto mais comprido com a pessoa. Para experimentares o caminho todo sem nada verdadeiro, há três",
++ "/ Vaults and keys": "/ Cofres e chaves",
++ ": not in a link, a page, a chat, a repository": ": nem num link, nem numa página, nem num chat, nem num repositório",
++ "A folder that remembers": "Uma pasta que se lembra",
++ "A read key that leaks means the vault's contents are as public as wherever it went; revocation is not retroactive, because anyone who fetched the objects keeps them. A vault key that leaks means rotating: make a new vault, copy the files, re-share the new read key, and stop using the old one.": "Se for uma chave de leitura, o que está no cofre fica tão público como o sítio onde ela foi parar; pará-la não volta atrás no tempo, porque quem já foi buscar os objetos fica com eles. Se for a chave do cofre, é preciso trocar: faz um cofre novo, copia os ficheiros, partilha a nova chave de leitura, e deixa de usar o antigo.",
++ "A vault is a folder of files, encrypted in your browser, versioned like git: every change is a commit, the history is kept, two devices can work on it and merge, and a laptop can": "Um cofre é uma pasta de ficheiros, encriptada no teu navegador, com versões como no git: cada mudança é um commit, a história fica guardada, dois aparelhos podem trabalhar nele e juntar o que fizeram, e num portátil podes fazer um",
++ "As storyboards:": "Em histórias em desenhos:",
++ "Key": "Chave",
++ "Keys, and in the links you hand out": "Chaves, e nos links que dás",
++ "Keys, per server": "Chaves, por servidor",
++ "Keys, with the delete secret": "Chaves, com o segredo para apagar",
++ "May be shared": "Pode ser partilhada",
++ "One secret, and the keys derived from it": "Um só segredo, e as chaves que se tiram dele",
++ "The better home": "O melhor sítio",
++ "The other keys on this page open one vault or one file.": "As outras chaves desta página abrem um cofre ou um ficheiro.",
++ "The public keys of other people are": "As chaves públicas das outras pessoas são os",
++ "The read key": "A chave de leitura",
++ "The read key is derived from the vault key one way, so a read key can never be turned back into write access. The vault id after the colon is the address, and it is public.": "A chave de leitura tira-se da chave do cofre num só sentido, por isso uma chave de leitura nunca pode voltar a dar acesso para escrever. O número do cofre, depois dos dois pontos, é o endereço, e é público.",
++ "The vault key": "A chave do cofre",
++ "The write key": "A chave de escrita",
++ "There is no reset. A vault whose vault key is lost cannot be written to again; if a read key survives it can still be read and cloned, and its contents copied into a new vault. A transfer whose key is lost is gone. Your own key comes back only from its backup and the words that open it. This is the price of the server never holding a key, and it is why the keyring exists: a key that is written down somewhere is a key that is not lost.": "Não há maneira de a repor. Num cofre cuja chave se perdeu já não se pode escrever; se ainda houver uma chave de leitura, pode continuar a ser lido e clonado, e o que lá está copiado para um cofre novo. Um envio cuja chave se perdeu está perdido. A tua própria chave só volta da cópia de segurança e com as palavras que a abrem. É este o preço de o servidor nunca ter uma chave, e é por isso que existe o porta-chaves: uma chave que está escrita nalgum lado é uma chave que não se perdeu.",
++ "Today, on this site": "Hoje, neste site",
++ "Transfer keys": "Chaves de envios",
++ "What a vault is": "O que é um cofre",
++ "What a vault is, the one secret and the keys derived from it, which may be shared and which never, where each kind of key should live, and what to do when one is lost.": "O que é um cofre, o único segredo e as chaves que se tiram dele, quais se podem partilhar e quais nunca, onde deve viver cada tipo de chave, e o que fazer quando uma se perde.",
++ "What it carries": "O que leva",
++ "When a key is lost": "Quando uma chave se perde",
++ "When a key leaks": "Quando uma chave vai parar às mãos erradas",
++ "Where each kind of key should live": "Onde deve viver cada tipo de chave",
++ "Where the keys live": "Onde vivem as chaves",
++ "Your own key": "A tua própria chave",
++ "Your own key, to receive": "A tua própria chave, para receber",
++ "a password manager": "um gestor de palavras-passe",
++ "a password manager;": "um gestor de palavras-passe;",
++ "anywhere that everybody there may read the whole vault": "qualquer sítio onde todos possam ler o cofre inteiro",
++ "can revoke a transfer, which deletes it on the server, if the transfer was sent from this device.": "pode parar um envio, o que o apaga do servidor, se foi enviado deste aparelho.",
++ "describes": "descreve",
++ "explains how it is used.": "explica como se usa.",
++ "has the prefixes and why the word in them matters.": "tem os prefixos, e porque é que a palavra que está neles importa.",
++ "is different: other people encrypt things for it, and only you open them. Your browser keeps it apart from the keyring, in a form that no page can copy out, so it is not in the export. Its only copy is the backup that you save at the moment you make it.": "é diferente: outras pessoas encriptam coisas para ela, e só tu as abres. O teu navegador guarda-a à parte do porta-chaves, numa forma que nenhuma página consegue copiar para fora, por isso não vai na exportação. A única cópia é a de segurança, que guardas no momento em que fazes a chave.",
++ "is the documentation for the CLI and the vault format.": "é a documentação da linha de comandos e do formato dos cofres.",
++ "it. send.sgraph.ai had transfers; what it did not have, and what stopped people, was a place to keep the vault keys and a way to put files into vaults from the page. This site has both.": "dele. O send.sgraph.ai já enviava ficheiros; o que não tinha, e o que travava as pessoas, era um sítio para guardar as chaves dos cofres e uma maneira de pôr ficheiros em cofres a partir da página. Este site tem as duas coisas.",
++ "never": "nunca",
++ "never shown; derived from the passphrase, sent as a header, stored as a hash": "nunca é mostrada; tira-se das palavras secretas, é enviada num cabeçalho, e guardada como hash",
++ "no": "não",
++ "read only: whoever has this can read everything in the vault, every version too": "só ler: quem a tiver consegue ler tudo o que está no cofre, e também todas as versões",
++ "sgit, on a laptop": "O sgit, num portátil",
++ "sgit.ai's credentials page": "A página do sgit.ai sobre credenciais",
++ "sgit.ai's key management page": "a página do sgit.ai sobre a gestão de chaves",
++ "the same; they expire with the transfer": "o mesmo; acabam com o envio",
++ "what the server checks before accepting a push": "o que o servidor verifica antes de aceitar uma mudança",
++ "yes, with people who may read all of it: this is what a share link carries": "sim, com pessoas que podem ler tudo: é isto que leva um link para partilhar"
++}
+diff --git a/website/lang/pt/open-file.json b/website/lang/pt/open-file.json
+index 219d3395..e5623361 100644
+--- a/website/lang/pt/open-file.json
++++ b/website/lang/pt/open-file.json
+@@ -56,7 +56,6 @@
+  "SVG drawing": "Desenho SVG",
+  "Save all": "Guardar tudo",
+  "Save the file": "Guardar o ficheiro",
+- "Saved as {}.": "Guardado como {!}.",
+  "See your badges": "Ver os teus distintivos",
+  "Send one yourself": "Envia um tu também",
+  "Show the secret": "Mostrar o segredo",
+@@ -89,7 +88,6 @@
+  "WebM movie": "Filme WebM",
+  "WebP picture": "Imagem WebP",
+  "What is in this picture is not the key of a file that our pages make. Ask the sender for a new one.": "O que está nesta imagem não é uma chave feita pelas nossas páginas. Pede uma nova a quem te enviou.",
+- "Who can open it": "Quem o consegue abrir",
+  "Windows program": "Programa de Windows",
+  "Word document": "Documento Word",
+  "You can only hear this one here. If it is a movie, save it, and open it on your device.": "Este só se consegue ouvir aqui. Se é um filme, guarda-o e abre-o no teu aparelho.",
+diff --git a/website/lang/pt/open-more.json b/website/lang/pt/open-more.json
+index c1945f18..19e56497 100644
+--- a/website/lang/pt/open-more.json
++++ b/website/lang/pt/open-more.json
+@@ -18,13 +18,11 @@
+  "Read from the picture, with the key:": "Lido da imagem, com a chave:",
+  "Read with the key:": "Lido com a chave:",
+  "Save again": "Guardar outra vez",
+- "Save it": "Guardar",
+  "Select and copy": "Seleciona e copia",
+  "Signed by a key that is not in your contacts. If you know who it is, swap keys with them again.": "Assinado por uma chave que não está nos teus contactos. Se sabes de quem é, troca outra vez de chaves com essa pessoa.",
+  "The connection broke. This link opens only once, so it may be used up now. Try again, and if it has ended, ask the sender to send it once more.": "A ligação caiu. Este link só abre uma vez, por isso pode já estar gasto. Tenta outra vez e, se tiver acabado, pede a quem te enviou que o envie de novo.",
+  "The key of {} opened it, a test agent. Everybody has that key.": "Foi aberto com a chave de {!}, um agente de teste. Toda a gente tem essa chave.",
+  "The movie": "O filme",
+- "The picture": "A imagem",
+  "The same picture, small": "A mesma imagem, pequena",
+  "The sender wrote the text in this box, not us. This page keeps nothing.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada.",
+  "The sender wrote the text in this box, not us. This page keeps nothing. Our page opens it until {}, by the clock of your device.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada. A nossa página abre-o até {}, pelo relógio do teu aparelho.",
+diff --git a/website/lang/pt/open-page.json b/website/lang/pt/open-page.json
+index ae87a295..9f460994 100644
+--- a/website/lang/pt/open-page.json
++++ b/website/lang/pt/open-page.json
+@@ -14,7 +14,6 @@
+  "It is encrypted. It opens in your browser.": "Está encriptado. Abre no teu navegador.",
+  "It may look like one of these": "Pode ser parecida com uma destas",
+  "It opens in your browser. We cannot read it.": "Abre no teu navegador. Nós não o conseguimos ler.",
+- "Looks like": "Parece",
+  "Only to send.": "Só para send.",
+  "Open something else": "Abrir outra coisa",
+  "Somebody sent you a picture, a link or a text? Give it to this page.": "Alguém te enviou uma imagem, um link ou um texto? Dá-o a esta página.",
+@@ -22,7 +21,6 @@
+  "What happens": "O que acontece",
+  "What this page can open": "O que esta página abre",
+  "Where may a code on a picture lead?": "Para onde pode levar um código numa imagem?",
+- "Who sent it?": "Quem enviou isto?",
+  "You got a link or a text? Paste it here": "Recebeste um link ou um texto? Cola-o aqui",
+  "You got a picture or a file?": "Recebeste uma imagem ou um ficheiro?",
+  "a file in the sender's own Google Drive": "um ficheiro no Google Drive de quem enviou",
+diff --git a/website/lang/pt/open-wrong.json b/website/lang/pt/open-wrong.json
+index 85b8edff..23525c0d 100644
+--- a/website/lang/pt/open-wrong.json
++++ b/website/lang/pt/open-wrong.json
+@@ -86,6 +86,5 @@
+  "Your browser could not open it.": "O teu navegador não o conseguiu abrir.",
+  "Your browser did not share it. Save it, and share the saved file.": "O teu navegador não o partilhou. Guarda-o, e partilha o ficheiro guardado.",
+  "ZIP file with nothing in it": "Ficheiro ZIP sem nada dentro",
+- "has the key": "tem a chave",
+- "your keys": "as tuas chaves"
++ "has the key": "tem a chave"
+ }
+diff --git a/website/lang/pt/problems-both.json b/website/lang/pt/problems-both.json
+index 8a2394aa..e9f716f0 100644
+--- a/website/lang/pt/problems-both.json
++++ b/website/lang/pt/problems-both.json
+@@ -48,7 +48,6 @@
+  "in that browser. Under \"Transfers sent\", there are \"Copy link\" and \"Copy key\" beside the file. Send them in two different chats. The page that opens the link takes the key under \"I got the key as text\".": "nesse navegador. Em \"Ficheiros enviados\" estão \"Copiar o link\" e \"Copiar a chave\" ao lado do ficheiro. Envia-os em dois chats diferentes. A página que abre o link recebe a chave em \"Recebi a chave em texto\".",
+  "in the browser that you used.": "no navegador que usaste.",
+  "in the browser that you used. Press \"Share again\" beside the file, and you have the same picture once more. Is there no such button? Then the page says why. Send the file again.": "no navegador que usaste. Carrega em \"Partilhar outra vez\" ao lado do ficheiro, e tens outra vez a mesma imagem. Não há esse botão? Então a página diz porquê. Envia o ficheiro outra vez.",
+- "on": "em",
+  "open": "abre",
+  "our page kept no copy. If the picture is not in your chat, make a new one.": "a nossa página não ficou com nenhuma cópia. Se a imagem não está no teu chat, faz uma nova.",
+  "our pages have no button that stops a link to a vault. Whoever has the link can read all files in it. Put nothing more into that vault.": "as nossas páginas não têm nenhum botão que pare um link para um cofre. Quem tem o link consegue ler todos os ficheiros que lá estão. Não ponhas mais nada nesse cofre.",
+diff --git a/website/lang/pt/problems-google.json b/website/lang/pt/problems-google.json
+index d5ef1b01..4590fbd4 100644
+--- a/website/lang/pt/problems-google.json
++++ b/website/lang/pt/problems-google.json
+@@ -11,7 +11,6 @@
+  "\"Your organisation does not let Send use its Google Drive. A personal account may work.\" Whoever looks after your work or school account decides that. Press \"Drive connected\", then \"Use another account\".": "\"A tua organização não deixa o Send usar o Google Drive dela. Uma conta pessoal pode funcionar.\" Quem decide isso é quem trata da tua conta do trabalho ou da escola. Carrega em \"Drive ligado\", e depois em \"Usar outra conta\".",
+  "\"Your sign-in with Google has ended. Sign in again.\" It lasts an hour.": "\"A tua sessão no Google acabou. Entra outra vez.\" Dura uma hora.",
+  "Does it not help?": "Não ajudou?",
+- "On": "Em",
+  "This is about a file in somebody's own Google Drive.": "Isto é sobre um ficheiro no Google Drive de alguém.",
+  "You open a file, and see": "Abres um ficheiro, e vês",
+  "You send or open, and see": "Envias ou abres, e vês",
+diff --git a/website/lang/pt/problems-send.json b/website/lang/pt/problems-send.json
+index e5ce35c5..4ffbc961 100644
+--- a/website/lang/pt/problems-send.json
++++ b/website/lang/pt/problems-send.json
+@@ -46,7 +46,6 @@
+  "You need no access key to send a file of up to 20 MB inside a picture, or one of up to 100 MB through your own Google Drive: choose it on": "Não precisas de chave de acesso para enviar um ficheiro até 20 MB dentro de uma imagem, ou um até 100 MB pelo teu próprio Google Drive: escolhe isso em",
+  "You opened a photo, and see": "Abriste uma fotografia, e vês",
+  "You send something": "Envias alguma coisa",
+- "Your own Google Drive": "O teu próprio Google Drive",
+  "a chat makes a picture smaller. Then small marks cannot be read any more. So a picture has room for 1,500 bytes on": "um chat faz a imagem mais pequena. Então as marcas pequenas já não se conseguem ler. Por isso uma imagem tem lugar para 1500 bytes em",
+  "do you mind that somebody learns the place? Then do not send that file as it is. Make a screenshot of the photo, and choose that one: a screenshot does not know where the photo was taken.": "não queres que alguém saiba o lugar? Então não envies esse ficheiro como está. Faz uma captura de ecrã da fotografia, e escolhe essa: uma captura de ecrã não sabe onde a fotografia foi tirada.",
+  "each way has its own limit.": "cada caminho tem o seu limite.",
+diff --git a/website/lang/pt/secret-page.json b/website/lang/pt/secret-page.json
+index 014ba120..8997f83c 100644
+--- a/website/lang/pt/secret-page.json
++++ b/website/lang/pt/secret-page.json
+@@ -24,7 +24,6 @@
+  "Or drop it anywhere on this page, or paste it with Ctrl + V (Cmd + V on a Mac).": "Ou larga-a em qualquer sítio desta página, ou cola-a com Ctrl + V (Cmd + V num Mac).",
+  "Paste a picture": "Colar uma imagem",
+  "Plain secret": "Segredo",
+- "Send a secret": "Enviar um segredo",
+  "Send or open": "Enviar ou abrir",
+  "Someone used this page to send you a private message. It is free, with no account.": "Alguém usou esta página para te enviar uma mensagem privada. É grátis e sem conta.",
+  "The code on our pictures only ever leads to send.": "O código das nossas imagens só leva a send.",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 54784d34..363360f1 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -20,7 +20,6 @@
+  "How to get a key": "Como obter uma chave",
+  "I have a key": "Tenho uma chave",
+  "I have an access key": "Tenho uma chave de acesso",
+- "In a picture": "Numa imagem",
+  "In a vault, which keeps every version. You can add files later. Several files go in one by one, and not as a zip": "Num cofre, que guarda todas as versões. Podes juntar ficheiros mais tarde. Vários ficheiros entram um a um, e não como zip",
+  "In your own Google Drive": "No teu próprio Google Drive",
+  "In your own Google Drive: we never have it": "No teu próprio Google Drive: nunca o temos",
+@@ -35,7 +34,6 @@
+  "Name for the new vault": "Nome do cofre novo",
+  "Not in the same chat as the picture.": "Não no mesmo chat que a imagem.",
+  "On the Send server, until it ends": "No servidor do Send, até acabar",
+- "One person, with their key": "Uma só pessoa, com a chave dela",
+  "Open source": "Código aberto",
+  "Or their key as text": "Ou a chave dessa pessoa em texto",
+  "Paste": "Colar",
+diff --git a/website/lang/pt/send-page.json b/website/lang/pt/send-page.json
+index 2ae7aab1..e1fb5a2c 100644
+--- a/website/lang/pt/send-page.json
++++ b/website/lang/pt/send-page.json
+@@ -14,9 +14,7 @@
+  "Prefer drawings?": "Preferes desenhos?",
+  "Send a file or a secret, encrypted": "Envia um ficheiro ou um segredo, encriptado",
+  "Send a file or a secret, encrypted in your browser, send.sgit.ai": "Enviar um ficheiro ou um segredo, encriptado no teu navegador, send.sgit.ai",
+- "Send a file. Keep the key.": "Envia um ficheiro e guarda a chave.",
+  "Send, as storyboards": "O Send, em desenhos",
+- "Step": "Passo",
+  "The address of the encrypted file and its key go in a picture": "O endereço do ficheiro encriptado e a chave vão numa imagem",
+  "The ciphertext is uploaded as one transfer, or committed into a vault": "O ficheiro encriptado é enviado de uma vez, ou guardado num cofre",
+  "The link from before, with the key after the": "O link de antes, com a chave depois do",
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index 6c3dfee3..be8a0e4e 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -7,7 +7,6 @@
+  "Anyone else who has this picture can read it too.": "Quem mais tiver esta imagem também consegue lê-la.",
+  "Anyone else who has this text can read it too.": "Qualquer outra pessoa que tenha este texto também o consegue ler.",
+  "Anyone who has the picture can read this.": "Quem tiver a imagem consegue ler isto.",
+- "Back": "Voltar",
+  "Back to the picture": "Voltar à imagem",
+  "Choose it here": "Escolhe-a aqui",
+  "Choose the picture": "Escolher a imagem",
+@@ -92,7 +91,6 @@
+  "or paste it": "ou cola-o",
+  "test agent": "agente de teste",
+  "the next page": "a página seguinte",
+- "{} of {}": "{} de {}",
+  "{}, QR code": "{}, código QR",
+  "{}, encrypted. It can be opened one more time.": "{}, encriptado. Pode ser aberto mais uma vez.",
+  "{}, encrypted. It can be opened {} more times.": "{}, encriptado. Pode ser aberto mais {} vezes.",
+diff --git a/website/lang/pt/vault-files.json b/website/lang/pt/vault-files.json
+new file mode 100644
+index 00000000..ad55299a
+--- /dev/null
++++ b/website/lang/pt/vault-files.json
+@@ -0,0 +1,5 @@
++{
++ "It did not come: {}. Press again.": "Não veio: {}. Carrega outra vez.",
++ "the file in the vault is not the one on our list, so it is not shown": "o ficheiro do cofre não é o da nossa lista, por isso não é mostrado",
++ "these files are on {}, and Settings has another server": "estes ficheiros estão em {}, e as Definições têm outro servidor"
++}
+diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
+index 2af02ff2..face85c2 100644
+--- a/website/lang/pt/vaults.json
++++ b/website/lang/pt/vaults.json
+@@ -49,7 +49,6 @@
+  "on a laptop gets the same.": "num portátil dá o mesmo.",
+  "one file, uploaded once": "um ficheiro, enviado uma vez",
+  "open a read key": "abre uma chave de leitura",
+- "read and write": "ler e escrever",
+  "read key · {}": "chave de leitura · {}",
+  "set one in Settings": "põe uma nas Definições",
+  "the whole file, or nothing": "o ficheiro inteiro, ou nada",
