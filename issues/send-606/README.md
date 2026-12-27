@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-525](../send-525/README.md) / **send-606**<br>
-> **[Comment on issue #606](https://github.com/SovereignWebsite/Issues__Send/issues/606)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/)
+> **[Comment on issue #606](https://github.com/SovereignWebsite/Issues__Send/issues/606)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 27 Dec 2026, in cl-1.send.crm's session, as it passed it on: "can you also ask the conductor to ask the agents to do a design pass on the card creation and open workflow / pages , and also on the 'login and user' workflow"

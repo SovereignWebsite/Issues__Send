@@ -1,6 +1,9 @@
 # Making a card, and opening one: a proposal, with one look for the user area too
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-525](../../../send-525/README.md) / [send-606: A design pass on making a card and opening one, as one way from start to end](../../README.md)<br>
+> **[Comment on issue #606](https://github.com/SovereignWebsite/Issues__Send/issues/606)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/)<br>
+> Pages: **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026. **To click:** [cards](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/work/cl-2.send.conductor/card.html) · [the user area](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/work/cl-2.send.conductor/user.html) · [both, and all icons](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/work/cl-2.send.conductor/index.html). The links work when this is on dev. The user area is for #605, and is described [there](../../../send-605/work/cl-2.send.conductor/README.md).

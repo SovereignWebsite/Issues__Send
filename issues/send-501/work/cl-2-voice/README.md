@@ -1,6 +1,9 @@
 # The four films, with a voice (#501)
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../../../send-8/README.md) / [send-501: The media centre: see, review and download every film, picture and animation, in the admin section](../../README.md)<br>
+> **[Comment on issue #501](https://github.com/SovereignWebsite/Issues__Send/issues/501)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-501/)<br>
+> Pages: [work/cl-2/README.md](../cl-2/README.md) · [work/cl-2-films/README.md](../cl-2-films/README.md) · **work/cl-2-voice/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026. Dinis said yes in this agent's own session, 27 December, 15:05 UTC: "Use the voice Ian". **Nothing is posted.**
