@@ -6,6 +6,46 @@
 > Pages: [work/2026-12-26-cl-2.send.conductor/README.md](../2026-12-26-cl-2.send.conductor/README.md) · [work/2026-12-26-cl-2.send.conductor/story.md](../2026-12-26-cl-2.send.conductor/story.md) · **work/2026-12-27-cg-1.send.design/README.md**
 <!-- /nav -->
 
+## A letter and its reply · v0.2.27 integration build
+
+27 December 2026 · [#541](https://github.com/SovereignWebsite/Issues__Send/issues/541), extending steps 6 and 7 to [#574](https://github.com/SovereignWebsite/Issues__Send/issues/574). Browser simulation with invented names and text. This is a local check of [send-227-join at 651b8220](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/651b8220342338cab83e47aac29ae0daab897fb4). No real chat, participants or live transfers.
+
+### What happens
+
+Amber Finch shares a public key picture. Mint Kite opens it, then starts a letter from Contacts in English. Amber opens the letter in Portuguese and uses **Responder**. Mint opens the reply in the original browser. The reader recognises the answer and recognises the original letter when Amber opens it again. A fresh browser with no key shows the missing-key message.
+
+### Repeat the exchange
+
+Run with Python, Playwright, Chromium, the built checkout above and a local Send API checkout containing releases/v0.1.3. Set CHROMIUM to an executable path if needed.
+
+    python letter.py /path/to/send-site /path/to/send-api
+
+The script serves local assets, blocks other requests and uses the visible controls. Pictures pass in memory between browser contexts. Each run checks both exact messages, the comparison reminder, the response to a repeated letter, the fresh browser and page width. The writer uses 1280 px. The recipient width is below. Each direction uses full-size PNG pixels or a JPEG resized to 960 px wide at quality 70. Times in seconds run from file selection to visible text and include automation overhead.
+
+| Recipient width | Format | Letter | Answer |
+| ---: | --- | ---: | ---: |
+| 320 | PNG | 1.76 | 1.60 |
+| 320 | JPEG | 1.56 | 1.64 |
+| 390 | PNG | 1.92 | 1.84 |
+| 390 | JPEG | 1.48 | 1.54 |
+| 1280 | PNG | 1.85 | 1.76 |
+| 1280 | JPEG | 1.60 | 1.63 |
+
+### Separate input checks
+
+All 80 additional openings displayed the expected text. For each width (390 or 1280), format and route, the same recipient reopened a letter with ten inputs. File drops and HTML image drops targeted the heading, box, main container and footer. The other inputs were file paste and selection. HTML drag entry had a 350 ms lead. These are synthetic DOM events. Timings include concurrent runs.
+
+| Starting page | Cases | Median status change | Longest status change | Median open |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 40 | 58 ms | 139 ms | 0.74 s |
+| Open | 40 | 55 ms | 185 ms | 1.73 s |
+
+Status records the first change to visible status text in the DOM. It does not time screen paint. An eight-second delay was configured for api.send.sgit.ai in the 1280 px JPEG series. No such request was observed at either first-drop checkpoint, so these results do not establish performance on a slow connection.
+
+### Ask before opening
+
+“Who else could open this picture?” Show the colour and grey versions separately. My prediction is that readers familiar with a greeting card may assume that the picture alone is enough. Ask which detail supports their answer, then whether the printed name proves who wrote it. No human answers were collected. This does not cover the cross-account exchange or the future use case study in #578.
+
 ## Greeting cards in both directions · v0.2.24
 
 27 December 2026 · [#541](https://github.com/SovereignWebsite/Issues__Send/issues/541), steps 1 and 3 · browser simulation, invented text, no participants. The new [Portuguese reader](https://github.com/SovereignWebsite/Issues__Send/issues/554) makes a useful test of the handover between pages. This is a separate round from the two-picture test below.
