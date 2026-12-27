@@ -1,0 +1,91 @@
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+index b7ee37c..acb23c1 100644
+--- a/tests/test_sent.mjs
++++ b/tests/test_sent.mjs
+@@ -46,2 +46,49 @@ describe('what this browser sent', () => {
+     })
++    test('open a sent file from the keyboard without using a download until asked', async () => {
++        const v = await visitor({ token: true, viewport: { width: 320, height: 640 } }), { page } = v
++        try {
++            const name = 'blue boat.txt', body = 'A made-up sailing plan.'
++            await sendOne(page, name, body)
++            v.sent.length = 0
++            await go(page, '/sent/')
++            const open = page.getByRole('button', { name: /^Open: blue boat[.]txt, sent on / })
++            await open.focus()
++            assert.equal(toServer(v).length, 0)
++            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++            await look(page, 'sent-open-phone')
++            await page.keyboard.press('Enter')
++            await page.waitForSelector('#get', { timeout: WAIT })
++            assert.ok(page.url() === M.origin + '/open/')
++            assert.equal(await page.evaluate(() => sessionStorage.getItem('send.sgit.ai.pass-on') === null), true)
++            assert.ok(!toServer(v).some(s => s.includes('/download/')))
++            assert.equal(String((await M.openAndSave(page)).body), body)
++            assert.ok(!v.sent.some(s => s.includes(encodeURIComponent(name)) || s.includes(name)))
++            clean(v)
++        } finally { await v.context.close() }
++    })
++    test('open only eligible rows and stay on the list if the tab cannot pass the file', async () => {
++        const v = await visitor(), { page } = v
++        try {
++            const entry = { value: 'mock/' + A, transferId: 'mock' }
++            await have(page, [
++                { ...entry, label: 'past', ends: Date.now() - 1000 },
++                { ...entry, label: 'stopped', revoked: new Date().toISOString() },
++                { ...entry, label: 'another server', endpoint: 'https://example.invalid' },
++                { ...entry, label: 'other address', transferId: 'other' },
++                { ...entry, label: 'protected', value: 'mock/s.' + A },
++                { ...entry, label: 'no link', link: null },
++                { ...entry, label: 'current' }
++            ])
++            assert.equal(await page.locator('[data-open]').count(), 1)
++            await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('storage unavailable') } })
++            await item(page, 'current').locator('[data-open]').click()
++            await says(page, '#sent [role=alert]', /Use Share again/)
++            await item(page, 'current').locator('[data-again]').click()
++            await says(page, '.keys-picture-box .progress', /Ready/)
++            assert.equal(await page.locator('#sent [role=alert]').count(), 0)
++            assert.ok(page.url() === M.origin + '/sent/')
++            assert.ok(!toServer(v).length)
++            clean(v)
++        } finally { await v.context.close() }
++    })
+     test('forget it here: the question says that it stops nothing, and the file still opens; no leaves it there', async () => {
+@@ -78,3 +125,4 @@ describe('what this browser sent', () => {
+             assert.match(await all('person.pdf'), /^person\.pdf\n[\s\S]*with no end date[\s\S]*for one person/)
+-            assert.match(await all('drive.pdf'), /your Google Drive[\s\S]*until you take it back[\s\S]*open it in your Google Drive/); assert.equal(await has('drive.pdf', '[data-again]'), 1); assert.equal(await has('drive.pdf', `a[href="https://drive.google.com/file/d/${FID}/view"][rel~=noreferrer]`), 1)
++            assert.match(await all('drive.pdf'), /your Google Drive[\s\S]*until you take it back[\s\S]*open it in your Google Drive/); assert.equal(await has('drive.pdf', '[data-again]'), 1)
++            assert.equal(await has('drive.pdf', '[data-open]'), 1); assert.equal(await has('drive.pdf', `a[href="https://drive.google.com/file/d/${FID}/view"][rel~=noreferrer]`), 1)
+             assert.match(await all('back.pdf'), /You stopped it on 2 December 2026/); assert.match(await all('over.pdf'), /It ended on /); assert.equal(await has('over.pdf', '[data-again]'), 0)
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index df19cbb..28a2548 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -9,2 +9,3 @@ import { loadApi, settings, accountNow } from './api.js'
+ import { $, h, button, status, failed, bytesLabel } from './ui.js'
++import { leaveNote } from '../secret/pass-on.mjs'
+ import { rows, matching, counts, google, forKey, nameOf } from './sent-list.mjs'
+@@ -66,2 +67,17 @@ function one(r) {
+     const { e, state, word, says, name, at } = r, which = what => ({ 'aria-label': `${what}: ${name}, sent on ${at}` }), alive = !['stopped', 'ended', 'gone'].includes(state), place = h('div', { class: 'keys-picture-place' })
++    // Use the reader's existing handover from Keys. The reader asks before using a download.
++    const address = google(e) ? e.fileId && 'g.' + e.fileId : e.endpoint === cfg.endpoint && e.transferId
++    const parts = e.value.split('/')
++    const openFile = alive && e.link && address && bare(e) && parts.length === 2 && parts[0] === address && button('Open', () => {
++        if (!leaveNote(e.value, 'own')) {
++            const note = h('p', { role: 'alert', class: 'sg-warn' }, 'This tab could not open the file. Use Share again, save the picture and choose it on the Open page.')
++            place.replaceChildren(note)
++            again.setAttribute('aria-expanded', 'false')
++            made?.close()
++            made = null
++            note.scrollIntoView({ block: 'nearest' })
++            return
++        }
++        location.href = '/open/'
++    }, 'secondary', { 'data-open': e.id, ...which('Open') })
+     let made = null
+@@ -82,3 +98,3 @@ function one(r) {
+         h('p', {}, says), why.map(w => h('p', { class: 'muted' }, w)),
+-        h('div', { class: 'row-actions' }, again, button('Forget it here', () => forget(e, name, at, alive), 'secondary', { 'data-forget': e.id, ...which('Forget it here') }), stop), place)
++        h('div', { class: 'row-actions' }, openFile, again, button('Forget it here', () => forget(e, name, at, alive), 'secondary', { 'data-forget': e.id, ...which('Forget it here') }), stop), place)
+ }
