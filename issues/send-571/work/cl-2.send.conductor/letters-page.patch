@@ -1,0 +1,655 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 95bff3d9..2cb948a8 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -110,6 +110,7 @@
+   {"file": "pair", "part": "all", "seconds": 1, "about": "a secret in two pictures: split, joined strictly, the mark checked (Issues__Send #522)"},
+   {"file": "feedback_page", "part": "all", "seconds": 4, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
+   {"file": "feedback", "part": "all", "seconds": 1, "about": "one message of feedback, signed and encrypted for the reader of the lane (Issues__Send #228)"},
++  {"file": "letters_page", "part": "all", "seconds": 40, "about": "/learn/letters/: 17 pictures out of a vault, their words, the PDF in parts and a real card (Issues__Send #571)"},
+   {"file": "letters", "part": "all", "seconds": 18, "about": "a card that says itself where its marks are (#555)"}
+  ]
+ }
+diff --git a/tests/test_letters_page.mjs b/tests/test_letters_page.mjs
+new file mode 100644
+index 00000000..db36268f
+--- /dev/null
++++ b/tests/test_letters_page.mjs
+@@ -0,0 +1,77 @@
++/* test_letters_page.mjs: /learn/letters/, how a card carries a message in its letters: pictures out of a vault, their words, the PDF in parts, and a real card (Issues__Send #571). Here there is a vault
++ * of this test on the server in memory, with made-up files. The card at the end is the real one, from the site.
++ *
++ *   node --test tests/test_letters_page.mjs          See browser.mjs for what it needs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import { createHash, randomBytes } from 'node:crypto'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { ROOT, WAIT, origin, start, end, api, send, visitor, go, look, says, saved } from './browser.mjs'
++
++const data = JSON.parse(await readFile(path.join(ROOT, 'website/data/letters.json'), 'utf8')), { pages, pdf } = data, N = pages.length, picture = await readFile(path.join(ROOT, 'website/assets/letters/01.webp'))
++const files = Object.fromEntries([...pages.map(p => [p.file, picture]), ...pdf.parts.map((p, n) => [p.file, randomBytes(n === pdf.parts.length - 1 ? 1000 : 60000)])]), sum = b => createHash('sha256').update(b).digest('hex'), split = f => ['/' + f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('/') + 1)]; let key
++before(async () => {
++    await start(); const pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')).release, lib = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin, 'tests/_lib.mjs')
++    ;(await import(lib)).loadVaultLibrary(); await send.vault.ready()
++    const made = await send.vault.createVault(send.vault.client({ endpoint: api.base, accessToken: api.token }), { name: 'made up' }); key = made.readKey
++    for (const [f, b] of Object.entries(files)) await send.vault.writeFile(made.vault, ...split(f), new Uint8Array(b))
++    await send.vault.publish(made.vault)
++})
++after(end)
++/** The page, with the vault of this test. wrong: a file that is not the one on the list. */
++async function open({ wrong, ...options } = {}) {
++    const v = await visitor(options); await go(v.page, '/learn/letters/'); await v.page.waitForSelector('#moves:not([hidden])', { timeout: WAIT })
++    await v.page.evaluate(([k, s]) => Object.assign(document.querySelector('#letters').dataset, { key: k, sums: s }), [key, JSON.stringify(Object.fromEntries(Object.entries(files).map(([f, b]) => [f, f === wrong ? '0'.repeat(64) : sum(b)])))]); return v
++}
++const seen = page => page.evaluate(() => { const b = document.querySelector('#strip').getBoundingClientRect(); return [...document.querySelectorAll('.l-one')].findIndex(x => Math.abs(x.getBoundingClientRect().left - b.left) < 6) + 1 })
++const at = async (page, n) => { await says(page, '#at', new RegExp(`^${n} of ${N}$`)); await page.waitForFunction(n => { const s = document.querySelector('#strip'); return Math.abs(s.scrollLeft - (n - 1) * s.clientWidth) < 3 }, n, { timeout: WAIT }); assert.equal(await seen(page), n) }
++const shown = (page, n) => page.waitForFunction(n => document.querySelectorAll('.l-one')[n - 1].querySelector('img')?.naturalWidth > 0, n, { timeout: WAIT })
++
++test('the words of every picture stand as text, the first two pictures are there, and no server is asked before somebody moves', async () => {
++    const v = await open(), { page } = v; await page.waitForLoadState('networkidle')
++    assert.deepEqual(await page.locator('.l-one').evaluateAll(a => a.map(x => [...x.querySelectorAll('.l-words > *')].map(y => y.textContent))), pages.map(p => [p.kicker, p.title, p.text]))
++    await shown(page, 1); assert.equal(await page.locator('.l-pic img').count(), 2); assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); assert.deepEqual(v.faults, []); await v.context.close()
++    const w = await visitor({ javaScriptEnabled: false }); await w.page.goto(origin + '/learn/letters/'); for (const p of pages) assert.ok(await w.page.getByRole('heading', { name: p.title, exact: true }).count(), p.title); assert.equal(await w.page.locator('#moves').isVisible(), false); await w.context.close()
++})
++for (const [name, options] of [['computer', { viewport: { width: 1280, height: 900 } }], ['phone', { viewport: { width: 390, height: 844 } }], ['phone, less motion', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }]]) test(`with the button through all ${N} and back: ${name}`, async () => {
++    const v = await open(options), { page } = v; assert.equal(await page.locator('#back').getAttribute('aria-disabled'), 'true')
++    for (let n = 2; n <= N; n++) { await page.click('#next'); await at(page, n); await shown(page, n); assert.equal(await page.locator('.l-one').nth(n - 1).locator('img').getAttribute('alt'), pages[n - 1].alt) }
++    assert.equal(await page.locator('#next').getAttribute('aria-disabled'), 'true'); await page.click('#next', { force: true }); await at(page, N); await page.click('#back'); await at(page, N - 1)
++    if (options.reducedMotion) assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#strip')).scrollBehavior), 'auto'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('with the keyboard alone: into the pictures, on, back, to the end, and to the card', async () => {
++    const v = await open(), { page } = v; for (let i = 0; i < 60 && await page.evaluate(() => document.activeElement?.id) !== 'strip'; i++) await page.keyboard.press('Tab')
++    assert.equal(await page.evaluate(() => document.activeElement.id), 'strip'); await page.keyboard.press('ArrowRight'); await at(page, 2); await shown(page, 2); await page.keyboard.press('ArrowRight'); await at(page, 3); await page.keyboard.press('ArrowLeft'); await at(page, 2); await page.keyboard.press('End'); await at(page, N); await shown(page, N); await page.keyboard.press('Home'); await at(page, 1)
++    for (let i = 0; i < 12 && await page.evaluate(() => document.activeElement?.textContent) !== 'Open this card'; i++) await page.keyboard.press('Tab')
++    await page.keyboard.press('Enter'); await page.waitForURL('**/secret/', { timeout: WAIT }); await v.context.close()
++})
++test('with a finger: a slide sideways moves one picture, and gets the next', async () => {
++    const v = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), { page } = v; await page.evaluate(() => scrollTo(0, 200)); const cdp = await v.context.newCDPSession(page)
++    for (const [type, x] of [['touchStart', 330], ...[300, 260, 220, 180, 140, 100, 60].map(x => ['touchMove', x]), ['touchEnd']]) { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y: 400 }] : [] }); await page.waitForTimeout(16) }
++    await at(page, 2); await shown(page, 2); await shown(page, 3); await v.context.close()
++})
++test('the PDF comes in parts and is saved whole, byte for byte; a part that is not on our list saves nothing', async () => {
++    const v = await open(), { page } = v, got = await saved(page, () => page.click('#pdf')); assert.equal(got.name, pdf.name); assert.deepEqual(got.body, Buffer.concat(pdf.parts.map(p => files[p.file]))); await says(page, '#pdf-says', /Saved as/); await v.context.close()
++    const w = await open({ wrong: pdf.parts[1].file }); let n = 0; w.page.on('download', () => n++); await w.page.click('#pdf'); await says(w.page, '#pdf-says', /not the one on our list/); assert.equal(n, 0); await w.context.close()
++})
++test('a picture that is not the one on our list is not shown, its words stand, and it comes when it is asked again', async () => {
++    const v = await open({ wrong: pages[2].file }), { page } = v; await page.click('#next'); await at(page, 2); await page.click('#next'); await at(page, 3); await says(page, '#says', /not the one on our list/); assert.equal(await page.locator('.l-one').nth(2).locator('img').count(), 0); assert.ok(await page.getByRole('heading', { name: pages[2].title }).isVisible())
++    await page.evaluate(([f, s]) => { const b = document.querySelector('#letters'); b.dataset.sums = JSON.stringify({ ...JSON.parse(b.dataset.sums), [f]: s }) }, [pages[2].file, sum(picture)]); await page.click('#next'); await at(page, 4); await page.click('#back'); await at(page, 3); await shown(page, 3); assert.equal(await page.locator('#says').textContent(), ''); await v.context.close()
++})
++test('the card at the end is real: pressed, saved and chosen, it opens', async () => {
++    const v = await open(), { page } = v, read = async () => { await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.match(await page.locator('#read-text').textContent(), /Every small square in these letters is a piece of this message/) }
++    const got = await saved(page, () => page.getByRole('link', { name: 'Save it' }).click()); await page.locator('.l-card').click(); await read()
++    await go(page, '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: got.name, mimeType: 'image/webp', buffer: got.body }); await read(); assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('one finds the page from Open and from How it works, and a link to it shows its own picture', async () => {
++    for (const f of ['open', 'learn']) assert.match(await readFile(path.join(ROOT, 'www', f, 'index.html'), 'utf8'), /<main[\s\S]*href="\/learn\/letters\/"/); assert.match(await readFile(path.join(ROOT, 'www/learn/letters/index.html'), 'utf8'), /og:image" content="[^"]*preview-letters\.jpg"/)
++})
++test('the check of the list stops what does not fit', () => {
++    const wrong = change => execFileSync('python3', ['-c', `import sys; sys.path.insert(0, 'tools'); import letters_page as x\nd = x.load()\n${change}\nprint('\\n'.join(x.problems(d)))`], { cwd: ROOT }).toString().trim()
++    assert.equal(wrong('pass'), ''); for (const [change, want] of [["d['pages'][2]['text'] = ''", /picture 3 has no text/], ["d['pages'].pop(4)", /not in its place/], ["d['pdf']['parts'].pop()", /not as large/], ["d['key'] = 'sgit_private_vault_x'", /not a read key/], ["d['pages'][0]['sha256'] = ''", /no SHA-256/]]) assert.match(wrong(change), want, change)
++})
++for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right: ${name}, ${colorScheme}`, async () => {
++    const v = await visitor({ viewport, colorScheme }); await go(v.page, '/learn/letters/'); await v.page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode() } }); await look(v.page, `letters-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/tools/check.py b/tools/check.py
+index 28a8155e..526fcfda 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -112,8 +112,8 @@ class Gate:
+ 
+     def media(self):
+         """Every piece on /admin/media/ has its files, its licence, and says so when AI helped (Issues__Send #501)."""
+-        import examples_page, media
+-        for what in media.problems(*media.load()) + examples_page.problems(examples_page.load()): self.fail(what)
++        import examples_page, letters_page, media
++        for what in media.problems(*media.load()) + examples_page.problems(examples_page.load()) + letters_page.problems(letters_page.load()): self.fail(what)
+ 
+     def links(self):
+         print('== links, twins, llms.txt, origins')
+diff --git a/tools/letters_page.py b/tools/letters_page.py
+new file mode 100644
+index 00000000..6ccaf16f
+--- /dev/null
++++ b/tools/letters_page.py
+@@ -0,0 +1,40 @@
++#!/usr/bin/env python3
++"""letters_page.py: the pictures of /learn/letters/, from website/data/letters.json, and what is wrong with that list (Issues__Send #571).
++
++The pictures and the PDF are in the public vault of the media centre. The first two pictures and the card to open are on the site: the page has something to show before a server is asked, and while the vault opens (6 seconds, tried on 27 December)."""
++import html, json
++from pathlib import Path
++import media
++ROOT = Path(__file__).resolve().parents[1]
++
++def load(root=ROOT): return json.loads((root / 'website/data/letters.json').read_text(encoding='utf-8'))
++
++def problems(data, root=ROOT):
++    """A sentence for everything that is wrong with the list."""
++    out, pages, pdf = [], data['pages'], data['pdf']; every = [*pages, *pdf['parts']]
++    for n, p in enumerate(pages, 1):
++        out += [f'picture {n} has no {k}' for k in ('kicker', 'title', 'text', 'alt') if not p.get(k)]
++        if not p['file'].endswith(f'/{n:02}.webp'): out.append(f'picture {n} is not in its place')
++    if len({p['file'] for p in every}) != len(every): out.append('a file is there twice')
++    if any(len(p['sha256']) != 64 for p in [*every, pdf]): out.append('a file has no SHA-256')
++    if sum(p['bytes'] for p in pdf['parts']) != pdf['bytes']: out.append('the parts of the PDF are not as large as the PDF')
++    if 'sgit_public_read_' not in data['key']: out.append('the key is not a read key')
++    out += [f'website/assets/letters/{f} is missing' for f in ('01.webp', '02.webp', 'open-this-one.webp') if not (root / 'website/assets/letters' / f).exists()]
++    return [f'letters: {x}' for x in out]
++
++def page(data):
++    e, n, pdf = html.escape, len(data['pages']), data['pdf']
++    def one(i, p):
++        pic = f'<img src="/assets/letters/{i:02}.webp" width="864" height="1080" alt="{e(p["alt"])}">' if i <= 2 else ''
++        return f'''<li class="l-one"><div class="l-pic" data-file="{e(p['file'])}" data-alt="{e(p['alt'])}">{pic}</div>
++<div class="l-words"><p class="l-kicker">{e(p['kicker'])}</p><h2>{e(p['title'])}</h2><p>{e(p['text'])}</p></div></li>'''
++    sums = {p['file']: p['sha256'] for p in [*data['pages'], *pdf['parts']]}
++    return f'''<section id="letters" class="l-show" aria-label="How it works, in {n} pictures" data-key="{e(data['key'])}" data-sums="{e(json.dumps(sums, separators=(',', ':')))}">
++<div class="l-strip" id="strip" tabindex="0" role="group" aria-label="{n} pictures. Slide sideways, or use the arrow keys"><ol>
++{chr(10).join(one(i, p) for i, p in enumerate(data['pages'], 1))}
++</ol></div>
++<div class="l-row" id="moves" hidden><button type="button" class="h-btn h-btn--two" id="back">Back</button><p id="at" role="status">1 of {n}</p><button type="button" class="h-btn" id="next">Next</button></div>
++<p class="l-says" id="says" role="status"></p>
++<p class="l-pdf"><button type="button" class="h-btn h-btn--two" id="pdf" data-parts="{e(' '.join(p['file'] for p in pdf['parts']))}" data-as="{e(pdf['name'])}">Download as a PDF <small>{media.size(pdf['bytes'])}</small></button></p>
++<p class="l-says" id="pdf-says" role="status"></p>
++</section>'''
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index a0f23f41..ae246691 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -22,7 +22,7 @@ ROOT  = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import bounty
+ import free
+-import examples_page, media
++import examples_page, letters_page, media
+ import modules
+ import people
+ import rsakey
+@@ -287,6 +287,7 @@ class Site:
+             if '<!-- designs -->' in page['body']: self.designs_page(page)
+             if '<!-- media -->' in page['body']: page['body'] = page['body'].replace('<!-- media -->', media.page(*media.load(self.root)))          # website/data/media.json (Issues__Send #501)
+             if '<!-- examples -->' in page['body']: page['body'] = page['body'].replace('<!-- examples -->', examples_page.page(examples_page.load(self.root)))          # website/data/examples.json (Issues__Send #493)
++            if '<!-- letters -->' in page['body']: page['body'] = page['body'].replace('<!-- letters -->', letters_page.page(letters_page.load(self.root)))          # website/data/letters.json (Issues__Send #571)
+             return bounty.put(page['body']).replace('<!-- logo -->', self.logo()).replace('<!-- admin -->', self.admin_html()), []
+         body = self.expand(page['body'])
+         h, headings = md_to_html(body)
+diff --git a/tools/version.json b/tools/version.json
+index 96e63c8c..50c1eacb 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.24",
++  "version": "v0.2.25",
+   "date": "2026-12-27"
+ }
+diff --git a/website/assets/app/example.js b/website/assets/app/example.js
+index 8c108019..723ba510 100644
+--- a/website/assets/app/example.js
++++ b/website/assets/app/example.js
+@@ -3,6 +3,8 @@
+ import { status } from './ui.js'
+ import { filesIn } from '../secret/given.mjs'
+ import { KEY, SUMS, MESSAGES } from './example-list.js'
++/** A card of another page, whole in the site: the one at the end of /learn/letters/ (#571). */
++const CARDS = { letters: '/assets/letters/open-this-one.webp' }
+ 
+ async function whole(id, send, endpoint) {
+     await send.vault.ready(); const vault = await send.vault.openReadOnly(send.vault.client({ endpoint }), KEY), bytes = await send.vault.readFile(vault, '/', `${id}.png`)
+@@ -10,7 +12,7 @@ async function whole(id, send, endpoint) {
+     return [new File([bytes], 'example.png', { type: 'image/png' })]
+ }
+ export async function example({ send, endpoint, line, open }) {
+-    const id = new URLSearchParams(location.search).get('example'), message = MESSAGES.includes(id); if (!message && !Object.hasOwn(SUMS, id)) return status(line, 'There is no example with that name. They are all on the page Examples.', 'error')
++    const id = new URLSearchParams(location.search).get('example'), message = MESSAGES.includes(id) ? `/assets/examples/${id}.webp` : Object.hasOwn(CARDS, id) && CARDS[id]; if (!message && !Object.hasOwn(SUMS, id)) return status(line, 'There is no example with that name. They are all on the page Examples.', 'error')
+     status(line, 'Getting the example…')
+-    try { const files = await (message ? filesIn({ files: [], images: [`${location.origin}/assets/examples/${id}.webp`] }) : whole(id, send, endpoint)); if (!files.length) throw new Error('nothing came'); open(files) } catch { status(line, 'The example did not come. Load the page again.', 'error') }
++    try { const files = await (message ? filesIn({ files: [], images: [location.origin + message] }) : whole(id, send, endpoint)); if (!files.length) throw new Error('nothing came'); open(files) } catch { status(line, 'The example did not come. Load the page again.', 'error') }
+ }
+diff --git a/website/assets/app/letters.js b/website/assets/app/letters.js
+new file mode 100644
+index 00000000..d1996596
+--- /dev/null
++++ b/website/assets/app/letters.js
+@@ -0,0 +1,34 @@
++/* letters.js: /learn/letters/ (Issues__Send #571). The words and the first two pictures stand without it. It moves through the pictures, gets each one out of the public vault when somebody comes near it, and puts the parts of the PDF together. */
++import { $, $$, h, saveAs } from './ui.js'
++import { vaultFiles } from './vault-files.js'
++
++const file = vaultFiles($('#letters')), strip = $('#strip'), all = $$('.l-one', strip), says = $('#says'); let now = 0
++/** Puts the picture in its place. Its words stand beside it, also when it does not come. */
++async function show(n) {
++    const box = all[n] && $('.l-pic', all[n]); if (!box || box.dataset.on || $('img', box)) return
++    box.dataset.on = 'yes'; box.textContent = 'Getting the picture…'
++    try { const img = h('img', { src: URL.createObjectURL(await file(box.dataset.file)), alt: box.dataset.alt, width: 1080, height: 1350 }); await img.decode(); box.replaceChildren(img); if (n === now) says.textContent = '' }
++    catch (e) { delete box.dataset.on; box.textContent = ''; if (n === now) says.textContent = `The picture did not come: ${e.message}. Its words are here. Press Next and Back to try again.` }
++}
++/** The picture that one sees, and the two beside it. */
++const near = () => [now, now + 1, now - 1].forEach(show)
++function here(n) {
++    now = n; const t = `${n + 1} of ${all.length}`; if ($('#at').textContent !== t) $('#at').textContent = t
++    $('#back').ariaDisabled = String(n === 0); $('#next').ariaDisabled = String(n === all.length - 1)
++}
++function to(n) { n = Math.max(0, Math.min(all.length - 1, n)); if (n === now) return; says.textContent = ''; here(n); near(); strip.scrollTo({ left: n * strip.clientWidth }) }
++
++let still; strip.addEventListener('scroll', () => { clearTimeout(still); still = setTimeout(() => { const n = Math.round(strip.scrollLeft / strip.clientWidth); if (n !== now) { says.textContent = ''; here(n) } near() }, 120) })
++addEventListener('resize', () => strip.scrollTo({ left: now * strip.clientWidth, behavior: 'instant' }))
++strip.addEventListener('keydown', e => { const n = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: all.length - 1 }[e.key]; if (n === undefined || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); to(n) })
++$('#back').addEventListener('click', () => to(now - 1)); $('#next').addEventListener('click', () => to(now + 1)); here(0); $('#moves').hidden = false
++
++$('#pdf').addEventListener('click', async () => {
++    const b = $('#pdf'), line = $('#pdf-says'), names = b.dataset.parts.split(' '), parts = []; if (b.ariaBusy === 'true') return
++    b.ariaBusy = 'true'
++    try {
++        for (const f of names) { line.textContent = `Getting it from the vault, part ${parts.length + 1} of ${names.length}…`; parts.push(await file(f)) }          // each part is checked against our list
++        saveAs(new Blob(parts, { type: 'application/pdf' }), b.dataset.as, 'application/pdf'); line.textContent = `Saved as ${b.dataset.as}.`
++    } catch (e) { line.textContent = `It did not come: ${e.message}. Press again.` }
++    b.ariaBusy = 'false'
++})
+diff --git a/website/assets/app/media.js b/website/assets/app/media.js
+index 16658c7e..6a13880a 100644
+--- a/website/assets/app/media.js
++++ b/website/assets/app/media.js
+@@ -1,22 +1,9 @@
+ /* media.js: /admin/media/ (Issues__Send #501) and /examples/ (#493). The page stands without it. This gets the large files out of the public vault, once each, plays and saves them, and copies lines. It decides nothing and sends nothing. */
+ import { $, $$, h, saveAs } from './ui.js'
++import { typeOf, vaultFiles } from './vault-files.js'
+ 
+-const box = $('#media'), TYPES = { mp4: 'video/mp4', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip', txt: 'text/plain' }
+-const typeOf = f => TYPES[f.split('.').at(-1)] ?? 'application/octet-stream', got = new Map()
+-let vault = null
+-const open = () => vault ??= (async () => {
+-    const { loadApi, settings, DEFAULT_ENDPOINT } = await import('./api.js')          // only after a press: the page needs nothing of the API before
+-    const send = await loadApi(), { endpoint } = settings(send); await send.vault.ready()
+-    try { return { read: send.vault.readFile, v: await send.vault.openReadOnly(send.vault.client({ endpoint }), box.dataset.key) } } catch (e) { throw endpoint === DEFAULT_ENDPOINT ? e : new Error(`these files are on ${new URL(DEFAULT_ENDPOINT).host}, and Settings has another server`) }
+-})().catch(e => { vault = null; throw e })
+-/** Only the file that our list has: whoever can write to the vault cannot change what this page shows or hands out (security, round 127). */
+-async function right(f, bytes) {
+-    const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('')
+-    if (sum !== JSON.parse(box.dataset.sums)[f]) throw new Error('the file in the vault is not the one on our list, so it is not shown')
+-    return bytes
+-}
+ /** The bytes of a file, from memory the second time: somebody who saw a film downloads it at once. */
+-const file = f => { if (!got.has(f)) got.set(f, open().then(({ read, v }) => read(v, '/' + f.slice(0, f.lastIndexOf('/')), f.slice(f.lastIndexOf('/') + 1))).then(b => right(f, b)).then(b => new Blob([b], { type: typeOf(f) })).catch(e => { got.delete(f); throw e })); return got.get(f) }
++const file = vaultFiles($('#media'))
+ 
+ const says = el => el.closest('.m-one').querySelector('.m-says')
+ /** Runs what a button does, with a line that says so. */
+diff --git a/website/assets/app/vault-files.js b/website/assets/app/vault-files.js
+new file mode 100644
+index 00000000..e23bb59e
+--- /dev/null
++++ b/website/assets/app/vault-files.js
+@@ -0,0 +1,23 @@
++/* vault-files.js: files of a page that are in a public vault, because they are large: /admin/media/ (Issues__Send #501), /examples/ (#493) and /learn/letters/ (#571). The page has the read key and the
++ * SHA-256 of each file. Only the file that our list has comes out: whoever can write to the vault cannot change what a page shows or hands out (security, round 127). */
++const TYPES = { mp4: 'video/mp4', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf', zip: 'application/zip', txt: 'text/plain' }
++export const typeOf = f => TYPES[f.split('.').at(-1)] ?? 'application/octet-stream'
++
++/** box: the element with data-key and data-sums. Gives file(name): the bytes, once each. Nothing is asked of a server before the first file. */
++export function vaultFiles(box) {
++    const got = new Map(), folders = new Map(); let vault = null
++    const open = () => vault ??= (async () => {
++        const { loadApi, settings, DEFAULT_ENDPOINT } = await import('./api.js')          // only after a press: the page needs nothing of the API before
++        const send = await loadApi(), { endpoint } = settings(send); await send.vault.ready()
++        try { return { read: send.vault.readFile, load: send.vault.ensureLoaded, v: await send.vault.openReadOnly(send.vault.client({ endpoint }), box.dataset.key) } } catch (e) { throw endpoint === DEFAULT_ENDPOINT ? e : new Error(`these files are on ${new URL(DEFAULT_ENDPOINT).host}, and Settings has another server`) }
++    })().catch(e => { vault = null; throw e })
++    async function right(f, bytes) {
++        const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(x => x.toString(16).padStart(2, '0')).join('')
++        if (sum !== JSON.parse(box.dataset.sums)[f]) throw new Error('the file in the vault is not the one on our list, so it is not shown')
++        return bytes
++    }
++    /** The list of a folder first, once: two files asked for at the same moment, while it still came, gave "File not found" for the second. */
++    const folder = ({ load, v }, dir) => { if (!folders.has(dir)) folders.set(dir, load(v, dir).catch(e => { folders.delete(dir); throw e })); return folders.get(dir) }
++    async function bytes(f) { const at = await open(), cut = f.lastIndexOf('/'), dir = '/' + f.slice(0, cut); await folder(at, dir); return new Blob([await right(f, await at.read(at.v, dir, f.slice(cut + 1)))], { type: typeOf(f) }) }
++    return f => { if (!got.has(f)) got.set(f, bytes(f).catch(e => { got.delete(f); throw e })); return got.get(f) }
++}
+diff --git a/website/assets/lang/pt.mjs b/website/assets/lang/pt.mjs
+index 454b9b63..77d8b5c6 100644
+--- a/website/assets/lang/pt.mjs
++++ b/website/assets/lang/pt.mjs
+@@ -24,7 +24,7 @@ export const WORDS = {
+     'Is it safe to open?': 'É seguro abrir?', 'Who sent it?': 'Quem enviou isto?', 'We cannot say. If you are not sure, call the person that you think sent it, before you open it.': 'Não sabemos dizer. Se tens dúvidas, liga à pessoa que achas que enviou, antes de abrires.',
+     'Where may a code on a picture lead?': 'Para onde pode levar um código numa imagem?', 'Only to send.': 'Só para send.', '/open/ or send.': '/open/ ou send.', '/secret/. If it leads anywhere else, the picture is not from us: type nothing there.': '/secret/. Se levar a outro sítio, a imagem não é nossa: não escrevas lá nada.',
+     'The picture does not open': 'A imagem não abre', 'A chat may show a small copy. Open the full picture there, save it, and choose the saved one here.': 'O chat pode mostrar uma cópia pequena. Abre lá a imagem inteira, guarda-a, e escolhe aqui a que guardaste.',
+-    'What this page can open': 'O que esta página abre', 'A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the': 'Uma imagem, um texto encriptado, um link, um código ou uma chave. O teu navegador nunca envia a parte de um link depois do', 'to any server.': 'a nenhum servidor.',
++    'What this page can open': 'O que esta página abre', 'How does a message get into a picture?': 'Como é que uma mensagem entra numa imagem?', 'The letters are the message': 'As letras são a mensagem', 'A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the': 'Uma imagem, um texto encriptado, um link, um código ou uma chave. O teu navegador nunca envia a parte de um link depois do', 'to any server.': 'a nenhum servidor.',
+     'Looks like': 'Parece', 'It is': 'É', 'What happens': 'O que acontece', 'a picture: a drawing with many small coloured marks, or a code': 'uma imagem: um desenho com muitas marcas pequenas de cor, ou um código', 'a secret, inside the picture': 'um segredo, dentro da imagem',
+     'choose it, drop it anywhere on this page or paste it. Encrypted for you alone, it opens here, with your key from': 'escolhe-a, larga-a em qualquer sítio desta página ou cola-a. Se está encriptada só para ti, abre aqui, com a tua chave de', '. With a passphrase, or for everybody, this page passes it to': '. Com palavras secretas, ou para toda a gente, esta página passa-a para',
+     'our page for secrets': 'a nossa página de segredos', ', inside your browser. That page can talk to nobody': ', dentro do teu navegador. Essa página não fala com ninguém', 'a picture that says "A file for you"': 'uma imagem que diz "A file for you" (um ficheiro para ti)', 'the address of an encrypted file, and its key': 'o endereço de um ficheiro encriptado, e a sua chave',
+diff --git a/website/assets/letters.css b/website/assets/letters.css
+new file mode 100644
+index 00000000..d1b3d25d
+--- /dev/null
++++ b/website/assets/letters.css
+@@ -0,0 +1,14 @@
++/* letters.css: /learn/letters/ (Issues__Send #571) */
++.l-page{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(32px,5vw,56px);padding-block:clamp(28px,5vw,56px)}.l-page h1,.l-page h2,.l-page p{margin:0}.l-page h2{border:0;padding:0}
++.l-top{display:grid;gap:14px;max-width:46rem}.l-show{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
++.l-strip{overflow-x:auto;scroll-snap-type:x mandatory;border:1px solid var(--sg-border);border-radius:20px;background:var(--sg-bg-surface);scrollbar-width:none;overscroll-behavior-x:contain}.l-strip::-webkit-scrollbar{display:none}.l-strip:focus-visible{outline:3px solid var(--sg-accent);outline-offset:3px}
++.l-strip ol{list-style:none;margin:0;padding:0;display:flex}
++.l-one{flex:0 0 100%;min-width:0;box-sizing:border-box;margin:0;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:minmax(0,28rem) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding:clamp(14px,2.5vw,28px)}
++.l-pic{aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:var(--sg-tint);display:grid;place-items:center;color:var(--sg-text-muted)}.l-pic img,.l-card img{display:block;width:100%;height:auto}
++.l-words{display:grid;gap:12px;align-content:center;max-width:32rem}.l-words h2{font-size:clamp(1.5rem,3vw,2.25rem);line-height:1.15}.l-words p{font-size:1.125rem}.l-words .l-kicker{font-size:1rem;font-weight:600;color:var(--sg-text-muted)}
++.l-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.l-row[hidden]{display:none}.l-row [aria-disabled=true]{opacity:.45;cursor:default}#at{min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums}
++.l-pdf small{margin-left:8px;font-weight:400;font-size:1em}.l-says:empty{display:none}
++.l-try{display:grid;grid-template-columns:minmax(0,28rem) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center}.l-card{border-radius:18px;overflow:hidden}
++.l-own{display:grid;gap:14px;padding:clamp(20px,4vw,36px);border-radius:20px;border:1px solid var(--sg-border);background:var(--sg-tint)}.l-own>p{max-width:46rem}.l-more p{margin-top:10px;max-width:46rem}
++@media (max-width:760px){.l-one,.l-try{grid-template-columns:minmax(0,1fr);align-content:start}.l-words{align-content:start}#moves{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px}#moves .h-btn{padding-inline:8px}#moves[hidden]{display:none}.l-pdf .h-btn,.l-words .h-btn{width:100%;box-sizing:border-box}}
++@media (prefers-reduced-motion:no-preference){.l-strip{scroll-behavior:smooth}}
+diff --git a/website/data/features.json b/website/data/features.json
+index bcdb858e..5b87cf37 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -965,6 +965,12 @@
+           "since": "v0.2.23",
+           "evidence": "`website/assets/lang.js`, `website/assets/lang/say.mjs`, `website/assets/lang/pt.mjs`, `website/assets/tools/card-pt.mjs`, `tests/test_lang.mjs`, `tests/test_tools.mjs` (Issues__Send #554)"
+         },
++        {
++          "feature": "The letters are the message, since v0.2.25: /learn/letters/ shows in 17 pictures how a card carries an encrypted message in its letters, with the words of each as text, a PDF, and a real card to open; the pictures and the PDF come from a public vault, checked against our list",
++          "status": "shipped",
++          "since": "v0.2.25",
++          "evidence": "`website/data/letters.json`, `tools/letters_page.py`, `website/assets/app/letters.js`, `website/assets/app/vault-files.js`, `tests/test_letters_page.mjs` (Issues__Send #571)"
++        },
+         {
+           "feature": "Examples to open, since v0.2.22: /examples/ has nine files, one for each kind that /open/ shows, and seven messages, one in each drawing, all encrypted inside pictures that Send made; each one is pressed, dragged or downloaded, and opens; the files come from a public vault, and one that is not on our list is not opened",
+           "status": "shipped",
+diff --git a/website/data/letters.json b/website/data/letters.json
+new file mode 100644
+index 00000000..8bd0ef6c
+--- /dev/null
++++ b/website/data/letters.json
+@@ -0,0 +1,186 @@
++{
++ "note": "The 17 pictures and the PDF of /learn/letters/ (Issues__Send #571). They are in the public vault of the media centre, and the page shows a file only when it has this SHA-256. The first two pictures and the card are on the site too.",
++ "key": "sgit_public_read_f07f33578bd940484193d1941830b92934b0db0b9500952fc395b4976191fb50:3yf4c6df",
++ "pages": [
++  {
++   "file": "571-the-letters-are-the-message/pages/01.webp",
++   "bytes": 114290,
++   "sha256": "4afd7f2e534495674097aa3eb8b8d0b4a339a3370570f1972272437325511261",
++   "kicker": "How it works",
++   "title": "The letters are the message.",
++   "text": "The squares inside these letters are an encrypted message.",
++   "alt": "A card with the words Hello 2027 in large letters made of small coloured squares, over a drawing of London at night"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/02.webp",
++   "bytes": 203152,
++   "sha256": "2a593943c33dc53dd798e7ba748bb44c8a85cbeed9ba450d1f186c36a41a53e9",
++   "kicker": "Any shape",
++   "title": "One idea, any shape.",
++   "text": "A greeting, a heart, a city, a logo. Each of these six pictures holds a message in its squares.",
++   "alt": "Six cards: Happy New Year, a heart, Olá Lisboa, Thank you, London, and a bird as a logo"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/03.webp",
++   "bytes": 91382,
++   "sha256": "f282a675785409a2c8a3f6fd56bb3a8741f6d4ea96958aec2ae2fa489ff97f70",
++   "kicker": "Step 1: encrypt",
++   "title": "Your words turn into noise.",
++   "text": "Your browser makes a new key and encrypts the text with AES-256-GCM. What comes out are bytes that say nothing without the key.",
++   "alt": "A message, a new key of 256 bits, and under it five rows of bytes that say nothing"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/04.webp",
++   "bytes": 48476,
++   "sha256": "73deea35d481003c4cb63fbd6b8e623c01ee69ef4bd3574e7b9427866c301bb7",
++   "kicker": "Step 2: colour",
++   "title": "Two bits make one square.",
++   "text": "Four colours can stand for 00, 01, 10 and 11. So each byte becomes four small squares.",
++   "alt": "One byte, e4, as 11, 10, 01 and 00, and each pair as a square of one colour"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/05.webp",
++   "bytes": 117934,
++   "sha256": "b5dded917d6ebcc5b04d93796337070040cc63d023e71328b36ba6bd62e94f1b",
++   "kicker": "Step 3: place",
++   "title": "A grid finds the space inside.",
++   "text": "64 × 48 cells lie over the picture. Only a cell that is wholly inside a letter may hold data. On this card: 937 of 3,072.",
++   "alt": "The words Hello 2027 with a grid over them. The cells inside the letters are filled"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/06.webp",
++   "bytes": 92978,
++   "sha256": "b74e0240f389897b8a04934743f0bf07ee604dcaebf86b966c3585756433708a",
++   "kicker": "Step 4: the map",
++   "title": "The band says where to look.",
++   "text": "So the reader needs no font and no alphabet. Any shape can carry a message: a name, a year, or a logo.",
++   "alt": "The band over the letters, marked. In it: yes or no for each of the 3,072 cells, in 180 bytes"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/07.webp",
++   "bytes": 106580,
++   "sha256": "10dbc8da7b56bfdbfc1a9ce5471c77f522374894a9ac50e0b371df43fc0851be",
++   "kicker": "Step 5: the key",
++   "title": "The key is inside the letters.",
++   "text": "So whoever has this picture can open it. The band above the letters is only the map, and holds no key.",
++   "alt": "The letters in four colours: the key, 32 bytes. Your message, encrypted, 79 bytes. Repair, 64 bytes. The rest, 58 bytes"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/08.webp",
++   "bytes": 129162,
++   "sha256": "912c2d77951bfcc2c7e99169580271ad886210c7426705c3b684c7d6db005ace",
++   "kicker": "Step 6: repair",
++   "title": "Chats squeeze pictures. That’s fine.",
++   "text": "Repair bytes travel with the message: 64 in each block of up to 255. They put right up to 32 wrong bytes in a block.",
++   "alt": "The same card with three brown stains on its letters. It still opens"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/09.webp",
++   "bytes": 113064,
++   "sha256": "b844eb2c632f7212f0167847c0e83c50fbfc00c14dbcf8922ca8c7f5d88199ec",
++   "kicker": "Step 7: read",
++   "title": "Four parts, four jobs.",
++   "text": "The background has no job. It is only there to be beautiful.",
++   "alt": "The parts of the card: the map says which cells hold data, the letters hold the encrypted message and its key, the corners say where the card is, the colours say which one is 00, 01, 10 or 11"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/10.webp",
++   "bytes": 63012,
++   "sha256": "7452c6e99a92676be7590e8056d2802837e3f59c931ae914fb6210cf0c050679",
++   "kicker": "Step 8: open",
++   "title": "It opens on your device.",
++   "text": "Your browser reads the picture and decrypts the message. The picture is not sent to us. If one thing does not fit, nothing is shown.",
++   "alt": "Squares become bytes, the bytes are repaired and the checksum is right, and the message is there to read"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/11.webp",
++   "bytes": 139142,
++   "sha256": "3f5460eeabc0a952a9408202422b2c8fb285bfa741a480d38971956423afed45",
++   "kicker": "How much fits?",
++   "title": "A page of a book in one word.",
++   "text": "The opening of Alice in Wonderland, 347 words, inside the word ALICE.",
++   "alt": "A card with the word Alice in large letters made of very small squares"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/12.webp",
++   "bytes": 101788,
++   "sha256": "cf1d245811ce3b2963686a91e37d3f7faebbac7ac8d3a484537d4ce524ad3e73",
++   "kicker": "Where is the key?",
++   "title": "In small pieces, near the top.",
++   "text": "The data is cut in 12 blocks that take turns, so that a stain is shared between all of them.",
++   "alt": "The word Alice in three colours: the key, 32 bytes, in small pieces near the top. The text, 1,836 bytes. Repair, 768 bytes"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/13.webp",
++   "bytes": 79526,
++   "sha256": "8dc9ada8f9630e7e540e70b79f0dc196c030dfefee710160f779a480b9b76977",
++   "kicker": "Even more",
++   "title": "Or a whole file, up to 20 MB.",
++   "text": "Another kind of picture. Send it as a file, not as a photo: if a chat squeezes it, the file is lost.",
++   "alt": "A picture of a paper bird over waves. In it, in the colour of every dot, is a film of 1.7 MB"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/14.webp",
++   "bytes": 85968,
++   "sha256": "f5874fd3c137535b9d4b887f3d37dec2db82881f3ab506322f1700c02386d72e",
++   "kicker": "Where is the key?",
++   "title": "Here, the key is encrypted.",
++   "text": "It is a line of 358 dots, encrypted for one person. For everybody else, this picture opens nothing.",
++   "alt": "The same picture of a bird. One line of 358 dots at its top is the key, about 777 lines hold the film, and the rest is only drawing"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/15.webp",
++   "bytes": 62012,
++   "sha256": "8ca195e1cdd59b1f88d2bc729e715311346e41da985d7e630b763f356a93df94",
++   "kicker": "Be careful",
++   "title": "Who can read it?",
++   "text": "Send can do both: whoever has the picture, or one person only. The picture says in words which one it is.",
++   "alt": "A card like this one: whoever has the picture can read it. A real secret: only the key of one person opens it"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/16.webp",
++   "bytes": 200100,
++   "sha256": "2c76f7a60a652af23985d40e5f37bf5659a28957180d55807216fa3246f5ae72",
++   "kicker": "Ideas",
++   "title": "What will yours say?",
++   "text": "For a team, a birthday, a prize or an invitation. Choose the background and the colours too.",
++   "alt": "Six cards: Team 2027, Happy Birthday, a star, Bom Ano Novo, a cup, and Save the date"
++  },
++  {
++   "file": "571-the-letters-are-the-message/pages/17.webp",
++   "bytes": 117008,
++   "sha256": "3970adcf8feca3f42eaef52ab7aa0b26f684f648d4712ce31060b3c0fdcd258d",
++   "kicker": "Try it",
++   "title": "Open this one.",
++   "text": "Take a screenshot of the card, and choose it at send.sgit.ai/open/. Or open it here, under these pictures.",
++   "alt": "The same card again, Hello 2027, to open"
++  }
++ ],
++ "pdf": {
++  "name": "the-letters-are-the-message.pdf",
++  "bytes": 10456251,
++  "sha256": "2e25aa66210bd78ac1a9f4debc39559a4a487d9990a9b4bad1697dd435afc37a",
++  "parts": [
++   {
++    "file": "571-the-letters-are-the-message/parts/the-letters-are-the-message.pdf.00",
++    "bytes": 3000000,
++    "sha256": "d13a5ce371f088cd46852d5ee86ecd997540c70ade4f6611a2cd91b753cf0597"
++   },
++   {
++    "file": "571-the-letters-are-the-message/parts/the-letters-are-the-message.pdf.01",
++    "bytes": 3000000,
++    "sha256": "23b330f4130eecfa5288ac03ecbbd450c957b0b15c5610911baae339d32305b3"
++   },
++   {
++    "file": "571-the-letters-are-the-message/parts/the-letters-are-the-message.pdf.02",
++    "bytes": 3000000,
++    "sha256": "f0d998cf2ad90c82eda81e2c7f3edd7026333c1a43dcd0d57fd7d843acaa0880"
++   },
++   {
++    "file": "571-the-letters-are-the-message/parts/the-letters-are-the-message.pdf.03",
++    "bytes": 1456251,
++    "sha256": "990e1fa3ef6671fd295ebfe831748b876577ccc717d1e7f9ec5974171951fed5"
++   }
++  ]
++ }
++}
+diff --git a/website/data/versions.json b/website/data/versions.json
+index c7f2aef7..2d318d79 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -3,9 +3,16 @@
+     "about": "Words in the notes that lead to a page: the first time in each version. An address of a page, as /login/, and the numbers of issues become links by themselves.",
+     "What you sent": "/sent/", "card creator": "/tools/cards/", "a card for a birthday": "/tools/cards/", "media centre": "/admin/media/", "Prices": "/use/pricing/", "Settings": "/settings/", "debrief": "/admin/debriefs/",
+     "Under Tools": "/tools/", "test agents": "/test-agents/", "contacts": "/contacts/", "key pair": "/tools/key-pair/", "UUID": "/tools/uuid/", "the photo tool": "/tools/photo-data/", "storyboards": "/storyboards/",
+-    "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the home page": "/"
++    "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the drawing that holds the message": "/learn/letters/", "the home page": "/"
+   },
+   "versions": [
++    {
++      "version": "v0.2.25",
++      "date": "2026-12-27",
++      "kind": "feature",
++      "title": "How a card carries a message in its letters, in 17 pictures",
++      "notes": "A page of its own, /learn/letters/, shows step by step how a message gets into the small squares of the letters: with the buttons, with a finger or with the arrow keys. The words of each picture stand beside it as text. At the end there is a real card to open, and all of it can be saved as a PDF. The pictures and the PDF come from a public vault, and each is checked before it is shown. How it works and Open lead there (issue 571)."
++    },
+     {
+       "version": "v0.2.24",
+       "date": "2026-12-27",
+diff --git a/website/pages/learn/index.md b/website/pages/learn/index.md
+index a20c6398..c19dd375 100644
+--- a/website/pages/learn/index.md
++++ b/website/pages/learn/index.md
+@@ -7,6 +7,8 @@ description: What happens to a file between the drop zone and the recipient, ste
+ 
+ *As a storyboard: [Send a file. Keep the key.](/storyboards/send-a-file/), nine panels, no cryptography required.*
+ 
++*In pictures: [The letters are the message](/learn/letters/), how a card carries an encrypted message in its letters, and one to open.*
++
+ **New here?** [Your first five minutes](/learn/start/) goes step by step.
+ 
+ **Does something not work?** [When something goes wrong](/learn/problems/) has the words that you see, and what to do.
+diff --git a/website/pages/learn/letters/index.html b/website/pages/learn/letters/index.html
+new file mode 100644
+index 00000000..bad80afe
+--- /dev/null
++++ b/website/pages/learn/letters/index.html
+@@ -0,0 +1,23 @@
++---
++title: The letters are the message
++description: How a card carries an encrypted message in the small squares of its letters, in 17 pictures, with a real card to open at the end.
++look: product
++policy: [server, vault-files]
++pictures: blob
++head: <link rel="stylesheet" href="/assets/letters.css">
++---
++<div class="h-wrap l-page">
++<div class="l-top"><h1>The letters are the message</h1>
++<p class="h-lead">The small squares in these letters are an encrypted message.</p>
++<p>No link, and nothing hidden behind the drawing. Go through the pictures to see how it works. At the end there is a real card to open.</p></div>
++<!-- letters -->
++<section class="l-try" id="try"><a class="l-card" href="/open/?example=letters" tabindex="-1"><img src="/assets/letters/open-this-one.webp" width="1200" height="1500" loading="lazy" alt="A card from Send with the words Hello 2027 in large letters made of small coloured squares. Whoever has this can read it"></a>
++<div class="l-words"><h2>Now open this one</h2><p>It is a real card, with a message in its letters. Press it, and your browser reads it.</p>
++<p>Or do what your friends would do: take a screenshot of the whole card, or save it, and give it to <a href="/open/">the page that opens pictures</a>. The picture is not sent to us.</p>
++<p class="l-row"><a class="h-btn" href="/open/?example=letters">Open this card</a> <a class="h-btn h-btn--two" href="/assets/letters/open-this-one.webp" download="open-this-one.webp">Save it</a></p></div></section>
++<section class="l-own"><h2>Who can read a card like this?</h2><p><strong>Whoever has the picture.</strong> The key is in the letters too. That is right for a greeting or an invitation, and wrong for a password.</p>
++<p>For a real secret, encrypt it for one person. Then only their key opens it, even when everybody can see the picture.</p>
++<p class="l-row"><a class="h-btn" href="/secret/share/">Send a secret</a> <a class="h-btn h-btn--two" href="/examples/">More examples to open</a></p></section>
++<details class="l-more"><summary>Where the pictures and the PDF are</summary><p>In a public vault: encrypted files that your browser gets and decrypts, with a read key that is in this page on purpose. The page shows a picture only when it is, byte for byte, the one on our list. The text in the word Alice is the opening of Alice's Adventures in Wonderland, by Lewis Carroll.</p></details>
++</div>
++<script type="module" src="/assets/app/letters.js"></script>
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index 0919d682..2c5d76ee 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -39,6 +39,7 @@ head: <link rel="stylesheet" href="/assets/use-cases.css"><link rel="stylesheet"
+ <details><summary>Where may a code on a picture lead?</summary><p>Only to send.<wbr>sgit.ai<wbr>/open/ or send.<wbr>sgit.ai<wbr>/secret/. If it leads anywhere else, the picture is not from us: type nothing there.</p></details>
+ <details><summary>The picture does not open</summary><p>A chat may show a small copy. Open the full picture there, save it, and choose the saved one here.</p></details>
+ <details id="can-open"><summary>What this page can open</summary><div class="o-all">
++<p>How does a message get into a picture? <a href="/learn/letters/">The letters are the message</a>.</p>
+ <p>A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the <code>#</code> to any server.</p>
+ <table tabindex="0" aria-label="What this page can open">
+ <thead><tr><th>Looks like</th><th>It is</th><th>What happens</th></tr></thead>
+diff --git a/website/site.json b/website/site.json
+index 11e422e9..122dc467 100644
+--- a/website/site.json
++++ b/website/site.json
+@@ -108,6 +108,10 @@
+           "title": "How it works",
+           "href": "/learn/"
+         },
++        {
++          "title": "The letters are the message",
++          "href": "/learn/letters/"
++        },
+         {
+           "title": "Security",
+           "href": "/learn/security/"
+@@ -242,6 +246,13 @@
+     "alt": "Send a file or a secret, encrypted before it leaves you. An evening in the hills, and two pictures with a secret encrypted in them: Saturn, whose ring is the message, and a butterfly."
+   },
+   "previews": [
++    {
++      "pages": ["/learn/letters/"],
++      "image": "/assets/preview-letters.jpg",
++      "width": 1200,
++      "height": 630,
++      "alt": "The letters are the message. An encrypted message, in a picture you can open. A card with the word Alice in large letters, made of small coloured squares."
++    },
+     {
+       "pages": ["/secret/", "/open/"],
+       "image": "/assets/preview-open.jpg",
