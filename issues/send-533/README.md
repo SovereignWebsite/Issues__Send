@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #531, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/531](https://github.com/SovereignWebsite/Issues__Send/issues/531).
+
 > Dinis, 26 Dec 2026, looking at [the UUID tool](https://send.sgit.ai/tools/uuid/): "can you add tasks to find creative and very visual ways to use SGit/Send on what was created in that page/tool, in this case the random guid (this (tool related work) is a good task to be picked up by the other accounts/agents)"
 
 [The photo tool](https://send.sgit.ai/tools/photo-data/) takes the place, the time and the phone out of a photo. It says so with a table.

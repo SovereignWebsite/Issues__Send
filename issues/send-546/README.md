@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 > Dinis, 26 Dec 2026, by voice: "imagine a scenario where you have almost like a situation room, and we can drag and drop the images, and the images contain briefings, presentations, infographics, and we allow each of the members to respond, so kind of like a game"
 
 > "create as an issue and ask ChatGPT and the other agents to go to town on the visualization and the animations here"

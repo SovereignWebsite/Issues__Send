@@ -5,6 +5,8 @@
 > **[Comment on issue #411](https://github.com/SovereignWebsite/Issues__Send/issues/411)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-411/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 > Dinis, 24 Dec 2026: "from that moment on, they should be able to almost have a chat, right? [...] If they have Google Drive, or if they have SGSend [...] how can we make that process almost seamlessly? In fact, how can we even almost allowing a messenger style messages to occur, not in real time, I guess maybe we do a refresh"
 
 It comes after [send-410](../send-410/), the swap of the keys. On **Contacts** one presses a person, and there is the conversation: what you sent, what came, and a box to write or drop something in.

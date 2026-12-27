@@ -5,6 +5,8 @@
 > **[Comment on issue #196](https://github.com/SovereignWebsite/Issues__Send/issues/196)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-196/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 **In one line:** each account has an agent that counts: tasks taken, tasks done, and what they cost. At the end of the working day it writes one short report.
 
 ## Why

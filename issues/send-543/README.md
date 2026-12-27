@@ -6,6 +6,8 @@
 > Pages: [work/2026-12-26-cl-2.send.conductor/README.md](work/2026-12-26-cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #210, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/210](https://github.com/SovereignWebsite/Issues__Send/issues/210).
+
 > Dinis, 26 Dec 2026, by voice: "we already have, for example, and even including prompts for ChatGPT, prompts for Claude [...] what you're almost authenticating is that that agent was able to grab the private key and then just use it to decrypt the message."
 
 [The test agents](https://send.sgit.ai/test-agents/) are there ([send-244](../send-244/)): made-up agents, whose private keys are public on purpose. What is new is that we go on trying them.

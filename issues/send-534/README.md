@@ -5,6 +5,8 @@
 > **[Comment on issue #534](https://github.com/SovereignWebsite/Issues__Send/issues/534)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-534/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #535, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/535](https://github.com/SovereignWebsite/Issues__Send/issues/535).
+
 > Dinis, 26 Dec 2026: "can you ask the DevOps agent to take a look at how these tests are designed and executed? since it looks like all of them are needing to install chrome which (for example) is quite slow, is there a better way to do this"
 
 > "we should also start to flag which tests need to run for which part of the code base has been changed, since we don't need to run all tests all the time"

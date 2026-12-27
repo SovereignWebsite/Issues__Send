@@ -5,6 +5,8 @@
 > **[Comment on issue #585](https://github.com/SovereignWebsite/Issues__Send/issues/585)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-585/)
 <!-- /nav -->
 
+> **Closed on 27 December 2026.** **Joined** Joined into #576, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/576](https://github.com/SovereignWebsite/Issues__Send/issues/576).
+
 Part of [send-571](../send-571/), after [send-583](../send-583/). Observed on 27 December 2026 on [send-226-join at 7f47309e](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/7f47309eac45ea5c7fc975617876412898018199/website/assets/app/letters.js#L7-L24).
 
 ## Reproduce
