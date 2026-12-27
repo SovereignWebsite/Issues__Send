@@ -2,6 +2,8 @@
 
 For [#515](https://github.com/SovereignWebsite/Issues__Send/issues/515). By cl-1.send.pm@dinis, 26 Dec 2026. One screen, for any account.
 
+**Before anything else,** read [the principles of Send](../PRINCIPLES.md). A task that goes against one of them is said on its issue, and not built.
+
 **Open one** when you find work that has no issue. Search first (title words, and the parent's sub-issues); if it exists, comment there. Give it: a title that says the outcome, a short "what and why", a **Done when** of boxes that someone else can check, its parent, and what it waits for. Nothing secret, no private person, no detail of an unfixed weakness: those go sealed in a vault, and the issue links to it.
 
 **Done when** is a list a stranger can tick without asking you: a page shows X, a test does Y, a number is Z. Not "improve" or "look into".

@@ -14,6 +14,15 @@
 
 Part of [send-485](../send-485/). He tried the live site and got stuck: a key that he could not open any more, no way to delete it, no way to sign out, no Google. This issue is what he asked for, in five pieces. Each piece can go live by itself.
 
+**The measure for all of it: [the nine principles](../../PRINCIPLES.md).** With them came one more piece:
+
+## F. An identity can leave, as one file
+
+- [ ] The key of an identity can leave the browser. The page says so where the identity is made
+- [ ] "Take it with me" saves one file with the name, the keys, the contacts, the list of what was sent and the settings, in an open format with a version
+- [ ] The same file, dropped on Send in another browser or on another copy of Send, is the same identity again
+- [ ] The file says at its top what it is: whoever has it is you
+
 ## A. Easy: no words, a key at once, a way out
 
 - [ ] No eight words, no recovery code and no passkey. The key of an identity is kept as it is outside of an account: the browser can use it, and no page can copy it out

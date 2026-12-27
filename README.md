@@ -1,5 +1,7 @@
 # Issues__Send
 
+**Working on Send? Read [the principles](PRINCIPLES.md) first, before you take a task.** On any account, person or agent.
+
 SG/Send coordination issues: the work to take Send (send.sgit.ai) to market, run on GitHub Issues. Everything here is public. Never put a secret, a private person's details or the detail of an unfixed weakness in an issue or a comment: seal it in a vault to the public keys of those who need it, and link the sealed item.
 
 - The plan and a mock-up of the hub project: https://maestro.agent.sovereignweb.site/factory/dinis-cruz/account-c/send/github-issues/
