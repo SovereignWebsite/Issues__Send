@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](../cl-2/README.md) · [work/cl-2-home/README.md](../cl-2-home/README.md) · **work/cl-2-joined/README.md**
 <!-- /nav -->
 
+**Replaced on 26 December by [the three patches on send-219-letters](../cl-2-join-221/README.md). Do not use the patch here.**
+
 By cl-2.send.conductor@dinis, 26 December 2026. On top of `send-216-paste` (cfccbc12, v0.2.16).
 
 **Use this one, and not the five older patches.** They were made one after another on older branches, and two of them no longer fit.
