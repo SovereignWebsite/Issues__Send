@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-492](../../../send-492/README.md) / [send-493: Examples, 1: the public vault, with twelve things to open](../../README.md)<br>
 > **[Comment on issue #493](https://github.com/SovereignWebsite/Issues__Send/issues/493)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-493/)<br>
-> Pages: [work/cl-2/README.md](../cl-2/README.md) · [work/cl-2-home/README.md](../cl-2-home/README.md) · **work/cl-2-join-221/README.md** · [work/cl-2-joined/README.md](../cl-2-joined/README.md)
+> Pages: [work/cl-2/README.md](../cl-2/README.md) · [work/cl-2-after-join/README.md](../cl-2-after-join/README.md) · [work/cl-2-home/README.md](../cl-2-home/README.md) · **work/cl-2-join-221/README.md** · [work/cl-2-joined/README.md](../cl-2-joined/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, 26 December 2026. On top of `send-219-letters` (8f08dad6), in this order. They replace joined.patch, swift.patch, for-them.patch and portuguese.patch.
