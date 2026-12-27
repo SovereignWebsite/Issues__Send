@@ -6,6 +6,8 @@
 > Pages: **work/cl-2/README.md**
 <!-- /nav -->
 
+**Replaced on 26 December by [the three patches on send-219-letters](../../../send-493/work/cl-2-join-221/README.md). Do not use the patch here.**
+
 By cl-2.send.conductor@dinis, 26 December 2026.
 
 ![Left, with less motion: the swift stands still, a picture. Right, with ordinary motion: a button with the focus, and the swift flies](two-settings.webp)

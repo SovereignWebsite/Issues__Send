@@ -1,0 +1,254 @@
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index ac160bd2..3591a810 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -296,3 +296,29 @@ describe('at the size of a phone', () => {
+         await shot(v.page, `${label.replace(' ', '-')}-card`); await checkAxe(v.page, label); assert.deepEqual(v.faults, []); await v.context.close()
+     })
+ })
++
++describe('small things from agent to agent, round 1 (#542)', () => {
++    let ana, ben, card, own
++    before(async () => { [ana, ben] = await Promise.all([visitor(), visitor()]); await home(ana.page); await ana.page.click('#swap-keys'); await ana.page.waitForSelector('#swap-picture img', { timeout: WAIT }); await ana.page.fill('#swap-name', 'Ana Made-Up'); await ana.page.waitForSelector('#swap-picture img[alt*="Ana Made-Up"]', { timeout: WAIT }); card = await saved(ana.page, '#save-card') })
++    after(async () => { await ana?.context.close(); await ben?.context.close() })
++    test('the name on an answer is chosen before the picture is made, on the home page and on /open/, and one that is too long is said', async () => {
++        for (const at of ['/', '/open/']) {
++            const v = at === '/' ? ben : await visitor(), { page } = v, name = at === '/' ? 'Ben Made-Up' : 'Cleo Made-Up'; if (at === '/') { await home(page); await give(page, 'card.png', card) } else { await page.goto(origin + at); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: 'card.png', mimeType: 'image/png', buffer: card }) }
++            await page.waitForSelector('#swap-my-name', { timeout: WAIT }); assert.match(await page.inputValue('#swap-my-name'), /^[A-Z][a-z]+ [A-Z][a-z]+$/); assert.equal(await page.locator('.swap-steps').evaluate(x => getComputedStyle(x).listStyleType), 'none', 'one number before each step')
++            await page.fill('#swap-my-name', '\u{1F382}'.repeat(20)); await page.click('#swap-answer'); await page.waitForFunction(() => /too long for the card/.test(document.querySelector('#swap-says').textContent), null, { timeout: WAIT }); assert.equal(await page.getAttribute('#swap-my-name', 'aria-invalid'), 'true')
++            await page.fill('#swap-my-name', name); await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT }); const answer = await saved(page, '#save-answer')
++            await home(ana.page); await give(ana.page, 'answer.png', answer); await ana.page.waitForSelector('#swap-keep', { timeout: WAIT }); assert.equal(await ana.page.innerText('#swap-title'), `Calls themselves ${name}, not compared yet`); assert.deepEqual(v.faults, []); if (at !== '/') await v.context.close()
++        }
++    })
++    test('who drops their own picture for a contact is told whose it is; somebody else is not', async () => {
++        const { page } = ben; await home(page); await give(page, 'card.png', card); await page.click('#swap-write', { timeout: WAIT }); await page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); await page.fill('#start-text', SECRET); await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); own = await saved(page, '#live-save')
++        const cleo = await visitor(); for (const [v, there] of [[ben, 1], [cleo, 0]]) { await v.page.goto(origin + '/open/'); await v.page.waitForLoadState('networkidle'); await v.page.setInputFiles('#open-picture', { name: 's.png', mimeType: 'image/png', buffer: own }); await v.page.waitForSelector('#no-key', { timeout: WAIT }); assert.equal(await v.page.locator('#for-contact').count(), there); if (there) assert.equal(await v.page.innerText('#for-contact'), 'It is for Ana Made-Up, who is in your contacts. Did you make it yourself? Then only they can open it.'); assert.deepEqual(v.faults, []) } await cleo.context.close()
++    })
++    test('a picture of ours with a patch over its middle is called damaged, and not several codes', async () => {
++        const { page } = ana; await page.goto(origin + '/open/'); await page.waitForLoadState('networkidle')
++        for (const size of [500, 640]) {
++            const b64 = await page.evaluate(async ([b64, size]) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])), c = Object.assign(document.createElement('canvas'), { width: i.width, height: i.height }), x = c.getContext('2d'); x.drawImage(i, 0, 0); x.fillStyle = '#888'; x.fillRect((i.width - size) / 2, 750 - size / 2, size, size); return c.toDataURL().split(',')[1] }, [own.toString('base64'), size])
++            await page.setInputFiles('#open-picture', { name: 'patch.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') }); await page.waitForFunction(() => /[.]/.test(document.querySelector('#progress').textContent) && !/^(Reading|Got)/.test(document.querySelector('#progress').textContent), null, { timeout: WAIT }); const says = await page.innerText('#progress'); assert.doesNotMatch(says, /more than one/); assert.match(says, /could not read|damaged|covered/)
++        }
++    })
++})
+diff --git a/tools/version.json b/tools/version.json
+index 4c573999..8cc64629 100644
+--- a/tools/version.json
++++ b/tools/version.json
+@@ -1,4 +1,4 @@
+ {
+-  "version": "v0.2.22",
++  "version": "v0.2.23",
+   "date": "2026-12-26"
+ }
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 1c1e817f..3f74cc42 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -45,10 +45,18 @@ export async function mine(send) {
+ }
+ const cardOf = async (send, entry, name) => kc.makeCard({ encryptKey: (await send.keys.readPublicKey(entry.publicText)).publicKey, signing: { publicKey: entry.signingPublic, privateKey: entry.signingKey }, name })
+ 
++/** The same key with another name on its card. */
++async function named(send, k, wanted) {
++    if (new TextEncoder().encode(wanted.normalize('NFC')).length > 64) throw new Error('This name is too long for the card. Take a shorter one.')
++    const now = { ...k, name: wanted, card: b64(await cardOf(send, k, wanted)) }; await myKeys.put(now); return now
++}
++const nameField = (id, value) => h('input', { id, type: 'text', value, maxlength: '40', autocomplete: 'off', spellcheck: 'false' })
++const nameBoxOf = (field, ...more) => h('div', { class: 'swap-name' }, h('label', { for: field.id }, 'Your name'), field, ...more, h('p', { class: 'muted' }, 'It is what you call yourself. They see it as that, until you compare.'))
++
+ /** Where one is, in one small line, and the title of the box. role: 'asker' (1 your key, 2 their answer, 3 write) or 'answerer'. */
+ const STEPS = { asker: ['Your key', 'Their answer', 'Write to them'], answerer: ['Their key', 'Your answer', 'Write to them'] }
+ function screen(place, { step, role, title, intro }, ...rest) {
+-    const stage = document.querySelector('#stage-title'); if (stage) stage.textContent = 'Swap keys'
++    place.classList.add('swap-here'); const stage = document.querySelector('#stage-title'); if (stage) stage.textContent = 'Swap keys'
+     document.dispatchEvent(new CustomEvent('send-stage', { detail: role === 'asker' ? 'swap' : 'swapAnswer' }))          // the title of the home page says it too (home.js)
+     place.replaceChildren(h('ol', { class: 'swap-steps', 'aria-label': 'Where you are' }, ...STEPS[role].map((t, i) => h('li', i + 1 === step ? { class: 'now', 'aria-current': 'step' } : {}, `${i + 1} ${t}`))),
+         h('h2', { tabindex: '-1', id: 'swap-title' }, title), intro ? h('p', { class: 'swap-intro' }, intro) : '', ...rest)
+@@ -82,7 +90,7 @@ export async function showCard({ send, box }) {
+     screen(box, { step: 1, role: 'asker', title: 'Your key, as a picture' }, says); status(says, 'Making your key, in this browser…')
+     let k = await mine(send), read = await kc.readCard(fromB64(k.card)), round = 0
+     const backup = backupLine(send)          // here too: their answer comes hours later, and then this tab is closed and the key can be saved no more
+-    const name = h('input', { id: 'swap-name', type: 'text', value: k.name, maxlength: '40', autocomplete: 'off', spellcheck: 'false' }), side = h('div', { class: 'swap-place' })
++    const name = nameField('swap-name', k.name), side = h('div', { class: 'swap-place' })
+     async function draw() {
+         const mineNow = ++round, made = await makePicture({ which: 'drawKeyCard', bytes: kc.toStrip(kc.CARD, fromB64(k.card)), name: k.name, compare: read.compare, filename: 'my-key-card.png', image: true })
+         if (mineNow === round) side.replaceChildren(beside(made, { share: 'share-card', copy: 'copy-card', save: 'save-card' }, says, nameBox, messageBox, stays(), backup))
+@@ -90,11 +98,11 @@ export async function showCard({ send, box }) {
+     let soon = 0
+     name.addEventListener('input', () => { clearTimeout(soon); soon = setTimeout(async () => {
+         const wanted = name.value.trim(); if (!wanted || wanted === k.name) return
+-        try { if (new TextEncoder().encode(wanted.normalize('NFC')).length > 64) throw new Error('This name is too long for the card. Take a shorter one.'); const card = await cardOf(send, k, wanted); k = { ...k, name: wanted, card: b64(card) }; await myKeys.put(k); status(says, ''); name.removeAttribute('aria-invalid'); await draw(); name.focus() } catch (e) { status(says, e.message, 'error'); name.setAttribute('aria-invalid', 'true') }
++        try { k = await named(send, k, wanted); status(says, ''); name.removeAttribute('aria-invalid'); await draw(); name.focus() } catch (e) { status(says, e.message, 'error'); name.setAttribute('aria-invalid', 'true') }
+     }, 400) })
+     const google = document.querySelector('#google-name')?.textContent?.trim(), offer = google && google !== k.name && button(`Use ${google}`, () => { name.value = google; name.dispatchEvent(new Event('input')) }, 'secondary', { id: 'swap-google-name' })
+     const message = 'Here is my key. Open the picture at send.sgit.ai, and send me yours.'
+-    const nameBox = h('div', { class: 'swap-name' }, h('label', { for: 'swap-name' }, 'Your name'), name, offer ? row(offer) : '', h('p', { class: 'muted' }, 'It is what you call yourself. They see it as that, until you compare.'))
++    const nameBox = nameBoxOf(name, offer ? row(offer) : '')
+     const messageBox = h('div', { class: 'swap-message' }, h('p', {}, message), row(copyButton(message, 'Copy the message', 'secondary', { id: 'copy-swap-message' })))
+     status(says, '')
+     screen(box, { step: 1, role: 'asker', title: 'Your key, as a picture', intro: 'Send it to them. When their answer comes, drop it here.' }, side)
+@@ -166,10 +174,12 @@ export async function cardGiven({ send, bytes, place, sendTo }) {
+     const says = h('p', { class: 'progress', role: 'status', id: 'swap-says' }), { title, other, warn, have } = await about(read)
+     let kept = null, expect = {}
+     const keep = async () => { if (kept) return kept; const r = await keepAs(send, read, bytes, expect, !!other); if (r.conflict) throw new Error('First choose above whether this card takes the place of the one that you have.'); return kept = r.contact }
++    const mineNow = (await myKeys.list().catch(() => []))[0]?.name, myName = nameField('swap-my-name', mineNow || madeUpName())          // before the picture is made: else it carries a name that nobody chose (#542)
+     const answer = button('Answer with my key', async () => {
+-        answer.disabled = true; status(says, 'Making the answer, in this browser…')
++        answer.disabled = true; myName.removeAttribute('aria-invalid'); status(says, 'Making the answer, in this browser…')
+         try {
+-            const k = await mine(send), me = await kc.readCard(fromB64(k.card)), { bytes: ans, ask } = await kc.makeAnswer({ send, mine: fromB64(k.card), to: read })
++            let k = await mine(send); const wanted = myName.value.trim(); if (wanted && wanted !== k.name) try { k = await named(send, k, wanted) } catch (e) { myName.setAttribute('aria-invalid', 'true'); myName.focus(); throw e }
++            const me = await kc.readCard(fromB64(k.card)), { bytes: ans, ask } = await kc.makeAnswer({ send, mine: fromB64(k.card), to: read })
+             expect = { expect: b64(ask), mineCard: hexOf(me.id) }; const res = await keepAs(send, read, bytes, expect, !!other); kept = res.contact ?? null          // one press answers and keeps them, unless the warning above asks first
+             const made = await makePicture({ which: 'drawAnswer', bytes: kc.toStrip(kc.ANSWER, ans), answer: true, filename: 'my-answer.png', image: true }), line = h('strong', { id: 'swap-who' }, title); status(says, '')
+             screen(place, { step: 2, role: 'answerer', title: 'Your answer, with your key', intro: 'Send this picture back to them. It is encrypted for their key, and it carries yours.' },
+@@ -178,7 +188,7 @@ export async function cardGiven({ send, bytes, place, sendTo }) {
+     }, have ? 'secondary' : '', { id: 'swap-answer' })
+     const again = have && [h('p', { class: 'sg-note', id: 'swap-have' }, h('strong', {}, 'You have them already.'), ` ${have.name} is in your contacts with this card. Answer once more only if they did not get your answer.`), button(`Write to ${have.name}`, () => writeTo(sendTo, have), '', { id: 'swap-write' })]          // the same card a second time (account B)
+     const own = have && (await myKeys.list().catch(() => [])).find(k => k.card), me = own ? await kc.readCard(fromB64(own.card)).catch(() => null) : null          // they are in the contacts: the number to compare, at once
+-    screen(place, { step: 1, role: 'answerer', title, intro: have ? '' : 'They sent you their key. Answer with yours, and you can send each other anything, encrypted.' }, warn || '', again?.[0] || '', row(again?.[1], answer), says, await compareBox({ read, me, keep }))
++    screen(place, { step: 1, role: 'answerer', title, intro: have ? '' : 'They sent you their key. Answer with yours, and you can send each other anything, encrypted.' }, warn || '', again?.[0] || '', nameBoxOf(myName), row(again?.[1], answer), says, await compareBox({ read, me, keep }))
+ }
+ 
+ /** The same for a card of version 1, the picture of a public key that people sent before: it has no key that signs, so the answer carries no
+diff --git a/website/assets/app/unlock.js b/website/assets/app/unlock.js
+index 67b16eed..3d5fdaa6 100644
+--- a/website/assets/app/unlock.js
++++ b/website/assets/app/unlock.js
+@@ -3,7 +3,7 @@
+  * answers when the key is open. asked: the person has just pressed "Open", so the page can go on by itself. It throws, with a message for the person, when nothing can help. When the person
+  * leaves, it never answers. as: the fingerprint of the test agent whose key opened it (as-agent.js), else nothing. */
+ import { h, errorText, helpLink } from './ui.js'
+-import { myKeys } from './keystore.js'
++import { contacts, myKeys } from './keystore.js'
+ import { accountNow } from './api.js'
+ import { testAgent } from './people.js'
+ 
+@@ -69,12 +69,13 @@ async function withKey({ send, box, sealed, noun, open, to }) {
+     if (entry) return { got: await open({ privateKey: entry.privateKey }), asked: false }
+     const acct = accountNow(), inAcct = acct?.keys && await (await import('./open-sealed.js')).openSealed({ storage: acct.storage, box, noun, to, open })          // #507: the sealed key of an account
+     if (inAcct) return inAcct
+-    const agent = testAgent(to), { asAgent, bothSides, onlyLocked, lockedFile } = agent ? await import('./as-agent.js') : {}          // only for a test agent, so it comes when it is needed
++    const theirs = await contacts.get(to).catch(() => null), agent = testAgent(to), { asAgent, bothSides, onlyLocked, lockedFile } = agent ? await import('./as-agent.js') : {}          // only for a test agent, so it comes when it is needed
+     return new Promise((ok, no) => {
+         const place = h('div', { class: 'restore' })          // a test agent has no backup to bring back
+         box.replaceChildren(
+             h('div', { class: 'sg-warn', id: 'no-key' },
+                 h('p', {}, h('strong', {}, `This ${noun} is encrypted for one person, and their key is not in this browser.`)),
++                theirs && h('p', { id: 'for-contact' }, `It is for ${theirs.name}, who is in your contacts. Did you make it yourself? Then only they can open it.`),
+                 h('p', {}, 'It needs the key ', h('span', { class: 'mono' }, to), '.', agent && ` That is the key of ${agent}, a test agent.`),
+                 !agent && [h('ul', {}, h('li', {}, 'Is it yours, and did you make it in another browser or on another device? Open it there.'),
+                     h('li', {}, 'Do you have a backup of it? Bring the key back here, below.'),
+diff --git a/website/assets/lang/pt.mjs b/website/assets/lang/pt.mjs
+index 431a0eff..fd2cf05f 100644
+--- a/website/assets/lang/pt.mjs
++++ b/website/assets/lang/pt.mjs
+@@ -186,8 +186,9 @@ export const WORDS = {
+ 
+     ', served from here byte for byte and checked by your browser against': ', servida daqui, igual byte a byte, e confirmada pelo teu navegador com', 'its manifest': 'a lista das suas partes', '; the pages themselves are from send.sgit.ai. Content': '; as páginas são de send.sgit.ai. Conteúdo',
+     'Picture saved. Send it as a file, if the chat can do that.': 'Imagem guardada. Envia-a como ficheiro, se o chat deixar.', 'Your browser did not let us copy. Save the picture.': 'O teu navegador não nos deixou copiar. Guarda a imagem.', 'Your browser changes pictures, so this one would not open. A protection against fingerprinting can be the reason.': 'O teu navegador altera um pouco as imagens, e esta não ia abrir.',
++    'Your name': 'O teu nome', 'It is what you call yourself. They see it as that, until you compare.': 'É como tu te chamas a ti próprio. É assim que a outra pessoa o vê, até compararem.', 'This name is too long for the card. Take a shorter one.': 'Este nome é comprido demais para o cartão. Escolhe um mais curto.', 'It is for {}, who is in your contacts. Did you make it yourself? Then only they can open it.': 'É para {!}, que está nos teus contactos. Foste tu que o fizeste? Então só essa pessoa o consegue abrir.',
+     'What this means': 'O que isto quer dizer', 'From somebody who calls themselves {}, not compared yet.': 'De alguém que diz chamar-se {!}, ainda por comparar.', 'From {}, compared.': 'De {!}, comparado.', 'You opened this same message before. It may be a copy that somebody sent again.': 'Já abriste esta mesma mensagem. Pode ser uma cópia que alguém voltou a enviar.', 'The time in it is not right: later than now, or before their last message.': 'A hora que traz não está certa: é mais tarde do que agora, ou anterior à última mensagem.',
+-    'The keys belong together: the number in your answer came back with it.': 'As chaves são da mesma pessoa: o número da tua resposta voltou com ela.', 'Your key opened it, in this browser. {}': 'Foi a tua chave que abriu, neste navegador. {}', 'The keys belong together: the number in your answer came back with it. {}': 'As chaves são da mesma pessoa: o número da tua resposta voltou com ela. {}', 'You compared the key with them.': 'Comparaste a chave com essa pessoa.', 'Compare the number beside their name in your contacts with them, on a call or in person, to be sure that it is them.': 'Para teres a certeza de que é mesmo essa pessoa, comparem, numa chamada ou ao vivo, o número ao lado do nome nos teus contactos.',
++    'The keys belong together: the number in your answer came back with it.': 'As duas chaves têm o mesmo dono: o número da tua resposta voltou com ela.', 'Your key opened it, in this browser. {}': 'Foi a tua chave que abriu, neste navegador. {}', 'The keys belong together: the number in your answer came back with it. {}': 'As chaves são da mesma pessoa: o número da tua resposta voltou com ela. {}', 'You compared the key with them.': 'Comparaste a chave com essa pessoa.', 'Compare the number beside their name in your contacts with them, on a call or in person, to be sure that it is them.': 'Para teres a certeza de que é mesmo essa pessoa, comparem, numa chamada ou ao vivo, o número ao lado do nome nos teus contactos.',
+     'Not signed. {}': 'Sem assinatura. {}', 'This message is not signed, or its signature does not fit.': 'Esta mensagem não está assinada, ou a assinatura não bate certo.', 'This signed message was meant for somebody else.': 'Esta mensagem assinada era para outra pessoa.', 'What this message signs is not what came with it.': 'O que esta mensagem assina não é o que veio com ela.', 'The name of this file is not the one that was signed.': 'O nome deste ficheiro não é o que foi assinado.',
+     // ---------- before the page is ready, and swapping keys on /open/ ----------
+     'Got it. It opens as soon as this page is ready…': 'Já cá está. Abre logo que a página esteja pronta…', 'Got it. One moment…': 'Já cá está. Um momento…', 'Load it again': 'Carregar outra vez', 'This page did not load well, so nothing happens. Load it again.': 'Esta página não carregou bem, por isso nada acontece. Carrega-a outra vez.', 'This page is slow to load. Wait a little, or load it again.': 'Esta página está a demorar. Espera um pouco, ou carrega-a outra vez.',
+diff --git a/website/assets/secret/kinds/index.mjs b/website/assets/secret/kinds/index.mjs
+index 3d82c153..b360b165 100644
+--- a/website/assets/secret/kinds/index.mjs
++++ b/website/assets/secret/kinds/index.mjs
+@@ -36,14 +36,14 @@ const PROBLEMS = ['ENEWER', 'ESLOW', 'EMORE', 'EDAMAGED', 'ELOAD', 'EFOREIGN']
+ 
+ /** The bytes in a picture, or an error with a code: one of PROBLEMS, ENONE, or ETWO when it holds two different secrets. */
+ export async function readPicture(picture, kinds = KINDS, { brief = false } = {}) {
+-    const read = [], codes = new Set()
++    const read = [], codes = new Set(); let whole = false          // whole: the four corners of one card were there, and what is between them was not read. So it is that card, covered or changed, and not several codes (#542)
+     for (const kind of kinds) {
+         if (brief) { if (read.length) break; await new Promise(ok => setTimeout(ok)) }          // the page can draw and listen in between
+-        try { read.push(...await kind.read(picture, { quick: read.length > 0, brief })) } catch (e) { codes.add(e.code) }
++        try { read.push(...await kind.read(picture, { quick: read.length > 0, brief })) } catch (e) { codes.add(e.code); whole ||= kind.id === 'drawn' && e.code === 'EDAMAGED' }
+     }
+     const same = b => b.length === read[0].length && b.every((v, i) => v === read[0][i])
+     const one = read.length > 0 && read.every(same), blind = codes.has('ELOAD')          // blind: a reader did not arrive, so nobody looked for a second secret. The same picture must not give another answer on another day
+     if (one && !blind) return read[0]
+-    const code = one ? 'ELOAD' : read.length ? 'ETWO' : PROBLEMS.find(c => codes.has(c)) ?? 'ENONE'
++    const code = one ? 'ELOAD' : read.length ? 'ETWO' : PROBLEMS.find(c => codes.has(c) && !(whole && c === 'EMORE')) ?? 'ENONE'
+     throw Object.assign(new Error('No secret was read from this picture.'), { code })
+ }
+diff --git a/website/assets/send-file.css b/website/assets/send-file.css
+index 56e4fea9..a5fad90d 100644
+--- a/website/assets/send-file.css
++++ b/website/assets/send-file.css
+@@ -74,24 +74,24 @@
+ #open-card .send-one { display: none; }
+ 
+ /* swap keys (Issues__Send #410): where one is, the picture with its buttons first, then the name; the distances of the page after a file */
+-#open-card .swap-steps { color: var(--sg-text-muted); display: flex; flex-wrap: wrap; font-size: var(--sg-fs-small); gap: 0 var(--sg-sp-4); list-style: none; margin: 0 0 var(--sg-sp-3); padding: 0; }
+-#open-card .swap-steps .now { color: var(--sg-text-heading); font-weight: 600; }
+-#open-card .swap-intro { margin: 0 0 var(--sg-sp-4); }
+-#open-card .swap-two { margin-top: var(--sg-sp-3); }
+-#open-card .swap-side { display: flex; flex-direction: column; gap: var(--sg-sp-3); }
+-#open-card .swap-side > * { margin: 0; }
+-#open-card .swap-name label { display: block; font-weight: 600; margin-bottom: var(--sg-sp-1); }
+-#open-card .swap-name input { box-sizing: border-box; width: 100%; }
+-#open-card .swap-name .muted { font-size: var(--sg-fs-small); margin: var(--sg-sp-2) 0 0; }
+-#open-card .swap-message, #open-card .swap-compare-box { background: var(--sg-tint); border-radius: var(--sg-radius); padding: var(--sg-sp-3); }
+-#open-card .swap-message p, #open-card .swap-compare-box p { margin: 0 0 var(--sg-sp-2); }
+-#open-card .swap-compare-box { margin-top: var(--sg-sp-4); }
+-#open-card .swap-side .swap-compare-box { margin-top: 0; }
+-#open-card > .row-actions, #open-card > .sg-danger { margin: var(--sg-sp-3) 0; }
+-@media (max-width: 759px) { #open-card .swap-name { order: -1; } #open-card .swap-side > .row-actions .btn { width: 100%; } }
+-@media (max-width: 759px) { #open-card .swap-side > p.muted { display: none; } }          /* "Or drag the picture": not on a narrow screen */
+-#open-card .swap-pair { display: inline-grid; font-family: var(--sg-font-mono); gap: 0 .7em; grid-template-columns: repeat(8, auto); vertical-align: top; }
+-@media (max-width: 759px) { #open-card .swap-pair { grid-template-columns: repeat(4, auto); } }          /* the number to read aloud: 8 groups of 5 digits, two rows of four on a phone */
++.swap-here .swap-steps { color: var(--sg-text-muted); display: flex; flex-wrap: wrap; font-size: var(--sg-fs-small); gap: 0 var(--sg-sp-4); list-style: none; margin: 0 0 var(--sg-sp-3); padding: 0; }
++.swap-here .swap-steps .now { color: var(--sg-text-heading); font-weight: 600; }
++.swap-here .swap-intro { margin: 0 0 var(--sg-sp-4); }
++.swap-here .swap-two { margin-top: var(--sg-sp-3); }
++.swap-here .swap-side { display: flex; flex-direction: column; gap: var(--sg-sp-3); }
++.swap-here .swap-side > * { margin: 0; }
++.swap-here .swap-name label { display: block; font-weight: 600; margin-bottom: var(--sg-sp-1); }
++.swap-here .swap-name input { box-sizing: border-box; width: 100%; }
++.swap-here .swap-name .muted { font-size: var(--sg-fs-small); margin: var(--sg-sp-2) 0 0; }
++.swap-here .swap-message, .swap-here .swap-compare-box { background: var(--sg-tint); border-radius: var(--sg-radius); padding: var(--sg-sp-3); }
++.swap-here .swap-message p, .swap-here .swap-compare-box p { margin: 0 0 var(--sg-sp-2); }
++.swap-here .swap-compare-box { margin-top: var(--sg-sp-4); }
++.swap-here .swap-side .swap-compare-box { margin-top: 0; }
++.swap-here > .row-actions, .swap-here > .sg-danger { margin: var(--sg-sp-3) 0; }
++@media (max-width: 759px) { .swap-here .swap-name { order: -1; } .swap-here .swap-side > .row-actions .btn { width: 100%; } }
++@media (max-width: 759px) { .swap-here .swap-side > p.muted { display: none; } }          /* "Or drag the picture": not on a narrow screen */
++.swap-here .swap-pair { display: inline-grid; font-family: var(--sg-font-mono); gap: 0 .7em; grid-template-columns: repeat(8, auto); vertical-align: top; }
++@media (max-width: 759px) { .swap-here .swap-pair { grid-template-columns: repeat(4, auto); } }          /* the number to read aloud: 8 groups of 5 digits, two rows of four on a phone */
+ /* on a phone the file is small beside its name until it goes, so that the ways and the main button are on the first screen (issue 426) */
+ @media (max-width: 700px) {
+     html[data-stage="file"] .h-hero .h-lead { display: none; }
+@@ -110,7 +110,7 @@
+     #picked [data-short]:not([data-whole]) .name-short { display: inline; }
+ }
+ @media (max-height: 600px) { #send-form[data-stage="file"] #picture > p.muted:only-child { display: none; } }          /* one of our pictures is known by itself: this line is only for the others */
+-@media (max-width: 759px) { #open-card .swap-picture :is(img, canvas) { height: auto; max-width: 7.5rem; } }          /* so that the buttons are seen with it; what is copied or saved keeps its size */
++@media (max-width: 759px) { .swap-here .swap-picture :is(img, canvas) { height: auto; max-width: 7.5rem; } }          /* so that the buttons are seen with it; what is copied or saved keeps its size */
+ /* on a phone the buttons stand above the large picture, so that nobody has to look for the next step (issue 448) */
+ @media (max-width: 600px) {
+     #result .hand-out:has(#file-live) { display: flex; flex-direction: column; gap: 0; }
+diff --git a/website/data/versions.json b/website/data/versions.json
+index 32482320..5c365072 100644
+--- a/website/data/versions.json
++++ b/website/data/versions.json
+@@ -6,6 +6,13 @@
+     "the page about counting": "/about/privacy/", "The page about what this site counts": "/about/privacy/", "bug bounty": "/learn/security/bounty/", "Use cases": "/use-cases/", "REST API": "/use/rest-api/", "the home page": "/"
+   },
+   "versions": [
++    {
++      "version": "v0.2.23",
++      "date": "2026-12-26",
++      "kind": "fix",
++      "title": "Your name on an answer, and clearer words when something does not open",
++      "notes": "Who answers a key card chooses the name on the answer before the picture is made. Who drops a picture that is for one of their contacts is told whose it is. A picture with a part covered is called damaged, and not several codes. The steps of a swap on Open have one number each (issue 542)."
++    },
+     {
+       "version": "v0.2.22",
+       "date": "2026-12-26",

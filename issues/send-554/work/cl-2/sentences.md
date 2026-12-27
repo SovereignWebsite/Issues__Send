@@ -8,7 +8,7 @@
 
 For Dinis to read, because he speaks it. **To change a sentence, say its number.** "…" stands for what changes: a name, a number, a date.
 
-**Group A is on the card itself. Groups 1 to 4 are what somebody sees who opens one.** The rest comes only with files, keys, sending, or when something goes wrong.
+**Group A is on the card itself. Groups 1 to 4 are what somebody sees who opens one.** Group B, at the end, is new and can wait. The rest comes only with files, keys, sending, or when something goes wrong.
 
 ## A. On a card, and what the card creator puts in
 
@@ -814,3 +814,95 @@ For Dinis to read, because he speaks it. **To change a sentence, say its number.
 | 689 | Anyone else who has this text can read it too. | Qualquer outra pessoa que tenha este texto também o consegue ler. |
 | 690 | Save it where you keep passwords. Our page opens this link for anyone who also has the passphrase. | Guarda-o onde guardas as palavras-passe. A nossa página abre este link a quem também tiver as palavras secretas. |
 | 691 | This is … bytes too long. Make it shorter until the count is … or less, or share it in parts. Nothing was made. | Tem … bytes a mais. Encurta-o até a conta ser … ou menos, ou partilha-o em partes. Nada foi feito. |
+
+## B. New since the first list: before a page is ready, swapping keys, and who signed
+
+| | English | Portuguese |
+|---|---|---|
+| B1 | , served from here byte for byte and checked by your browser against | , servida daqui, igual byte a byte, e confirmada pelo teu navegador com |
+| B2 | its manifest | a lista das suas partes |
+| B3 | ; the pages themselves are from send.sgit.ai. Content | ; as páginas são de send.sgit.ai. Conteúdo |
+| B4 | Picture saved. Send it as a file, if the chat can do that. | Imagem guardada. Envia-a como ficheiro, se o chat deixar. |
+| B5 | Your browser did not let us copy. Save the picture. | O teu navegador não nos deixou copiar. Guarda a imagem. |
+| B6 | Your browser changes pictures, so this one would not open. A protection against fingerprinting can be the reason. | O teu navegador altera um pouco as imagens, e esta não ia abrir. |
+| B7 | Your name | O teu nome |
+| B8 | It is what you call yourself. They see it as that, until you compare. | É como tu te chamas a ti próprio. É assim que a outra pessoa o vê, até compararem. |
+| B9 | This name is too long for the card. Take a shorter one. | Este nome é comprido demais para o cartão. Escolhe um mais curto. |
+| B10 | It is for …, who is in your contacts. Did you make it yourself? Then only they can open it. | É para …, que está nos teus contactos. Foste tu que o fizeste? Então só essa pessoa o consegue abrir. |
+| B11 | What this means | O que isto quer dizer |
+| B12 | From somebody who calls themselves …, not compared yet. | De alguém que diz chamar-se …, ainda por comparar. |
+| B13 | From …, compared. | De …, comparado. |
+| B14 | You opened this same message before. It may be a copy that somebody sent again. | Já abriste esta mesma mensagem. Pode ser uma cópia que alguém voltou a enviar. |
+| B15 | The time in it is not right: later than now, or before their last message. | A hora que traz não está certa: é mais tarde do que agora, ou anterior à última mensagem. |
+| B16 | The keys belong together: the number in your answer came back with it. | As duas chaves têm o mesmo dono: o número da tua resposta voltou com ela. |
+| B17 | Your key opened it, in this browser. … | Foi a tua chave que abriu, neste navegador. … |
+| B18 | The keys belong together: the number in your answer came back with it. … | As chaves são da mesma pessoa: o número da tua resposta voltou com ela. … |
+| B19 | You compared the key with them. | Comparaste a chave com essa pessoa. |
+| B20 | Compare the number beside their name in your contacts with them, on a call or in person, to be sure that it is them. | Para teres a certeza de que é mesmo essa pessoa, comparem, numa chamada ou ao vivo, o número ao lado do nome nos teus contactos. |
+| B21 | Not signed. … | Sem assinatura. … |
+| B22 | This message is not signed, or its signature does not fit. | Esta mensagem não está assinada, ou a assinatura não bate certo. |
+| B23 | This signed message was meant for somebody else. | Esta mensagem assinada era para outra pessoa. |
+| B24 | What this message signs is not what came with it. | O que esta mensagem assina não é o que veio com ela. |
+| B25 | The name of this file is not the one that was signed. | O nome deste ficheiro não é o que foi assinado. |
+| B26 | Got it. It opens as soon as this page is ready… | Já cá está. Abre logo que a página esteja pronta… |
+| B27 | Got it. One moment… | Já cá está. Um momento… |
+| B28 | Load it again | Carregar outra vez |
+| B29 | This page did not load well, so nothing happens. Load it again. | Esta página não carregou bem, por isso nada acontece. Carrega-a outra vez. |
+| B30 | This page is slow to load. Wait a little, or load it again. | Esta página está a demorar. Espera um pouco, ou carrega-a outra vez. |
+| B31 | Somebody sent you their key | Alguém te enviou a sua chave |
+| B32 | The answer to your key | A resposta à tua chave |
+| B33 | Opening the card, in this browser… | A abrir o cartão, neste navegador… |
+| B34 | Opening the answer, in this browser… | A abrir a resposta, neste navegador… |
+| B35 | Where you are | Onde estás |
+| B36 | 1 Their key | 1 A chave da outra pessoa |
+| B37 | 2 Your answer | 2 A tua resposta |
+| B38 | 3 Write to them | 3 Escrever-lhe |
+| B39 | 1 Your key | 1 A tua chave |
+| B40 | 2 Their answer | 2 A resposta |
+| B41 | Calls themselves …, not compared yet | Diz chamar-se …, ainda por comparar |
+| B42 | …, compared | …, comparado |
+| B43 | …, compared. | …, comparado. |
+| B44 | So it says in your contacts now. | É o que dizem agora os teus contactos. |
+| B45 | They sent you their key. Answer with yours, and you can send each other anything, encrypted. | Esta pessoa enviou-te a sua chave. Responde com a tua, e podem enviar tudo um ao outro, encriptado. |
+| B46 | Answer with my key | Responder com a minha chave |
+| B47 | Making the answer, in this browser… | A fazer a resposta, neste navegador… |
+| B48 | Your answer, with your key | A tua resposta, com a tua chave |
+| B49 | Send this picture back to them. It is encrypted for their key, and it carries yours. | Envia-lhe esta imagem de volta. Está encriptada para a chave dessa pessoa, e leva a tua. |
+| B50 | Send this picture back to them. It is encrypted for their key, and it carries yours. Their picture is of an older kind, with no name: keep it on the page of your contacts. | Envia-lhe esta imagem de volta. Está encriptada para a chave dessa pessoa, e leva a tua. A imagem que recebeste é de um tipo mais antigo, sem nome: guarda-a na página dos teus contactos. |
+| B51 | Or drag the picture into the chat. | Ou arrasta a imagem para o chat. |
+| B52 | Kept in your contacts. | Guardado nos teus contactos. |
+| B53 | The text of their card alone | Só o texto do cartão dessa pessoa |
+| B54 | To compare: | Para comparar: |
+| B55 | It is the same | É igual |
+| B56 | Read it to each other on a call. You both see the same number. If not, do not send. Somebody may be in between, or one of you has made a new key: swap again. | Leiam-no um ao outro numa chamada. Os dois veem o mesmo número. Se não, não envies nada. Pode haver alguém no meio, ou um de vocês fez uma chave nova: troquem outra vez. |
+| B57 | When it is the same, these two cards are each other's, with nobody in between. Somebody in the middle of your chats would give each of you another number. | Quando é igual, os dois cartões são mesmo um do outro, sem ninguém no meio. Se houvesse alguém no meio das vossas conversas, cada um via um número diferente. |
+| B58 | You have them already. | Já tens esta pessoa. |
+| B59 | … is in your contacts with this card. Answer once more only if they did not get your answer. | … já está nos teus contactos com este cartão. Responde outra vez só se a tua resposta não chegou. |
+| B60 | Write to … | Escrever a … |
+| B61 | Keep … and write to them | Guardar … e escrever-lhe |
+| B62 | Their answer, with their key. What you send them now is encrypted for them. A secret, and a file as one picture, are signed by you too. | A resposta dessa pessoa, com a sua chave. O que lhe envias agora fica encriptado só para ela. Um segredo, e um ficheiro numa só imagem, vão também assinados por ti. |
+| B63 | This is your own key. | Esta é a tua própria chave. |
+| B64 | Send this picture to the other person. When their answer comes, drop it here. | Envia esta imagem à outra pessoa. Quando chegar a resposta, larga-a aqui. |
+| B65 | You have a contact called … with another key. | Tens um contacto chamado … com outra chave. |
+| B66 | This card may not be from the same person. Compare the number with them before you trust it. | Este cartão pode não ser da mesma pessoa. Compara o número com ela antes de confiares nele. |
+| B67 | Compare the number with them before you use it. | Compara o número com essa pessoa antes de o usares. |
+| B68 | This card has another signing key than the one that you have for …. | Este cartão tem uma chave de assinar diferente da que tens para …. |
+| B69 | You have … from before, with no key that signs. This card brings one. | Já tinhas …, sem chave de assinar. Este cartão traz uma. |
+| B70 | Use this card for … | Usar este cartão para … |
+| B71 | Kept as …, not compared yet. | Guardado como …, ainda por comparar. |
+| B72 | First choose above whether this card takes the place of the one that you have. | Primeiro escolhe, em cima, se este cartão fica no lugar do que já tens. |
+| B73 | This key stays inside this app. | Esta chave fica dentro desta aplicação. |
+| B74 | Your own browser does not have it, and the answer opens only here. Better: open this page in your browser, and swap there. | O teu navegador não a tem, e a resposta só abre aqui. É melhor abrires esta página no teu navegador, e trocares lá as chaves. |
+| B75 | Save a backup | Guardar uma cópia |
+| B76 | Write these words down, and keep them apart from the file: | Escreve estas palavras num papel, e guarda-as longe do ficheiro: |
+| B77 | Whoever has the file and the words can open what is sent to you, and sign in your name. | Quem tiver o ficheiro e as palavras consegue abrir o que te enviam, e assinar em teu nome. |
+| B78 | Now is the only moment to save a backup: once this tab closes, this key can never be saved again. Without one, clearing this browser loses everything encrypted for it, and your signature with it. | Só agora podes guardar uma cópia: quando este separador fechar, esta chave nunca mais se pode guardar. Sem uma cópia, se limpares este navegador perdes tudo o que foi encriptado para ela, e a tua assinatura também. |
+| B79 | Your key signs now too. Your old backup does not hold that part, and now is the only moment to save it. | A tua chave agora também assina. A cópia antiga não tem essa parte, e só agora a podes guardar. |
+| B80 | This card is damaged or incomplete. Ask for it again, as a file. | Este cartão está estragado ou incompleto. Pede-o outra vez, como ficheiro. |
+| B81 | This card was made by a newer page than this one. Load the page again. | Este cartão foi feito por uma página mais nova do que esta. Carrega a página outra vez. |
+| B82 | This card was changed after it was made: its signature does not fit. Do not use it. | Este cartão foi alterado depois de feito: a assinatura não bate certo. Não o uses. |
+| B83 | This card holds a kind of key that we do not use. | Este cartão tem um tipo de chave que nós não usamos. |
+| B84 | The name on this card has letters that a page cannot show safely. | O nome neste cartão tem letras que uma página não pode mostrar em segurança. |
+| B85 | This card is dated in the future. Check the clock of this device, or ask for the card again. | Este cartão tem uma data no futuro. Vê as horas deste aparelho, ou pede o cartão outra vez. |
+| B86 | This answer was made for another key, not for yours. Nothing was opened. Did you make it yourself? Then send it to the one who asked. | Esta resposta foi feita para outra chave, e não para a tua. Nada foi aberto. Foste tu que a fizeste? Então envia-a a quem te pediu. |
+| B87 | This answer is damaged, or it was changed. Nothing was opened. | Esta resposta está estragada, ou foi alterada. Nada foi aberto. |
