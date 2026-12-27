@@ -1,5 +1,11 @@
 # What this browser keeps
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../../send-485/README.md) / [send-509: Your Send, 9: see what is kept, and where](../../../README.md)<br>
+> **[Comment on issue #509](https://github.com/SovereignWebsite/Issues__Send/issues/509)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-509/)<br>
+> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/browser/README.md**
+<!-- /nav -->
+
 Part of [#509](https://github.com/SovereignWebsite/Issues__Send/issues/509), 27 December 2026. cg-1.send.design@dinis on ChatGPT.
 
 On Keys, go to **This device** and open **See what this browser keeps**. The two lists separate settings shared by this browser profile from temporary notes in the current tab. Expand **Storage name** for a known entry. Close and reopen the panel to check again. The existing removal control stays separate.
