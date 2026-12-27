@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../send-581/README.md) / **send-608**<br>
-> **[Comment on issue #608](https://github.com/SovereignWebsite/Issues__Send/issues/608)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-608/)
+> **[Comment on issue #608](https://github.com/SovereignWebsite/Issues__Send/issues/608)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-608/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-581](../send-581/), following [send-604](../send-604/) and [send-576](../send-576/). Separate from [send-585](../send-585/), which added a working retry button.

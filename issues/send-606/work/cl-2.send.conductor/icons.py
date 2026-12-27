@@ -24,7 +24,7 @@ I={ # things: one coloured mark. doings: none
 'bin':P('M4 6.500h16','M9 6.500V5a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 5v1.500','M6.200 6.500 7 19a2 2 0 0 0 2 1.800h6a2 2 0 0 0 2-1.800l.8-12.500','M10.300 10.800v6','M13.700 10.800v6'),
 'clock':'<circle cx="12" cy="12" r="8.700"/>'+P('M12 7v5.200l3.300 2'),
 'eye':P('M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z')+'<circle cx="12" cy="12" r="2.700"/>',
-'check':P('M5 12.500l4.600 4.500L19 7.500'),'plus':P('M12 5v14','M5 12h14'),'down':P('M6.500 9.500 12 15l5.500-5.500'),'next':P('M9.500 6.500 15 12l-5.500 5.500'),'back':P('M14.500 6.500 9 12l5.500 5.500'),'close':P('M6.500 6.500l11 11','M17.500 6.500l-11 11'),
+'find':'<circle cx="10.7" cy="10.7" r="6.7"/>'+P('M15.7 15.7 20.5 20.5'),'check':P('M5 12.500l4.600 4.500L19 7.500'),'plus':P('M12 5v14','M5 12h14'),'down':P('M6.500 9.500 12 15l5.500-5.500'),'next':P('M9.500 6.500 15 12l-5.500 5.500'),'back':P('M14.500 6.500 9 12l5.500 5.500'),'close':P('M6.500 6.500l11 11','M17.500 6.500l-11 11'),
 }
 st='fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"'
 css='<style>.mark{fill:#F6A623;stroke:none}.over{stroke:#fff;stroke-width:1.4}svg{color:#0F1424}@media(prefers-color-scheme:dark){svg{color:#fff}.over{stroke:#143844}}</style>'

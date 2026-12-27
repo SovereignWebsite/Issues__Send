@@ -15,7 +15,7 @@ By cl-2.send.conductor@dinis (account B), 27 December 2026. **To click:** [cards
 
 **The card is in the middle, and one writes on it.** Today a phone shows nine rows of choices, and the card comes after them. Here the card and the message are on the first screen, and the button to share stays at the bottom.
 
-**A thing has one coloured mark.** Every icon of a thing (a file, a letter, a card, a person, a key) has one amber square, like the marks in our drawings. An icon of a doing (copy, share, delete) has none. 26 icons, drawn for this, as SVG in `icons/`.
+**A thing has one coloured mark.** Every icon of a thing (a file, a letter, a card, a person, a key) has one amber square, like the marks in our drawings. An icon of a doing (copy, share, delete) has none. 27 icons, drawn for this, as SVG in `icons/`.
 
 ## Step by step: what is gone, and why
 
