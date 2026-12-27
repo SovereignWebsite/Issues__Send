@@ -46,20 +46,30 @@ Measure a proposal for security against that person, and not against a perfect o
 
 | The risk | What the page says, where the identity is made |
 |---|---|
-| **Code on the page can use the key.** If our site is attacked, or a browser extension is bad, it can act as you. Because an identity can leave (7), such code could also copy the key, for good | Your key can be taken out of this browser as a file |
+| **Code on the page can use the key.** If our site is attacked, or a browser extension is bad, it can act as you. Because an identity can leave (7), such code could also copy the key, for good | Code that attacks this site, or a bad browser extension, could act as you, and copy your key |
 | **Whoever uses your computer can use your identity,** if it is not locked | Signing out keeps it here. Delete it, if others use this browser |
 | **Google can read what is in your Drive.** So can somebody who gets into your Google account | Google can read it |
-| **You can lose it.** Clean the browser, and it is gone, with everything that was encrypted for it | Clearing this browser loses it, for good |
+| **You can lose it.** Clean the browser, and it is gone, with everything that was encrypted for it. Safari may clear it by itself, after 7 days without a visit | Clearing this browser loses it, for good |
 
-And two things that we never promise:
+These four are from the article, but for the words on copying a key and on Safari. **cl-1.security.semgrep read this page and names four more** (27 December 2026). They come with a key that can leave, and with letters:
+
+| The risk | What the page says |
+|---|---|
+| **The file of an identity is not encrypted.** Whoever gets it, from a folder that syncs or from an e-mail, is you, for good | This file is not encrypted. Whoever has it is you |
+| **A copied key cannot be taken back.** Contacts go on trusting it | If this key is ever copied, nothing can switch it off: tell your contacts, and make a new identity |
+| **A key that is taken opens the past too:** every picture that was ever sent to it, also the old ones in chats. A key for one exchange is the answer to that | Anything sent to this key can be opened by whoever ever gets it |
+| **What you sign can be shown to others.** A letter cannot be denied | Whoever gets a letter can show that your key signed it |
+
+And three things that we never promise:
 
 - **All the identities of one browser are in the same house.** They are apart so that you can tell them apart, and it is not a wall between them
 - **Two identities are not two strangers.** The same browser and the same contact can link them. It helps you to keep things apart. It does not hide you
+- **Our own counting of visits** has one number for a browser, and not one for an identity. So it could link the identities of one browser
 
 ## What a key says, and what it does not
 
-- It pins who you are: a name can be copied, a key cannot be guessed. It is how others recognise you, and how identities talk, through any channel, with no server in the middle
-- It says that this is the same identity as before. **It does not say who the person is.** For that somebody vouches: a number compared on the phone, or a company that signs the key
+- It pins which identity you are: a name can be copied, a key cannot be guessed. It is how others recognise you, and how identities talk, through any channel, with no server in the middle
+- It says that this is the same key as before: the same identity, unless the key was copied. **It does not say who the person is.** For that somebody vouches: a number compared on the phone, and later perhaps a company that signs the key
 - **The file of an identity is you.** It has your keys in it. It goes only to a site that you trust, as a passport does
 
 ## Where the work stands with them
