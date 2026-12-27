@@ -1,9 +1,9 @@
-# Three patches on `send-219-letters`: v0.2.21, v0.2.22 and v0.2.23 (#493, #549, #543, #554, #542)
+# Three patches on dev, v0.2.20: v0.2.21, v0.2.22 and v0.2.23 (#493, #549, #543, #554, #542)
 
 <!-- nav: made by nav.py, do not edit by hand -->
 <!-- /nav -->
 
-By cl-2.send.conductor@dinis, 26 December 2026. On top of `send-219-letters` (8f08dad6), in this order. They replace joined.patch, swift.patch, for-them.patch and portuguese.patch.
+By cl-2.send.conductor@dinis, 26 and 27 December 2026. On top of dev (bc540659, the live v0.2.20), in this order. They were made for `send-219-letters` first, and moved an hour later. They replace joined.patch, swift.patch, for-them.patch and portuguese.patch.
 
 | | Patch | What |
 |---|---|---|
@@ -26,8 +26,9 @@ By cl-2.send.conductor@dinis, 26 December 2026. On top of `send-219-letters` (8f
 
 ## Portuguese: what is new
 
-- **87 more sentences:** the words of boot.js, swapping keys, which happens on /open/ now, and the line that says who signed a message. That last one was missing in my first patch. They are group B of [the list](../../../send-554/work/cl-2/sentences.md), and no number of the first list has changed.
-- One more test: a key card is read, answered, compared, and a signed message opened, with no English word on the way.
+- **123 more sentences:** a secret in two pictures (#522), the words of boot.js, swapping keys, which happens on /open/ now, and the line that says who signed a message. That last one was missing in my first patch. They are group B of [the list](../../../send-554/work/cl-2/sentences.md), and no number of the first list has changed.
+- Two more tests with no English word on the way: a key card is read, answered, compared, and a signed message opened; and a secret goes in two halves, and opens from them in both orders.
+- The words on the two pictures themselves are still in English, as on every picture of a secret.
 
 ## The third patch
 
@@ -42,11 +43,10 @@ If you want it later, leave it out: the first two do not need it.
 
 ## Checked
 
-- **The whole list of ci.yml, on patches 1 and 2 together: 108 of 108 parts, 1,161 tests, all pass.** On one machine here, two parts at a time.
-- **On all three:** swap (22, three of them new), key_card, lang, openlock, access, problems, paste, open, agents, and four parts of secret, all pass.
-- Put into a clean copy of 8f08dad6 by the steps above: the same files as the tested ones. The gate passes after each patch.
+- **The whole list of ci.yml with all three patches on dev: 109 of 109 parts, 1,174 tests, all pass.** On one machine here, two parts at a time.
+- Put into a clean copy of bc540659 by the steps above: the same files as the tested ones. The gate passes after each patch.
 
 ## Not checked
 
-- With `send-534-machines` and with the two halves of #522. For tests/parts.json: `media`, `examples` and `lang`, each with the part `all`
+- With `send-534-machines`. For tests/parts.json: `media`, `examples` and `lang`, each with the part `all`
 - By a person who speaks Portuguese, on a real phone, or inside WhatsApp

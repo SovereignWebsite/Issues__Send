@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
-index 423ba74a..0eca00f6 100644
+index 4b3a8c04..9cbdaa50 100644
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -154,6 +154,7 @@ jobs:
+@@ -155,6 +155,7 @@ jobs:
            - { file: pages, part: all }             # every page at 320 px: one title, no sideways slide, wide tables with the keyboard
            - { file: rest, part: all }              # the page "Use the REST API": its commands and programs, run as they stand there (Issues__Send #289)
            - { file: media, part: all }             # /admin/media/: see, approve and download what was made for Send (Issues__Send #501)
@@ -12,10 +12,10 @@ index 423ba74a..0eca00f6 100644
            - { file: photo, part: open }      # who opens a photo that says where it was taken sees one quiet line (Issues__Send #450)
 diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
 new file mode 100644
-index 00000000..ad067ec9
+index 00000000..e893897e
 --- /dev/null
 +++ b/tests/test_lang.mjs
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,92 @@
 +/* test_lang.mjs: /open/ and /secret/ in another language (Issues__Send #554): who opens a card with a phone in Portuguese sees no English word on the way, what the sender wrote is never touched,
 + * nobody else loads a byte of it, and a sentence that changes in English is found here.
 + *
@@ -80,6 +80,12 @@ index 00000000..ad067ec9
 +    await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.setInputFiles('#file', { name: 'answer.png', mimeType: 'image/png', buffer: answer }); await a.page.click('#swap-keep', { timeout: WAIT }); await a.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); await a.page.fill('#start-text', 'Open it'); await a.page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT })
 +    const secret = await saved(a.page, () => a.page.click('#live-save')); await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 's.png', mimeType: 'image/png', buffer: secret.body }); await page.waitForSelector('#signed-by', { timeout: WAIT }); await page.click('#signed-by summary'); assert.match(await page.innerText('#signed-by'), /^De Done, comparado\./); assert.deepEqual(await english(page, ...theirs, 'Open it'), [], 'a signed message'); assert.deepEqual(v.faults, []); await a.context.close(); await v.context.close()
 +})
++test('a secret in two halves: made, one half alone, and both together, with no English word and with the secret as it was typed', async () => {
++    const v = await visitor(PT), { page } = v, names = ['Gmail', 'Saturn', 'Monarch', 'Alpine', 'Liftoff', 'Blossom', 'Double helix', 'Balloon', 'Daylight', 'Aurora']; await go(page, '/secret/share/'); await english(page, ...names); await page.fill('#secret', 'Copy'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT })
++    await page.click('#to-pair'); await page.waitForFunction(() => document.querySelector('#pair-key')?.naturalWidth > 0 && /^Par /.test(document.querySelector('#pair-status').textContent), null, { timeout: WAIT }); assert.deepEqual(await english(page), [], 'the two pictures'); const data = (await saved(page, () => page.click('#save-part'))).body; assert.deepEqual(await english(page), []); const key = (await saved(page, () => page.click('#save-key'))).body; assert.deepEqual(await english(page), []); await page.click('#pair-done'); await page.waitForTimeout(400); assert.deepEqual(await english(page), [], 'the end')
++    const file = (name, buffer) => ({ name, mimeType: 'image/png', buffer }); for (const [first, second] of [[data, key], [key, data]]) { await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', file('a.png', first)); await page.waitForSelector('#pair-next', { timeout: WAIT }); assert.deepEqual(await english(page), [], 'one half'); await page.setInputFiles('#open-picture', file('b.png', second)); await page.waitForURL('**/secret/', { timeout: WAIT }); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await page.textContent('#read-text'), 'Copy'); assert.deepEqual(await english(page, 'Copy'), [], 'opened') }
++    await go(page, '/secret/'); await english(page); await page.setInputFiles('#file', file('a.png', data)); await page.waitForFunction(() => /metade de um par/.test(document.querySelector('#open-status').textContent), null, { timeout: WAIT }); assert.deepEqual(await english(page), [], 'one half on /secret/'); assert.deepEqual(v.faults, []); await v.context.close()
++})
 +test('everybody else: the pages are in English and load nothing of it. The link changes it, the choice stays, and /secret/ stores nothing', async () => {
 +    for (const locale of ['en-GB', 'fr-FR', 'es-ES']) { const v = await visitor({ locale }); for (const at of ['/open/', '/secret/', '/secret/share/']) { await go(v.page, at); await v.page.waitForLoadState('networkidle'); assert.equal(await v.page.evaluate(() => document.documentElement.lang), 'en-GB'); assert.equal(await v.page.locator('[data-lang]').innerText(), 'Português') } assert.ok(!v.sent.some(s => /\/lang\//.test(s))); await v.context.close() }
 +    const v = await visitor(), { page } = v, lang = () => page.evaluate(() => document.documentElement.lang), kept = () => page.evaluate(() => localStorage['send.sgit.ai.lang'])
@@ -134,14 +140,14 @@ index 97481ced..3f5e7c01 100644
          const v = await tool('cards'), { page, context } = v; await ready(page); await page.fill('#text', 'A made-up message for Maren.'); await page.waitForTimeout(500); await ready(page)
          const [friend] = await Promise.all([context.waitForEvent('page'), page.click('#try')]); await friend.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await text(friend, 'read-text'), 'A made-up message for Maren.')
 diff --git a/tools/version.json b/tools/version.json
-index 11c34687..4c573999 100644
+index e2504f04..17753f40 100644
 --- a/tools/version.json
 +++ b/tools/version.json
 @@ -1,4 +1,4 @@
  {
 -  "version": "v0.2.21",
 +  "version": "v0.2.22",
-   "date": "2026-12-26"
+   "date": "2026-12-27"
  }
 diff --git a/website/assets/app/badge-keep.js b/website/assets/app/badge-keep.js
 index 841148e1..d01a4d1f 100644
@@ -189,7 +195,7 @@ index 7d7edbeb..b772d21e 100644
  
  export const SCOPE     = 'https://www.googleapis.com/auth/drive.file'
 diff --git a/website/assets/app/open.js b/website/assets/app/open.js
-index 3897a246..33632a11 100644
+index 71f0078c..ca4ff514 100644
 --- a/website/assets/app/open.js
 +++ b/website/assets/app/open.js
 @@ -1,6 +1,5 @@
@@ -238,10 +244,10 @@ index 00000000..344677f6
 +}())
 diff --git a/website/assets/lang/pt.mjs b/website/assets/lang/pt.mjs
 new file mode 100644
-index 00000000..431a0eff
+index 00000000..7a76cf96
 --- /dev/null
 +++ b/website/assets/lang/pt.mjs
-@@ -0,0 +1,209 @@
+@@ -0,0 +1,217 @@
 +/* pt.mjs: the words of /open/ and /secret/ in Portuguese of Portugal (Issues__Send #554). English on the left, exactly as the page has it. {} is what changes: a name, a number, or another
 + * sentence of this list; {1} and {2} give them another order. A new language is a file like this one, and a line in assets/lang.js. */
 +import { say } from './say.mjs'
@@ -446,6 +452,14 @@ index 00000000..431a0eff
 +    'Now is the only moment to save a backup: once this tab closes, this key can never be saved again. Without one, clearing this browser loses everything encrypted for it, and your signature with it.': 'Só agora podes guardar uma cópia: quando este separador fechar, esta chave nunca mais se pode guardar. Sem uma cópia, se limpares este navegador perdes tudo o que foi encriptado para ela, e a tua assinatura também.', 'Your key signs now too. Your old backup does not hold that part, and now is the only moment to save it.': 'A tua chave agora também assina. A cópia antiga não tem essa parte, e só agora a podes guardar.',
 +    'This card is damaged or incomplete. Ask for it again, as a file.': 'Este cartão está estragado ou incompleto. Pede-o outra vez, como ficheiro.', 'This card was made by a newer page than this one. Load the page again.': 'Este cartão foi feito por uma página mais nova do que esta. Carrega a página outra vez.', 'This card was changed after it was made: its signature does not fit. Do not use it.': 'Este cartão foi alterado depois de feito: a assinatura não bate certo. Não o uses.', 'This card holds a kind of key that we do not use.': 'Este cartão tem um tipo de chave que nós não usamos.', 'The name on this card has letters that a page cannot show safely.': 'O nome neste cartão tem letras que uma página não pode mostrar em segurança.',
 +    'This card is dated in the future. Check the clock of this device, or ask for the card again.': 'Este cartão tem uma data no futuro. Vê as horas deste aparelho, ou pede o cartão outra vez.', 'This answer was made for another key, not for yours. Nothing was opened. Did you make it yourself? Then send it to the one who asked.': 'Esta resposta foi feita para outra chave, e não para a tua. Nada foi aberto. Foste tu que a fizeste? Então envia-a a quem te pediu.', 'This answer is damaged, or it was changed. Nothing was opened.': 'Esta resposta está estragada, ou foi alterada. Nada foi aberto.',
++    // ---------- a secret in two pictures ----------
++    'Send it in two halves': 'Enviar em duas metades', 'No passphrase: one picture with the data, one with its key, for two different ways.': 'Sem palavras secretas: uma imagem com os dados e outra com a chave, por dois caminhos diferentes.', 'Send these two pictures two different ways': 'Envia estas duas imagens por dois caminhos diferentes', 'For example the data in a chat, and the key in a mail. Neither picture opens anything alone.': 'Por exemplo, os dados num chat e a chave num email. Nenhuma das imagens abre nada sozinha.',
++    'Copy the data': 'Copiar os dados', 'Save the data': 'Guardar os dados', 'Copy the key': 'Copiar a chave', 'Save the key': 'Guardar a chave', 'Never both the same way.': 'Nunca as duas pelo mesmo caminho.', 'Whoever has both pictures can open the secret, as with one picture that holds everything.': 'Quem tiver as duas imagens consegue abrir o segredo, como se fosse uma só imagem com tudo.', 'Pair {}: the same mark is on both pictures.': 'Par {!}: a mesma marca está nas duas imagens.', 'Making the two pictures. One moment.': 'A fazer as duas imagens. Um momento.',
++    'The data is copied. Paste it in one chat.': 'Os dados estão copiados. Cola-os num chat.', 'The key is copied. Send it another way than the data: a mail, or another app.': 'A chave está copiada. Envia-a por outro caminho: um email, ou outra aplicação.', 'The data is saved. Send it one way.': 'Os dados estão guardados. Envia-os por um caminho.', 'The key is saved. Send it another way than the data.': 'A chave está guardada. Envia-a por um caminho diferente do dos dados.', 'Not copied. Save the picture, and send it from your app.': 'Não foi copiada. Guarda a imagem, e envia-a a partir da tua aplicação.',
++    'There are no pictures: something went wrong. Go back, and try once more.': 'Não há imagens: alguma coisa correu mal. Volta atrás, e tenta outra vez.', 'There are no pictures: this browser changes pictures, so they would not open. Try another browser.': 'Não há imagens: este navegador altera as imagens, e elas não iam abrir. Experimenta outro navegador.', 'This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by.': 'Esta página não guardou nada. As duas imagens do par {!} podem estar ainda neste aparelho, e nos chats e emails por onde as enviaste.', 'This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by.': 'Esta página não guardou nada. As duas imagens podem estar ainda neste aparelho, e nos chats e emails por onde as enviaste.',
++    'This is one half of a pair: the picture with the data. It needs its key picture too. (pair {})': 'Esta é metade de um par: a imagem com os dados. Falta a imagem com a chave. (par {!})', 'This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair {})': 'Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par {!})', 'Choose the picture with the key': 'Escolher a imagem com a chave', 'Choose the picture with the data': 'Escolher a imagem com os dados', '{} Choose the picture with the key now, or paste or drop it here.': '{} Agora escolhe a imagem com a chave, ou cola-a ou larga-a aqui.', '{} Choose the picture with the data now, or paste or drop it here.': '{} Agora escolhe a imagem com os dados, ou cola-a ou larga-a aqui.',
++    'These two pictures do not belong together: their marks are not the same.': 'Estas duas imagens não são do mesmo par: as marcas não são iguais.', 'This half of a pair is damaged. Ask for both pictures again.': 'Esta metade de um par está estragada. Pede outra vez as duas imagens.', 'This half of a pair holds a kind of secret that this page does not take.': 'Esta metade de um par tem um tipo de segredo que esta página não aceita.', 'This is a secret to read. It opens on the page for secrets, which can talk to nobody. Going there': 'Isto é um segredo para ler. Abre na página de segredos, que não fala com ninguém. A ir para lá', 'Your browser keeps no notes for us, so this page cannot pass the secret on. Open both pictures on the page Open a picture you got (/secret/).': 'O teu navegador não guarda notas para nós, por isso esta página não pode passar o segredo. Abre as duas imagens na página que abre imagens (/secret/).',
++    'Anyone else who has both pictures can read it too.': 'Quem mais tiver as duas imagens também o consegue ler.', 'These two pictures do not belong together.': 'Estas duas imagens não são do mesmo par.', 'Ask for both pictures again.': 'Pede outra vez as duas imagens.', 'This is {} bytes too long. Make it shorter until the count is {} or less. Nothing was made.': 'Tem {} bytes a mais. Encurta-o até a conta ser {} ou menos. Nada foi feito.',
 +}
 +const MONTHS = { January: 'janeiro', February: 'fevereiro', March: 'março', April: 'abril', May: 'maio', June: 'junho', July: 'julho', August: 'agosto', September: 'setembro', October: 'outubro', November: 'novembro', December: 'dezembro' }, DAYS = { Monday: 'segunda-feira', Tuesday: 'terça-feira', Wednesday: 'quarta-feira', Thursday: 'quinta-feira', Friday: 'sexta-feira', Saturday: 'sábado', Sunday: 'domingo' }
 +/** A date inside a sentence: 'Saturday 2 January 2027, 19:30' is 'sábado, 2 de janeiro de 2027, 19:30'. */
@@ -505,7 +519,7 @@ index b401debc..dabd2170 100644
  }
 +.u-free a{color:inherit;margin-left:.5em}
 diff --git a/website/assets/secret/secret.css b/website/assets/secret/secret.css
-index 6e7699bb..11444b0b 100644
+index dc3111f1..978d5765 100644
 --- a/website/assets/secret/secret.css
 +++ b/website/assets/secret/secret.css
 @@ -92,8 +92,9 @@
@@ -520,7 +534,7 @@ index 6e7699bb..11444b0b 100644
  .stage .doors a[aria-current] { background: var(--sg-glow); color: var(--sg-on-glow); }
  .stage .h-stage > .h-wrap > :is(.doors, .screens) :focus-visible { outline-color: var(--sg-glow-hover); }
 diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
-index 69733b31..c2f8b6c1 100644
+index df9641f8..40bac8a6 100644
 --- a/website/assets/secret/secret.mjs
 +++ b/website/assets/secret/secret.mjs
 @@ -5,12 +5,11 @@
@@ -545,9 +559,9 @@ index 69733b31..c2f8b6c1 100644
  
  const WORD_COUNT = 6
  const AWAY = 10 * 60000                                 // so long Back brings back what a sender made, after they left these steps
--const MAKER = ['make', 'send', 'say', 'done']           // the steps of a sender: the form with the picture; after it was taken, 'say' with a passphrase and 'send' without; the end. The others are for who got something
-+const MAKER = ['make', 'send', 'say', 'done']           // a sender: the form; when the picture was taken, 'say' with a passphrase, else 'send'; the end
- const SCREENS = ['open', 'make', 'send', 'say', 'done', 'ask', 'read', 'ended', 'unknown', 'person', 'paste']
+-const MAKER = ['make', 'send', 'say', 'pair', 'done']   // the steps of a sender: the form with the picture; after it was taken, 'say' with a passphrase and 'send' without; 'pair', the two pictures of #522; the end. The others are for who got something
++const MAKER = ['make', 'send', 'say', 'pair', 'done']   // a sender: the form; when the picture was taken, 'say' with a passphrase, else 'send'; 'pair', two pictures (#522); the end
+ const SCREENS = ['open', 'make', 'send', 'say', 'pair', 'done', 'ask', 'read', 'ended', 'unknown', 'person', 'paste']
  const $ = id => document.getElementById(id)
  const box = document.querySelector('.sealed'), job = box.dataset
 -const doors = $('doors'), HOME = '/secret/', SHARE = '/secret/share/'       // the two doors are on /secret/ and /secret/share/, and not on a page for one job
@@ -577,7 +591,7 @@ index 69733b31..c2f8b6c1 100644
      }
      if (MAKER.includes(name)) { left = 0; clearTimeout(timer) } else away()
      enterStep()
-@@ -137,7 +136,7 @@ function clearReceived({ keep = false } = {}) {
+@@ -138,7 +137,7 @@ function clearReceived({ keep = false } = {}) {
      busy($('ask-button'), false)
  }
  const clear = () => { clearMine(); clearReceived() }
@@ -586,7 +600,7 @@ index 69733b31..c2f8b6c1 100644
  function away() {
      if (left || !('text' in mine)) return
      left = Date.now(); clearTimeout(timer); timer = setTimeout(clearMine, AWAY)
-@@ -176,7 +175,7 @@ const live = keepCard({ image: $('card'), changed: drawCard, taken: (card, how)
+@@ -177,7 +176,7 @@ const live = keepCard({ image: $('card'), changed: drawCard, taken: (card, how)
  /** What is in the form goes into the picture. A key waits for a pause, and a switch or another choice does not. */
  const feed = soon => { if (now === 'make') live.set(FORM(), { soon }) }
  const SAYS = { example: 'An example, until you type', making: 'Making it', ready: 'Ready. This is your message.', long: 'Too long, so there is no picture', words: 'The passphrase is empty', easy: 'The passphrase is too easy', error: 'There is no picture' }
@@ -595,7 +609,7 @@ index 69733b31..c2f8b6c1 100644
  function drawCard(state, more) {
      if (now !== 'make' || !SAYS[state]) return
      const card = live.now()
-@@ -474,10 +473,10 @@ $('with-address').addEventListener('change', drawNow)
+@@ -528,10 +527,10 @@ $('with-address').addEventListener('change', drawNow)
  const on = (id, f) => $(id).addEventListener('click', f)
  const newTab = e => e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
  doors?.addEventListener('click', e => {
@@ -608,7 +622,7 @@ index 69733b31..c2f8b6c1 100644
  })
  on('person-link', e => { if (!newTab(e) && held.pass && !leaveNote(held.pass, 'person')) { e.preventDefault(); held = {}; say('person-next', 'Your browser keeps no notes for us. Go there, and paste your link once more.') } })
  on('made-up', () => { $('secret').value = `${randomWords(2).join('-')}-${10 + randomBelow(90)}`; drawCount(); feed(true) })
-@@ -509,7 +508,7 @@ on('copy-secret', () => { if (!held.shown) reveal(true); copy(held.text, 'read-s
+@@ -567,7 +566,7 @@ on('copy-secret', () => { if (!held.shown) reveal(true); copy(held.text, 'read-s
  on('hide', () => reveal(!held.shown))
  
  // ---------- arriving and leaving ----------
@@ -758,10 +772,10 @@ index 6882f85e..93197147 100644
 +leaving(() => { live.clear(); file = made = sealed = null; $('text').value = '' }, begin)
  begin()
 diff --git a/website/data/features.json b/website/data/features.json
-index 878e9b6f..90d00251 100644
+index 49356a79..38b8c86c 100644
 --- a/website/data/features.json
 +++ b/website/data/features.json
-@@ -953,6 +953,12 @@
+@@ -959,6 +959,12 @@
            "since": "v0.2.13",
            "evidence": "`website/assets/app/accounts.mjs`, `website/assets/app/sealed-key.mjs`, `website/assets/app/login.js`, `tests/test_login.mjs`, `tests/test_accounts.mjs`, `tests/test_sealed_page.mjs` (Issues__Send #507, #486)"
          },
@@ -775,7 +789,7 @@ index 878e9b6f..90d00251 100644
            "feature": "Examples to open, since v0.2.21: /examples/ has nine files, one for each kind that /open/ shows, and seven messages, one in each drawing, all encrypted inside pictures that Send made; each one is pressed, dragged or downloaded, and opens; the files come from a public vault, and one that is not on our list is not opened",
            "status": "shipped",
 diff --git a/website/data/versions.json b/website/data/versions.json
-index 5278fd64..32482320 100644
+index 5a662aee..2cac545e 100644
 --- a/website/data/versions.json
 +++ b/website/data/versions.json
 @@ -6,6 +6,13 @@
@@ -784,14 +798,14 @@ index 5278fd64..32482320 100644
    "versions": [
 +    {
 +      "version": "v0.2.22",
-+      "date": "2026-12-26",
++      "date": "2026-12-27",
 +      "kind": "feature",
 +      "title": "Portuguese: to open a picture, to send a secret, and a card",
 +      "notes": "The page that opens pictures and the page for secrets speak Portuguese of Portugal with somebody whose browser does, and a link on both pages changes the language. Every sentence is there: the way in, what was opened, a zip, an access key, and what is wrong with a picture and what to do. What a sender wrote, and the names of files, stay as they are. The card creator can make the card in Portuguese too, with every word on the picture and six occasions. Who has another language loads nothing of it and sees no change. The words are in one file, so another language is another file."
 +    },
      {
        "version": "v0.2.21",
-       "date": "2026-12-26",
+       "date": "2026-12-27",
 diff --git a/website/pages/open/index.html b/website/pages/open/index.html
 index add35ba5..0919d682 100644
 --- a/website/pages/open/index.html

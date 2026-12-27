@@ -815,7 +815,7 @@ For Dinis to read, because he speaks it. **To change a sentence, say its number.
 | 690 | Save it where you keep passwords. Our page opens this link for anyone who also has the passphrase. | Guarda-o onde guardas as palavras-passe. A nossa página abre este link a quem também tiver as palavras secretas. |
 | 691 | This is … bytes too long. Make it shorter until the count is … or less, or share it in parts. Nothing was made. | Tem … bytes a mais. Encurta-o até a conta ser … ou menos, ou partilha-o em partes. Nada foi feito. |
 
-## B. New since the first list: before a page is ready, swapping keys, and who signed
+## B. New since the first list: before a page is ready, swapping keys, who signed, and a secret in two pictures
 
 | | English | Portuguese |
 |---|---|---|
@@ -906,3 +906,39 @@ For Dinis to read, because he speaks it. **To change a sentence, say its number.
 | B85 | This card is dated in the future. Check the clock of this device, or ask for the card again. | Este cartão tem uma data no futuro. Vê as horas deste aparelho, ou pede o cartão outra vez. |
 | B86 | This answer was made for another key, not for yours. Nothing was opened. Did you make it yourself? Then send it to the one who asked. | Esta resposta foi feita para outra chave, e não para a tua. Nada foi aberto. Foste tu que a fizeste? Então envia-a a quem te pediu. |
 | B87 | This answer is damaged, or it was changed. Nothing was opened. | Esta resposta está estragada, ou foi alterada. Nada foi aberto. |
+| B88 | Send it in two halves | Enviar em duas metades |
+| B89 | No passphrase: one picture with the data, one with its key, for two different ways. | Sem palavras secretas: uma imagem com os dados e outra com a chave, por dois caminhos diferentes. |
+| B90 | Send these two pictures two different ways | Envia estas duas imagens por dois caminhos diferentes |
+| B91 | For example the data in a chat, and the key in a mail. Neither picture opens anything alone. | Por exemplo, os dados num chat e a chave num email. Nenhuma das imagens abre nada sozinha. |
+| B92 | Copy the data | Copiar os dados |
+| B93 | Save the data | Guardar os dados |
+| B94 | Copy the key | Copiar a chave |
+| B95 | Save the key | Guardar a chave |
+| B96 | Never both the same way. | Nunca as duas pelo mesmo caminho. |
+| B97 | Whoever has both pictures can open the secret, as with one picture that holds everything. | Quem tiver as duas imagens consegue abrir o segredo, como se fosse uma só imagem com tudo. |
+| B98 | Pair …: the same mark is on both pictures. | Par …: a mesma marca está nas duas imagens. |
+| B99 | Making the two pictures. One moment. | A fazer as duas imagens. Um momento. |
+| B100 | The data is copied. Paste it in one chat. | Os dados estão copiados. Cola-os num chat. |
+| B101 | The key is copied. Send it another way than the data: a mail, or another app. | A chave está copiada. Envia-a por outro caminho: um email, ou outra aplicação. |
+| B102 | The data is saved. Send it one way. | Os dados estão guardados. Envia-os por um caminho. |
+| B103 | The key is saved. Send it another way than the data. | A chave está guardada. Envia-a por um caminho diferente do dos dados. |
+| B104 | Not copied. Save the picture, and send it from your app. | Não foi copiada. Guarda a imagem, e envia-a a partir da tua aplicação. |
+| B105 | There are no pictures: something went wrong. Go back, and try once more. | Não há imagens: alguma coisa correu mal. Volta atrás, e tenta outra vez. |
+| B106 | There are no pictures: this browser changes pictures, so they would not open. Try another browser. | Não há imagens: este navegador altera as imagens, e elas não iam abrir. Experimenta outro navegador. |
+| B107 | This page kept nothing. The two pictures of pair … may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens do par … podem estar ainda neste aparelho, e nos chats e emails por onde as enviaste. |
+| B108 | This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens podem estar ainda neste aparelho, e nos chats e emails por onde as enviaste. |
+| B109 | This is one half of a pair: the picture with the data. It needs its key picture too. (pair …) | Esta é metade de um par: a imagem com os dados. Falta a imagem com a chave. (par …) |
+| B110 | This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair …) | Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par …) |
+| B111 | Choose the picture with the key | Escolher a imagem com a chave |
+| B112 | Choose the picture with the data | Escolher a imagem com os dados |
+| B113 | … Choose the picture with the key now, or paste or drop it here. | … Agora escolhe a imagem com a chave, ou cola-a ou larga-a aqui. |
+| B114 | … Choose the picture with the data now, or paste or drop it here. | … Agora escolhe a imagem com os dados, ou cola-a ou larga-a aqui. |
+| B115 | These two pictures do not belong together: their marks are not the same. | Estas duas imagens não são do mesmo par: as marcas não são iguais. |
+| B116 | This half of a pair is damaged. Ask for both pictures again. | Esta metade de um par está estragada. Pede outra vez as duas imagens. |
+| B117 | This half of a pair holds a kind of secret that this page does not take. | Esta metade de um par tem um tipo de segredo que esta página não aceita. |
+| B118 | This is a secret to read. It opens on the page for secrets, which can talk to nobody. Going there | Isto é um segredo para ler. Abre na página de segredos, que não fala com ninguém. A ir para lá |
+| B119 | Your browser keeps no notes for us, so this page cannot pass the secret on. Open both pictures on the page Open a picture you got (/secret/). | O teu navegador não guarda notas para nós, por isso esta página não pode passar o segredo. Abre as duas imagens na página que abre imagens (/secret/). |
+| B120 | Anyone else who has both pictures can read it too. | Quem mais tiver as duas imagens também o consegue ler. |
+| B121 | These two pictures do not belong together. | Estas duas imagens não são do mesmo par. |
+| B122 | Ask for both pictures again. | Pede outra vez as duas imagens. |
+| B123 | This is … bytes too long. Make it shorter until the count is … or less. Nothing was made. | Tem … bytes a mais. Encurta-o até a conta ser … ou menos. Nada foi feito. |

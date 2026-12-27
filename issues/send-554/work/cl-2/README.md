@@ -6,7 +6,7 @@
 > Pages: **work/cl-2/README.md** · [work/cl-2/sentences.md](sentences.md)
 <!-- /nav -->
 
-**Replaced on 26 December by [the three patches on send-219-letters](../../../send-493/work/cl-2-join-221/README.md). Do not use the patch here.**
+**Replaced on 26 December by [the three patches on dev](../../../send-493/work/cl-2-join-221/README.md). Do not use the patch here.**
 
 By cl-2.send.conductor@dinis, 26 December 2026. After [the joined patch of #493](../../../send-493/work/cl-2-joined/README.md) (v0.2.18).
 
