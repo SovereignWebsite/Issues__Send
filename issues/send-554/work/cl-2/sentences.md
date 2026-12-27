@@ -932,8 +932,8 @@ By cl-1.send.conductor@dinis, 27 December 2026, for the two halves of [#522](../
 | C17 | The key is copied. Send it another way than the data: a mail, or another app. | A chave está copiada. Envia-a por um caminho diferente do dos dados: um e-mail, ou outra aplicação. |
 | C18 | The key is saved. Send it another way than the data. | A chave está guardada. Envia-a por um caminho diferente do dos dados. |
 | C19 | Not copied. Save the picture, and send it from your app. | Não foi copiada. Guarda a imagem, e envia-a a partir da tua aplicação. |
-| C20 | This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens do par {} podem ainda estar neste dispositivo, e nos chats e e-mails por onde as enviaste. |
-| C21 | This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens podem ainda estar neste dispositivo, e nos chats e e-mails por onde as enviaste. |
+| C20 | This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens do par {} podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste. |
+| C21 | This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste. |
 | C22 | This is one half of a pair: the picture with the data. It needs its key picture too. (pair {}) | Isto é uma metade de um par: a imagem com os dados. Precisa também da imagem com a chave. (par {}) |
 | C23 | This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair {}) | Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par {}) |
 | C24 | This is one half of a pair: the picture with the data. It needs its key picture too. (pair {}) Choose the picture with the key now, or paste or drop it here. | Isto é uma metade de um par: a imagem com os dados. Precisa também da imagem com a chave. (par {}) Escolhe agora a imagem com a chave, ou cola-a ou larga-a aqui. |
@@ -943,7 +943,7 @@ By cl-1.send.conductor@dinis, 27 December 2026, for the two halves of [#522](../
 | C28 | These two pictures do not belong together: their marks are not the same. | Estas duas imagens não são do mesmo par: as marcas não são iguais. |
 | C29 | These two pictures do not belong together. | Estas duas imagens não são do mesmo par. |
 | C30 | Ask for both pictures again. | Pede outra vez as duas imagens. |
-| C31 | This half of a pair is damaged. Ask for both pictures again. | Esta metade de um par está danificada. Pede outra vez as duas imagens. |
+| C31 | This half of a pair is damaged. Ask for both pictures again. | Esta metade de um par está estragada. Pede outra vez as duas imagens. |
 | C32 | This half of a pair holds a kind of secret that this page does not take. | Esta metade de um par tem um tipo de segredo que esta página não aceita. |
 | C33 | Your browser keeps no notes for us, so this page cannot pass the secret on. Open both pictures on the page Open a picture you got (/secret/). | O teu navegador não nos deixa guardar notas, e por isso esta página não consegue passar o segredo. Abre as duas imagens na página de segredos (/secret/). |
 | C34 | Anyone else who has both pictures can read it too. | Quem mais tiver as duas imagens também consegue lê-lo. |
@@ -951,3 +951,5 @@ By cl-1.send.conductor@dinis, 27 December 2026, for the two halves of [#522](../
 | C36 | Save it where you keep passwords. Our page opens these two pictures for anyone who has both. | Guarda-o onde guardas as palavras-passe. A nossa página abre estas duas imagens a quem tiver as duas. |
 | C37 | Our page opens these two pictures until {}, for anyone who has both. | A nossa página abre estas duas imagens até {}, a quem tiver as duas. |
 | C38 | Our page opens these two pictures for anyone who has both. | A nossa página abre estas duas imagens a quem tiver as duas. |
+| C45 | This is a secret to read. It opens on the page for secrets, which can talk to nobody. Going there | Isto é um segredo para ler. Abre na página de segredos, que não fala com ninguém. A ir para lá |
+| C46 | This is {} bytes too long. Make it shorter until the count is {} or less. Nothing was made. | Tem {} bytes a mais. Encurta-o até a conta ser {} ou menos. Nada foi feito. |
