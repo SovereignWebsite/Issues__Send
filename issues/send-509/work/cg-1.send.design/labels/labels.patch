@@ -1,0 +1,96 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index ac289cf..5594298 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -53,4 +53,44 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' list browser and tab n
+     } finally { await v.context.close() }
+ })
++// Seed after loading so no setting can affect the page that reads the list.
++for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and one-use notes without consuming them', async () => {
++    const translate = path.startsWith('/pt/') ? pt : s => s
++    const entries = [
++        ['localStorage', 'send.sgit.ai.api-base', 'Alternative source for the Send API'],
++        ['localStorage', 'send.sgit.ai.acct.moving-contacts', 'Reminder to finish moving contacts'],
++        ['sessionStorage', 'send.sgit.ai.contact', 'Contact chosen for the next send'],
++        ['sessionStorage', 'send.sgit.ai.for', 'Public key chosen for the next send'],
++        ['sessionStorage', 'send.sgit.ai.try-drive', 'Google Drive trial in this tab'],
++        ['sessionStorage', 'send.secret.done', 'Step to count after making or opening a secret']
++    ]
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await go(page, path)
++        const panel = page.locator('#browser-notes'), toggle = panel.locator(':scope > summary')
++        await toggle.waitFor({ timeout: WAIT })
++        await page.waitForLoadState('networkidle')
++        await page.evaluate(rows => {
++            for (const [scope, name] of rows) window[scope].setItem(name, 'sample-note')
++            sessionStorage.setItem('send.sgit.ai.contact.extra', 'sample-note')
++        }, entries)
++        v.sent.length = 0
++        await toggle.press('Enter')
++        for (const [scope, name, label] of entries) {
++            const lists = panel.locator('h3 + ul')
++            const row = (scope === 'localStorage' ? lists.first() : lists.last()).locator('li').filter({ hasText: translate(label) })
++            await row.waitFor({ timeout: WAIT })
++            assert.equal(await row.locator('code').isVisible(), false)
++            await row.locator('summary').press('Enter')
++            assert.equal(await row.locator('code').innerText(), name)
++        }
++        assert.ok((await panel.innerText()).includes(translate('Other entry')))
++        assert.doesNotMatch(await panel.innerHTML(), /sample-note|contact[.]extra/)
++        assert.ok(await page.evaluate(rows => rows.every(([scope, name]) => window[scope].getItem(name) === 'sample-note'), entries))
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        assert.equal(v.sent.length, 0)
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
++
+ // Synthetic records only. No keys or contact details are needed to count records.
+ async function seed(page) {
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 1e9316d..6b7d670 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -105,4 +105,10 @@ function browserNotes(accountKeys, tabOnly) {
+         ['send.sgit.ai.acct.tab', 'Account to use in this tab'],
+         ['send.sgit.ai.pass-on', 'Note for the next page'],
++        ['send.sgit.ai.api-base', 'Alternative source for the Send API'],
++        ['send.sgit.ai.acct.moving-contacts', 'Reminder to finish moving contacts'],
++        ['send.sgit.ai.contact', 'Contact chosen for the next send'],
++        ['send.sgit.ai.for', 'Public key chosen for the next send'],
++        ['send.sgit.ai.try-drive', 'Google Drive trial in this tab'],
++        ['send.secret.done', 'Step to count after making or opening a secret'],
+         ['sg.obs.off', 'Pause for counting visits'],
+         ['sg.obs.vid', 'Browser number for counting visits'],
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index 83ed048..b7ca4b4 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -7,6 +7,8 @@
+  "Account to use in this browser": "Conta a usar neste navegador",
+  "Account to use in this tab": "Conta a usar neste separador",
++ "Alternative source for the Send API": "Origem alternativa da API do Send",
+  "Browser number for counting visits": "Número do navegador para contar visitas",
+  "Choice about counting signed-in visits": "Escolha sobre a contagem de visitas com sessão iniciada",
++ "Contact chosen for the next send": "Contacto escolhido para o próximo envio",
+  "Contacts you can send to": "Contactos a quem podes enviar",
+  "Count unavailable": "Não foi possível contar",
+@@ -14,4 +16,5 @@
+  "Files and pictures that you saved: look in the folder for downloads.": "Ficheiros e imagens que guardaste: vê na pasta das transferências.",
+  "Go to the first page": "Ir para a primeira página",
++ "Google Drive trial in this tab": "Teste do Google Drive neste separador",
+  "Home page design": "Aspeto da página inicial",
+  "In this browser": "Neste navegador",
+@@ -32,4 +35,6 @@
+  "Pause for counting visits": "Pausa na contagem das visitas",
+  "Progress towards badges": "Progresso para ganhar distintivos",
++ "Public key chosen for the next send": "Chave pública escolhida para o próximo envio",
++ "Reminder to finish moving contacts": "Lembrete para terminar a transferência de contactos",
+  "Remove everything from this browser": "Tirar tudo deste navegador",
+  "Removing…": "A tirar…",
+@@ -42,4 +47,5 @@
+  "Sizes apply to settings and notes only, in UTF-8 bytes. Values and unfamiliar names stay hidden. Close and reopen to check again.": "Os tamanhos em bytes UTF-8 referem-se apenas às definições e notas. Os valores e nomes desconhecidos ficam ocultos. Fecha e volta a abrir para verificar de novo.",
+  "Something is left": "Ficou alguma coisa",
++ "Step to count after making or opening a secret": "Passo a contar depois de criar ou abrir um segredo",
+  "Storage name": "Nome no armazenamento",
+  "The history of this browser.": "O histórico deste navegador.",
