@@ -1,7 +1,7 @@
 # 594: Enter and Space on Paste or Choose folder open the file picker instead
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-385](../send-385/README.md) / **send-594**<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-222](../send-222/README.md) / **send-594**<br>
 > **[Comment on issue #594](https://github.com/SovereignWebsite/Issues__Send/issues/594)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-594/)
 <!-- /nav -->
 
