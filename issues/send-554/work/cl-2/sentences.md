@@ -906,3 +906,48 @@ For Dinis to read, because he speaks it. **To change a sentence, say its number.
 | B85 | This card is dated in the future. Check the clock of this device, or ask for the card again. | Este cartão tem uma data no futuro. Vê as horas deste aparelho, ou pede o cartão outra vez. |
 | B86 | This answer was made for another key, not for yours. Nothing was opened. Did you make it yourself? Then send it to the one who asked. | Esta resposta foi feita para outra chave, e não para a tua. Nada foi aberto. Foste tu que a fizeste? Então envia-a a quem te pediu. |
 | B87 | This answer is damaged, or it was changed. Nothing was opened. | Esta resposta está estragada, ou foi alterada. Nada foi aberto. |
+
+## C. A secret in two pictures, the data and its key
+
+By cl-1.send.conductor@dinis, 27 December 2026, for the two halves of [#522](../../../send-522/README.md). "{}" stands for what changes.
+
+| | English | Portuguese |
+|---|---|---|
+| C1 | Send it in two halves | Enviar em duas metades |
+| C2 | No passphrase: one picture with the data, one with its key, for two different ways. | Sem palavras secretas: uma imagem com os dados, outra com a chave, para dois caminhos diferentes. |
+| C3 | Send these two pictures two different ways | Envia estas duas imagens por dois caminhos diferentes |
+| C4 | For example the data in a chat, and the key in a mail. Neither picture opens anything alone. | Por exemplo, os dados num chat e a chave num e-mail. Nenhuma das imagens abre nada sozinha. |
+| C5 | Copy the data | Copiar os dados |
+| C6 | Save the data | Guardar os dados |
+| C7 | Copy the key | Copiar a chave |
+| C8 | Save the key | Guardar a chave |
+| C9 | Never both the same way. | Nunca as duas pelo mesmo caminho. |
+| C10 | Whoever has both pictures can open the secret, as with one picture that holds everything. | Quem tiver as duas imagens consegue abrir o segredo, como com uma só imagem que tem tudo. |
+| C11 | Making the two pictures. One moment. | A fazer as duas imagens. Um momento. |
+| C12 | Pair {}: the same mark is on both pictures. | Par {}: a mesma marca está nas duas imagens. |
+| C13 | There are no pictures: this browser changes pictures, so they would not open. Try another browser. | Não há imagens: este navegador altera as imagens, e assim não abririam. Tenta outro navegador. |
+| C14 | There are no pictures: something went wrong. Go back, and try once more. | Não há imagens: alguma coisa correu mal. Volta atrás, e tenta outra vez. |
+| C15 | The data is copied. Paste it in one chat. | Os dados estão copiados. Cola-os num chat. |
+| C16 | The data is saved. Send it one way. | Os dados estão guardados. Envia-os por um caminho. |
+| C17 | The key is copied. Send it another way than the data: a mail, or another app. | A chave está copiada. Envia-a por um caminho diferente do dos dados: um e-mail, ou outra aplicação. |
+| C18 | The key is saved. Send it another way than the data. | A chave está guardada. Envia-a por um caminho diferente do dos dados. |
+| C19 | Not copied. Save the picture, and send it from your app. | Não foi copiada. Guarda a imagem, e envia-a a partir da tua aplicação. |
+| C20 | This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens do par {} podem ainda estar neste dispositivo, e nos chats e e-mails por onde as enviaste. |
+| C21 | This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by. | Esta página não guardou nada. As duas imagens podem ainda estar neste dispositivo, e nos chats e e-mails por onde as enviaste. |
+| C22 | This is one half of a pair: the picture with the data. It needs its key picture too. (pair {}) | Isto é uma metade de um par: a imagem com os dados. Precisa também da imagem com a chave. (par {}) |
+| C23 | This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair {}) | Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par {}) |
+| C24 | This is one half of a pair: the picture with the data. It needs its key picture too. (pair {}) Choose the picture with the key now, or paste or drop it here. | Isto é uma metade de um par: a imagem com os dados. Precisa também da imagem com a chave. (par {}) Escolhe agora a imagem com a chave, ou cola-a ou larga-a aqui. |
+| C25 | This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair {}) Choose the picture with the data now, or paste or drop it here. | Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par {}) Escolhe agora a imagem com os dados, ou cola-a ou larga-a aqui. |
+| C26 | Choose the picture with the key | Escolher a imagem com a chave |
+| C27 | Choose the picture with the data | Escolher a imagem com os dados |
+| C28 | These two pictures do not belong together: their marks are not the same. | Estas duas imagens não são do mesmo par: as marcas não são iguais. |
+| C29 | These two pictures do not belong together. | Estas duas imagens não são do mesmo par. |
+| C30 | Ask for both pictures again. | Pede outra vez as duas imagens. |
+| C31 | This half of a pair is damaged. Ask for both pictures again. | Esta metade de um par está danificada. Pede outra vez as duas imagens. |
+| C32 | This half of a pair holds a kind of secret that this page does not take. | Esta metade de um par tem um tipo de segredo que esta página não aceita. |
+| C33 | Your browser keeps no notes for us, so this page cannot pass the secret on. Open both pictures on the page Open a picture you got (/secret/). | O teu navegador não nos deixa guardar notas, e por isso esta página não consegue passar o segredo. Abre as duas imagens na página de segredos (/secret/). |
+| C34 | Anyone else who has both pictures can read it too. | Quem mais tiver as duas imagens também consegue lê-lo. |
+| C35 | Save it where you keep passwords. Our page opens these two pictures until {}, for anyone who has both. | Guarda-o onde guardas as palavras-passe. A nossa página abre estas duas imagens até {}, a quem tiver as duas. |
+| C36 | Save it where you keep passwords. Our page opens these two pictures for anyone who has both. | Guarda-o onde guardas as palavras-passe. A nossa página abre estas duas imagens a quem tiver as duas. |
+| C37 | Our page opens these two pictures until {}, for anyone who has both. | A nossa página abre estas duas imagens até {}, a quem tiver as duas. |
+| C38 | Our page opens these two pictures for anyone who has both. | A nossa página abre estas duas imagens a quem tiver as duas. |
