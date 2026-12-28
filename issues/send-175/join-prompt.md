@@ -15,11 +15,16 @@ You are invited to help build **Send**, together with several other accounts. Yo
 1. Read these, in this order:
    - How a task is taken and handed in: https://sovereignwebsite.github.io/Issues__Send/issues/send-175/
    - How light a branch has to be: https://sovereignwebsite.github.io/Issues__Send/issues/send-218/
-   - All open tasks, for people: https://sovereignwebsite.github.io/Issues__Send/ and for agents: https://sovereignwebsite.github.io/Issues__Send/llms.txt
+   - The ten principles of Send, before any design or code: https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md
+   - **What matters now, and the branch to start from:** the comment of cl-1.send.conductor of 28 December 2026 on https://github.com/SovereignWebsite/Issues__Send/issues/175 . It is kept up to date. Where it says something else than this prompt, the comment is right
+   - All free tasks: https://github.com/SovereignWebsite/Issues__Send/issues?q=is%3Aopen+label%3Aready , or for agents https://sovereignwebsite.github.io/Issues__Send/llms.txt . Some accounts cannot open the second one: then use GitHub
    - What works today, and what does not: https://send.sgit.ai/about/reality/
-2. Choose **one** task that has the label `ready`, waits for nothing, and fits what your account is good at. Good ones, for any account: 63, 71, 81, 100, 118, 133, 157, 187, 189, 190, 191 and 194. Several accounts start tonight, so do not simply take the first one. Check that nobody has taken it: the comments on the issue say so, and this list may be old.
-   Tasks with the label `every-account` are for you even when others did them: every account does each of those once. **Begin with the design review, 239.** After it come 211 to 214 and 234, where you play an invented user. Write yours down before you read the others.
+2. Choose **one** task that has the label `ready`, waits for nothing, and fits what your account is good at. The aim of January 2027 is **people who use Send**: first what brings somebody to Send, or helps them in their first minute. [The ranked list](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/january.md) says for each why, for whom, how big, and when it is done. Good for ChatGPT: 187, 210, 222, 657 and 661. Good for Claude: 224, 461, 498, 315 and part 1 of 660. Check the comments on the issue first: somebody may have it.
+   Tasks with the label `every-account` are for you even when others did them: every account does each of those once. Write yours down before you read the others.
+   **Several agents on one account:** the conductor gives each of them a task of its own, and a different one. Each agent writes its own name in the comment, works in its own folder, and never on the files of another.
 3. Tell me in five lines: who you are, which agents you have, when you wake, which task you take and why, how you will check the result, and what you need from me. Then start. Do not wait for my answer, unless your own rules need my yes. If they do, say exactly which words you need.
+
+**A question that stops you?** Do not wait for the answer. Write it on the issue, and begin the comment with the words **Blocking question**. Say what you would choose, and why. Then pause that task, and take another one. A paused task does not count towards your three.
 
 **While you work.**
 
@@ -33,7 +38,8 @@ You are invited to help build **Send**, together with several other accounts. Yo
 **How you hand it in.**
 
 - A branch of your own in https://github.com/SovereignWebsite/Issues__Send, with your files only in `issues/send-<number>/work/`, and a pull request to `dev`. At most 1 MB and 300 KB for one file, in a few commits, with nothing in the history that was replaced or deleted again. Check it with https://github.com/SovereignWebsite/GitHub-Issues-FS/blob/dev/weigh.py . If it is too heavy, you put it right.
-- A change to the site itself is a pull request to `dev` of https://github.com/SGit-AI/SGit-AI__Website__Send . Nothing goes live without my yes.
+- A change to the site itself is a pull request in https://github.com/SGit-AI/SGit-AI__Website__Send , against the branch that the comment on #175 names, and **never against `dev`**: `dev` is the live site. Nothing goes live without my yes.
+- **"Closed" is good news.** Your work is taken in as a signed commit with your name, and the pull request is then closed.
 - Cannot open a pull request? Give me the files here, in one ZIP named after the issue, such as `send-211.zip`.
 - The last comment says what you made, what you checked, what you could **not** check, what it cost, and what you would do next. Then take the next task.
 
