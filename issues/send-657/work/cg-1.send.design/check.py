@@ -16,9 +16,24 @@ with sync_playwright() as pw:
         def hit(selector):
             p.focus('#'+selector)
             p.keyboard.press('Enter')
+        def check_row(row,stopped,place):
+            label={'en':['Link active','Link stopped'],'pt':['Link ativo','Link parado']}[lang][stopped]
+            item=p.locator('#'+row)
+            assert item.locator('.tag').inner_text()==label
+            assert item.locator('.folders').inner_text()==place
+            assert item.inner_text().index(label)<item.inner_text().index(place)
+            assert item.evaluate("""r=>{
+                const a=r.querySelector('.tag'), b=r.querySelector('.folders')
+                const x=a.getBoundingClientRect(), y=b.getBoundingClientRect()
+                return (a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)
+                    && (x.right<=y.left || x.bottom<=y.top)
+            }""")
         def fit():
             bad=p.evaluate("""()=>[document.documentElement,...document.querySelectorAll('main,header,dialog,button,aside,dl,details')].filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+1).map(n=>[n.tagName,n.id,n.scrollWidth,n.clientWidth])""")
             assert not bad,(w,theme,lang,size,bad)
+            assert 'persona' in p.inner_text('#who').lower()
+            assert 'identit' not in p.inner_text('body').lower()
+            assert 'identidad' not in p.inner_text('body').lower()
             assert not errors,errors
         p.evaluate("n=>document.documentElement.style.fontSize=n+'%'",size)
         if lang=='pt': hit('lang')
@@ -29,6 +44,11 @@ with sync_playwright() as pw:
         fit()
         assert p.locator('.row').count()==10
         assert not p.locator('#r1').inner_text().count('.txt')
+        coast='Coast' if lang=='en' else 'Costa'
+        port='Harbour' if lang=='en' else 'Porto'
+        check_row('r0',False,coast)
+        check_row('r4',True,coast)
+        check_row('r2',False,port)
         hit('r1')
         fit()
         assert not p.locator('#preview').count()
@@ -51,6 +71,7 @@ with sync_playwright() as pw:
         assert p.inner_text('#text')
         p.keyboard.press('Escape')
         p.wait_for_function("document.activeElement.id==='r1'")
+        check_row('r1',True,port)
         hit('f2')
         assert p.locator('.row').count()==2
         hit('who')
