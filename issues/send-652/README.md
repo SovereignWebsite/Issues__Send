@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-652**<br>
-> **[Comment on issue #652](https://github.com/SovereignWebsite/Issues__Send/issues/652)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-652/)
+> **[Comment on issue #652](https://github.com/SovereignWebsite/Issues__Send/issues/652)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-652/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 28 December 2026: "when I drop the page, it flickered, and then it gave me a message saying, 'Oh, I'm processing it,' and then it flickered, and then it went to the other page [...] once I drop, almost that should start to take over the UI, because I shouldn't be able to click on almost anything else. I should be able to see that something is happening. In fact, I should be able to even see the technical, from little details to lots of details of actually exactly what's happening. And then from there on, we should be following it and what's happening next."
