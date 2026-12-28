@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-492](../send-492/README.md) / **send-722**<br>
-> **[Comment on issue #722](https://github.com/SovereignWebsite/Issues__Send/issues/722)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-722/)
+> **[Comment on issue #722](https://github.com/SovereignWebsite/Issues__Send/issues/722)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-722/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 **In one line:** when a picture does not open, the page says why in words that are true and that help; and three examples show it, so that anybody can see it before it happens to them.
