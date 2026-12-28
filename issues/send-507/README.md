@@ -5,6 +5,8 @@
 > **[Comment on issue #507](https://github.com/SovereignWebsite/Issues__Send/issues/507)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-507/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** not a login page, but "choose an identity, then a place" (this browser or Google). Choosing an identity is a click, for this tab ([PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md), principles 2 and 3; [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605)).
+
 > Dinis, 26 Dec 2026: "we basically need a full-blown login page"
 
 > Dinis, 26 Dec 2026: "We have almost a passwordless, ephemeral identity [...] you create an account that only exists in this browser, and then you can create an account that exists with Google Drive"

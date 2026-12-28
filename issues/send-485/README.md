@@ -5,6 +5,8 @@
 > **[Comment on issue #485](https://github.com/SovereignWebsite/Issues__Send/issues/485)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-485/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** the Keys line (passkeys, devices, the way back) no longer holds. An identity has keys from its first second, can have several, and can leave as one file. See [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md) and [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 > Dinis, 26 Dec 2026: "an area I would like us to focus next is on the user area and the files and passkey management since we have a place to save them (each with different levels of security and usability). Basically we need for a way of the user to be able to login and manage all its files, secrets and usage (across devices)"
 
 ## Today

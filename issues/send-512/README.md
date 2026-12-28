@@ -5,6 +5,8 @@
 > **[Comment on issue #512](https://github.com/SovereignWebsite/Issues__Send/issues/512)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-512/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** "the same account" reads "the same identity": one person has many ([PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md), principle 1).
+
 > **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
 
 > Dinis, 26 Dec 2026: "we can actually use the first one to give short-lived identities to agents"

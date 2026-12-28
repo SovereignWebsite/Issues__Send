@@ -5,6 +5,8 @@
 > **[Comment on issue #315](https://github.com/SovereignWebsite/Issues__Send/issues/315)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-315/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** the question for Dinis on a passphrase as the first choice is answered by [#522](https://github.com/SovereignWebsite/Issues__Send/issues/522): no passphrase. Live today: pictures sealed with words still open on send.sgit.ai.
+
 Part of [send-164](../send-164/). From the security read of v0.1.22. Both are low, both are public, and neither stops the release.
 
 ## 1. Let the strict page do the opening
