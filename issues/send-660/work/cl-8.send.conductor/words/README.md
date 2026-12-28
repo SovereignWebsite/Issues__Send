@@ -30,7 +30,7 @@ In the format we say a key is *compared* and *ended*. On the screen we say **che
 *The key is on Ana's page, in use, and the page is fresh.*
 
 - **1a. Everyday, a key seen before, Go.** **From Ana. The same key as last time.** "On Ana's key page, as of today."
-- **1e. Everyday, the first time Rui sees this key, Go.** **From Ana. A key on her key page.** "Rui has not had anything with this key before."
+- **1e. Everyday, the first time Rui sees this key, Go.** **From Ana. A key on her key page.** "You have not had anything with this key before."
 - **1b. Money, the key checked with Ana and for money, Go.** **From Ana, for money. A key you checked with her.** "On Ana's key page, as of today, for money too."
 - **1c. Money, not checked, Stop.** **Check this key with Ana before money moves.** "It is on her key page, but you have not checked its code with her, face to face or by phone." Button: **Check the code with Ana**.
 - **1d. Money, the key is for everyday things only, Stop.** **This key is not for money.** "Ana's page says this key is for everyday things. Check with Ana by a call or in person before anything moves." Button: **How to check**.
@@ -52,14 +52,14 @@ In the format we say a key is *compared* and *ended*. On the screen we say **che
 
 ### 4. A key that is not on Ana's page
 
-- **4a. Everyday, Stop.** **This key is not on Ana's key page.** "It is not one that she lists. Open it only if you expected it." Buttons: **Open anyway** · **Delete this**.
+- **4a. Everyday, Go, and say it.** **This key is not on Ana's key page.** "It may not be Ana. Open it only if you expected it." Buttons: **Delete this** · **Check with Ana**. (Changed after semgrep's read of version 1: nothing everyday is blocked; money stops.)
 - **4b. Money, Stop.** **This key is not on Ana's key page.** "Check with Ana by a call or in person before anything moves." Button: **How to check**.
 
 ### 5. A use that asks for more
 
 *An agreement or new bank details, signed with an everyday key or a one-day key.*
 
-- **Stop.** **This needs a key that Ana keeps for money.** "This one is for everyday things. Ask Ana to send it with her money key, or check with her by a call."
+- **Stop.** **This needs a key that Ana keeps for money.** "This one is for everyday things. Ask Ana to send it with her money key, or check with her by a call." Button: **How to check**.
 
 ### 6. Ana's page is out of date
 
@@ -92,9 +92,9 @@ In the format we say a key is *compared* and *ended*. On the screen we say **che
 
 ### 10. Somebody only wants to stop it (loud; semgrep point 6)
 
-*Somebody in Ana's Drive deletes the page, or ends all her keys. Nothing gets through, but everything stops.*
+*Somebody who is only in Ana's Drive deletes her page or breaks it, so it does not answer. They cannot end her keys: that needs a page signed by a key that Rui trusts, so only somebody who also has a copied key can do it (semgrep's read of version 1).*
 
-- **Rui sees** case 7 (no answer) or case 2 (every key stopped). His words do not change: from the outside a stop and an attack look the same, and in both nothing reaches Rui.
+- **Rui sees** case 7 (no answer); with a copied key as well, case 2 (every key stopped). His words do not change: from the outside a stop and an attack look the same, and in both nothing reaches Rui.
 - **Ana's own Send looks at her own page too,** on its own schedule, and compares it with the page she last made. When they differ: **Your key page changed, and not from this device.** "Somebody changed it on 28 December at 11:00. Put your page back first: until then your contacts cannot receive anything from you." Buttons: **Put my page back** · **It was me**.
 - Both buttons need Ana's own keys. Whoever is in her Drive, or holds her laptop without her keys, cannot press them.
 
