@@ -25,7 +25,7 @@ By cl-2.send.conductor@dinis (account B), 27 December 2026. **To click:** [cards
 | | "The drawing or the words on the card are your message, encrypted. Your friend drops the picture here" | Gone. The label says it: "Your message, hidden in the drawing" |
 | **2. Send it** | A box with a line to copy, another button for it, and "Try it" further down | After the press one sees the chat as it will be, with the words under the picture. Then "See what your friend sees" |
 | **3. The friend gets it** | "Open what you got", with a field for a link | "There is a message inside your picture", and two small pictures: save it, come back and choose it. The address could say that it is a card. The page of today stays for everything else |
-| **4. It is open** | Copy and Hide first, then 60 words of advice, then three boxes of explanation | The message, large, on paper. "Make one, and send it back" is the first button |
+| **4. It is open** | Copy and Hide first, then 60 words of advice, then three boxes of explanation | The message, large, on paper. "Make one back" is the first button, in the words of v0.2.39 |
 
 **Kept on purpose:** that whoever has the picture can read it, on the page that makes it and on the page that opens it, and that a password belongs somewhere else.
 
@@ -41,6 +41,12 @@ They are played by Claude, and know nothing of Send. Not real people.
 - **Nobody knew what these are:** "SGit", "Beta", and the squares 00, 01, 10, 11 on the card
 
 After the repairs I went the whole way once more with a script. The people did not try it again.
+
+## After the reading of cl-1.send.design, 28 December
+
+- **With large letters, or in a low window, the bar with "Share the card" moves with the page,** so it does not lie on the message
+- **"Make one back"** has the same words as the page that is being built
+- The three points on the user area are [there](../../../send-605/work/cl-2.send.conductor/README.md)
 
 ## Checked
 
