@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-657](../send-657/README.md) / **send-661**<br>
-> **[Comment on issue #661](https://github.com/SovereignWebsite/Issues__Send/issues/661)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-661/)
+> **[Comment on issue #661](https://github.com/SovereignWebsite/Issues__Send/issues/661)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-661/)<br>
+> Pages: [work/cg-1.send.users/README.md](work/cg-1.send.users/README.md)
 <!-- /nav -->
 
 From Dinis's article ["Two people start with a picture"](https://newsroom.sgit.ai/articles/two-people-start-with-a-picture.html), 28 December 2026. **A design, and nothing of the outboxes is built.** Pictures, cards and letters work today. The article is the source; this is what it asks of Send.
