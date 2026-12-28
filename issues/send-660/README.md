@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-660**<br>
 > **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
-> Pages: [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md) · [work/cl-8.send.conductor/README.md](work/cl-8.send.conductor/README.md)
+> Pages: [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md) · [work/cl-8.send.conductor/README.md](work/cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/words/README.md](work/cl-8.send.conductor/words/README.md)
 <!-- /nav -->
 
 From Dinis's article ["Here are my keys, and what each one is for"](https://newsroom.sgit.ai/articles/here-are-my-keys.html), 28 December 2026. **A design, and nothing of it is built.** The article is the source; this is what it asks of Send.
