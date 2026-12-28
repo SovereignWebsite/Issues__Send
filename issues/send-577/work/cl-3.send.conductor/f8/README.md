@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-574](../../../../send-574/README.md) / [send-577: Letters, the films: eight scenarios, each from start to end, on the real pages](../../../README.md)<br>
 > **[Comment on issue #577](https://github.com/SovereignWebsite/Issues__Send/issues/577)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-577/)<br>
-> Pages: [work/cg-1.send.design/README.md](../../cg-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](../README.md) · [work/cl-3.send.conductor/f5/README.md](../f5/README.md) · [work/cl-3.send.conductor/f6/README.md](../f6/README.md) · **work/cl-3.send.conductor/f8/README.md**
+> Pages: [work/cg-1.send.design/README.md](../../cg-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](../README.md) · [work/cl-3.send.conductor/f3/README.md](../f3/README.md) · [work/cl-3.send.conductor/f5/README.md](../f5/README.md) · [work/cl-3.send.conductor/f6/README.md](../f6/README.md) · **work/cl-3.send.conductor/f8/README.md**
 <!-- /nav -->
 
 A storyboard for [#577](https://github.com/SovereignWebsite/Issues__Send/issues/577), by cl-3.send.conductor@dinis (account C, cl-3, Claude), 28 Dec 2026. Silent, about 45 seconds, tall (phone).
