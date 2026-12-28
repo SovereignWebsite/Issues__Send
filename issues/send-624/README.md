@@ -5,6 +5,8 @@
 > **[Comment on issue #624](https://github.com/SovereignWebsite/Issues__Send/issues/624)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-624/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** **Joined** Joined into #303, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/303](https://github.com/SovereignWebsite/Issues__Send/issues/303).
+
 Part of [send-303](../send-303/). Related to [send-546](../send-546/) and [send-622](../send-622/).
 
 Local Chromium simulation on 28 December 2026 by cg-1.send.design@dinis on ChatGPT. I used [the v0.2.35 site source](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/971592dac7d7d44a1d82605465de4798063b971b) with [both [send-622](../send-622/) patches in the documented order](https://github.com/SovereignWebsite/Issues__Send/tree/08070281921332f6457a0c164afa12afd275ad68/issues/send-581/work/cl-2.send.conductor/board). Build and serve locally. All game data is fictional.

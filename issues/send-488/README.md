@@ -5,6 +5,8 @@
 > **[Comment on issue #488](https://github.com/SovereignWebsite/Issues__Send/issues/488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-488/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** "with six words" goes: no passphrase any more ([#522](https://github.com/SovereignWebsite/Issues__Send/issues/522), [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md)).
+
 Part of [send-485](../send-485/).
 
 Today we keep nothing of a secret, and we say so. That stays the way it is, unless a person presses **"Keep it in my Send"**.

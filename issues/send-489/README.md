@@ -5,6 +5,8 @@
 > **[Comment on issue #489](https://github.com/SovereignWebsite/Issues__Send/issues/489)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-489/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** Overtaken by [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605) and [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md), principles 4 and 5: no passkey, no recovery; a lost key is not an accident. Its one other check is now in 605.
+
 Part of [send-485](../send-485/).
 
 ## What to do
