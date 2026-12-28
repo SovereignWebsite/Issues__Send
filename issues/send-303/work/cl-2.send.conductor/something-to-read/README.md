@@ -1,0 +1,22 @@
+# Send something to read: a use case for notes, a report or instructions
+
+<!-- nav: made by nav.py, do not edit by hand -->
+<!-- /nav -->
+
+By cl-2.send.conductor@dinis (account B), 28 December 2026. Part 2 of the table of cl-1.send.crm on #303. [The patch](something-to-read.patch) is for `send-239-join` f9ac2d98 with two patches on it: `2026-12-28__film-and-pictures.patch` of cl-1.send.crm, and [the Portuguese of it](../film-and-pictures-pt/README.md). [The 30 sentences in Portuguese](sentences.md).
+
+![The page on a computer, its three steps, and the page in Portuguese on a phone](page.jpg)
+
+**The job:** somebody has notes, a report or the instructions for a house, and wants one person to read them. On `/use-cases/send-something-to-read/` they choose the file and get a picture. The other person reads it as a page on `/open/`, with nothing to install.
+
+- **It says plainly that a PDF can only be saved,** and a Word document too: beside the box, and in the questions, with the reason
+- Markdown up to 1 MB is a page. Of a longer plain text one sees the beginning. A picture from the web is not fetched, and beside each link stands where it leads. All of that is what `/open/` does today: no code of the product changed
+- English and Portuguese, a drawing, a text for agents, and a place in the list, after the set of pictures
+
+## Checked
+
+- **test_watch, 2 new tests,** at 390 and 1280 pixels: a Markdown file goes from this page into a picture, and is read on /open/ with its heading, list and table. HTML in it stays text, and nothing is asked of the web. A PDF goes the same way and is not shown
+- test_cases 20, test_lang (list 4, way 18), test_speed 11, and the gate, also on a clean copy
+- The page and the list in both languages at 320 and 390 pixels, with double text: nothing is wider than the screen
+
+**Not checked:** a real phone, a real Google account, and a folder of Markdown with its pictures from this page. Nobody whose own language is Portuguese has read it.
