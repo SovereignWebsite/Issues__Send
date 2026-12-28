@@ -1,4 +1,4 @@
-"""A key page, version 1.1: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
+"""A key page, version 1.1.1: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
 
 This is the format of README.md written as code, so that the made-up pages in test_keypage.py can prove that each rule
 refuses what it should. It is not code for the site (security, point 10). It needs Python 3 and `cryptography`.
@@ -24,8 +24,11 @@ MINUTE, HOUR, DAY = 60, 3600, 86400
 AHEAD = 5 * MINUTE                      # a date at most five minutes ahead of the reader's clock (security, point 2; cl-8 R6)
 MAX_FRESH = 30 * DAY                    # a page says it is fresh for at most 30 days
 LOOK_EVERY = 6 * HOUR                   # the reader looks on its own schedule, about four times a day (security, point 3)
-MAX_SIZE = 3500
-MAX_ENTRIES = 16
+MAX_SIZE = 8000                         # room for 16 keys in use and 200 ends (1.1.1)
+MAX_ENTRIES = 32                        # full entries on the page; ended ones may leave (1.1.1)
+MAX_IN_USE = 16                         # the limit of 16 counts keys in use (1.1.1)
+MAX_ENDS = 200                          # the list of ends: card id, time and reason, 21 bytes each, never dropped
+MAX_FIRST = 1_000_000                   # the first page a reader takes has a number of at most this (1.1.1)
 MAX_SIGNATURES = 4
 MAX_JUMP = 1000                         # a page number may jump at most this far past the last one seen (B)
 N_P256 = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
@@ -73,6 +76,7 @@ class Page:
     place: str
     for_whom: bytes
     entries: list
+    ends: dict              # card id -> (time, reason): the list of ends, signed with the page (1.1.1)
     signatures: list        # (card id of the signer, 64-byte signature)
     body_hash: bytes = b""  # SHA-256 of the label and the signed part: what `previous` names
     digest: bytes = b""     # SHA-256 of body_hash and who signed: what "the same page" means (F)
@@ -95,8 +99,10 @@ class Contact:
     trusted: dict = field(default_factory=dict)     # card id -> (encrypt SPKI, point, "compared" or "together")
     vouched: set = field(default_factory=set)       # card ids that first came on a page signed by a key this reader had compared
     page: Page = None                   # the last page taken, kept until it is out of date
-    last_look: int = 0
+    last_look: int = 0                  # the latest look that took a page: it only ever goes up (1.1.1)
+    last_try: int = 0                   # the latest look, taken or not: only for the schedule
     latest: int = 0                     # the latest time this reader has seen a page made: its clock never goes behind it
+    clock_put_right: int = 0            # when the owner of this device said its clock is right now; money waits until a later page
 
 
 # ---- writing (for the made-up examples, and for the owner) -------------------------------------------------------------
@@ -108,12 +114,21 @@ def _text(value, limit):
     return bytes([len(raw)]) + raw
 
 
-def write_body(page_id, sequence, made, fresh_until, previous, place, for_whom, entries, flags=0):
+def write_body(page_id, sequence, made, fresh_until, previous, place, for_whom, entries, flags=0, ends=(), check=True):
+    """ends: lines (card id, time, reason) of keys that have left the page. Every ended entry gets its line too.
+    check=False only lets the tests write a page that a reader must refuse."""
     out = struct.pack(">BB16sIII32s", VERSION, flags, page_id, sequence, made, fresh_until, previous)
     out += _text(place, 100) + for_whom + bytes([len(entries)])
     for e in entries:
+        if check and (e.uses == 0 or e.uses & ~USES):
+            raise ValueError("a use that this version does not know")      # when writing as when reading (1.1.1)
         out += e.card_id + e.encrypt_fp + e.point + struct.pack(">BIIIB", e.uses, e.since, e.until, e.ended, e.reason)
         out += _text(e.label, 32)
+    lines = {cid: (t, why) for cid, t, why in ends}
+    lines.update({e.card_id: (e.ended, e.reason) for e in entries if e.ended})
+    out += bytes([len(lines)])
+    for cid in sorted(lines):
+        out += cid + struct.pack(">IB", *lines[cid])
     return out
 
 
@@ -162,6 +177,16 @@ def _clean_label(label):
     for ch in label:
         if ch in FORBIDDEN or unicodedata.category(ch) in ("Cc", "Cf"):
             raise Refused("A label on this key page has hidden or control characters.")
+
+
+def in_use(e, made, now=None):
+    """One rule for signing and for vouching (1.1.1): not ended, begun by the time the page was made, and not past its
+    "until" then, nor by the reader's own clock."""
+    if e.ended or e.since > made:
+        return False
+    if e.until and (e.until <= made or (now is not None and e.until <= now)):
+        return False
+    return True
 
 
 def _public_key(point):
@@ -222,6 +247,27 @@ def parse(data, now):
         _clean_label(label)
         _public_key(point)
         entries.append(Entry(cid, efp, point, uses, since, until, ended, reason, label))
+    if sum(1 for e in entries if not e.ended) > MAX_IN_USE:
+        raise Refused("This key page lists too many keys in use.")
+    n_ends = r.byte()
+    if n_ends > MAX_ENDS:
+        raise Refused("This key page lists too many ends.")
+    ends, order = {}, []
+    for _ in range(n_ends):
+        cid, t, why = r.take(16), r.u32(), r.byte()
+        if cid in ends:
+            raise Refused("This key page lists one end twice.")
+        if why not in REASONS or why == 0 or t == 0 or t > made + AHEAD:
+            raise Refused("An end on this key page does not add up.")
+        ends[cid] = (t, why)
+        order.append(cid)
+    if order != sorted(order):
+        raise Refused("The ends on this key page are not in their one order.")
+    for e in entries:
+        if e.ended and ends.get(e.card_id) != (e.ended, e.reason):
+            raise Refused("A key that ended is missing from the list of ends, or its end there is not the same.")
+        if not e.ended and e.card_id in ends:
+            raise Refused("A key in use is also in the list of ends.")
     body = data[:r.at]
     n = r.byte()
     if not 1 <= n <= MAX_SIGNATURES:
@@ -238,8 +284,8 @@ def parse(data, now):
     for signer, sig in signatures:
         if signer not in by_id:
             raise Refused("This key page is signed by a key that it does not list.")
-        if by_id[signer].ended:
-            raise Refused("This key page is signed by a key that has ended.")              # H
+        if not in_use(by_id[signer], made):
+            raise Refused("This key page is signed by a key that is not in use.")          # H, and its dates (1.1.1)
         if int.from_bytes(sig[32:], "big") > N_P256 // 2:
             raise Refused("A signature on this key page is not in its one form.")           # F
         der = encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
@@ -248,7 +294,7 @@ def parse(data, now):
         except InvalidSignature:
             raise Refused("This key page was changed after it was signed.")
     body_hash = hashlib.sha256(PREFIX + body).digest()
-    return Page(flags, page_id, sequence, made, fresh_until, previous, place, for_whom, entries, signatures,
+    return Page(flags, page_id, sequence, made, fresh_until, previous, place, for_whom, entries, ends, signatures,
                 body_hash, hashlib.sha256(body_hash + b"".join(ids_signed)).digest())
 
 
@@ -279,7 +325,7 @@ def compared_again(contact):
 
 def next_look(contact, now, rnd=random.random):
     """When to look again: about every six hours, at a time of the reader's own, and never at the moment something is opened."""
-    due = contact.last_look + int(LOOK_EVERY * (0.5 + rnd()))
+    due = max(contact.last_look, contact.last_try) + int(LOOK_EVERY * (0.5 + rnd()))
     if contact.page is not None:
         due = min(due, contact.page.fresh_until)
     return max(due, now)
@@ -287,7 +333,7 @@ def next_look(contact, now, rnd=random.random):
 
 def read(data, fetched_from, my_card_id, contact, now):
     """Every check of a page that the reader fetched. Keeps it only when it is taken. Returns the Page."""
-    contact.last_look = now
+    contact.last_try = max(contact.last_try, now)         # for the schedule only; a refused page sets nothing else (1.1.1)
     if contact.place is None:
         raise Refused("You have no key page for this person yet. It comes with a card that you compared.")
     page = parse(data, now)
@@ -303,6 +349,8 @@ def read(data, fetched_from, my_card_id, contact, now):
         raise Refused("This key page is older than one you have already seen. Somebody may have put an old one back.")
     if page.sequence == contact.last_sequence and page.digest != contact.last_hash:
         raise Refused("There are two different key pages with the same number. Check with this person another way.")
+    if not contact.last_sequence and page.sequence > MAX_FIRST:
+        raise Refused("This key page has a number far too high for a first page. Check with this person another way.")   # 1.1.1
     if contact.last_sequence and page.sequence > contact.last_sequence + MAX_JUMP:
         raise Refused("This key page jumps too far ahead of the one you saw. Check with this person another way.")    # B
     if page.sequence == contact.last_sequence + 1 and contact.last_body and page.previous != contact.last_body:
@@ -310,16 +358,31 @@ def read(data, fetched_from, my_card_id, contact, now):
     by_id = {e.card_id: e for e in page.entries}
     # A and H: at least one signer is a key that this reader knew already, in use, from an earlier page, or, before any
     # page, the key of a card that the reader compared. A new key's own signature never counts on the page that adds it.
+    # One function, in_use(), for signing and for vouching: in use on this page, by its dates, and by the reader's clock.
     def known(cid):
+        if not in_use(by_id[cid], page.made, now):
+            return False
         if contact.seen:
             return cid in contact.seen and contact.seen[cid][2] == 0
         return contact.trusted.get(cid, (None, None, None))[2] == "compared"
-    if not any(known(s) for s, _ in page.signatures):
+    counted = [s for s, _ in page.signatures if known(s)]
+    if not counted:
         raise Refused("This key page is not signed by a key that you know for this person. Check with them another way.")
+    taken_ends = {}
     for cid, (point, efp, ended, reason, uses, since, until) in contact.seen.items():
         e = by_id.get(cid)
         if e is None:
-            raise Refused("A key that was on this person's page before is missing now. A key page never drops one.")
+            # 1.1.1: an entry may leave once its key has ended, but its line in the list of ends stays. A reader who
+            # missed the page where it ended takes the end from the list, as if it had seen it.
+            line = page.ends.get(cid)
+            if line is None:
+                raise Refused("A key that was on this person's page before is missing now, and not in the list of ends.")
+            if ended and line != (ended, reason):
+                raise Refused("A key that had ended is shown as in use again, or its end changed.")
+            if line[0] < since:
+                raise Refused("An end on this key page does not add up.")
+            taken_ends[cid] = line
+            continue
         if (e.point, e.encrypt_fp) != (point, efp):
             raise Refused("A key on this key page changed since you last saw it.")
         if ended and (e.ended != ended or e.reason != reason):
@@ -333,13 +396,28 @@ def read(data, fetched_from, my_card_id, contact, now):
         if e and (e.point != point or e.encrypt_fp != hashlib.sha256(spki).digest() or card_id(spki, e.point) != cid):
             raise Refused("A key on this key page is not the key on this person's card.")
     for e in page.entries:
-        if e.card_id not in contact.seen and any(s in contact.trusted and s != e.card_id for s, _ in page.signatures):
+        if e.card_id not in contact.seen and any(s in contact.trusted and s != e.card_id for s in counted):
             contact.vouched.add(e.card_id)
     contact.last_sequence, contact.last_hash, contact.last_body, contact.page = page.sequence, page.digest, page.body_hash, page
     contact.latest = max(contact.latest, page.made)
+    contact.last_look = max(contact.last_look, now)          # 1 of 1.1.1: it never goes back
+    if contact.clock_put_right and page.made > contact.clock_put_right:
+        contact.clock_put_right = 0                          # a page made after the clock was put right lifts the stop
     for e in page.entries:
         contact.seen[e.card_id] = (e.point, e.encrypt_fp, e.ended, e.reason, e.uses, e.since, e.until)
+    for cid, (t, why) in taken_ends.items():                 # the reader is now the memory of these ends
+        point, efp, _, _, uses, since, until = contact.seen[cid]
+        contact.seen[cid] = (point, efp, t, why, uses, since, until)
     return page
+
+
+def put_clock_right(contact, now):
+    """The button "This device's clock is right now" (1.1.1). It only helps if the clock is right now. The last look
+    becomes now, and money to this contact waits for a page made after now: an old page put back cannot be one."""
+    contact.last_look = now
+    contact.clock_put_right = now
+    return ("This helps only if this device's clock is right now. Money to this person waits for their next key page; "
+            "everyday things go on.")
 
 
 def check_own(data, wrote_sequence, wrote_hash):
@@ -367,6 +445,8 @@ def decide(cid, use, received_at, now, contact):
     written inside the thing: security, point 2). Uses the page kept from the last look, and fetches nothing.
 
     Returns (what to do, the sentence). What to do: "go", "say" (go on, and say the sentence), or "stop". No score."""
+    if use == 0 or use & ~USES:
+        return "stop", "This asks for a use that this version of Send does not know."      # 1.1.1
     money = bool(use & USE_MONEY)                                      # E: anything with the sign for money
     clock_wrong = now + AHEAD < max(contact.latest, contact.last_look) or received_at > now + AHEAD     # G
     page = contact.page
@@ -376,6 +456,11 @@ def decide(cid, use, received_at, now, contact):
         return "say", "We could not look at this person's key page."
     fresh = now <= page.fresh_until
     e = next((x for x in page.entries if x.card_id == cid), None)
+    if e is None and cid in contact.seen and contact.seen[cid][2]:
+        point, efp, ended, reason, uses, since, until = contact.seen[cid]         # gone from the page; the reader remembers its end
+        e = Entry(cid, efp, point, uses, since, until, ended, reason, "")
+    if e is None and cid in page.ends:
+        return "stop", f"This person ended this key ({REASONS[page.ends[cid][1]]}). Ask them for their new one."
     if e is None:
         if money:
             return "stop", "This key is not on this person's key page. Check with them another way."
@@ -390,8 +475,13 @@ def decide(cid, use, received_at, now, contact):
         return "say", f"This came before the key ended ({REASONS[e.reason]}). The key has ended since."
     if clock_wrong:
         return ("stop" if money else "say"), "This device's clock looks wrong, so Send cannot tell whether this key had ended."
+    if not money and not e.uses & USE_EVERYDAY:
+        return "stop", "This key is only for money."                       # 4 of 1.1.1
     known = contact.trusted.get(cid)
     if money:
+        if contact.clock_put_right:
+            return "stop", "This device's clock was put right. Money waits for this person's next key page."
+
         if contact.place_state != "compared":
             return "stop", "This person's key page moved. Compare with them again before any money moves."
         if not fresh:
