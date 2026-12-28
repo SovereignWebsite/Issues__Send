@@ -1,0 +1,1011 @@
+diff --git a/tests/test_accounts.mjs b/tests/test_accounts.mjs
+index 7d814d2b2..c33a75d67 100644
+--- a/tests/test_accounts.mjs
++++ b/tests/test_accounts.mjs
+@@ -4,6 +4,7 @@
+  *   node --test tests/test_accounts.mjs */
+ import { describe, test } from 'node:test'
+ import assert from 'node:assert/strict'
++import { readFileSync, readdirSync } from 'node:fs'
+ import path from 'node:path'
+ const A = await import(path.join(import.meta.dirname, '../website/assets/app/accounts.mjs'))
+ 
+@@ -115,3 +116,10 @@ describe('accounts: which one, where its things are, and its end', () => {
+         assert.equal(A.current({ local, session: one, now: T0, idb: idb() }), null); assert.equal(one.getItem(A.TAB), null); assert.equal(A.sweptBefore(one), '1'); assert.equal(A.sweptBefore(one), ''); assert.ok(a.id)
+     })
+ })
++
++test('principle 1: no page and no line of the site says "your account" for an identity of this browser (issue 605)', () => {
++    const root = path.join(import.meta.dirname, '..', 'website'), files = d => readdirSync(path.join(root, d), { recursive: true }).filter(f => /\.(js|mjs|html|md)$/.test(f) && !/^(designs|versions|about|admin|articles)\//.test(f)).map(f => path.join(root, d, f))
++    const bare = (f, t) => /\.m?js$/.test(f) ? t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/ .*$/gm, '$1') : t, wrong = /\b(?:your|my|this|an|the) accounts?\b(?! (?:key|id)\b)[^.'"<`]*/gi, ours = /^an account\?|^the account is (?:now yours|kept nowhere)|^the same account/i          // an account at a service, or none needed
++    const found = [...files('assets/app'), ...files('assets/feedback'), ...files('pages'), ...files('parts')].flatMap(f => (bare(f, readFileSync(f, 'utf8')).match(wrong) ?? []).filter(x => !ours.test(x)).map(x => path.relative(root, f) + ': ' + x)); assert.deepEqual(found, [])
++    const pt = readdirSync(path.join(root, 'lang/pt')).filter(f => f !== 'terms.json').flatMap(f => (readFileSync(path.join(root, 'lang/pt', f), 'utf8').match(/\b(?:[tm]inha|tua|desta|nesta) conta\b(?! (?:Google|do trabalho|da escola))[^.]{0,30}/gi) ?? []).map(x => f + ': ' + x)); assert.deepEqual(pt, [])
++})
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index ae9aaeadc..f141f00aa 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -134,7 +134,7 @@ test('a page with an address of its own: whole without JavaScript too, its links
+     for (const at of WHOLE) {
+         const w = await visitor({ javaScriptEnabled: false }); await w.page.goto(origin + at); const html = await w.page.content(), first = await readFile(path.join(ROOT, 'www', at.slice(3), 'index.html'), 'utf8')
+         assert.match(html, /<html[^>]* lang="pt-PT"/); assert.match(html, new RegExp(`rel="canonical" href="[^"]*${at}"`)); for (const [t, me] of [[html, at], [first, at.slice(3)]]) { assert.match(t, new RegExp(`rel="canonical" href="[^"]*\\.ai${me}"`)); for (const [c, to] of [['en', at.slice(3)], ['pt', at]]) assert.match(t, new RegExp(`hreflang="${c}" href="[^"]*\\.ai${to}"`)) }
+-        assert.deepEqual(await english(w.page), [], at + ' without JavaScript'); assert.ok(await w.page.locator('main a').count() > 0); for (const a of await w.page.locator('a').evaluateAll(l => l.map(x => x.getAttribute('href')))) { const to = a.split(/[?#]/)[0]; assert.ok(!PAGES.whole.includes(to) || /lang=en/.test(a), a); if (to in PAGES.pages && !PAGES.whole.includes(to)) assert.match(a, /[?&]lang=pt/) } await w.context.close()
++        assert.deepEqual(await english(w.page), [], at + ' without JavaScript'); assert.ok(await w.page.locator('main a').count() > 0 || !/<main[^]*?<a [^]*?<\/main>/.test(first)); for (const a of await w.page.locator('a').evaluateAll(l => l.map(x => x.getAttribute('href')))) { const to = a.split(/[?#]/)[0]; assert.ok(!PAGES.whole.includes(to) || /lang=en/.test(a), a); if (to in PAGES.pages && !PAGES.whole.includes(to)) assert.match(a, /[?&]lang=pt/) } await w.context.close()
+         const v = await visitor({ ...PT, locale: 'en-GB' }), { page } = v; await go(page, at); await page.waitForLoadState('networkidle'); assert.deepEqual(await english(page), [], at + ' in a browser in English'); assert.equal(new URL(page.url()).pathname, at); for (const width of [1160, 1280, 1440]) { await page.setViewportSize({ width, height: 800 }); assert.ok((await page.locator('nav.site').boundingBox()).height < 80, `${at}: the bar at the top is one line, at ${width}`) } assert.deepEqual(v.faults, []); await v.context.close()
+     }
+ })
+@@ -158,6 +158,13 @@ test('the card maker and the photo tool in Portuguese: a card is in the language
+     for (const mode of [0, 1, 2]) { await page.locator('#modes input').nth(mode).check(); await page.waitForFunction(() => !document.querySelector('#save').disabled, null, { timeout: WAIT }); await none('a card, ' + mode) } await page.locator('#modes input').first().check(); await page.fill('#text', ''); await none('no message')
+     await go(page, '/pt/tools/photo-data/'); await page.setInputFiles('#photos', { ...await example('alpine'), name: 'Keys.webp' }); await page.waitForSelector('.t-photo', { timeout: WAIT }); await none('a photo'); assert.equal(await page.innerText('.t-photo h2'), 'Keys.webp'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
++test('an identity in Portuguese: made, named with a word of ours that stays as it is, taken as a file, brought in again and deleted', { skip: skip('way') }, async () => {
++    const v = await visitor(PT), { page } = v, none = async (what, ...theirs) => assert.deepEqual(await english(page, ...theirs), [], what), name = () => page.innerText('#mine'); await page.addInitScript(() => { window.confirm = q => { window.asked = q; return true } })
++    await go(page, '/pt/login/'); await page.waitForSelector('#start', { timeout: WAIT }); await page.click('#what-can-go-wrong summary'); await none('the ways in'); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); await page.click('#stays summary'); await none('the area', await name())
++    await page.fill('#identity-name', 'Keys'); await page.click('#save-name'); await page.waitForFunction(() => document.querySelector('#mine').textContent === 'Keys', null, { timeout: WAIT }); const { body } = await saved(page, () => page.click('#take-file')); await none('taken', 'Keys'); await page.click('#sign-out'); await page.waitForSelector('#identities', { timeout: WAIT }); assert.equal(await page.innerText('#identities strong'), 'Keys'); await none('the list', 'Keys')
++    await page.setInputFiles('#from-file-input', { name: 'a.txt', mimeType: 'text/plain', buffer: body }); await page.waitForSelector('#mine', { timeout: WAIT }); assert.equal(await page.evaluate(() => window.asked), pt('A key in this file is already in this browser, in the identity {}. Keep a second copy of it, in a new identity?', 'Keys')); await none('from its file', 'Keys')
++    await page.click('#remove-top'); await page.waitForSelector('#end-now', { timeout: WAIT }); await none('deleting', 'Keys'); await page.click('#end-now'); await page.waitForSelector('#start', { timeout: WAIT }); await none('deleted', 'Keys'); await go(page, '/pt/login/drive/'); await none('Drive', 'Keys'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+ for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, { skip: skip('looks') }, async () => {
+     const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', ...WHOLE.map(x => x.slice(1, -1)), 'secret']) { await go(page, `/${at}/`); await english(page); await page.evaluate(async () => { for (const i of document.images) if (i.src && i.checkVisibility()) { i.loading = 'eager'; await i.decode().catch(() => {}) } }); await look(page, `pt-${at.replaceAll('/', '-')}-${name}-${colorScheme}`) }
+     await page.setInputFiles('#file', await example('alpine')); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); await page.waitForTimeout(300); await look(page, `pt-read-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index 38705451c..a77f84b42 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -44,7 +44,7 @@ describe('Your Send: accounts of just this browser', () => {
+         const v = await visitor({ token: true }), { page } = v; await go(page, '/login/'); await page.click('#start')
+         await says(page, '#login', /one key of a vault or a server/); await page.click('#bring-in'); await says(page, '#progress', /Brought in/)          // the access key of this browser, into the account
+         await M.toSend(page); await page.setInputFiles('#file', { name: 'made-up plan.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await page.click('#go'); await page.waitForSelector('#sent-note', { timeout: WAIT })
+-        await go(page, '/login/'); await says(page, '#last', /made-up plan\.txt/); await go(page, '/sent/'); await says(page, '#sent', /made-up plan\.txt/); assert.match(await page.innerText('.sg-lead'), /^The files that you sent from this account\./)
++        await go(page, '/login/'); await says(page, '#last', /made-up plan\.txt/); await go(page, '/sent/'); await says(page, '#sent', /made-up plan\.txt/); assert.match(await page.innerText('.sg-lead'), /^The files that you sent from this identity\./)
+         const [a] = await accounts(page), kept = await page.evaluate(id => [localStorage.getItem('send.sgit.ai.keyring.v1'), localStorage.getItem(`send.sgit.ai.acct.${id}/send.sgit.ai.keyring.v1`)], a.id)
+         assert.ok(!kept[0] || !kept[0].includes('made-up plan'), 'not in the storage of this browser from before'); assert.match(kept[1], /made-up plan\.txt/); clean(v); await v.context.close()
+     })
+@@ -90,7 +90,7 @@ describe('Your Send: accounts of just this browser', () => {
+         const v = await visitor(), { page } = v; await go(page, '/login/'); await page.click('#start'); await says(page, '#progress', /ready/)
+         const was = await page.evaluate(() => localStorage.getItem('send.sgit.ai.keyring.v1'))
+         await page.route('**/accounts.mjs', r => r.abort()); await go(page, '/sent/')
+-        await says(page, 'main [role=alert]', /Your account did not load\. Load the page again\./); assert.equal(await page.locator('#sent li').count(), 0)
++        await says(page, 'main [role=alert]', /Your identity did not load\. Load the page again\./); assert.equal(await page.locator('#sent li').count(), 0)
+         assert.equal(await page.evaluate(() => localStorage.getItem('send.sgit.ai.keyring.v1')), was, 'nothing written outside the account'); v.faults.length = 0; await v.context.close()
+     })
+ })
+diff --git a/website/assets/app/accounts.mjs b/website/assets/app/accounts.mjs
+index 399d34e08..e9d82989b 100644
+--- a/website/assets/app/accounts.mjs
++++ b/website/assets/app/accounts.mjs
+@@ -75,7 +75,7 @@ export const RING = 'send.sgit.ai.keyring.v1'
+  * look, and after it the old place holds nothing of it (security). Entries that are there already, by id, are not doubled. */
+ export function bringIn(id, { local = globalThis.localStorage } = {}) {
+     const list = read(local, ACCOUNTS, []), a = list.find(x => x.id === id)
+-    if (a?.ends !== 'never') throw Object.assign(new Error('Only an account that stays until it is removed can take in what was there before.'), { code: 'ENOTHERE' })
++    if (a?.ends !== 'never') throw Object.assign(new Error('Only an identity that stays until it is removed can take in what was there before.'), { code: 'ENOTHERE' })
+     if (!a.bringing) { a.bringing = true; local.setItem(ACCOUNTS, JSON.stringify(list)) }
+     const old = read(local, RING, null), mine = read(local, prefix(id) + RING, null) ?? { version: 1, entries: [] }
+     if (old?.entries?.length) {
+@@ -102,7 +102,7 @@ export function current({ local = globalThis.localStorage, session = globalThis.
+         return { ...tab, storage: under(session, tab.id), keys: 'send.sgit.ai.keys.' + tab.id }          // its keys last as long as the tab, across its pages (security round 235)
+     }          // its keys last as long as the tab, across its pages (security round 235)
+     const id = session.getItem(CHOSEN) || (session.getItem(OUT) ? null : local.getItem(HERE)), a = id && read(local, ACCOUNTS, []).find(x => x.id === id)
+-    if (id && !a && read(local, ACCOUNTS, null) === null) throw Object.assign(new Error('The list of accounts cannot be read.'), { code: 'EACCOUNTS' })
++    if (id && !a && read(local, ACCOUNTS, null) === null) throw Object.assign(new Error('The list of identities cannot be read.'), { code: 'EACCOUNTS' })
+     if (a && !session.getItem(CHOSEN)) session.setItem(CHOSEN, a.id)          // a tab keeps the identity it took, also when another tab changes the one used last (#605)
+     return a ? { ...a, storage: under(local, a.id), keys: 'send.sgit.ai.keys.' + a.id } : null
+ }
+diff --git a/website/assets/app/api.js b/website/assets/app/api.js
+index bcbdae4b3..255c7f685 100644
+--- a/website/assets/app/api.js
++++ b/website/assets/app/api.js
+@@ -27,7 +27,7 @@ async function load() {
+         stop(`The code that this page runs did not load. Load the page again. If that does not help, the file there is missing, or it is not the one that we released, and then your browser is right to refuse it.`)
+         throw e
+     }
+-    try { account = pointed() ? (await import('./accounts.mjs')).current() : null } catch (e) { stop('Your account did not load. Load the page again.'); throw e }
++    try { account = pointed() ? (await import('./accounts.mjs')).current() : null } catch (e) { stop('Your identity did not load. Load the page again.'); throw e }
+     if (!account) { let tabs = null; try { tabs = localStorage.getItem('send.sgit.ai.acct.tabs') } catch { /* no storage */ } if (tabs && tabs !== '{}') import('./accounts.mjs').then(A => A.sweep()).catch(() => {}) }          // what closed tabs left goes from a page outside any identity too; accounts.mjs loads only when there is something to sweep
+     return api
+ }
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 500e739b5..15f35be4d 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -163,7 +163,7 @@ function browserNotes(accountKeys, tabOnly) {
+ /** Count records without loading names or key material. An account already counts its own key on this page.
+  * Each opening has its own nodes, so a late answer cannot replace a newer count. */
+ function keyCounts(accountKeys, tabOnly) {
+-    const title = tabOnly ? 'Keys and contacts in this tab' : accountKeys ? 'Keys and contacts in this account' : 'Keys and contacts in this browser'
++    const title = tabOnly ? 'Keys and contacts in this tab' : accountKeys ? 'Keys and contacts of this identity' : 'Keys and contacts in this browser'
+     const line = (label, read) => {
+         const value = h('strong', {}, '…')
+         Promise.resolve().then(read).then(n => {
+diff --git a/website/assets/app/identity-store.mjs b/website/assets/app/identity-store.mjs
+index fe4ac3a42..5b1fa5a3f 100644
+--- a/website/assets/app/identity-store.mjs
++++ b/website/assets/app/identity-store.mjs
+@@ -16,13 +16,18 @@ export async function contactsIn(name) { const d = name && await db(name); if (!
+ /** Where a key of this browser is already, by its fingerprint: the name of an identity, or null. */
+ export async function alreadyHere(prints) {
+     if (!prints.length) return null
+-    for (const [name, where] of [...list().filter(a => a.ends !== 'tab').map(a => [`send.sgit.ai.keys.${a.id}`, `the identity ${a.name || 'without a name'}`]), [OLD, 'this browser, outside of an identity']])
++    for (const [name, where] of [...list().filter(a => a.ends !== 'tab').map(a => [`send.sgit.ai.keys.${a.id}`, `the identity ${a.name || 'without a name'}`]), [OLD, 'what it kept outside of an identity']])
+         if ((await keysIn(name)).some(k => prints.includes(k.fingerprint))) return where
+     return null
+ }
+ 
+ /** What read() gave (identity-file.mjs), kept as a new identity of this browser; drive: { fileId, revision } of its file in Google Drive, or null. Gives
+  *  the new account, or throws when it could not be kept whole, and then nothing of it stays. */
++/** What came in with an identity, for "... is here": its name, which no translation changes, and each number by itself (#581). */
++const count = (n, one, more) => n === 1 ? one : more(n)
++export const whatCame = got => [count(got.keys.length, '1 key', n => `${n} keys`), ', ', count(got.contacts.length, '1 contact', n => `${n} contacts`), ', ', count(got.sent.length, '1 file sent', n => `${n} files sent`), '. ']
++/** A line made of parts, in the place that says how it goes. A name in it is { name }. */
++export function tellParts(el, parts) { el.replaceChildren(...parts.map(p => p.name === undefined ? p : Object.assign(document.createElement('span'), { translate: false, textContent: p.name }))) }
+ export async function keepNew(got, { drive = null } = {}) {
+     const a = startAccount(got.identity.ends, { name: got.identity.name })
+     try {
+diff --git a/website/assets/app/login-drive.js b/website/assets/app/login-drive.js
+index 0b32fff72..a19d72f8b 100644
+--- a/website/assets/app/login-drive.js
++++ b/website/assets/app/login-drive.js
+@@ -5,7 +5,7 @@
+ import { h, button, status, sure } from './ui.js'
+ import { GOOGLE } from './google-config.js'
+ import { current, end, setDrive, RING, REMOVED } from './accounts.mjs'
+-import { db, done, keysIn, contactsIn, alreadyHere, keepNew } from './identity-store.mjs'
++import { db, done, keysIn, contactsIn, alreadyHere, keepNew, whatCame, tellParts } from './identity-store.mjs'
+ 
+ const box = document.getElementById('drive-page')
+ const DRIVE_RISK = 'Kept in your Google Drive, Google can read it, and so can whoever gets into your Google account. The Drive app on a computer can copy it to its disk as a plain file, and a file in Drive can be shared by mistake.'
+@@ -66,7 +66,7 @@ async function fromDrive() {
+         tell('Looking in your Google Drive…', 'ok'); const t = await driveTools(), files = await t.google.identityFiles()
+         if (!files.length) return tell('There is no identity of Send in this Google Drive yet. Start one in this browser, then keep it in your Google Drive.', 'ok')
+         tell(files.length === 1 ? 'One identity in your Google Drive.' : `${files.length} identities in your Google Drive.`, 'ok')
+-        place.replaceChildren(...files.map(f => h('li', {}, f.name, ' ', button('Use this one', async () => { try { const { text, revision } = await t.google.readIdentity(f.id); await bring(t, text, tell, { fileId: f.id, revision }) } catch (e) { tell(e.message) } }, 'secondary', { 'data-drive-file': f.id }))))
++        place.replaceChildren(...files.map(f => h('li', {}, h('span', { translate: 'no' }, f.name), ' ', button('Use this one', async () => { try { const { text, revision } = await t.google.readIdentity(f.id); await bring(t, text, tell, { fileId: f.id, revision }) } catch (e) { tell(e.message) } }, 'secondary', { 'data-drive-file': f.id }))))
+     } catch (e) { tell(e.message) }
+ }
+ 
+@@ -77,8 +77,7 @@ async function bring(t, text, tell, drive) {
+     const got = await t.F.read({ send: t.send, text }), twice = await alreadyHere(got.keys.map(k => k.fingerprint))
+     if (twice && !sure(`A key in this identity is already in this browser, in ${twice}. Keep a second copy of it, in a new identity?`)) { tell('Nothing was kept.', 'ok'); return false }
+     await keepNew(got, { drive })
+-    const many = (n, one, more) => `${n} ${n === 1 ? one : more}`
+-    await draw({ said: `${got.identity.name} is here, from your Google Drive: ${many(got.keys.length, 'key', 'keys')}, ${many(got.contacts.length, 'contact', 'contacts')}, ${many(got.sent.length, 'file sent', 'files sent')}. It stays in step with Drive when you press Bring it in step now.` })
++    await draw({ said: [{ name: got.identity.name }, ' ', 'is here, from your Google Drive:', ' ', ...whatCame(got), 'It stays in step with Drive when you press Bring it in step now.'] })
+     return true
+ }
+ /** Both at once: the file in Drive for good, then this browser's copy. If Drive cannot be reached, nothing is deleted, and the page says so. */
+@@ -97,6 +96,6 @@ async function draw({ said = '' } = {}) {
+             h('p', { class: 'row-actions' }, button('Look in my Google Drive', fromDrive, '', { id: 'from-drive' })), h('ul', { id: 'drive-files' })),
+         part && account.drive ? h('p', { class: 'row-actions' }, button('Delete it here and in Google Drive', () => bothGone(account, t => status(box.querySelector('#drive-says'), t, 'error')), 'danger', { id: 'delete-both' })) : '',
+         part ? '' : says, h('p', {}, h('a', { href: '/login/' }, 'Back to your identity')))
+-    if (said) status(box.querySelector('#drive-says'), said, 'ok')
++    const line = box.querySelector('#drive-says'); if (Array.isArray(said)) { status(line, '', 'ok'); tellParts(line, said) } else if (said) status(line, said, 'ok')
+ }
+ draw()
+diff --git a/website/assets/app/login.js b/website/assets/app/login.js
+index bad9a1855..e4a0134a9 100644
+--- a/website/assets/app/login.js
++++ b/website/assets/app/login.js
+@@ -5,7 +5,7 @@
+  * Nothing leaves the browser on this page. An account keeps its things under its own names (accounts.mjs); what this browser kept before
+  * accounts stays where it is until the person brings it in. Send keeps no list of accounts. */
+ import { h, button, status, saveAs, sure } from './ui.js'
+-import { OLD, STORES, ask, done, db, keysIn, contactsIn, alreadyHere, keepNew } from './identity-store.mjs'
++import { OLD, STORES, ask, done, db, keysIn, contactsIn, alreadyHere, keepNew, whatCame, tellParts } from './identity-store.mjs'
+ import { browserPlace } from './places.mjs'
+ import { GOOGLE } from './google-config.js'
+ import { current, start as startAccount, end, endedBefore, sweptBefore, bringIn, RING, list, use, leave, rename } from './accounts.mjs'
+@@ -30,7 +30,7 @@ function ways(said = '') {
+     box.replaceChildren(
+         said && h('p', { class: 'sg-warn', id: 'ended' }, said) || '',
+         kept.length ? h('section', { id: 'identities', 'aria-labelledby': 'h-ids' }, h('h2', { id: 'h-ids' }, 'Identities in this browser'),
+-            h('ul', {}, kept.map(a => h('li', {}, h('strong', {}, a.name || 'Without a name'), ` made on ${day(a.made)} `, button('Use this one', () => { use(a.id); location.reload() }, 'secondary', { 'data-use': a.id })))), button('New identity', start, '', { id: 'new-identity' })) : '',
++            h('ul', {}, kept.map(a => h('li', {}, h('strong', a.name ? { translate: 'no' } : {}, a.name || 'Without a name'), ' ', `made on ${day(a.made)}`, ' ', button('Use this one', () => { use(a.id); location.reload() }, 'secondary', { 'data-use': a.id })))), button('New identity', start, '', { id: 'new-identity' })) : '',
+         h('div', { class: 'login-ways' },
+             h('section', { 'aria-labelledby': 'way-browser' }, h('h2', { id: 'way-browser' }, 'Just this browser'),
+                 h('p', {}, 'Nothing to sign in to. One press, and this browser keeps your identity. It is not on your other devices.'),
+@@ -82,9 +82,9 @@ async function begin(ends) {
+         const name = (await import('./swap.js')).madeUpName(); startAccount(ends, { name })
+         { const [{ loadApi }, { firstKey }] = await Promise.all([import('./api.js'), import('./mykey.js')]); await firstKey(await loadApi()) }          // the first key at once, nothing to write down (#605); a tab's too, which lasts as long as the tab (security round 235)
+         if (!old.files && !old.other && !old.contacts) return area({ fresh: true })
+-        const what = [old.files && (old.files === 1 ? 'one file that you sent' : `${old.files} files that you sent`), old.other && (old.other === 1 ? 'one key of a vault or a server' : `${old.other} keys of vaults or servers`), old.contacts && (old.contacts === 1 ? 'one contact' : `${old.contacts} contacts`)].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1')
++        const what = [old.files && (old.files === 1 ? 'one file that you sent' : `${old.files} files that you sent`), old.other && (old.other === 1 ? 'one key of a vault or a server' : `${old.other} keys of vaults or servers`), old.contacts && (old.contacts === 1 ? 'one contact' : `${old.contacts} contacts`)].filter(Boolean).flatMap((x, i, all) => i ? [i === all.length - 1 ? [' ', 'and', ' '] : ', ', x] : [x])
+         box.replaceChildren(h('div', { class: 'login-area' }, h('h2', { id: 'bring', tabindex: '-1' }, 'Bring in what this browser has?'),
+-            h('p', {}, `This browser keeps ${what} from before your identity.`),
++            h('p', {}, 'This browser keeps', ' ', what.flat(), ' ', 'from before your identity.'),
+             h('p', {}, 'Bring them in, and they move into your identity: they go when you remove it. Or leave them where they are, outside of it.'),
+             h('p', { class: 'muted' }, 'Your key from before is not brought in yet.'),
+             h('p', { class: 'row-actions' }, button('Bring them in', bring, '', { id: 'bring-in' }), button('Leave them where they are', () => area({ fresh: true }), 'secondary', { id: 'leave' }))))
+@@ -101,7 +101,7 @@ async function bring() {
+ async function people() { return { contacts: (await contactsIn(current()?.keys).catch(() => [])).length, keys: 0 } }          // a tab account keeps its contacts in each page's memory
+ 
+ /** The area: what one has first (files, secrets, people, keys), how long it stays in one line with more behind it, and ending it last. */
+-const bar = name => { const a = document.querySelector('a.nl.sign'), area = document.documentElement.lang === 'pt' ? 'Conta' : 'User area'; if (!a) return; a.replaceChildren(name ? h('span', {}, h('i', {}, area + ': '), name) : area); a.toggleAttribute('data-identity', !!name); if (name) a.setAttribute('aria-label', `${area}: ${name}`); else a.removeAttribute('aria-label') }          // the bar names the identity at once, as nav.js does on every page (#605)
++const bar = name => { const a = document.querySelector('a.nl.sign'), area = document.documentElement.lang.startsWith('pt') ? 'Identidade' : 'User area'; if (!a) return; a.replaceChildren(name ? h('span', { translate: 'no' }, h('i', {}, area + ': '), name) : area); a.toggleAttribute('data-identity', !!name); if (name) a.setAttribute('aria-label', `${area}: ${name}`); else a.removeAttribute('aria-label') }          // the bar names the identity at once, as nav.js does on every page (#605)
+ async function area({ fresh = false, said = '' } = {}) {
+     const account = current()
+     if (!account) { bar(''); return ways() }
+@@ -112,11 +112,11 @@ async function area({ fresh = false, said = '' } = {}) {
+         account.ends === 'tab' ? h('p', {}, 'Only in this tab, across its pages. Another tab does not see it. After you close the tab, it stays in this browser for 14 days, because a reopened tab can bring it back, and goes when this site is opened here after that. To delete it now, sign out. A copy of this tab is the same identity.')
+             : [account.ends === 'day' && h('p', { id: 'day-end' }, 'After the day it is removed at your next visit to Send, before anything is shown. Until then it stays on this device, unseen.') || '',
+                 h('p', { id: 'kept' }, lasting.persisted ? 'This browser has promised to keep it, unless you clear it yourself.' : 'This browser may clear it by itself when it runs short of space.'),
+-                !lasting.persisted && button('Ask this browser to keep it', async ev => { ev.target.disabled = true; const yes = await place.persist(); await area({ said: yes ? 'This browser said yes: it keeps your account until you clear it.' : 'This browser said no, or did not answer. It decides by itself, often by how much this site is used.' }); box.querySelector('#stays').open = true }, 'secondary', { id: 'persist' }) || '',
++                !lasting.persisted && button('Ask this browser to keep it', async ev => { ev.target.disabled = true; const yes = await place.persist(); await area({ said: yes ? 'This browser said yes: it keeps your identity until you clear it.' : 'This browser said no, or did not answer. It decides by itself, often by how much this site is used.' }); box.querySelector('#stays').open = true }, 'secondary', { id: 'persist' }) || '',
+                 h('p', {}, 'When you clear this browser’s history and site data, your identity goes, and so does the list of what you sent.'),
+                 h('p', { id: 'safari' }, 'In Safari: if you use Safari for seven days without pressing anything on this site, Safari removes what it keeps here. Added to the Home Screen, it counts its own days.')])
+     box.replaceChildren(h('div', { class: 'login-area' },
+-        h('h2', { id: 'mine', tabindex: '-1' }, account.name || 'Your identity'),
++        h('h2', { id: 'mine', tabindex: '-1', ...(account.name ? { translate: 'no' } : {}) }, account.name || 'Your identity'),
+         h('p', { class: 'row-actions', id: 'who-actions' }, nameField(account), button('Sign out', () => { leave(account.id); location.reload() }, 'secondary', { id: 'sign-out' }), button('Delete this identity', ending, 'danger', { id: 'remove-top' })),
+         h('p', { class: 'muted', id: 'sign-out-says' }, account.ends === 'tab' ? 'Signing out ends this tab\'s identity and its key, for good.' : 'Signing out keeps this identity in this browser: anyone who uses this browser can choose it again. To remove it, use Delete this identity.'),
+         h('p', { id: 'line' }, `In this browser, ${until}. Made on ${day(account.made)}.`), more,
+@@ -124,11 +124,11 @@ async function area({ fresh = false, said = '' } = {}) {
+             h('p', {}, h('a', { class: 'btn', href: '/send/', id: 'send-first' }, 'Send a file')),
+             h('ul', {}, h('li', {}, h('a', { href: '/secret/' }, 'Share a secret'), ': a password or a note, that only the person you give it to can read'))) || '',
+         h('section', { 'aria-labelledby': 'h-sent' }, h('h3', { id: 'h-sent' }, 'Files'),
+-            files.length ? [h('p', {}, files.length === 1 ? 'One file sent from this browser.' : `${files.length} files sent from this browser. The newest:`), h('ul', { id: 'last' }, last.map(r => h('li', {}, `${r.name}, ${r.word.toLowerCase()}`))), h('p', {}, h('a', { href: '/sent/' }, 'See them all, stop one, or send one again'))]
++            files.length ? [h('p', {}, files.length === 1 ? 'One file sent from this browser.' : `${files.length} files sent from this browser. The newest:`), h('ul', { id: 'last' }, last.map(r => h('li', {}, h('span', { translate: 'no' }, r.name), ': ', r.word))), h('p', {}, h('a', { href: '/sent/' }, 'See them all, stop one, or send one again'))]
+                 : [h('p', {}, 'Nothing sent yet.'), !fresh && h('p', {}, h('a', { class: 'btn', href: '/send/' }, 'Send a file')) || '']),
+         h('section', { 'aria-labelledby': 'h-secrets' }, h('h3', { id: 'h-secrets' }, 'Secrets'), h('p', {}, 'Keeping a secret here comes next. Today a secret that you share is kept nowhere.')),
+-        h('section', { 'aria-labelledby': 'h-people' }, h('h3', { id: 'h-people' }, 'People'), h('p', {}, contacts === 0 ? 'No contacts yet. ' : contacts === 1 ? 'One contact. ' : `${contacts} contacts. `, h('a', { href: '/contacts/' }, 'Contacts'))),
+-        h('section', { 'aria-labelledby': 'h-keys' }, h('h3', { id: 'h-keys' }, 'Keys'), h('p', {}, LEAVES, ' ', CODE, ' Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either. ', h('a', { href: '/keys/' }, 'Keys')),
++        h('section', { 'aria-labelledby': 'h-people' }, h('h3', { id: 'h-people' }, 'People'), h('p', {}, contacts === 0 ? 'No contacts yet.' : contacts === 1 ? 'One contact.' : `${contacts} contacts.`, ' ', h('a', { href: '/contacts/' }, 'Contacts'))),
++        h('section', { 'aria-labelledby': 'h-keys' }, h('h3', { id: 'h-keys' }, 'Keys'), h('p', {}, LEAVES, ' ', CODE, ' ', 'Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either.', ' ', h('a', { href: '/keys/' }, 'Keys')),
+             [h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take-file' })), h('p', { class: 'muted', id: 'take-file-says' }, 'This file is not encrypted. Whoever has it is you, with your contacts and any access keys kept here. Keep it like a house key, and delete it when the move is done.'), h('p', { class: 'progress', role: 'status', id: 'take-file-status' })]),
+         drive || h('section', { 'aria-labelledby': 'h-more' }, h('h3', { id: 'h-more' }, 'On your other devices'),
+             h('p', {}, 'Keep this identity in your Google Drive, on every device where you sign in. Not ready yet.'),
+@@ -138,7 +138,7 @@ async function area({ fresh = false, said = '' } = {}) {
+             button('Delete this identity', ending, 'danger', { id: 'remove' })),
+         h('p', { class: 'muted' }, 'We keep no list of identities. Nobody at Send can see that you have one, or bring it back.')))
+     if (fresh) { status(prog, said || 'Your identity is ready, in this browser.', 'ok'); box.querySelector('#mine').focus() }
+-    else if (said) { status(prog, said, 'ok') }
++    else if (Array.isArray(said)) { status(prog, '', 'ok'); tellParts(prog, said) } else if (said) { status(prog, said, 'ok') }
+ }
+ 
+ /** The name of the identity, changed in place (#605). */
+@@ -154,7 +154,7 @@ function ending() {
+         h('p', {}, 'What is in your identity goes: the list of what you sent in it and the keys to open those files, and its contacts.'),
+         h('p', {}, 'None of it can be brought back, but for what is in the file that you take with you.'),
+         h('p', {}, 'What it cannot do: the files themselves still open for whoever has their picture, until they end. To stop one for everybody, do it first in What you sent.'),
+-        h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take' }), button('End it now', endNow, 'danger', { id: 'end-now' }), button('Keep my account', () => area(), 'secondary', { id: 'keep' })),
++        h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take' }), button('End it now', endNow, 'danger', { id: 'end-now' }), button('Keep this identity', () => area(), 'secondary', { id: 'keep' })),
+         h('p', { class: 'sg-warn', id: 'take-says' }, h('strong', {}, 'Take it with you saves one file that is not encrypted.'), ' Whoever has it is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Keep it to yourself.'), current()?.drive ? h('p', { class: 'sg-warn', id: 'end-drive' }, 'This identity is kept in your Google Drive too, and Delete it here leaves it there. To delete it in both, use ', h('a', { href: '/login/drive/' }, 'Delete it here and in Google Drive'), ' on its Google Drive page.') : ''))
+     box.querySelector('#end').focus()
+ }
+@@ -170,7 +170,7 @@ async function take() {          // the file of #605 piece F: the identity whole
+             try { await F.read({ send, text }); break } catch (e) {
+                 const one = e.at && e.at.list !== 'keys' ? file[e.at.list][e.at.index] : null, why = e.message.replace(/ Nothing was kept\.$/, '')
+                 const name = one && (one.label || one.name || one.id || `entry ${e.at.index + 1}`)
+-                if (!one || !sure(`${why} It is ${name}. Leave it out of the file, and save the rest?`)) return status(place, one ? `Not saved: ${name} cannot go into the file. ${why}` : `Not saved. ${why}`, 'error')
++                if (!one || !sure(`${why} It is ${name}. Leave it out of the file, and save the rest?`)) { status(place, '', 'error'); return tellParts(place, one ? ['Not saved:', ' ', { name }, ' ', 'cannot go into the file.', ' ', why] : ['Not saved.', ' ', why]) }
+                 file[e.at.list].splice(e.at.index, 1); text = await F.asText(file)
+             }
+         }
+@@ -196,20 +196,19 @@ async function bringText(text, tell, { drive = null } = {}) {
+     const got = await F.read({ send: await loadApi(), text }), twice = await alreadyHere(got.keys.map(k => k.fingerprint))
+     if (twice && !sure(`A key in this file is already in this browser, in ${twice}. Keep a second copy of it, in a new identity?`)) return tell('Nothing was kept.', 'ok')
+     await keepNew(got, { drive })
+-    const many = (n, one, more) => `${n} ${n === 1 ? one : more}`, what = `${many(got.keys.length, 'key', 'keys')}, ${many(got.contacts.length, 'contact', 'contacts')}, ${many(got.sent.length, 'file sent', 'files sent')}`
+-    await area({ said: drive ? `${got.identity.name} is here, from your Google Drive: ${what}. It stays in step with Drive when you press Bring it in step now.` : `${got.identity.name} is here, from its file: ${what}. Delete the file now that the move is done.` })
++    await area({ said: [{ name: got.identity.name }, ' ', ...(drive ? ['is here, from your Google Drive:', ' ', ...whatCame(got), 'It stays in step with Drive when you press Bring it in step now.'] : ['is here, from its file:', ' ', ...whatCame(got), 'Delete the file now that the move is done.'])] })
+ }
+ 
+ async function endNow() {
+     box.querySelector('#end-now').disabled = true
+-    const left = current().drive ? ' It is still in your Google Drive.' : ''
++    const left = current().drive ? ['Deleted. What was in your identity is gone from this browser. What it kept before your identity, if you left it out, is still here.', ' ', 'It is still in your Google Drive.'] : null
+     end(current().id)
+     ways(); box.querySelector('#start')?.focus()
+-    status(prog, 'Deleted. What was in your identity is gone from this browser. What it kept before your identity, if you left it out, is still here.' + left, left ? 'error' : 'ok')
++    status(prog, 'Deleted. What was in your identity is gone from this browser. What it kept before your identity, if you left it out, is still here.', left ? 'error' : 'ok'); if (left) tellParts(prog, left)
+ }
+ 
+ let here = null; try { here = current() } catch { status(prog, 'Your identity cannot be read just now, so this page stops. Load it again.', 'error'); throw new Error('no account') }
+ if (localStorage.getItem(MOVING) && here?.id === localStorage.getItem(MOVING)) await moveContacts().catch(e => status(prog, e.message, 'error'))
+ const gone = endedBefore(), swept = sweptBefore()
+ if (current()) await area()
+-else ways(swept === 'gone' ? 'This tab\'s identity was removed in another page of it, so this page stopped. What was made in it is gone.' : swept ? 'This tab\'s identity was removed after 14 days unused. What was made in it is gone.' : gone ? `Your account of this browser ended on ${day(gone)}, as you chose. What was made in it is gone. What this browser kept before stays.` : '')
++else ways(swept === 'gone' ? 'This tab\'s identity was removed in another page of it, so this page stopped. What was made in it is gone.' : swept ? 'This tab\'s identity was removed after 14 days unused. What was made in it is gone.' : gone ? `An identity of this browser ended on ${day(gone)}, as you chose. What was made in it is gone. What this browser kept before stays.` : '')
+diff --git a/website/assets/app/mykey-sealed.js b/website/assets/app/mykey-sealed.js
+index c175c4a2e..01fc7f2e6 100644
+--- a/website/assets/app/mykey-sealed.js
++++ b/website/assets/app/mykey-sealed.js
+@@ -31,8 +31,8 @@ export async function sealedKey({ send, box, account, counted = () => {} }) {
+     function draw(said = '', kind = 'ok') {
+         if (onlyHere) {
+             counted(open ? 1 : 0)
+-            if (open) show(h('h3', {}, 'Your key, in this page only'), h('p', {}, 'It goes when you leave or reload this page, and with it whatever was encrypted for it. That is what an account of one tab is for.'), ...shareable(open))
+-            else show(h('h3', {}, 'Your key'), h('p', {}, 'In an account of this tab, your key lives in this page only: it goes when you leave or reload the page.'), row(button('', 'Make a key for this page', async () => { open = await S.makeOnlyHere(send); draw('Made, in this page only.'); focus() }, { id: 'make-key' })))
++            if (open) show(h('h3', {}, 'Your key, in this page only'), h('p', {}, 'It goes when you leave or reload this page, and with it whatever was encrypted for it. That is what an identity of one tab is for.'), ...shareable(open))
++            else show(h('h3', {}, 'Your key'), h('p', {}, 'In an identity of this tab, your key lives in this page only: it goes when you leave or reload the page.'), row(button('', 'Make a key for this page', async () => { open = await S.makeOnlyHere(send); draw('Made, in this page only.'); focus() }, { id: 'make-key' })))
+         } else if (!S.hasFile(storage)) { counted(0); return start() }
+         else {
+             const [k] = S.publicParts(storage); counted(k ? 1 : 0)
+@@ -62,7 +62,7 @@ export async function sealedKey({ send, box, account, counted = () => {} }) {
+     }
+ 
+     function start() {
+-        show(h('h3', {}, 'Your key'), h('p', {}, 'So that somebody can send you something that only you can open. In your account the key is kept sealed: it opens with eight words that you write down, and with a recovery code if you lose them. Nobody else has them, not even us.'),
++        show(h('h3', {}, 'Your key'), h('p', {}, 'So that somebody can send you something that only you can open. In your identity the key is kept sealed: it opens with eight words that you write down, and with a recovery code if you lose them. Nobody else has them, not even us.'),
+             row(button('', 'Make my key', choose, { id: 'make-key' })))
+     }
+ 
+diff --git a/website/assets/app/open-sealed.js b/website/assets/app/open-sealed.js
+index 4dabe051a..1b2001273 100644
+--- a/website/assets/app/open-sealed.js
++++ b/website/assets/app/open-sealed.js
+@@ -9,7 +9,7 @@ export function openSealed({ storage, box, noun, to, open }) {
+     if (!S.hasFile(storage) || !S.publicParts(storage).some(k => k.fingerprint === to)) return null
+     return new Promise(ok => {
+         const says = h('p', { class: 'progress', role: 'status', id: 'sealed-says' })
+-        box.replaceChildren(h('div', { class: 'sg-note', id: 'open-sealed' }, h('p', {}, h('strong', {}, `This ${noun} is encrypted for your key, which is sealed in your account.`)),
++        box.replaceChildren(h('div', { class: 'sg-note', id: 'open-sealed' }, h('p', {}, h('strong', {}, `This ${noun} is encrypted for your key, which is sealed in your identity.`)),
+             h('p', {}, `Open your key, in this page only, to open the ${noun}.`),
+             sealedForm({ storage, page: 'Open', failed: e => { says.textContent = e.message; says.className = 'progress error' }, opened: async keys => {
+                 const k = keys.find(k => k.fingerprint === to); if (!k) throw Object.assign(new Error(`Your key opened, but this ${noun} needs another one.`), { code: 'EPUBLIC' })
+diff --git a/website/assets/app/sealed-key.mjs b/website/assets/app/sealed-key.mjs
+index 49cae93b8..223465e6a 100644
+--- a/website/assets/app/sealed-key.mjs
++++ b/website/assets/app/sealed-key.mjs
+@@ -29,7 +29,7 @@ export const checked = fingerprint => seen.has(fingerprint)
+ export const hasFile = storage => !!storage.getItem(FILE)
+ 
+ export async function make({ send, storage, way, device = { id: 'this-browser', name: 'This browser' }, now = Date.now(), iterations }) {
+-    if (hasFile(storage)) throw fault('EHAVE', 'This account has its key already.')
++    if (hasFile(storage)) throw fault('EHAVE', 'This identity has its key already.')
+     const pair = await send.keys.makeKeyPair({ extractable: true })
+     const pkcs8 = new Uint8Array(await subtle().exportKey('pkcs8', pair.privateKey))
+     const recovery = K.makeRecovery()
+@@ -46,7 +46,7 @@ export async function make({ send, storage, way, device = { id: 'this-browser',
+ 
+ export async function unlock({ storage, secret, now = Date.now(), extractable = false }) {
+     let file; try { file = JSON.parse(storage.getItem(FILE)) } catch { file = null }
+-    if (!file) throw fault('ENOKEY', 'This account has no key yet.')
++    if (!file) throw fault('ENOKEY', 'This identity has no key yet.')
+     let session
+     try { session = await K.open(file, secret, { now }) } finally { if (secret?.kind === 'passkey') secret.prf?.fill?.(0) }
+     try {
+@@ -67,7 +67,7 @@ export const passkeys = storage => { const f = fileOf(storage); return { prfSalt
+ 
+ /** prf: the output of the passkey for prfInput(prfSalt); it is overwritten here once it was used (security, plan C, point 2). */
+ export async function addPasskey({ storage, secret, credentialId, prf, name = 'Passkey', device = { id: 'this-browser', name: 'This browser' }, now = Date.now() }) {
+-    const file = fileOf(storage); if (!file) throw fault('ENOKEY', 'This account has no key yet.')
++    const file = fileOf(storage); if (!file) throw fault('ENOKEY', 'This identity has no key yet.')
+     const session = await K.open(file, secret, { now })
+     try { storage.setItem(FILE, JSON.stringify(await K.addWay(session, secret, { kind: 'passkey', credentialId, prf, name }, { now, device }))) }
+     finally { prf?.fill?.(0); K.lockSession(session) }
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index f3fd3c9e7..9f310b0f0 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -12,7 +12,7 @@ import { rows, matching, counts, google, forKey, nameOf } from './sent-list.mjs'
+ 
+ const FIRST = 20
+ const send = await loadApi(), cfg = settings(send), ring = cfg.ring, K = send.KEYRING_KINDS
+-if (accountNow()) document.querySelector('.sg-lead').textContent = 'The files that you sent from this account. The list stays in this browser. It is on no other device, and we cannot see it.'          // #507
++if (accountNow()) document.querySelector('.sg-lead').textContent = 'The files that you sent from this identity. The list stays in this browser. It is on no other device, and we cannot see it.'          // #507
+ const el = { box: $('#sent'), prog: $('#progress'), askRow: $('#ask-row'), ask: $('#ask-all'), find: $('#find') }
+ const told = new Map()                 // what the server said, by the id of the entry; only while this page is open
+ const chosen = new Set()               // the files chosen to stop together, by id; only while this page is open
+diff --git a/website/assets/feedback/page.mjs b/website/assets/feedback/page.mjs
+index 3a47c9be4..d38324013 100644
+--- a/website/assets/feedback/page.mjs
++++ b/website/assets/feedback/page.mjs
+@@ -32,11 +32,11 @@ async function offer(setup) {
+     box.replaceChildren(h('h2', {}, 'Set up feedback on this device?'),
+         h('p', {}, 'What you write here goes, encrypted, to ', h('strong', {}, setup.to.label || 'the team of Send'), '. Only they can read it. Nobody else, not even we on this page, can.'),
+         h('p', {}, 'Their key: ', h('code', { id: 'fb-key' }, setup.to.fingerprint), '. Compare it with what they told you.'),
+-        h('p', { class: 'muted' }, current() ? 'It is kept in your account of this browser.' : 'This starts an account of this browser, with one press, and keeps it there.'),
++        h('p', { class: 'muted' }, current() ? 'It is kept in an identity of this browser.' : 'This starts an identity of this browser, with one press, and keeps it there.'),
+         h('p', { class: 'row-actions' }, button('Set it up', async () => {
+             try {
+                 let account = current()
+-                if (account && !account.keys) return status(says, 'An account of this tab cannot keep the key of this device. Start an account that stays, on Your Send, and give the picture again.', 'error')
++                if (account && !account.keys) return status(says, 'An identity of this tab cannot keep the key of this device. Start an identity that stays, in the User area, and give the picture again.', 'error')
+                 if (!account) { start('never'); account = current() }
+                 await signer(account, true); account.storage.setItem(U.KEY, U.kept(setup)); localStorage.setItem(U.ON, '1')
+                 write(account)
+diff --git a/website/assets/nav.js b/website/assets/nav.js
+index e8363bc28..da0aa2da4 100644
+--- a/website/assets/nav.js
++++ b/website/assets/nav.js
+@@ -67,7 +67,7 @@ try {
+     var idLink = document.querySelector('a.nl.sign')
+     if (idNow && !idTab && !sessionStorage.getItem('send.sgit.ai.acct.chosen')) sessionStorage.setItem('send.sgit.ai.acct.chosen', idNow.id)          // this tab keeps it
+     if (idNow && idLink) {          // on a phone the bar has room for the name alone, and shortens it: site.css
+-        var idArea = document.documentElement.lang === 'pt' ? 'Conta: ' : 'User area: ', idName = idNow.name || (document.documentElement.lang === 'pt' ? 'a tua identidade' : 'your identity'), idPre = document.createElement('i'), idAll = document.createElement('span')
+-        idPre.textContent = idArea; idAll.append(idPre, idName); idLink.replaceChildren(idAll); idLink.setAttribute('aria-label', idArea + idName); idLink.setAttribute('data-identity', '')
++        var idPt = /^pt/.test(document.documentElement.lang), idArea = idPt ? 'Identidade: ' : 'User area: ', idName = idNow.name || (idPt ? 'a tua identidade' : 'your identity'), idPre = document.createElement('i'), idAll = document.createElement('span')
++        idPre.textContent = idArea; idAll.setAttribute('translate', 'no'); idAll.append(idPre, idName); idLink.replaceChildren(idAll); idLink.setAttribute('aria-label', idArea + idName); idLink.setAttribute('data-identity', '')
+     }
+ } catch (e) { /* no storage: no identity */ }
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index bbe63e7a4..9b208dcfc 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -3,7 +3,7 @@
+  "pages": {
+   "/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "send-*", "home-*"],
+   "/send/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page"],
+-  "/keys/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "keys-*"],
++  "/keys/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "keys-*", "identity-risks"],
+   "/sent/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "sent*"],
+   "/settings/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "settings-page"],
+   "/vaults/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "vaults"],
+@@ -25,7 +25,7 @@
+   "/use-cases/": ["every-*", "use-list"],
+   "/use-cases/send-a-password/": ["every-*", "shared*", "secret-*", "use-password", "use-every"],
+   "/use-cases/for-one-person/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-person", "use-every"],
+-  "/use-cases/ask-for-a-secret/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "keys-*", "use-ask", "use-every"],
++  "/use-cases/ask-for-a-secret/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "keys-*", "use-ask", "use-every", "identity-risks"],
+   "/use-cases/between-agents/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-agents*", "use-every"],
+   "/use-cases/write-to-each-other/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "send-*", "home-*", "use-letter", "use-every"],
+   "/use-cases/brief-a-board/": ["every-*", "use-board*", "use-every"],
+@@ -37,8 +37,10 @@
+   "/tools/uuid/": ["every-*", "tools-uuid", "tools-every"],
+   "/tools/read-a-key/": ["every-*", "tools-every", "tools-read-a-key"],
+   "/tools/key-pair/": ["every-*", "tools-every", "tools-key-pair"],
++  "/login/": ["every-*", "login-*", "identity-risks"],
++  "/login/drive/": ["every-*", "login-*", "identity-risks", "send-drive", "open-google", "open-wrong"],
+   "/examples/": ["every-*", "examples", "vault-files"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/"],
++ "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/", "/login/", "/login/drive/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/contacts-says.json b/website/lang/pt/contacts-says.json
+index b9341e21c..f6365ff58 100644
+--- a/website/lang/pt/contacts-says.json
++++ b/website/lang/pt/contacts-says.json
+@@ -45,7 +45,6 @@
+  "Rename {}": "Mudar o nome de {!}",
+  "Replace the key of {}?": "Trocar a chave de {!}?",
+  "Replace the old key of {}": "Trocar a chave antiga de {!}",
+- "Save the name": "Guardar o nome",
+  "Saved. Keep the file where you keep other private papers.": "Guardado. Fica com o ficheiro onde guardas outros papéis privados.",
+  "Send something": "Enviar alguma coisa",
+  "Send something to {}": "Enviar alguma coisa a {!}",
+@@ -56,7 +55,6 @@
+  "That was more than one file. Choose one picture at a time.": "Era mais do que um ficheiro. Escolhe uma imagem de cada vez.",
+  "The key of {} on GitHub": "A chave de {!} no GitHub",
+  "The name is changed.": "O nome foi mudado.",
+- "The name is changed. New cards say the new name; contacts keep the name that they gave you.": "O nome foi mudado. Os novos cartões dizem o novo nome; os contactos guardam o nome que te deram.",
+  "The new name for {}": "O novo nome de {!}",
+  "Their key on GitHub": "A chave no GitHub",
+  "Theirs is": "A de lá é",
+diff --git a/website/lang/pt/contacts.json b/website/lang/pt/contacts.json
+index 3a65c440d..670815708 100644
+--- a/website/lang/pt/contacts.json
++++ b/website/lang/pt/contacts.json
+@@ -4,6 +4,7 @@
+  ", with the keys.": ", com as chaves.",
+  ". To try it, or to show it, there are": ". Para experimentares, ou para mostrares, há",
+  "/ Contacts": "/ Contactos",
++ "A file of contacts": "Um ficheiro de contactos",
+  "A key cannot say whose it is. Somebody who sits between you two can give you another key, with the right name on it. So read the longer text, \"Compare this\", to each other once, on a call or in person. If it is the same on both sides, you have the right key.": "Uma chave não diz de quem é. Alguém que esteja no meio pode dar-te outra chave, com o nome certo. Por isso leiam um ao outro, uma vez, o texto mais comprido, \"Compara isto\", numa chamada ou em pessoa. Se for igual dos dois lados, tens a chave certa.",
+  "Add a team from a file": "Juntar uma equipa a partir de um ficheiro",
+  "Add somebody": "Juntar alguém",
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index 6a1af01e0..cfd231276 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -84,7 +84,8 @@
+  "Understand it": "Perceber",
+  "Use cases": "Para que serve",
+  "Use it": "Usar",
+- "User area": "Conta",
++ "User area": "Identidade",
++ "User area: {}": "Identidade: {!}",
+  "Vault": "Cofre",
+  "Vaults": "Cofres",
+  "Vaults and keys": "Cofres e chaves",
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index 101538413..84f7d2680 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -19,18 +19,23 @@
+  "Copy": "Copiar",
+  "Copy the picture": "Copiar a imagem",
+  "Encrypt and send": "Encriptar e enviar",
++ "Ended": "Acabou",
++ "Files": "Ficheiros",
+  "For the owner of this key.": "Para quem é dono desta chave.",
+  "Form": "Forma",
+  "Free": "Grátis",
+  "Go to": "Vai a",
+  "Hi Bo!": "Olá, Bo!",
+  "Home": "Início",
++ "I have an access key": "Tenho uma chave de acesso",
+  "I have told them": "Já disse",
+  "In a picture": "Numa imagem",
++ "In your Drive": "No teu Drive",
+  "It asks for the words.": "Pede as palavras.",
+  "It goes as a picture, in any chat. You say the words that open it on a call.": "Vai numa imagem, em qualquer chat. As palavras que a abrem, dizes numa chamada.",
+  "It is the same": "É igual",
+  "Let two AI agents share a secret": "Dois agentes de IA a partilhar um segredo",
++ "Looking in this browser…": "A ver neste navegador…",
+  "Looks like": "Parece",
+  "Make a UUID": "Fazer um UUID",
+  "Make a key pair": "Fazer um par de chaves",
+@@ -39,6 +44,10 @@
+  "Make the picture": "Fazer a imagem",
+  "Making it": "A fazer",
+  "More choices": "Mais escolhas",
++ "Not checked": "Por confirmar",
++ "Not known": "Não se sabe",
++ "Not saved.": "Não foi guardada.",
++ "Nothing was kept.": "Nada foi guardado.",
+  "On": "Em",
+  "On this page": "Nesta página",
+  "One agent encrypts it for the other. A log that keeps the message holds only the encrypted text.": "Um agente encripta-o para o outro. Um registo que guarde a mensagem só tem o texto encriptado.",
+@@ -58,6 +67,7 @@
+  "Save it, not encrypted": "Guardar sem encriptar",
+  "Save the backup": "Guardar a cópia de segurança",
+  "Save the file": "Guardar o ficheiro",
++ "Save the name": "Guardar o nome",
+  "Save the picture": "Guardar a imagem",
+  "Saved as {}.": "Guardado como {!}.",
+  "See and remove what a photo says": "Ver e tirar o que uma fotografia diz",
+@@ -73,11 +83,13 @@
+  "Short letters as pictures, in any chat. Only the other person can read them. Compare a number once, and you know whose letters they are.": "Cartas curtas em imagem, em qualquer chat. Só a outra pessoa as consegue ler. Comparem um número uma vez, e ficas a saber de quem são as cartas.",
+  "Sign in with Google and send": "Entrar com o Google e enviar",
+  "Step": "Passo",
++ "Stopped": "Parado",
+  "Swap keys with somebody": "Trocar chaves com alguém",
+  "Take it back": "Tirar",
+  "Text": "Texto",
+  "The drawing": "O desenho",
+  "The login": "Para entrar",
++ "The name is changed. New cards say the new name; contacts keep the name that they gave you.": "O nome foi mudado. Os novos cartões dizem o novo nome; os contactos guardam o nome que te deram.",
+  "The passphrase": "As palavras secretas",
+  "The picture": "A imagem",
+  "The picture does not open": "A imagem não abre",
+@@ -102,6 +114,7 @@
+  "Who can open it": "Quem o consegue abrir",
+  "Who is it for?": "Para quem é?",
+  "Who sent it?": "Quem enviou isto?",
++ "Works": "Funciona",
+  "Write to each other": "Escrever um ao outro",
+  "You are the new head of security. Swap keys, brief four people, and let somebody carry it who cannot read it.": "És a nova pessoa à frente da segurança. Troca chaves, informa quatro pessoas, e deixa que leve tudo alguém que não o consegue ler.",
+  "You dragged the picture out of this page.": "Arrastaste a imagem para fora desta página.",
+@@ -127,5 +140,6 @@
+  "your contacts": "teus contactos",
+  "your keys": "as tuas chaves",
+  "your own key": "a tua própria chave",
++ "{} contacts.": "{} contactos.",
+  "{} of {}": "{} de {}"
+ }
+diff --git a/website/lang/pt/identity-risks.json b/website/lang/pt/identity-risks.json
+new file mode 100644
+index 000000000..b23df7a11
+--- /dev/null
++++ b/website/lang/pt/identity-risks.json
+@@ -0,0 +1,9 @@
++{
++ "Clearing this browser loses it, for good.": "Limpar este navegador perde-a, para sempre.",
++ "Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either.": "Limpar este navegador, ou fechar uma janela privada, perde esta chave e tudo o que foi encriptado para ela, para sempre. Ninguém a consegue recuperar, nem nós.",
++ "Code that attacks this site, or a bad browser extension, could act as you, and copy your key.": "Um código que ataque este site, ou uma extensão má do navegador, podia agir como tu e copiar a tua chave.",
++ "If this key is ever copied, nothing can switch it off: tell your contacts, and make a new identity.": "Se esta chave alguma vez for copiada, nada a consegue desligar: avisa os teus contactos e cria uma nova identidade.",
++ "Kept in your Google Drive, when that comes, Google can read it.": "Guardada no teu Google Drive, quando isso chegar, a Google consegue lê-la.",
++ "Signing out keeps your identity in this browser, so delete it if others use this browser.": "Sair deixa a tua identidade neste navegador, por isso apaga-a se outras pessoas usarem este navegador.",
++ "Your key is kept in this browser in a form that can be copied out, so that your identity can move to another browser as a file. Whoever has such a file is you: they can read what was sent to you and sign as you.": "A tua chave está guardada neste navegador numa forma que pode ser copiada para fora, para que a tua identidade possa mudar para outro navegador num ficheiro. Quem tiver um ficheiro desses passa por ti: consegue ler o que te foi enviado e assinar como tu."
++}
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index 2d6e7bb3b..f3e1912c6 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -25,10 +25,10 @@
+  "Keep it": "Deixar ficar",
+  "Keep this tab signed out": "Manter a sessão terminada neste separador",
+  "Keyring for files, vaults and access": "Porta-chaves para ficheiros, cofres e acesso",
+- "Keys and contacts in this account": "Chaves e contactos nesta conta",
+  "Keys and contacts in this browser": "Chaves e contactos neste navegador",
+  "Keys and contacts in this page only": "Chaves e contactos só nesta página",
+  "Keys and contacts in this tab": "Chaves e contactos neste separador",
++ "Keys and contacts of this identity": "Chaves e contactos desta identidade",
+  "Language of the pages": "Língua das páginas",
+  "Nobody can bring it back, and we cannot either: we have no copy.": "Ninguém o consegue trazer de volta, nem nós: não temos cópia.",
+  "None": "Nenhuma",
+@@ -87,6 +87,5 @@
+  "Your {} access keys.": "As tuas {} chaves de acesso.",
+  "the server, the colours of the page, the design that you chose for the home page, and small notes of ours.": "o servidor, as cores da página, o desenho que escolheste para a página inicial, e pequenas notas nossas.",
+  "{} badges.": "{} distintivos.",
+- "{} contacts.": "{} contactos.",
+  "{} keys of vaults.": "{} chaves de cofres."
+ }
+diff --git a/website/lang/pt/keys-mine.json b/website/lang/pt/keys-mine.json
+index fa27457da..c89266359 100644
+--- a/website/lang/pt/keys-mine.json
++++ b/website/lang/pt/keys-mine.json
+@@ -7,9 +7,6 @@
+  "Added: this device can open your key with its passkey now.": "Junta: este aparelho já pode abrir a tua chave com a chave-passe.",
+  "An older key": "Uma chave mais antiga",
+  "Bring another key back from a backup": "Trazer outra chave de volta de uma cópia de segurança",
+- "Clearing this browser loses it, for good.": "Limpar este navegador perde-a, para sempre.",
+- "Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either.": "Limpar este navegador, ou fechar uma janela privada, perde esta chave e tudo o que foi encriptado para ela, para sempre. Ninguém a consegue recuperar, nem nós.",
+- "Code that attacks this site, or a bad browser extension, could act as you, and copy your key.": "Um código que ataque este site, ou uma extensão má do navegador, podia agir como tu e copiar a tua chave.",
+  "Copy the key as text": "Copiar a chave em texto",
+  "Delete the key {} from this browser?": "Apagar a chave {!} deste navegador?",
+  "Delete this key": "Apagar esta chave",
+@@ -20,13 +17,11 @@
+  "I wrote it down": "Já o escrevi",
+  "I wrote them down": "Já as escrevi",
+  "If this browser ever loses the key, the backup brings it back. We have no copy. Safari can clear it when you do not use a site for 7 days.": "Se este navegador perder a chave, a cópia de segurança trá-la de volta. Nós não temos cópia. O Safari pode limpá-la quando não usas um site durante 7 dias.",
+- "If this key is ever copied, nothing can switch it off: tell your contacts, and make a new identity.": "Se esta chave alguma vez for copiada, nada a consegue desligar: avisa os teus contactos e cria uma nova identidade.",
+- "In an account of this tab, your key lives in this page only: it goes when you leave or reload the page.": "Numa conta deste separador, a tua chave vive só nesta página: desaparece quando saíres ou carregares a página outra vez.",
++ "In an identity of this tab, your key lives in this page only: it goes when you leave or reload the page.": "Numa identidade deste separador, a tua chave vive só nesta página: desaparece quando saíres ou carregares a página outra vez.",
+  "In this browser since": "Neste navegador desde",
+- "It goes when you leave or reload this page, and with it whatever was encrypted for it. That is what an account of one tab is for.": "Desaparece quando saíres desta página ou a carregares outra vez, e com ela o que foi encriptado para ela. É para isso que serve uma conta de um só separador.",
++ "It goes when you leave or reload this page, and with it whatever was encrypted for it. That is what an identity of one tab is for.": "Desaparece quando saíres desta página ou a carregares outra vez, e com ela o que foi encriptado para ela. É para isso que serve uma identidade de um só separador.",
+  "It is this picture. It can only encrypt, so it is not secret, and the same one works for everybody.": "É esta imagem. Só serve para encriptar, por isso não é segredo, e a mesma serve para toda a gente.",
+  "Its backup came with you, encrypted. Type the words that you saved with it, and this browser keeps the key.": "A cópia de segurança veio contigo, encriptada. Escreve as palavras que guardaste com ela, e este navegador fica com a chave.",
+- "Kept in your Google Drive, when that comes, Google can read it.": "Guardada no teu Google Drive, quando isso chegar, a Google consegue lê-la.",
+  "Made, in this page only.": "Feita, só nesta página.",
+  "Make a key for this page": "Fazer uma chave para esta página",
+  "Making your key. This can take a few seconds…": "A fazer a tua chave. Pode demorar uns segundos…",
+@@ -48,8 +43,7 @@
+  "Seal my key": "Selar a minha chave",
+  "Sealed. Not checked in this page since it was made on {}: open it to check it, and to share it.": "Selada. Não foi confirmada nesta página desde que foi feita em {}: abre-a para a confirmar e para a partilhar.",
+  "Show my card for swapping keys": "Mostrar o meu cartão para trocar chaves",
+- "Signing out keeps your identity in this browser, so delete it if others use this browser.": "Terminar sessão mantém a tua identidade neste navegador, por isso apaga-a se outras pessoas usarem este navegador.",
+- "So that somebody can send you something that only you can open. In your account the key is kept sealed: it opens with eight words that you write down, and with a recovery code if you lose them. Nobody else has them, not even us.": "Para alguém te poder enviar uma coisa que só tu consegues abrir. Na tua conta a chave fica selada: abre com oito palavras que escreves num papel, e com um código de recuperação se as perderes. Mais ninguém as tem, nem nós.",
++ "So that somebody can send you something that only you can open. In your identity the key is kept sealed: it opens with eight words that you write down, and with a recovery code if you lose them. Nobody else has them, not even us.": "Para alguém te poder enviar uma coisa que só tu consegues abrir. Na tua identidade a chave fica selada: abre com oito palavras que escreves num papel, e com um código de recuperação se as perderes. Mais ninguém as tem, nem nós.",
+  "The backup can no longer be made from this tab.": "A cópia de segurança já não pode ser feita a partir deste separador.",
+  "The message to send": "A mensagem para enviar",
+  "The same key, with your name on it and a key that signs, so that what you send later can be checked as yours.": "A mesma chave, com o teu nome e uma chave que assina, para se poder confirmar que é teu o que enviares mais tarde.",
+@@ -67,7 +61,6 @@
+  "Your eight words, once more": "As tuas oito palavras, outra vez",
+  "Your face, your finger or the PIN of this device, in place of the words. The words and the recovery code still work.": "A tua cara, o teu dedo ou o PIN deste aparelho, em vez das palavras. As palavras e o código de recuperação continuam a servir.",
+  "Your key from Make a key pair": "A tua chave, da página que faz pares de chaves",
+- "Your key is kept in this browser in a form that can be copied out, so that your identity can move to another browser as a file. Whoever has such a file is you: they can read what was sent to you and sign as you.": "A tua chave está guardada neste navegador numa forma que pode ser copiada para fora, para que a tua identidade possa mudar para outro navegador num ficheiro. Quem tiver um ficheiro desses és tu: consegue ler o que te foi enviado e assinar como tu.",
+  "Your key is made and sealed. It is open in this page.": "A tua chave está feita e selada. Está aberta nesta página.",
+  "Your key, in this page only": "A tua chave, só nesta página",
+  "Your public key as text": "A tua chave pública em texto",
+diff --git a/website/lang/pt/login-area.json b/website/lang/pt/login-area.json
+new file mode 100644
+index 000000000..1cd05f507
+--- /dev/null
++++ b/website/lang/pt/login-area.json
+@@ -0,0 +1,47 @@
++{
++ ": a password or a note, that only the person you give it to can read": ": uma palavra-passe ou uma nota, que só a pessoa a quem a deres consegue ler",
++ "After the day it is removed at your next visit to Send, before anything is shown. Until then it stays on this device, unseen.": "Depois desse dia é apagada na tua próxima visita ao Send, antes de se mostrar alguma coisa. Até lá fica neste aparelho, sem se ver.",
++ "Ask this browser to keep it": "Pedir a este navegador que a guarde",
++ "Delete this identity": "Apagar esta identidade",
++ "End it": "Acabar com ela",
++ "Google Drive": "Google Drive",
++ "Google Drive: bring it in step, or keep it only here": "Google Drive: pô-la a par, ou guardá-la só aqui",
++ "In Safari: if you use Safari for seven days without pressing anything on this site, Safari removes what it keeps here. Added to the Home Screen, it counts its own days.": "No Safari: se usares o Safari durante sete dias sem carregares em nada neste site, o Safari apaga o que guarda aqui. Se o juntares ao ecrã principal, conta os seus próprios dias.",
++ "In this browser, {}. Made on {}.": "Neste navegador, {}. Feita a {}.",
++ "It could not be kept whole in this browser, so nothing was kept.": "Não foi possível guardá-la inteira neste navegador, por isso nada ficou guardado.",
++ "Keep it in my Google Drive": "Guardá-la no meu Google Drive",
++ "Keep this identity in my Google Drive": "Guardar esta identidade no meu Google Drive",
++ "Keep this identity in your Google Drive, on every device where you sign in. Not ready yet.": "Guardar esta identidade no teu Google Drive, em todos os aparelhos onde entras. Ainda não está pronto.",
++ "Keep this identity in your own Google Drive too, to use it on your other devices.": "Guarda esta identidade também no teu próprio Google Drive, para a usares nos teus outros aparelhos.",
++ "Keeping a secret here comes next. Today a secret that you share is kept nowhere.": "Guardar aqui um segredo é o que vem a seguir. Hoje, um segredo que partilhas não fica guardado em lado nenhum.",
++ "Kept in your Google Drive too.": "Guardada também no teu Google Drive.",
++ "More about how long it stays": "Mais sobre quanto tempo fica",
++ "No contacts yet.": "Ainda sem contactos.",
++ "Nothing sent yet.": "Ainda não enviaste nada.",
++ "On your other devices": "Nos teus outros aparelhos",
++ "One contact.": "Um contacto.",
++ "One file sent from this browser.": "Um ficheiro enviado deste navegador.",
++ "Only in this tab, across its pages. Another tab does not see it. After you close the tab, it stays in this browser for 14 days, because a reopened tab can bring it back, and goes when this site is opened here after that. To delete it now, sign out. A copy of this tab is the same identity.": "Só neste separador, em todas as páginas dele. Outro separador não a vê. Depois de fechares o separador, fica neste navegador durante 14 dias, porque um separador reaberto a pode trazer de volta, e desaparece quando este site for aberto aqui depois disso. Para a apagares agora, sai. Uma cópia deste separador é a mesma identidade.",
++ "People": "Pessoas",
++ "Secrets": "Segredos",
++ "See them all, stop one, or send one again": "Vê-los todos, parar um, ou enviar um outra vez",
++ "Sign out": "Sair",
++ "Signing out ends this tab's identity and its key, for good.": "Sair acaba com a identidade deste separador e com a chave dela, para sempre.",
++ "Signing out keeps this identity in this browser: anyone who uses this browser can choose it again. To remove it, use Delete this identity.": "Sair deixa esta identidade neste navegador: quem usar este navegador pode voltar a escolhê-la. Para a tirares, usa Apagar esta identidade.",
++ "Take it with you": "Levar comigo",
++ "The name of this identity": "O nome desta identidade",
++ "This browser has promised to keep it, unless you clear it yourself.": "Este navegador prometeu guardá-la, a não ser que a limpes tu.",
++ "This browser may clear it by itself when it runs short of space.": "Este navegador pode limpá-la sozinho quando tiver pouco espaço.",
++ "This browser said no, or did not answer. It decides by itself, often by how much this site is used.": "Este navegador disse que não, ou não respondeu. Decide sozinho, muitas vezes conforme o uso que se dá a este site.",
++ "This browser said yes: it keeps your identity until you clear it.": "Este navegador disse que sim: guarda a tua identidade até a limpares.",
++ "This file is not encrypted. Whoever has it is you, with your contacts and any access keys kept here. Keep it like a house key, and delete it when the move is done.": "Este ficheiro não está encriptado. Quem o tiver passa por ti, com os teus contactos e as chaves de acesso guardadas aqui. Guarda-o como a chave de casa, e apaga-o quando a mudança estiver feita.",
++ "What is in your identity goes with it. What this browser kept before your identity, if you left it out, stays. You can take it with you first.": "O que está na tua identidade desaparece com ela. O que este navegador guardava antes da tua identidade, se o deixaste de fora, fica. Podes levá-la contigo primeiro.",
++ "What you can do now": "O que podes fazer agora",
++ "When you clear this browser’s history and site data, your identity goes, and so does the list of what you sent.": "Quando limpas o histórico e os dados de sites deste navegador, a tua identidade desaparece, e com ela a lista do que enviaste.",
++ "Your identity": "A tua identidade",
++ "Your identity is ready, in this browser.": "A tua identidade está pronta, neste navegador.",
++ "until you close this tab": "até fechares este separador",
++ "until you remove it": "até a apagares",
++ "until {}": "até {}",
++ "{} files sent from this browser. The newest:": "{} ficheiros enviados deste navegador. Os mais recentes:"
++}
+diff --git a/website/lang/pt/login-drive.json b/website/lang/pt/login-drive.json
+new file mode 100644
+index 000000000..add6c7cad
+--- /dev/null
++++ b/website/lang/pt/login-drive.json
+@@ -0,0 +1,38 @@
++{
++ "/ Your identity in Google Drive": "/ A tua identidade no Google Drive",
++ "A key in this identity is already in this browser, in the identity {}. Keep a second copy of it, in a new identity?": "Uma chave desta identidade já está neste navegador, na identidade {!}. Guardar uma segunda cópia dela, numa nova identidade?",
++ "A key in this identity is already in this browser, in what it kept outside of an identity. Keep a second copy of it, in a new identity?": "Uma chave desta identidade já está neste navegador, no que ele guardava fora de uma identidade. Guardar uma segunda cópia dela, numa nova identidade?",
++ "Back to your identity": "Voltar à tua identidade",
++ "Bring in your identity from Google Drive": "Trazer a tua identidade do Google Drive",
++ "Bring it in step now": "Pô-la a par agora",
++ "Bringing it in step with your Google Drive…": "A pô-la a par com o teu Google Drive…",
++ "Delete this identity from your Google Drive? It stays in this browser. Other devices that use it from Drive keep their own copy, and are no longer in step. Copies already synced to a disk, or shared, stay.": "Apagar esta identidade do teu Google Drive? Continua neste navegador. Outros aparelhos que a usem a partir do Drive ficam com a sua própria cópia, e deixam de estar a par. As cópias já passadas para um disco, ou partilhadas, ficam.",
++ "Delete this identity here and in your Google Drive? Nothing of it can be brought back. Copies already synced to a disk, or shared, stay.": "Apagar esta identidade aqui e no teu Google Drive? Nada dela pode voltar. As cópias já passadas para um disco, ou partilhadas, ficam.",
++ "Deleted from your Google Drive. It is kept only in this browser now.": "Apagada do teu Google Drive. Agora só está guardada neste navegador.",
++ "Deleted, here and in your Google Drive. Copies already synced to a disk, or shared, stay.": "Apagada, aqui e no teu Google Drive. As cópias já passadas para um disco, ou partilhadas, ficam.",
++ "Google did not give the file an id.": "A Google não deu um número ao ficheiro.",
++ "In step with your Google Drive.": "A par com o teu Google Drive.",
++ "Keep it only in this browser": "Guardá-la só neste navegador",
++ "Keep your identity in your own Google Drive too, bring it in step, or bring it in on another device. A page of its own, which may reach Google Drive; the page of your identity reaches nothing.": "Guarda a tua identidade também no teu próprio Google Drive, põe-na a par, ou trá-la para outro aparelho. Uma página só para isto, que pode chegar ao Google Drive; a página da tua identidade não chega a lado nenhum.",
++ "Keeping an identity in Google Drive is not switched on yet.": "Guardar uma identidade no Google Drive ainda não está ligado.",
++ "Kept in your Google Drive too. On another device, choose With your Google account on the first page of your identity.": "Guardada também no teu Google Drive. Noutro aparelho, escolhe Com a tua conta Google na primeira página da tua identidade.",
++ "Kept in your Google Drive, Google can read it, and so can whoever gets into your Google account. The Drive app on a computer can copy it to its disk as a plain file, and a file in Drive can be shared by mistake.": "Guardada no teu Google Drive, a Google consegue lê-la, e também quem entrar na tua conta Google. A aplicação do Drive num computador pode copiá-la para o disco como um ficheiro simples, e um ficheiro no Drive pode ser partilhado por engano.",
++ "Look in my Google Drive": "Ver no meu Google Drive",
++ "Looking in your Google Drive…": "A ver no teu Google Drive…",
++ "Nothing was deleted: {}": "Nada foi apagado: {}",
++ "One identity in your Google Drive.": "Uma identidade no teu Google Drive.",
++ "Put this browser's identity in my Google Drive": "Pôr a identidade deste navegador no meu Google Drive",
++ "Putting it in your Google Drive…": "A pô-la no teu Google Drive…",
++ "Take the one in my Google Drive as another identity": "Trazer a do meu Google Drive como outra identidade",
++ "The file of your identity, kept in your own Google Drive too, so that your other devices can have it. This page may reach Google Drive; the page of your identity reaches nothing.": "O ficheiro da tua identidade, guardado também no teu próprio Google Drive, para os teus outros aparelhos o poderem ter. Esta página pode chegar ao Google Drive; a página da tua identidade não chega a lado nenhum.",
++ "The identity in your Google Drive has other keys than this one. Choose which to keep:": "A identidade no teu Google Drive tem outras chaves, diferentes desta. Escolhe com qual ficas:",
++ "There is no identity of Send in this Google Drive yet. Start one in this browser, then keep it in your Google Drive.": "Ainda não há nenhuma identidade do Send neste Google Drive. Começa uma neste navegador, e depois guarda-a no teu Google Drive.",
++ "This file in your Drive is not an identity of Send.": "Este ficheiro no teu Drive não é uma identidade do Send.",
++ "This identity holds other keys in your Google Drive than in this browser. Nothing was changed: choose which one to keep.": "Esta identidade tem no teu Google Drive chaves diferentes das deste navegador. Nada foi mudado: escolhe com qual ficas.",
++ "Write this browser's identity over the one in your Google Drive? A device that uses the one in Drive keeps its own copy, but is no longer in step, and what was sent to its key does not open here. The one in your Drive stays in its version history for a while.": "Escrever a identidade deste navegador por cima da que está no teu Google Drive? Um aparelho que use a do Drive fica com a sua própria cópia, mas deixa de estar a par, e o que foi enviado para a chave dela não abre aqui. A do teu Drive fica algum tempo no histórico de versões.",
++ "Your Google Drive has this browser's identity now.": "O teu Google Drive tem agora a identidade deste navegador.",
++ "Your identity in Google Drive": "A tua identidade no Google Drive",
++ "Your identity in Google Drive was changed on another device in the meantime.": "Entretanto, a tua identidade no Google Drive foi mudada noutro aparelho.",
++ "Your identity in Google Drive, send.sgit.ai": "A tua identidade no Google Drive, send.sgit.ai",
++ "{} identities in your Google Drive.": "{} identidades no teu Google Drive."
++}
+diff --git a/website/lang/pt/login-end.json b/website/lang/pt/login-end.json
+new file mode 100644
+index 000000000..3500e5225
+--- /dev/null
++++ b/website/lang/pt/login-end.json
+@@ -0,0 +1,47 @@
++{
++ "1 contact": "1 contacto",
++ "1 file sent": "1 ficheiro enviado",
++ "1 key": "1 chave",
++ "A card in this file is not the card of its key. Nothing was kept.": "Um cartão deste ficheiro não é o cartão da sua chave. Nada ficou guardado.",
++ "A key in this file does not match its own public half. Nothing was kept.": "Uma chave deste ficheiro não corresponde à sua própria metade pública. Nada ficou guardado.",
++ "A key in this file is already in this browser, in the identity {}. Keep a second copy of it, in a new identity?": "Uma chave deste ficheiro já está neste navegador, na identidade {!}. Guardar uma segunda cópia dela, numa nova identidade?",
++ "A key in this file is already in this browser, in what it kept outside of an identity. Keep a second copy of it, in a new identity?": "Uma chave deste ficheiro já está neste navegador, no que ele guardava fora de uma identidade. Guardar uma segunda cópia dela, numa nova identidade?",
++ "Delete it here and in Google Drive": "Apagá-la aqui e no Google Drive",
++ "Delete the file now that the move is done.": "Apaga o ficheiro, agora que a mudança está feita.",
++ "Deleted. What was in your identity is gone from this browser. What it kept before your identity, if you left it out, is still here.": "Apagada. O que estava na tua identidade desapareceu deste navegador. O que ele guardava antes da tua identidade, se o deixaste de fora, continua aqui.",
++ "End it now": "Acabar agora",
++ "It could not be saved: {}": "Não foi possível guardar: {}",
++ "It is still in your Google Drive.": "Ainda está no teu Google Drive.",
++ "It stays in step with Drive when you press Bring it in step now.": "Fica a par com o Drive quando carregas em Pô-la a par agora.",
++ "Keep this identity": "Ficar com esta identidade",
++ "None of it can be brought back, but for what is in the file that you take with you.": "Nada disso pode voltar, a não ser o que está no ficheiro que levas contigo.",
++ "Not saved:": "Não foi guardado:",
++ "Only an identity that stays until it is removed can take in what was there before.": "Só uma identidade que fica até ser apagada pode receber o que havia antes.",
++ "Saved. Whoever has this file is you: keep it to yourself.": "Guardado. Quem tiver este ficheiro passa por ti: guarda-o só para ti.",
++ "Something in this file points at a server that Send does not use. Nothing was kept.": "Há neste ficheiro alguma coisa que aponta para um servidor que o Send não usa. Nada ficou guardado.",
++ "Take it with you saves one file that is not encrypted.": "Levar comigo guarda um só ficheiro, que não está encriptado.",
++ "The card of a contact in this file does not verify. Nothing was kept.": "O cartão de um contacto deste ficheiro não passa na verificação. Nada ficou guardado.",
++ "The list of identities cannot be read.": "Não é possível ler a lista de identidades.",
++ "The name in this file is not one that a card can hold.": "O nome neste ficheiro não é um nome que um cartão possa ter.",
++ "There is no such identity in this browser.": "Não há essa identidade neste navegador.",
++ "This file holds the same key twice.": "Este ficheiro tem a mesma chave duas vezes.",
++ "This file is too large to be the file of an identity.": "Este ficheiro é demasiado grande para ser o ficheiro de uma identidade.",
++ "This file of an identity is damaged: it is not what was saved. Nothing was kept.": "Este ficheiro de uma identidade está estragado: não é o que foi guardado. Nada ficou guardado.",
++ "This file of an identity is damaged: something in it is not what it should be.": "Este ficheiro de uma identidade está estragado: há nele alguma coisa que não é o que devia ser.",
++ "This file was made by a newer page of Send. Load this page again, and try once more.": "Este ficheiro foi feito por uma página mais recente do Send. Carrega esta página outra vez, e tenta de novo.",
++ "This identity is kept in your Google Drive too, and Delete it here leaves it there. To delete it in both, use": "Esta identidade está guardada também no teu Google Drive, e apagá-la aqui deixa-a lá. Para a apagares nos dois sítios, usa",
++ "This is not a file of an identity of Send.": "Isto não é o ficheiro de uma identidade do Send.",
++ "This is not a file of an identity: it cannot be read as one.": "Isto não é o ficheiro de uma identidade: não se consegue ler como tal.",
++ "Type a name.": "Escreve um nome.",
++ "What is in your identity goes: the list of what you sent in it and the keys to open those files, and its contacts.": "O que está na tua identidade desaparece: a lista do que enviaste nela e as chaves para abrir esses ficheiros, e os contactos dela.",
++ "What it cannot do: the files themselves still open for whoever has their picture, until they end. To stop one for everybody, do it first in What you sent.": "O que isto não consegue fazer: os ficheiros continuam a abrir para quem tiver a imagem deles, até acabarem. Para parares um para toda a gente, faz isso primeiro em O que enviaste.",
++ "Whoever has it is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Keep it to yourself.": "Quem o tiver passa por ti: tem as tuas chaves, os teus contactos, as chaves de acesso e o que enviaste, por isso consegue ler o que te foi enviado, assinar por ti, e parar o que enviaste. Guarda-o só para ti.",
++ "cannot go into the file.": "não pode ir no ficheiro.",
++ "is here, from its file:": "está aqui, vinda do seu ficheiro:",
++ "is here, from your Google Drive:": "está aqui, vinda do teu Google Drive:",
++ "on its Google Drive page.": "na página dela do Google Drive.",
++ "{} It is {}. Leave it out of the file, and save the rest?": "{!} É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
++ "{} contacts": "{} contactos",
++ "{} files sent": "{} ficheiros enviados",
++ "{} keys": "{} chaves"
++}
+diff --git a/website/lang/pt/login-ways.json b/website/lang/pt/login-ways.json
+new file mode 100644
+index 000000000..cfcd868fb
+--- /dev/null
++++ b/website/lang/pt/login-ways.json
+@@ -0,0 +1,50 @@
++{
++ "/ User area: start in this browser": "/ Identidade: começar neste navegador",
++ ": it is for our server, and it stays in Settings.": ": é para o nosso servidor, e fica em Definições.",
++ "After a day or with the tab, only what was made in the identity goes. What this browser kept before stays as it is. The key of a closed tab goes after 14 days: to delete it at once, sign out.": "Ao fim de um dia, ou com o separador, só desaparece o que foi feito na identidade. O que este navegador guardava antes fica como está. A chave de um separador fechado desaparece ao fim de 14 dias: para a apagares logo, sai.",
++ "After one day": "Ao fim de um dia",
++ "An identity kept in your own Google Drive, on every device where you sign in.": "Uma identidade guardada no teu próprio Google Drive, em todos os aparelhos onde entras.",
++ "An identity of this browser ended on {}, as you chose. What was made in it is gone. What this browser kept before stays.": "Uma identidade deste navegador acabou a {}, como escolheste. O que foi feito nela desapareceu. O que este navegador guardava antes fica.",
++ "Bring in my identity from Google Drive": "Trazer a minha identidade do Google Drive",
++ "Bring in what this browser has?": "Trazer o que este navegador já tem?",
++ "Bring them in": "Trazê-los",
++ "Bring them in, and they move into your identity: they go when you remove it. Or leave them where they are, outside of it.": "Se os trouxeres, passam para a tua identidade: desaparecem quando a apagares. Ou deixa-os onde estão, fora dela.",
++ "Brought in: they are part of your identity now.": "Já vieram: agora fazem parte da tua identidade.",
++ "Choose the file": "Escolhe o ficheiro",
++ "From a file": "A partir de um ficheiro",
++ "Good for every day.": "Boa para todos os dias.",
++ "Identities in this browser": "Identidades neste navegador",
++ "It comes next.": "É o que vem a seguir.",
++ "It ends": "Acaba",
++ "Just this browser": "Só este navegador",
++ "Leave them where they are": "Deixá-los onde estão",
++ "New identity": "Nova identidade",
++ "Not ready yet": "Ainda não está pronto",
++ "Nothing to sign in to. One press, and this browser keeps your identity. It is not on your other devices.": "Não há onde entrar. Um clique, e este navegador guarda a tua identidade. Não fica nos teus outros aparelhos.",
++ "One place for what you send and keep. Sending and opening a file still ask for nothing.": "Um só lugar para o que envias e guardas. Para enviar e abrir um ficheiro continua a não ser preciso nada.",
++ "One place for what you send and keep. Start in this browser with one press and nothing asked for, or keep it in your own Google Drive. Sending and opening a file still ask for nothing.": "Um só lugar para o que envias e guardas. Começa neste navegador com um clique e sem te pedirmos nada, ou guarda tudo no teu próprio Google Drive. Para enviar e abrir um ficheiro continua a não ser preciso nada.",
++ "Start in this browser": "Começar neste navegador",
++ "The contacts could not be read back.": "Não foi possível voltar a ler os contactos.",
++ "The file of an identity, saved with Take it with you, here or in another browser. It comes in as a new identity of this browser.": "O ficheiro de uma identidade, guardado com Levar comigo, aqui ou noutro navegador. Entra como uma nova identidade deste navegador.",
++ "This browser keeps": "Este navegador guarda",
++ "This page needs JavaScript, because your identity is kept only in your browser.": "Esta página precisa de JavaScript, porque a tua identidade fica só no teu navegador.",
++ "This tab's identity was removed after 14 days unused. What was made in it is gone.": "A identidade deste separador foi apagada ao fim de 14 dias sem uso. O que foi feito nela desapareceu.",
++ "This tab's identity was removed in another page of it, so this page stopped. What was made in it is gone.": "A identidade deste separador foi apagada noutra página dele, por isso esta página parou. O que foi feito nela desapareceu.",
++ "Use this one": "Usar esta",
++ "User area: start in this browser": "Identidade: começar neste navegador",
++ "User area: start in this browser, send.sgit.ai": "Identidade: começar neste navegador, send.sgit.ai",
++ "We keep no list of identities. Nobody at Send can see that you have one, or bring it back.": "Não temos nenhuma lista de identidades. Ninguém no Send consegue ver que tens uma, nem trazê-la de volta.",
++ "When I close this tab": "Quando eu fechar este separador",
++ "When I remove it": "Quando eu a apagar",
++ "With your Google account": "Com a tua conta Google",
++ "Without a name": "Sem nome",
++ "Your identity cannot be read just now, so this page stops. Load it again.": "Não é possível ler a tua identidade neste momento, por isso esta página para. Carrega-a outra vez.",
++ "Your key from before is not brought in yet.": "A tua chave de antes ainda não vem.",
++ "from before your identity.": "de antes da tua identidade.",
++ "made on {}": "feita a {}",
++ "one contact": "um contacto",
++ "one file that you sent": "um ficheiro que enviaste",
++ "one key of a vault or a server": "uma chave de um cofre ou de um servidor",
++ "{} files that you sent": "{} ficheiros que enviaste",
++ "{} keys of vaults or servers": "{} chaves de cofres ou de servidores"
++}
+diff --git a/website/lang/pt/open-key.json b/website/lang/pt/open-key.json
+index 92a2f63c5..d20e07472 100644
+--- a/website/lang/pt/open-key.json
++++ b/website/lang/pt/open-key.json
+@@ -9,15 +9,15 @@
+  "That recovery code is not complete. Check it, and type it again.": "Este código de recuperação não está completo. Confirma-o e escreve-o outra vez.",
+  "The code that this page runs did not load. Load the page again. If that does not help, the file there is missing, or it is not the one that we released, and then your browser is right to refuse it.": "O código desta página não carregou. Carrega a página outra vez. Se isso não ajudar, o ficheiro não está lá, ou não é o que nós publicámos, e então o teu navegador faz bem em recusá-lo.",
+  "The passkey did not answer, or you cancelled. Nothing changed.": "A chave-passe não respondeu, ou cancelaste. Nada mudou.",
+- "This access key is encrypted for your key, which is sealed in your account.": "Esta chave de acesso está encriptada para a tua chave, que está selada na tua conta.",
++ "This access key is encrypted for your key, which is sealed in your identity.": "Esta chave de acesso está encriptada para a tua chave, que está selada na tua identidade.",
+  "This browser does not let us keep a key. A private window can be the reason. Try a normal window.": "Este navegador não nos deixa guardar uma chave. Pode ser por ser uma janela privada. Tenta numa janela normal.",
+- "This file is encrypted for your key, which is sealed in your account.": "Este ficheiro está encriptado para a tua chave, que está selada na tua conta.",
++ "This file is encrypted for your key, which is sealed in your identity.": "Este ficheiro está encriptado para a tua chave, que está selada na tua identidade.",
+  "This page, {} on send.sgit.ai, asks your passkey to open your key.": "Esta página, {} em send.sgit.ai, pede à tua chave-passe que abra a tua chave.",
+  "This passkey gave nothing to open your key with. Use your eight words.": "Esta chave-passe não deu nada com que abrir a tua chave. Usa as tuas oito palavras.",
+- "This secret is encrypted for your key, which is sealed in your account.": "Este segredo está encriptado para a tua chave, que está selada na tua conta.",
++ "This secret is encrypted for your key, which is sealed in your identity.": "Este segredo está encriptado para a tua chave, que está selada na tua identidade.",
+  "Use the recovery code instead": "Usar antes o código de recuperação",
+- "Your account did not load. Load the page again.": "A tua conta não carregou. Carrega a página outra vez.",
+  "Your eight words": "As tuas oito palavras",
++ "Your identity did not load. Load the page again.": "A tua identidade não carregou. Carrega a página outra vez.",
+  "Your key opened, but this access key needs another one.": "A tua chave abriu, mas esta chave de acesso precisa de outra.",
+  "Your key opened, but this file needs another one.": "A tua chave abriu, mas este ficheiro precisa de outra.",
+  "Your key opened, but this secret needs another one.": "A tua chave abriu, mas este segredo precisa de outra.",
+diff --git a/website/lang/pt/open-wrong.json b/website/lang/pt/open-wrong.json
+index 23525c0d1..bffaacb20 100644
+--- a/website/lang/pt/open-wrong.json
++++ b/website/lang/pt/open-wrong.json
+@@ -25,7 +25,6 @@
+  "Keep this access key in your browser?": "Guardar esta chave de acesso no teu navegador?",
+  "Not in a folder": "Fora das pastas",
+  "Nothing was kept": "Nada foi guardado",
+- "Nothing was kept.": "Nada foi guardado.",
+  "Open it as {}": "Abrir como {!}",
+  "Opening the backup": "A abrir a cópia",
+  "Paste a link or encrypted text first.": "Primeiro cola um link ou um texto encriptado.",
+diff --git a/website/lang/pt/secret-sending.json b/website/lang/pt/secret-sending.json
+index a7aeafe12..8d917bb34 100644
+--- a/website/lang/pt/secret-sending.json
++++ b/website/lang/pt/secret-sending.json
+@@ -7,7 +7,6 @@
+  "It did not open. The picture was changed on the way. Ask for a new one.": "Não abriu. A imagem foi alterada pelo caminho. Pede uma nova.",
+  "It did not open. The text was changed on the way. Ask for a new one.": "Não abriu. O texto foi alterado pelo caminho. Pede um novo.",
+  "Not copied. Press {} + C now.": "Não foi copiado. Carrega agora em {} + C.",
+- "Not saved.": "Não foi guardada.",
+  "Nothing was opened here. Choose the picture once more there: this page did not keep it.": "Nada foi aberto aqui. Escolhe lá a imagem outra vez: esta página não a guardou.",
+  "Nothing was opened here. Paste the text once more there: this page did not keep it.": "Nada foi aberto aqui. Cola lá o texto outra vez: esta página não o guardou.",
+  "Nothing was opened here. The secret goes along, still encrypted, inside your browser.": "Nada foi aberto aqui. O segredo vai contigo, ainda encriptado, dentro do teu navegador.",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 8f9e2f0d0..a5f692d54 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -18,7 +18,6 @@
+  "How it goes": "Como vai",
+  "How to get a key": "Como obter uma chave",
+  "I have a key": "Tenho uma chave",
+- "I have an access key": "Tenho uma chave de acesso",
+  "In a vault, which keeps every version. You can add files later. Several files go in one by one, and not as a zip": "Num cofre, que guarda todas as versões. Podes juntar ficheiros mais tarde. Vários ficheiros entram um a um, e não como zip",
+  "In your own Google Drive": "No teu próprio Google Drive",
+  "In your own Google Drive: we never have it": "No teu próprio Google Drive: nunca o temos",
+diff --git a/website/lang/pt/sent.json b/website/lang/pt/sent.json
+index e773b7807..ce54098aa 100644
+--- a/website/lang/pt/sent.json
++++ b/website/lang/pt/sent.json
+@@ -10,7 +10,6 @@
+  "Check if they still work": "Ver se ainda funcionam",
+  "Choose none": "Não escolher nenhum",
+  "Choose to stop with others": "Escolher para parar com outros",
+- "Ended": "Acabou",
+  "Ended ({})": "Acabados ({})",
+  "Find a file": "Procurar um ficheiro",
+  "For {}.": "Para {!}.",
+@@ -20,19 +19,15 @@
+  "Forget it here, or stop it for everybody": "Esquecê-lo aqui, ou pará-lo para toda a gente",
+  "Forgotten here: {}.": "Esquecido aqui: {!}.",
+  "Forgotten here: {}. The file itself still works.": "Esquecido aqui: {!}. O ficheiro continua a funcionar.",
+- "In your Drive": "No teu Drive",
+  "It ended on {}.": "Acabou em {}.",
+  "It ended, or it was opened as often as it may be.": "Acabou, ou já foi aberto as vezes que podia.",
+  "It should work until {}, or until it was opened once.": "Deve funcionar até {}, ou até ser aberto uma vez.",
+  "It should work until {}, or until it was opened {} times.": "Deve funcionar até {}, ou até ser aberto {} vezes.",
+  "It should work until {}.": "Deve funcionar até {}.",
+  "It works until you take it back in your Google Drive. We cannot look there.": "Funciona até o tirares no teu Google Drive. Nós não conseguimos ver lá.",
+- "Looking in this browser…": "A ver neste navegador…",
+  "May still work": "Ainda podem funcionar",
+  "May still work ({})": "Ainda podem funcionar ({})",
+  "No file matches": "Nenhum ficheiro corresponde",
+- "Not checked": "Por confirmar",
+- "Not known": "Não se sabe",
+  "One file": "Um ficheiro",
+  "One file chosen": "Um ficheiro escolhido",
+  "One file matches": "Um ficheiro corresponde",
+@@ -45,15 +40,14 @@
+  "Stop it for everybody": "Parar para toda a gente",
+  "Stop these {} files for everybody?": "Parar estes {!} ficheiros para toda a gente?",
+  "Stop this file for everybody?": "Parar este ficheiro para toda a gente?",
+- "Stopped": "Parado",
+  "Stopped ({})": "Parados ({})",
+  "Stopped for everybody: one file. The server deleted it.": "Parado para toda a gente: um ficheiro. O servidor apagou-o.",
+  "Stopped for everybody: {} files. The server deleted them.": "Parados para toda a gente: {} ficheiros. O servidor apagou-os.",
+  "Stopped for everybody: {}. The server deleted it.": "Parado para toda a gente: {!}. O servidor apagou-o.",
+  "Stopping {} of {}…": "A parar {} de {}…",
+  "The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, forget a file here, or stop it for everybody. The list stays in this browser.": "Os ficheiros que este navegador enviou com o Send. O dia, onde está cada um, e se ainda funciona. Partilha outra vez uma imagem, esquece um ficheiro aqui, ou para-o para toda a gente. A lista fica neste navegador.",
+- "The files that you sent from this account. The list stays in this browser. It is on no other device, and we cannot see it.": "Os ficheiros que enviaste desta conta. A lista fica neste navegador. Não está em mais nenhum aparelho, e nós não a vemos.",
+  "The files that you sent from this browser. The list stays here. It is on no other device, and we cannot see it.": "Os ficheiros que enviaste deste navegador. A lista fica aqui. Não está em mais nenhum aparelho, e nós não a vemos.",
++ "The files that you sent from this identity. The list stays in this browser. It is on no other device, and we cannot see it.": "Os ficheiros que enviaste desta identidade. A lista fica neste navegador. Não está em mais nenhum aparelho, e nós não a vemos.",
+  "The server deletes each encrypted file, and no picture opens it any more. You cannot undo this. What somebody saved already stays with them.": "O servidor apaga cada ficheiro encriptado, e nenhuma imagem os volta a abrir. Não podes desfazer isto. O que alguém já guardou fica com essa pessoa.",
+  "The server did not answer. Try again later.": "O servidor não respondeu. Tenta mais tarde.",
+  "The server does not have it any more. Nothing opens it.": "O servidor já não o tem. Já nada o abre.",
+@@ -66,7 +60,6 @@
+  "We do not know its end date here. Check if it still works.": "Aqui não sabemos a data em que acaba. Vê se ainda funciona.",
+  "What is not in this list": "O que não está nesta lista",
+  "Whoever uses this browser can see this list, and can open the files. The keys are under": "Quem usar este navegador consegue ver esta lista, e abrir os ficheiros. As chaves estão em",
+- "Works": "Funciona",
+  "You cannot share it again from here. It was encrypted with a passphrase or for one person, and this browser keeps only the encrypted key. Send the file again.": "Não o podes partilhar outra vez a partir daqui. Foi encriptado com palavras secretas ou para uma só pessoa, e este navegador só guarda a chave encriptada. Envia o ficheiro outra vez.",
+  "You cannot stop it from here.": "Não o podes parar a partir daqui.",
+  "You stopped it on {}. Nothing opens it any more.": "Paraste-o em {}. Já nada o abre.",
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index 3c496b75c..0063ed12f 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -19,7 +19,6 @@
+  "Done": "Pronto",
+  "Drawing": "Desenho",
+  "Drop it here, a picture or a file": "Larga aqui a imagem ou o ficheiro",
+- "Files": "Ficheiros",
+  "Got it. One moment…": "Já cá está. Um momento…",
+  "Hidden": "Escondido",
+  "Hide": "Esconder",
+diff --git a/website/pages/login/index.html b/website/pages/login/index.html
+index b7b347d9a..623bc3aec 100644
+--- a/website/pages/login/index.html
++++ b/website/pages/login/index.html
+@@ -6,7 +6,7 @@ policy: []
+ ---
+ <h1>User area</h1>
+ <p class="sg-lead">One place for what you send and keep. Sending and opening a file still ask for nothing.</p>
+-<noscript><p>This page needs JavaScript, because your account is kept only in your browser.</p></noscript>
++<noscript><p>This page needs JavaScript, because your identity is kept only in your browser.</p></noscript>
+ <p id="progress" class="progress" role="status"></p>
+ <div id="login"><p>Looking in this browser…</p></div>
+ <script type="module" src="/assets/app/login.js"></script>
