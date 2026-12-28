@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-676**<br>
-> **[Comment on issue #676](https://github.com/SovereignWebsite/Issues__Send/issues/676)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-676/)
+> **[Comment on issue #676](https://github.com/SovereignWebsite/Issues__Send/issues/676)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-676/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 28 December 2026, with a picture of the user area: "btw I lost the version number at the top , and that top menu needs refactoring"
