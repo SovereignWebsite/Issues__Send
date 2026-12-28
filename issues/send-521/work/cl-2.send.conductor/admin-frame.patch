@@ -1,21 +1,21 @@
 diff --git a/tests/parts.json b/tests/parts.json
-index 9ce038e40..b1a7a2667 100644
+index e07122705..6d9af4516 100644
 --- a/tests/parts.json
 +++ b/tests/parts.json
 @@ -109,6 +109,7 @@
-   {"file": "cases", "part": "looks", "seconds": 85},
-   {"file": "board", "seconds": 40},
+   {"file": "cases", "part": "looks", "seconds": 100},
+   {"file": "board", "seconds": 41},
    {"file": "next", "seconds": 30},
 +  {"file": "admin", "seconds": 40, "about": "/admin/: the frame, what waits, and the pages that show data (Issues__Send #521)"},
-   {"file": "badges", "part": "earn", "seconds": 15},
-   {"file": "badges", "part": "keep", "seconds": 46},
-   {"file": "badges", "part": "looks", "seconds": 32},
+   {"file": "badges", "part": "earn", "seconds": 28},
+   {"file": "badges", "part": "keep", "seconds": 45},
+   {"file": "badges", "part": "looks", "seconds": 16},
 diff --git a/tests/test_admin.mjs b/tests/test_admin.mjs
 new file mode 100644
-index 000000000..e0ab9ae19
+index 000000000..7ab953e44
 --- /dev/null
 +++ b/tests/test_admin.mjs
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,88 @@
 +/* test_admin.mjs: the frame of Admin and the pages that show data: /admin/, /admin/decisions/, status, agents and numbers (Issues__Send #521).
 + * Every file here is made up. Nothing is asked of conductor.agents.sovereignweb.site: this machine answers for it. The pages are as they are published, with their own policy.
 + *
@@ -29,7 +29,7 @@ index 000000000..e0ab9ae19
 +import { WWW, ROOT, WAIT, start, end, visitor, look, go, origin } from './browser.mjs'
 +
 +const AT = 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', now = () => new Date().toISOString().slice(0, 16) + 'Z', session = 'session_madeUp0000000000000001'
-+const waits = n => Array.from({ length: n }, (_, i) => ({ agent: 'made.up', session, title: `Made-up question ${i + 1}`, context: ['Look: https://github.com/made-up/page, please.'], why: 'It is made up.', unlocks: 'Nothing.', say: `Yes, number ${i + 1}.`, issues: [521] }))
++const waits = n => Array.from({ length: n }, (_, i) => ({ agent: 'made.up', session, title: `Made-up question ${i + 1}`, context: ['Look: https://github.com/SovereignWebsite/Issues__Send/issues/521, please.'], why: 'It is made up.', unlocks: 'Nothing.', say: `Yes, number ${i + 1}.`, issues: [521] }))
 +const files = () => ({
 +    'decisions/decisions.json': { v: 1, checked_at: now(), waiting: waits(5), review: [{ title: 'A made-up page', text: 'To read.', links: [['Read it', 'https://send.sgit.ai/learn/']], issue: 7, ask: 'Is it good?' }], maybe: [], done: [{ agent: 'made.up', session, when: '2026-12-01 10:00 UTC', text: 'It was decided.' }] },
 +    'status/status.json': { v: 1, working: [{ issue: 5, who: 'made.up', what: 'A made-up task', state: 'half done' }] },
@@ -72,16 +72,25 @@ index 000000000..e0ab9ae19
 +        const w = await open('/admin/decisions/', { answer: { 'decisions/decisions.json': 404 } }); await w.page.waitForSelector('[role=alert]'); await w.context.route(AT + '**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(files()['decisions/decisions.json']) }))
 +        await w.page.getByRole('button', { name: 'Try again' }).click(); await w.page.waitForSelector('#d1'); assert.equal(await w.page.locator('[role=alert]').count(), 0); await w.context.close()
 +    })
-+    test('what comes from the file is text: markup stays words, and a link goes only to the places that we know', async () => {
-+        const bad = { ...waits(1)[0], title: '<img src=x onerror=alert(1)>', context: ['Go to https://stranger.example/a or https://github.com.stranger.example/b or https://github.com/good'], session: 'javascript:alert(1)', issues: ['7"><b>', 7] }
-+        const d = { ...files()['decisions/decisions.json'], waiting: [bad], review: [{ title: 'x', text: 'y', ask: 'z', issue: 1, links: [['One', 'javascript:alert(1)'], ['Two', 'http://github.com/x'], ['Three', 'https://a:b@github.com/x'], ['Four', 'https://github.com/x']] }] }
-+        const v = await open('/admin/decisions/', { answer: { 'decisions/decisions.json': d } }), { page } = v; await page.waitForSelector('#d1'); assert.equal(await page.innerText('#d1 h3'), bad.title); assert.equal(await page.locator('#data img').count(), 0)
-+        assert.deepEqual(await page.$$eval('#data a', a => a.map(x => x.href)), ['https://github.com/good', 'https://github.com/SovereignWebsite/Issues__Send/issues/7', 'https://github.com/x', 'https://github.com/SovereignWebsite/Issues__Send/issues/1']); assert.deepEqual(v.faults, []); await v.context.close()
++    const put = (over, more = {}) => ({ answer: { 'decisions/decisions.json': { ...files()['decisions/decisions.json'], waiting: [{ ...waits(1)[0], ...over }], ...more } } })
++    test('what comes from the file is text: markup stays words, and a link goes only to exact places', async () => {
++        const wrong = ['https://stranger.example/a', 'https://github.com.stranger.example/SovereignWebsite/Issues__Send/issues/1', 'http://github.com/SovereignWebsite/Issues__Send/issues/1', 'https://a:b@github.com/SovereignWebsite/Issues__Send/issues/1', 'https://github.com:8443/SovereignWebsite/Issues__Send/issues/1',
++            'https://github.com/stranger/Issues__Send/issues/1', 'https://github.com/SovereignWebsite/Issues__Send/../../stranger/x', 'https://github.com/SovereignWebsite/Issues__Send/issues/1?to=x', 'https://github.com/SovereignWebsite/Issues__Send/issues/1#x', 'https://github.com/SovereignWebsite/Issues__Send/issues/new', 'https://claude.ai/code/' + session, 'javascript:alert(1)', 'data:text/html,x', '//github.com/x', 'https://send.sgit.ai/%2e%2e//x', 'https://xn--github-0ra.com/SovereignWebsite/Issues__Send/issues/1']
++        const good = ['https://github.com/SovereignWebsite/Issues__Send/issues/7', 'https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-1/README.md', 'https://sovereignwebsite.github.io/Issues__Send/issues/send-1/', 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', 'https://send.sgit.ai/keys/']
++        const title = '<img src=x onerror=alert(1)>', v = await open('/admin/decisions/', put({ title, context: [`Go to ${[...wrong, ...good].join(' or ')} now`], issues: [7] }, { review: [wrong, good].map(x => ({ title: 'x', text: 'y', ask: 'z', issue: 1, links: x.map((l, i) => ['Link ' + i, l]) })) })), { page } = v
++        await page.waitForSelector('#d1'); assert.equal(await page.innerText('#d1 h3'), title); assert.equal(await page.locator('#data img').count(), 0); const issue = 'https://github.com/SovereignWebsite/Issues__Send/issues/'
++        assert.deepEqual(await page.$$eval('#data a', a => a.map(x => x.href)), [...good, issue + 7, issue + 1, ...good, issue + 1]); assert.match(await page.innerText('#data'), /stranger\.example/, 'a wrong address in a sentence stays as words'); assert.deepEqual(v.faults, []); await v.context.close()
 +    })
-+    test('For you: the words to say are copied as they are, the session opens, and a button decides nothing', async () => {
-+        const v = await open('/admin/decisions/', { clipboard: true }), { page } = v; await page.waitForSelector('#d2'); const before = v.sent.filter(s => !s.startsWith('GET')).length
-+        await page.locator('#d2').getByRole('button', { name: 'Copy these words' }).click(); await page.waitForFunction(() => /Copied/.test(document.querySelector('#d2').textContent)); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Yes, number 2.')
-+        assert.equal(await page.locator('#d2').getByRole('link', { name: 'Open the session' }).getAttribute('href'), 'https://claude.ai/code/' + session); assert.equal(v.sent.filter(s => !s.startsWith('GET')).length, before); await v.context.close()
++    test('while the files are not signed: the page says where the words come from, and shows neither the words to say nor a session', async () => {
++        for (const at of ['/admin/', '/admin/decisions/', '/admin/agents/', '/admin/status/', '/admin/numbers/']) {
++            const v = await open(at), { page } = v; await page.waitForSelector('.a-from'); assert.match(await page.innerText('.a-from'), /These words come from conductor\.agents\.sovereignweb\.site, and are not signed yet\. (From|Old: from|The file does not say)/, at)
++            const text = await page.innerText('main'); assert.doesNotMatch(text, /Yes, number|session_|Copy these words|Open the session/, at); assert.equal(await page.locator('a[href*="claude.ai"]').count(), 0, at); assert.deepEqual(v.sent.filter(r => !r.startsWith('GET') && !r.includes('/append/write/')), []); await v.context.close()
++        }
++    })
++    test('a file of another form is refused whole: a wrong type, a missing field, too long, letters that turn the text, too large, not JSON', async () => {
++        const of = put({}).answer['decisions/decisions.json'], bad = { type: put({ title: 5 }), object: put({ why: { toString: 1 } }), missing: put({ why: undefined }), issue: put({ issues: ['7'] }), list: put({ context: 'one' }), long: put({ title: 'a'.repeat(301) }), turned: put({ title: 'Say \u202eon' }), hidden: put({ title: 'a\u0007b' }), link: put({}, { review: [{ title: 'x', text: 'y', ask: 'z', issue: 1, links: [['a', 'b', 'c']] }] }), time: put({}, { checked_at: '<b>' }), large: put({}, { more: 'x'.repeat(200001) }), many: put({}, { waiting: Array(201).fill(of.waiting[0]) }), nothing: { answer: { 'decisions/decisions.json': null } } }
++        for (const [name, options] of Object.entries(bad)) { if (options.answer['decisions/decisions.json'] === null) options.answer['decisions/decisions.json'] = [null]; const v = await open('/admin/decisions/', options); await v.page.waitForSelector('[role=alert]'); assert.match(await v.page.innerText('#data'), /This did not load/, name); assert.equal(await v.page.locator('.a-card').count(), 0, name); assert.deepEqual(v.faults, [], name); await v.context.close() }
++        const w = await visitor({ server: false, lost: true }); await w.context.route(AT + '**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"v":1,' })); await go(w.page, '/admin/decisions/'); await w.page.waitForSelector('[role=alert]'); await w.context.close()
 +    })
 +    test('on a phone the menu is behind one button: it opens, Escape closes it, and with no script it is open', async () => {
 +        const v = await open('/admin/status/', { viewport: { width: 390, height: 844 } }), { page } = v, list = page.locator('#a-list'), button = page.getByRole('button', { name: 'Admin menu' }); await page.waitForSelector('.a-list li'); assert.ok(await list.isHidden())
@@ -90,7 +99,7 @@ index 000000000..e0ab9ae19
 +    })
 +    for (const colorScheme of ['light', 'dark']) test(`how it looks, ${colorScheme}: phone and computer, and nothing wider than the screen with double text`, async () => {
 +        for (const at of ['/admin/', '/admin/decisions/', '/admin/status/', '/admin/agents/', '/admin/numbers/', '/admin/links/', '/admin/debriefs/', '/admin/media/']) for (const width of [320, 390, 1280]) {
-+            const v = await open(at, { colorScheme, viewport: { width, height: 844 } }); if (/^\/admin\/(decisions|status|agents|numbers)?\/?$/.test(at)) await v.page.waitForSelector('.a-go, #data > small'); await look(v.page, `admin${at.slice(6).replace(/\W/g, '-')}${colorScheme}-${width}`)
++            const v = await open(at, { colorScheme, viewport: { width, height: 844 } }); if (/^\/admin\/(decisions|status|agents|numbers)?\/?$/.test(at)) await v.page.waitForSelector('.a-go, #data > .a-from'); await look(v.page, `admin${at.slice(6).replace(/\W/g, '-')}${colorScheme}-${width}`)
 +            for (const size of ['100%', '200%']) { await v.page.evaluate(s => { document.documentElement.style.fontSize = s }, size); const wide = await v.page.evaluate(() => document.documentElement.scrollWidth); assert.ok(wide <= width, `${at} ${width} ${size}: ${wide}`) } await v.context.close()
 +        }
 +    })
@@ -109,7 +118,7 @@ index 6793b2994..e4f563c4e 100644
      })
      test('the page does not promise that an agent opens what is encrypted for it: none has shown that it can', async () => {
 diff --git a/tests/test_home.mjs b/tests/test_home.mjs
-index c1e04bc84..c6a34d203 100644
+index b3d4d6f7a..9d16296ec 100644
 --- a/tests/test_home.mjs
 +++ b/tests/test_home.mjs
 @@ -204,8 +204,8 @@ describe('home: what you give to the home page, and where it sends you', { concu
@@ -216,7 +225,7 @@ index 000000000..6b38fb8b8
 +})()
 diff --git a/website/assets/admin.css b/website/assets/admin.css
 new file mode 100644
-index 000000000..0bb56d6a5
+index 000000000..3f55b90c0
 --- /dev/null
 +++ b/website/assets/admin.css
 @@ -0,0 +1,23 @@
@@ -231,13 +240,13 @@ index 000000000..0bb56d6a5
 +.a-menu{width:100%;background:none;border:1px solid var(--sg-stage-line);cursor:pointer}.a-menu::after{content:"\25BE"}.a-menu[aria-expanded=true]::after{content:"\25B4"}.a-menu[hidden]{display:none}
 +.a-n{display:inline-block;min-width:1.8em;padding:1px 7px;border-radius:8px;background:var(--sg-amber);color:var(--sg-on-glow);font-size:.9rem;font-weight:700;text-align:center;letter-spacing:0}.a-n[hidden]{display:none}
 +.a-in{min-width:0;overflow-wrap:break-word}.a-in .h-admin,.a-in .h-admin section,.a-in .h-admin__top{grid-template-columns:minmax(0,1fr)}.a-page{gap:30px}.a-page h2{display:flex;gap:10px;align-items:center}
-+.a-cards,.a-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}.a-cards>small,.a-lost{grid-column:1/-1}
++.a-cards,.a-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}.a-cards>.a-from,.a-lost{grid-column:1/-1}
 +.a-card,.a-tile{display:grid;gap:8px;align-content:start;background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:18px;color:var(--sg-text);overflow-wrap:anywhere;text-decoration:none}
 +.a-go{border-top:4px solid var(--sg-amber);grid-template-rows:auto 1fr auto}.a-go b{color:var(--sg-text-heading);line-height:1.35}.a-go span{color:var(--sg-accent);font-weight:650}.a-go span::after{content:" \2192"}
 +.a-go:hover,.a-tile:hover{border-color:var(--sg-accent)}.a-tile strong{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2;color:var(--sg-text-heading)}
 +.a-page small{color:var(--sg-text-muted);font-size:.92rem}.a-page .a-old,.a-page .a-bad{color:var(--sg-warn);font-weight:650}
 +.a-card h3,.a-list h2,.a-list h3{margin:0;font-size:1.12rem;letter-spacing:-.01em;line-height:1.35}.a-card p,.a-card ul,.a-list p{margin:0}.a-card blockquote{margin:0;padding:10px 14px;border-left:4px solid var(--sg-accent);background:var(--sg-tint);border-radius:6px}
-+#data{display:grid;gap:26px}#data section{gap:14px}#data section>p{margin:0}.a-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
++#data,.a-list,.a-list li,.a-card{grid-template-columns:minmax(0,1fr)}#data{display:grid;gap:26px}.a-from{margin:0;overflow-wrap:anywhere}#data section{gap:14px}#data section>p{margin:0}.a-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 +.a-list li{display:grid;gap:6px;margin:0;background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:16px 18px;overflow-wrap:anywhere}
 +.a-state{display:inline-block;padding:1px 9px;border-radius:8px;border:1px solid var(--sg-control-border);font-size:.88rem;font-weight:600}.a-state[data-state=works]{background:var(--sg-tint);border-color:var(--sg-accent)}
 +.a-page summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
@@ -245,58 +254,79 @@ index 000000000..0bb56d6a5
 +@media(min-width:900px){.a-frame{display:grid;grid-template-columns:236px minmax(0,1fr)}.a-menu{display:none}.a-nav{padding:26px 16px}.a-nav #a-list{position:sticky;top:90px}}
 diff --git a/website/assets/app/admin.js b/website/assets/app/admin.js
 new file mode 100644
-index 000000000..91b1c1ada
+index 000000000..815b750cf
 --- /dev/null
 +++ b/website/assets/app/admin.js
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,93 @@
 +/* admin.js: the pages of Admin that show data: the overview, For you, Status, Agents and Numbers (Issues__Send #521).
 + *
 + * The data are files that cl-1.send.conductor keeps on conductor.agents.sovereignweb.site. They are read when the page opens, and nothing is sent.
-+ * What comes from there is text: it is never markup, and a link in it is a link only to the places in PLACES.
++ * Whoever can write to that place can change them, and they are not signed yet. So (cl-1.security.semgrep, 28 December 2026):
++ *   - what comes from there is text and never markup, and every field has the form that FORMS says, or the whole file is refused
++ *   - a link goes only to a place in PLACES: https, the exact host, and a path of one form
++ *   - the words to say and the address of a session are not shown, and the page says where the text comes from. They wait for signed files
 + * A file that does not come is said, with the time of the try. No old number is shown in its place. */
-+const AT = 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', FILES = { decisions: 'decisions/decisions.json', status: 'status/status.json', agents: 'agents/agents.json', numbers: 'kpis/kpis.json' }
-+const PLACES = ['conductor.agents.sovereignweb.site', 'sovereignwebsite.github.io', 'github.com', 'send.sgit.ai', 'claude.ai'], ISSUE = 'https://github.com/SovereignWebsite/Issues__Send/issues/', DAY = 86400000
-+const $ = s => document.querySelector(s), list = x => Array.isArray(x) ? x : [], text = x => typeof x === 'string' || typeof x === 'number' ? String(x) : ''
-+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter(k => k !== null && k !== undefined && k !== '')); return n }
-+const safe = href => { try { const u = new URL(href); return u.protocol === 'https:' && PLACES.includes(u.host) && !u.username ? u.href : null } catch { return null } }
-+const link = (words, href, className) => { const to = safe(href); return to ? el('a', { href: to, className }, text(words)) : el('span', {}, text(words)) }
-+/** Words with the addresses in them as links. */
-+const words = s => text(s).split(/(https:\/\/[^\s<>"]+[^\s<>".,;:)])/).map((p, i) => i % 2 ? link(p.replace(/^https:\/\//, '').replace(/^([^/]+)\/.{24,}\/([^/]+)\/?$/, '$1/.../$2'), p) : p)
-+const issues = ns => ns.filter(n => /^\d{1,5}$/.test(text(n))).flatMap((n, i) => [i ? ', ' : '', link('issue ' + n, ISSUE + n)])
-+const session = s => /^session_\w{10,40}$/.test(text(s)) ? 'https://claude.ai/code/' + s : null
++const HOST = 'conductor.agents.sovereignweb.site', AT = `https://${HOST}/factory/dinis-cruz/cl-1/send/`, FILES = { decisions: 'decisions/decisions.json', status: 'status/status.json', agents: 'agents/agents.json', numbers: 'kpis/kpis.json' }
++const MOST = 200000, ISSUE = 'https://github.com/SovereignWebsite/Issues__Send/issues/', DAY = 86400000
++const PLACES = { 'github.com': /^\/SovereignWebsite\/(Issues__Send|Site__Agent__Conductor)\/(issues\/\d{1,5}|pull\/\d{1,5}|(blob|tree)\/dev\/[\w./-]{1,200})$/, 'sovereignwebsite.github.io': /^\/Issues__Send\/[\w./-]{0,200}$/, [HOST]: /^\/factory\/dinis-cruz\/[\w./-]{1,200}$/, 'send.sgit.ai': /^\/(?!\/)[\w./-]{0,200}$/ }
++const $ = s => document.querySelector(s), one = (n, what) => n === 1 ? `1 ${what}` : `${n} ${what}s`
++const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter(k => k !== null && k !== undefined && k !== '' && k !== false)); return n }
++
++// The form of each file. A field that is not named here is not read. Words: no control characters, and none that turn the direction of the text
++const words = most => x => typeof x === 'string' && x.length <= most && !/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/.test(x), SHORT = words(300), LONG = words(2000), issue = x => Number.isInteger(x) && x > 0 && x < 100000
++const time = x => typeof x === 'string' && /^20\d\d-\d\d-\d\d(T\d\d:\d\dZ)?$/.test(x) && !isNaN(new Date(x.replace('Z', ':00Z'))), count = x => Number.isFinite(x) && x >= 0
++const maybe = f => x => x === undefined || f(x), all = (f, most = 200) => x => Array.isArray(x) && x.length <= most && x.every(f), has = form => x => x !== null && typeof x === 'object' && !Array.isArray(x) && Object.entries(form).every(([k, f]) => f(Object.hasOwn(x, k) ? x[k] : undefined))
++const pair = x => Array.isArray(x) && x.length === 2 && SHORT(x[0]) && SHORT(x[1]), agent = has({ name: SHORT, does: LONG, state: maybe(SHORT) })
++const FORMS = {
++    decisions: has({ v: x => x === 1, checked_at: maybe(time), waiting: all(has({ agent: SHORT, title: SHORT, context: all(LONG, 20), why: LONG, unlocks: maybe(LONG), issues: all(issue, 20) })), review: all(has({ title: SHORT, text: LONG, ask: LONG, issue, links: all(pair, 20) })), done: all(has({ when: SHORT, text: LONG }), 2000) }),
++    status: has({ v: x => x === 1, checked_at: maybe(time), working: all(has({ issue, who: SHORT, what: SHORT, state: LONG })) }),
++    agents: has({ v: x => x === 1, checked_at: maybe(time), states: x => has({})(x) && Object.values(x).every(SHORT), accounts: all(has({ name: SHORT, ai: maybe(SHORT), job: SHORT, agents: all(agent) })), helpers: all(agent) }),
++    numbers: has({ v: x => x === 1, checked_at: maybe(time), numbers: all(has({ name: SHORT, meaning: LONG, today: LONG, issue, weeks: all(has({ week: time, value: count }), 600) })) })
++}
++
++/** An address that this page may link to, or null. */
++const safe = href => { try { const u = new URL(href); return u.protocol === 'https:' && !u.port && !u.username && !u.password && !u.search && !u.hash && Object.hasOwn(PLACES, u.host) && PLACES[u.host].test(u.pathname) ? u.href : null } catch { return null } }
++const brief = href => href.replace(/^https:\/\//, '').replace(/^([^/]+)\/.{24,}\/([^/]+)\/?$/, '$1/.../$2')
++/** Words with the addresses in them as links. An address that is no link stays as it is, in words. */
++const lines = s => s.split(/(https:\/\/[^\s<>"]*[^\s<>".,;:)])/).map((p, i) => i % 2 && safe(p) ? el('a', { href: safe(p) }, brief(safe(p))) : p)
++const issues = ns => ns.flatMap((n, i) => [i ? ', ' : '', el('a', { href: ISSUE + n }, 'issue ' + n)])
 +const clock = d => d.toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC'
 +/** When a file was true, and that it is old when it is older than a day. */
 +function when(stamp) {
-+    const day = /^\d{4}-\d\d-\d\d$/.test(text(stamp)), at = new Date(text(stamp).replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)Z$/, '$1:00Z')); if (!text(stamp) || isNaN(at)) return el('small', {}, 'The file does not say from when it is')
-+    const said = day ? at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : clock(at), old = Date.now() - at > (day ? 2 : 1) * DAY
++    if (!stamp) return el('small', {}, 'The file does not say from when it is')
++    const day = stamp.length === 10, at = new Date(stamp.replace('Z', ':00Z')), said = day ? at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : clock(at), old = Date.now() - at > (day ? 2 : 1) * DAY
 +    return el('small', { className: old ? 'a-old' : '' }, old ? `Old: from ${said}` : `From ${said}`)
 +}
++const from = d => el('p', { className: 'a-from' }, `These words come from ${HOST}, and are not signed yet. `, when(d.checked_at))
++/** The bytes of a file, and no more than MOST of them, before anything reads what they say. */
 +async function read(name) {
-+    const r = await fetch(AT + FILES[name], { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('status ' + r.status)
-+    const d = await r.json(); if (d?.v !== 1) throw new Error('another form of the file'); return d
++    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 15000)
++    try {
++        const r = await fetch(AT + FILES[name], { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: stop.signal }); if (!r.ok) throw new Error('status ' + r.status)
++        const parts = [], from = r.body.getReader(); let size = 0
++        for (let p; !(p = await from.read()).done;) { size += p.value.length; if (size > MOST) { stop.abort(); throw new Error('too large') } parts.push(p.value) }
++        const bytes = new Uint8Array(size); let at = 0; for (const p of parts) { bytes.set(p, at); at += p.length }
++        const d = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); if (!FORMS[name](d)) throw new Error('another form of the file'); return d
++    } finally { clearTimeout(late) }
 +}
 +const failed = () => `This did not load. Last try: ${clock(new Date())}`
 +const again = (at, draw) => { const b = el('button', { type: 'button', className: 'h-btn h-btn--two' }, 'Try again'); b.onclick = () => { b.disabled = true; draw() }; at.replaceChildren(el('p', { className: 'a-bad', role: 'alert' }, failed() + '.'), b) }
-+const count = n => { for (const c of document.querySelectorAll('[data-count=decisions]')) { c.textContent = n; c.hidden = !n } }
-+const copy = said => { const b = el('button', { type: 'button', className: 'h-btn h-btn--two' }, 'Copy these words'); b.onclick = () => navigator.clipboard.writeText(said).then(() => { b.textContent = 'Copied' }, () => { b.textContent = 'Select the words, and copy them' }); return b }
++const number = n => { for (const c of document.querySelectorAll('[data-count=decisions]')) { c.textContent = n; c.hidden = !n } }
 +
 +const draw = {
 +    decisions(d) {
-+        const waits = list(d.waiting), look = list(d.review), done = list(d.done); count(waits.length + look.length)
-+        const ask = (w, i) => el('article', { className: 'a-card', id: 'd' + (i + 1), tabIndex: -1 }, el('h3', {}, text(w.title)), el('ul', {}, ...list(w.context).map(c => el('li', {}, ...words(c)))),
-+            el('p', {}, el('b', {}, 'Why you: '), ...words(w.why)), text(w.unlocks) && el('p', {}, el('b', {}, 'Then: '), ...words(w.unlocks)), text(w.say) && el('blockquote', {}, text(w.say)),
-+            el('p', { className: 'h-btns' }, text(w.say) && copy(text(w.say)), session(w.session) && link('Open the session', session(w.session), 'h-btn')), el('small', {}, text(w.agent), ' · ', ...issues(list(w.issues))))
-+        const see = r => el('article', { className: 'a-card' }, el('h3', {}, text(r.title)), el('p', {}, ...words(r.text)), el('p', {}, el('b', {}, 'Question: '), ...words(r.ask)),
-+            el('p', { className: 'h-btns' }, ...list(r.links).map(l => link(l?.[0], l?.[1], 'h-btn h-btn--two'))), el('small', {}, ...issues([r.issue])))
++        number(d.waiting.length + d.review.length)
++        const ask = (w, i) => el('article', { className: 'a-card', id: 'd' + (i + 1), tabIndex: -1 }, el('h3', {}, w.title), el('ul', {}, ...w.context.map(c => el('li', {}, ...lines(c)))), el('p', {}, el('b', {}, 'Why you: '), ...lines(w.why)), w.unlocks && el('p', {}, el('b', {}, 'Then: '), ...lines(w.unlocks)), el('small', {}, 'Asked by ', w.agent, ' · ', ...issues(w.issues)))
++        const see = r => el('article', { className: 'a-card' }, el('h3', {}, r.title), el('p', {}, ...lines(r.text)), el('p', {}, el('b', {}, 'Question: '), ...lines(r.ask)), el('ul', {}, ...r.links.filter(l => safe(l[1])).map(l => el('li', {}, el('a', { href: safe(l[1]) }, l[0]), ' ', el('small', {}, brief(safe(l[1])))))), el('small', {}, ...issues([r.issue])))
 +        const part = (id, title, kids, none) => el('section', { 'aria-labelledby': id }, el('h2', { id, tabIndex: -1 }, `${title} (${kids.length})`), ...kids.length ? kids : [el('p', {}, none)])
-+        return [when(d.checked_at), part('ask', 'Your word', waits.map(ask), 'Nothing waits for your word.'), part('look', 'To look at', look.map(see), 'Nothing to look at.'),
-+            el('details', {}, el('summary', {}, `Decided (${done.length})`), el('ul', {}, ...done.map(x => el('li', {}, el('b', {}, text(x.when) + ': '), ...words(x.text)))))]
++        return [from(d), part('ask', 'Your word', d.waiting.map(ask), 'Nothing waits for your word.'), part('look', 'To look at', d.review.map(see), 'Nothing to look at.'), el('details', {}, el('summary', {}, `Decided (${d.done.length})`), el('ul', {}, ...d.done.map(x => el('li', {}, el('b', {}, x.when + ': '), ...lines(x.text)))))]
 +    },
-+    status: d => [when(d.checked_at), el('ul', { className: 'a-list' }, ...list(d.working).map(w => el('li', {}, el('h2', {}, text(w.what)), el('p', {}, ...words(w.state)), el('small', {}, text(w.who), ' · ', ...issues([w.issue])))))],
-+    agents: d => [when(d.checked_at), ...list(d.accounts).map(a => el('section', {}, el('h2', {}, text(a.name)), el('p', {}, [text(a.ai), text(a.job)].filter(Boolean).join('. ')),
-+        el('ul', { className: 'a-list' }, ...list(a.agents).map(g => el('li', {}, el('h3', {}, text(g.name), ' ', el('span', { className: 'a-state', 'data-state': text(g.state) }, text(d.states?.[g.state]) || text(g.state))), el('p', {}, ...words(g.does)), session(g.session) && el('small', {}, link('Open the session', session(g.session)))))))),
-+        el('section', {}, el('h2', {}, 'Who helps'), el('ul', { className: 'a-list' }, ...list(d.helpers).map(g => el('li', {}, el('h3', {}, text(g.name)), el('p', {}, ...words(g.does))))))],
-+    numbers: d => [when(d.checked_at), el('ul', { className: 'a-list' }, ...list(d.numbers).map(n => { const w = list(n.weeks).at(-1); return el('li', {}, el('h2', {}, text(n.name)), el('p', {}, text(n.meaning)), el('strong', {}, w ? `${text(w.value)} in the week of ${text(w.week)}` : 'No number yet'), !w && el('p', {}, text(n.today)), el('small', {}, ...issues([n.issue]))) }))]
++    status: d => [from(d), el('ul', { className: 'a-list' }, ...d.working.map(w => el('li', {}, el('h2', {}, w.what), el('p', {}, ...lines(w.state)), el('small', {}, w.who, ' · ', ...issues([w.issue])))))],
++    agents(d) {
++        const said = g => g.state !== undefined && el('span', { className: 'a-state', 'data-state': g.state }, Object.hasOwn(d.states, g.state) ? d.states[g.state] : g.state), them = all => el('ul', { className: 'a-list' }, ...all.map(g => el('li', {}, el('h3', {}, g.name, ' ', said(g)), el('p', {}, ...lines(g.does)))))
++        return [from(d), ...d.accounts.map(a => el('section', {}, el('h2', {}, a.name), el('p', {}, [a.ai, a.job].filter(Boolean).join('. ')), them(a.agents))), el('section', {}, el('h2', {}, 'Who helps'), them(d.helpers))]
++    },
++    numbers: d => [from(d), el('ul', { className: 'a-list' }, ...d.numbers.map(n => { const w = n.weeks.at(-1); return el('li', {}, el('h2', {}, n.name), el('p', {}, n.meaning), el('strong', {}, w ? `${w.value} in the week of ${w.week}` : 'No number yet'), !w && el('p', {}, n.today), el('small', {}, ...issues([n.issue]))) }))]
 +}
 +
 +const data = $('#data')
@@ -311,15 +341,15 @@ index 000000000..91b1c1ada
 +    const pieces = media ? [card('/admin/media/', `${media} to approve in Media`, 'Films, carousels and pictures', 'See them')] : []
 +    ;(async function show() {
 +        try {
-+            const d = await read('decisions'), waits = list(d.waiting), look = list(d.review), all = waits.length + look.length + media; count(waits.length + look.length)
-+            waiting.replaceChildren(...waits.slice(0, 3).map((w, i) => card(`/admin/decisions/?see=d${i + 1}`, text(w.title), text(w.agent), 'Decide')), ...waits.length > 3 ? [card('/admin/decisions/?see=d4', `${waits.length - 3} more for your word`, text(waits[3].title), 'See them')] : [],
-+                ...look.length ? [card('/admin/decisions/?see=look', `${look.length} to look at`, text(look[0].title), 'See them')] : [], ...pieces, ...all ? [] : [el('p', {}, 'Nothing waits for you.')], when(d.checked_at)); $('#waits-n').textContent = all; $('#waits-n').hidden = !all
++            const d = await read('decisions'), waits = d.waiting, look = d.review, sum = waits.length + look.length + media; number(waits.length + look.length)
++            waiting.replaceChildren(...waits.slice(0, 3).map((w, i) => card(`/admin/decisions/?see=d${i + 1}`, w.title, w.agent, 'Read it')), ...waits.length > 3 ? [card('/admin/decisions/?see=d4', `${waits.length - 3} more for your word`, waits[3].title, 'See them')] : [],
++                ...look.length ? [card('/admin/decisions/?see=look', `${look.length} to look at`, look[0].title, 'See them')] : [], ...pieces, ...sum ? [] : [el('p', {}, 'Nothing waits for you.')], from(d)); $('#waits-n').textContent = sum; $('#waits-n').hidden = !sum
 +        } catch { const box = el('div', { className: 'a-lost' }); again(box, show); waiting.replaceChildren(box, ...pieces) }
 +    })()
 +    const tile = async (name, value) => { const t = $('#t-' + name), [strong, small] = [t.querySelector('strong'), t.querySelector('small')]; try { const d = await read(name); strong.textContent = value(d); small.replaceWith(when(d.checked_at)) } catch { strong.textContent = 'Not known'; strong.className = 'a-bad'; small.textContent = failed() } }
-+    tile('status', d => { const n = list(d.working).length; return n === 1 ? '1 task' : `${n} tasks` })
-+    tile('agents', d => { const all = list(d.accounts).flatMap(a => list(a.agents)); return `${all.filter(a => a.state === 'works').length} of ${all.length} at work` })
-+    tile('numbers', d => { const n = list(d.numbers); return `${n.filter(x => list(x.weeks).length).length} of ${n.length} counted` })
++    tile('status', d => one(d.working.length, 'task'))
++    tile('agents', d => { const them = d.accounts.flatMap(a => a.agents); return `${them.filter(a => a.state === 'works').length} of ${them.length} at work` })
++    tile('numbers', d => `${d.numbers.filter(x => x.weeks.length).length} of ${d.numbers.length} counted`)
 +}
 diff --git a/website/assets/media.css b/website/assets/media.css
 index 55952b67a..8ca7d4ca8 100644
@@ -422,7 +452,7 @@ index 000000000..54f9c7f0a
 +<script type="module" src="/assets/app/admin.js"></script>
 diff --git a/website/pages/admin/decisions/index.html b/website/pages/admin/decisions/index.html
 new file mode 100644
-index 000000000..ca8bfaef3
+index 000000000..4ab719917
 --- /dev/null
 +++ b/website/pages/admin/decisions/index.html
 @@ -0,0 +1,14 @@
@@ -435,7 +465,7 @@ index 000000000..ca8bfaef3
 +---
 +<div class="h-wrap h-admin a-page">
 +<div class="h-admin__top"><h1>For you</h1>
-+<p class="h-lead">Answer in the session that asks. A button here decides nothing: it copies the words for you.</p></div>
++<p class="h-lead">What waits for your word. Answer in your own session with Claude: nothing is decided on this page.</p></div>
 +<div id="data" data-page="decisions"><p class="a-load">Reading what waits.</p></div>
 +<noscript><p>This page reads its data with JavaScript.</p></noscript>
 +</div>
