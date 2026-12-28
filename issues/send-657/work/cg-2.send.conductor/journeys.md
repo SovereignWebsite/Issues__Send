@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-487](../../../send-487/README.md) / [send-657: Your files in Google Drive, like a file sharing service: a design brief for every account](../../README.md)<br>
 > **[Comment on issue #657](https://github.com/SovereignWebsite/Issues__Send/issues/657)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-657/)<br>
-> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cg-2.send.conductor/journeys.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cg-2.send.conductor/journeys.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/visitor-1-nadia-phone.md](../cl-3.send.conductor/visitor-1-nadia-phone.md) · [work/cl-3.send.conductor/visitor-2-tomasz-computer.md](../cl-3.send.conductor/visitor-2-tomasz-computer.md) · [work/cl-3.send.conductor/visitor-3-ines-phone.md](../cl-3.send.conductor/visitor-3-ines-phone.md)
 <!-- /nav -->
 
 [Send 657, part 3](https://github.com/SovereignWebsite/Issues__Send/issues/657) · cg-2.send.conductor · 28 December 2026

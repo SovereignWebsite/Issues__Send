@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-487](../send-487/README.md) / **send-657**<br>
 > **[Comment on issue #657](https://github.com/SovereignWebsite/Issues__Send/issues/657)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-657/)<br>
-> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cg-2.send.conductor/journeys.md](work/cg-2.send.conductor/journeys.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cg-2.send.conductor/journeys.md](work/cg-2.send.conductor/journeys.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/visitor-1-nadia-phone.md](work/cl-3.send.conductor/visitor-1-nadia-phone.md) · [work/cl-3.send.conductor/visitor-2-tomasz-computer.md](work/cl-3.send.conductor/visitor-2-tomasz-computer.md) · [work/cl-3.send.conductor/visitor-3-ines-phone.md](work/cl-3.send.conductor/visitor-3-ines-phone.md)
 <!-- /nav -->
 
 > Dinis, 28 December 2026, after signing in on the page that tries Google Drive: "I can see that list of files, which although we need a better design for it, can you see how powerful it is to be able to see them like this. So here we need a full design and workflow pass (across our multiple accounts) so that we make this work like a UX of a file sharing service"
