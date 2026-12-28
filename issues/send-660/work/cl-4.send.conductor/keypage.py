@@ -1,4 +1,4 @@
-"""A key page, version 1: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
+"""A key page, version 1.1: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
 
 This is the format of README.md written as code, so that the made-up pages in test_keypage.py can prove that each rule
 refuses what it should. It is not code for the site (security, point 10). It needs Python 3 and `cryptography`.
@@ -27,13 +27,14 @@ LOOK_EVERY = 6 * HOUR                   # the reader looks on its own schedule, 
 MAX_SIZE = 3500
 MAX_ENTRIES = 16
 MAX_SIGNATURES = 4
+MAX_JUMP = 1000                         # a page number may jump at most this far past the last one seen (B)
+N_P256 = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 
 USE_EVERYDAY = 1                        # pictures, files, letters
 USE_MONEY = 2                           # new bank details, a payment, anything that moves money
 USES = USE_EVERYDAY | USE_MONEY
 
 REASONS = {0: "in use", 1: "replaced", 2: "lost", 3: "maybe copied", 4: "no longer used"}
-NO_VOUCH = {2, 3}                       # a key that was lost or maybe copied vouches for nothing
 
 FORBIDDEN = {"\u200e", "\u200f", "\u202a", "\u202b", "\u202c", "\u202d", "\u202e",
              "\u2066", "\u2067", "\u2068", "\u2069", "\u061c"}
@@ -68,12 +69,13 @@ class Page:
     sequence: int
     made: int
     fresh_until: int
-    previous: bytes         # SHA-256 of the whole page before this one, or zeros for page 1
+    previous: bytes         # SHA-256 of the signed part of the page before this one, or zeros for page 1 (F)
     place: str
     for_whom: bytes
     entries: list
     signatures: list        # (card id of the signer, 64-byte signature)
-    digest: bytes = b""
+    body_hash: bytes = b""  # SHA-256 of the label and the signed part: what `previous` names
+    digest: bytes = b""     # SHA-256 of body_hash and who signed: what "the same page" means (F)
 
     @property
     def for_everybody(self):
@@ -88,8 +90,10 @@ class Contact:
     place_state: str = None             # "compared", or "changed" until the person compares again
     last_sequence: int = 0
     last_hash: bytes = None
-    seen: dict = field(default_factory=dict)        # card id -> (point, encrypt fp, ended, reason)
+    last_body: bytes = None
+    seen: dict = field(default_factory=dict)        # card id -> (point, encrypt fp, ended, reason, uses, since, until)
     trusted: dict = field(default_factory=dict)     # card id -> (encrypt SPKI, point, "compared" or "together")
+    vouched: set = field(default_factory=set)       # card ids that first came on a page signed by a key this reader had compared
     page: Page = None                   # the last page taken, kept until it is out of date
     last_look: int = 0
     latest: int = 0                     # the latest time this reader has seen a page made: its clock never goes behind it
@@ -116,8 +120,9 @@ def write_body(page_id, sequence, made, fresh_until, previous, place, for_whom, 
 def sign(body, signers):
     """signers: list of (card id, private key). Returns the whole page."""
     out = body + bytes([len(signers)])
-    for cid, key in signers:
+    for cid, key in sorted(signers, key=lambda x: x[0]):          # one order: by card id (F)
         r, s = decode_dss_signature(key.sign(PREFIX + body, ec.ECDSA(hashes.SHA256())))
+        s = min(s, N_P256 - s)                                     # one form: the low s (F)
         out += cid + r.to_bytes(32, "big") + s.to_bytes(32, "big")
     return out
 
@@ -225,20 +230,26 @@ def parse(data, now):
     if r.at != len(data):
         raise Refused("This key page has more after its end.")
     by_id = {e.card_id: e for e in entries}
-    signers = set()
+    ids_signed = [x for x, _ in signatures]
+    if len(set(ids_signed)) != len(ids_signed):
+        raise Refused("This key page is signed twice by one key.")
+    if ids_signed != sorted(ids_signed):
+        raise Refused("The signatures on this key page are not in their one order.")
     for signer, sig in signatures:
-        if signer in signers:
-            raise Refused("This key page is signed twice by one key.")
-        signers.add(signer)
         if signer not in by_id:
             raise Refused("This key page is signed by a key that it does not list.")
+        if by_id[signer].ended:
+            raise Refused("This key page is signed by a key that has ended.")              # H
+        if int.from_bytes(sig[32:], "big") > N_P256 // 2:
+            raise Refused("A signature on this key page is not in its one form.")           # F
         der = encode_dss_signature(int.from_bytes(sig[:32], "big"), int.from_bytes(sig[32:], "big"))
         try:
             _public_key(by_id[signer].point).verify(der, PREFIX + body, ec.ECDSA(hashes.SHA256()))
         except InvalidSignature:
             raise Refused("This key page was changed after it was signed.")
+    body_hash = hashlib.sha256(PREFIX + body).digest()
     return Page(flags, page_id, sequence, made, fresh_until, previous, place, for_whom, entries, signatures,
-                hashlib.sha256(data).digest())
+                body_hash, hashlib.sha256(body_hash + b"".join(ids_signed)).digest())
 
 
 # ---- how it begins, and when it changes (security, point 5) -----------------------------------------------------------
@@ -255,7 +266,7 @@ def begin(contact, place, page_id, from_compared_card):
     if (place, page_id) == (contact.place, contact.page_id):
         return "Nothing changed."
     contact.place, contact.page_id, contact.place_state = place, page_id, "changed"
-    contact.last_sequence, contact.last_hash, contact.page = 0, None, None     # a new page starts at 1; what was seen stays
+    contact.last_sequence, contact.last_hash, contact.last_body, contact.page = 0, None, None, None     # a new page starts at 1; what was seen stays
     return "This person's key page moved. Compare with them again before any money moves."
 
 
@@ -292,10 +303,20 @@ def read(data, fetched_from, my_card_id, contact, now):
         raise Refused("This key page is older than one you have already seen. Somebody may have put an old one back.")
     if page.sequence == contact.last_sequence and page.digest != contact.last_hash:
         raise Refused("There are two different key pages with the same number. Check with this person another way.")
-    if page.sequence == contact.last_sequence + 1 and contact.last_hash and page.previous != contact.last_hash:
+    if contact.last_sequence and page.sequence > contact.last_sequence + MAX_JUMP:
+        raise Refused("This key page jumps too far ahead of the one you saw. Check with this person another way.")    # B
+    if page.sequence == contact.last_sequence + 1 and contact.last_body and page.previous != contact.last_body:
         raise Refused("This key page does not follow the one you saw before it. Check with this person another way.")
     by_id = {e.card_id: e for e in page.entries}
-    for cid, (point, efp, ended, reason) in contact.seen.items():
+    # A and H: at least one signer is a key that this reader knew already, in use, from an earlier page, or, before any
+    # page, the key of a card that the reader compared. A new key's own signature never counts on the page that adds it.
+    def known(cid):
+        if contact.seen:
+            return cid in contact.seen and contact.seen[cid][2] == 0
+        return contact.trusted.get(cid, (None, None, None))[2] == "compared"
+    if not any(known(s) for s, _ in page.signatures):
+        raise Refused("This key page is not signed by a key that you know for this person. Check with them another way.")
+    for cid, (point, efp, ended, reason, uses, since, until) in contact.seen.items():
         e = by_id.get(cid)
         if e is None:
             raise Refused("A key that was on this person's page before is missing now. A key page never drops one.")
@@ -303,14 +324,21 @@ def read(data, fetched_from, my_card_id, contact, now):
             raise Refused("A key on this key page changed since you last saw it.")
         if ended and (e.ended != ended or e.reason != reason):
             raise Refused("A key that had ended is shown as in use again, or its end changed.")
+        if e.uses & ~uses:
+            raise Refused("A key on this key page was given a use that it did not have. Uses only ever become fewer.")   # C
+        if e.since < since or (until and (e.until == 0 or e.until > until)):
+            raise Refused("A key on this key page was given a longer life than before. Its dates only ever become shorter.")   # D
     for cid, (spki, point, _) in contact.trusted.items():
         e = by_id.get(cid)
         if e and (e.point != point or e.encrypt_fp != hashlib.sha256(spki).digest() or card_id(spki, e.point) != cid):
             raise Refused("A key on this key page is not the key on this person's card.")
-    contact.last_sequence, contact.last_hash, contact.page = page.sequence, page.digest, page
+    for e in page.entries:
+        if e.card_id not in contact.seen and any(s in contact.trusted and s != e.card_id for s, _ in page.signatures):
+            contact.vouched.add(e.card_id)
+    contact.last_sequence, contact.last_hash, contact.last_body, contact.page = page.sequence, page.digest, page.body_hash, page
     contact.latest = max(contact.latest, page.made)
     for e in page.entries:
-        contact.seen[e.card_id] = (e.point, e.encrypt_fp, e.ended, e.reason)
+        contact.seen[e.card_id] = (e.point, e.encrypt_fp, e.ended, e.reason, e.uses, e.since, e.until)
     return page
 
 
@@ -339,8 +367,8 @@ def decide(cid, use, received_at, now, contact):
     written inside the thing: security, point 2). Uses the page kept from the last look, and fetches nothing.
 
     Returns (what to do, the sentence). What to do: "go", "say" (go on, and say the sentence), or "stop". No score."""
-    money = use == USE_MONEY
-    clock_wrong = now + AHEAD < contact.latest or received_at > now + AHEAD
+    money = bool(use & USE_MONEY)                                      # E: anything with the sign for money
+    clock_wrong = now + AHEAD < max(contact.latest, contact.last_look) or received_at > now + AHEAD     # G
     page = contact.page
     if page is None:
         if money:
@@ -363,8 +391,6 @@ def decide(cid, use, received_at, now, contact):
     if clock_wrong:
         return ("stop" if money else "say"), "This device's clock looks wrong, so Send cannot tell whether this key had ended."
     known = contact.trusted.get(cid)
-    vouched = any(s in contact.trusted and s != cid and next(x for x in page.entries if x.card_id == s).reason not in NO_VOUCH
-                  for s, _ in page.signatures)
     if money:
         if contact.place_state != "compared":
             return "stop", "This person's key page moved. Compare with them again before any money moves."
@@ -378,6 +404,6 @@ def decide(cid, use, received_at, now, contact):
     if not fresh:
         return "say", "This person's key page is out of date. It said this key was in use."
     if not known:
-        return "say", ("A new key on this person's key page, vouched for by a key you know. You have not compared it yet."
-                       if vouched else "A new key on this person's key page. You have not compared it yet.")
+        return "say", ("A key on this person's key page, added by a key that you checked with them. You have not compared it yet."
+                       if cid in contact.vouched else "A key on this person's key page. You have not compared it yet.")
     return "go", "The same key as last time, and on this person's key page today."

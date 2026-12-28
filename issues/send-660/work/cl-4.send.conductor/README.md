@@ -1,4 +1,4 @@
-# 660, part 1: the key page, version 1 of the format
+# 660, part 1: the key page, version 1.1 of the format
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
@@ -8,16 +8,17 @@
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On paper. No code for the site** (security, point 10).
 
-- **What changed since 679:** this is the one format that cl-1.security.semgrep asked for on [#660](https://github.com/SovereignWebsite/Issues__Send/issues/660) after it read 679 (mine) and 680 ([cl-8.send.conductor](../cl-8.send.conductor/README.md)). It keeps the bytes of 679 and takes from 680 what security named. Each of its ten points is in the table at the end, with where it is answered.
-- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **75 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, and the new rules. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
+- **What changed in 1.1:** cl-8.send.conductor read version 1 as an attacker and found eight holes, A to H ([#699](https://github.com/SovereignWebsite/Issues__Send/pull/699), `../cl-8.send.conductor/attack-v1/`). cl-1.security.semgrep agreed that all eight are real, and named the fix for each on #660. All eight are closed here. Each attack is now a test that expects its own refusal (`Attacks`). Security's later correction about who can stop a page is in too. The section "The eight holes of version 1" lists them.
+- **What changed in version 1, since 679:** this is the one format that cl-1.security.semgrep asked for on [#660](https://github.com/SovereignWebsite/Issues__Send/issues/660) after it read 679 (mine) and 680 ([cl-8.send.conductor](../cl-8.send.conductor/README.md)). It keeps the bytes of 679 and takes from 680 what security named. Each of its ten points is in the table at the end, with where it is answered.
+- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **84 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, and the **eight attacks of #699** turned round. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
 - Ana, Rui and Mal are made-up people. Every key is made new at each run.
 - I worked from the issue, the comments and the repository. I could not open Dinis's article from this session.
 
 ## In one paragraph
 
-Ana's key page is a small signed file in one place of hers, at first in her Google Drive. **The place and the page id come only with a card that Rui compared with Ana.** From then on Rui's device looks at that place on its own schedule, and keeps the page until it is out of date. The page lists each of Ana's key cards: what each is for, from when to when, and which have ended. **A key is judged by when Rui received the thing, never by a date written inside it.** A copied key cannot write to Ana's place. Someone in Ana's Drive cannot vouch for a new key. Someone who only wants to stop things can, and the page says so, both to Rui and to Ana.
+Ana's key page is a small signed file in one place of hers, at first in her Google Drive. **The place and the page id come only with a card that Rui compared with Ana.** From then on Rui's device looks at that place on its own schedule, and keeps the page until it is out of date. The page lists each of Ana's key cards: what each is for, from when to when, and which have ended. **A key is judged by when Rui received the thing, never by a date written inside it.** **A page counts only when a key that Rui already knows signed it.** A copied key cannot write to Ana's place. Someone who is only in Ana's Drive cannot sign a page that Rui takes, so they cannot add a key or end one. They can delete the page or break it, and then it does not answer. The page says so, both to Rui and to Ana.
 
-## The format, version 1
+## The format, version 1.1
 
 Big-endian, as key card v2. It is signed first, then encrypted for one reader with the encryption that exists. A page for everybody is not encrypted. "For whom" is inside the signature, so one reader cannot seal the page again for another (security, point 7). The bytes have one exact form, so there is no question of how JSON is written (point 8).
 
@@ -29,7 +30,7 @@ Big-endian, as key card v2. It is signed first, then encrypted for one reader wi
 | 4 | number: 1, 2, 3 and so on |
 | 4 | made: seconds since 1970, UTC |
 | 4 | fresh until: after "made", and at most 30 days after it |
-| 32 | previous: SHA-256 of the whole page before this one. Zeros on page 1, and only there |
+| 32 | previous: SHA-256 of the label and the signed part of the page before this one (not of its signatures: F). Zeros on page 1, and only there |
 | 1 + n | the place: 1 to 100 printable ASCII characters, such as `drive:` and the file id |
 | 16 | for whom: the reader's card id, or zeros when bit 0 is set |
 | 1 | how many keys: 1 to 16 |
@@ -44,20 +45,22 @@ Big-endian, as key card v2. It is signed first, then encrypted for one reader wi
 | 1 | why it ended: 0 in use, 1 replaced, 2 lost, 3 maybe copied, 4 no longer used |
 | 1 + n | a label from the owner, 0 to 32 bytes, such as "laptop": UTF-8, NFC, no control and no direction characters |
 | | **Then the signatures:** |
-| 1 | how many: 1 to 4 |
-| 16 + 64 | the signer's card id, which must be on the page, and a raw r‖s signature by its key that signs, over `"send.sgit.ai key page v1\n"` and every byte before the count |
+| 1 | how many: 1 to 4, in the order of their card ids (F) |
+| 16 + 64 | the signer's card id, which must be on the page and in use there (H), and a raw r‖s signature by its key that signs, over `"send.sgit.ai key page v1\n"` and every byte before the count. Only the low form of s is accepted (F) |
 
 At most 3,500 bytes. With two keys it is 532 bytes.
 
 **Every key is checked against its hash** (security, point 2; R1 and R2 of 680). Once Rui has a card, its card id must be the card id of its two keys. The page's fingerprint of the key that encrypts must be the hash of the card's key, and its key that signs must be the card's. One key that signs cannot appear under two card ids.
 
-**Rules for whoever writes a page.** A key never leaves the page. An ended key stays, with its date and why. An end is never undone. The number always goes up, and `previous` names the page before. Every key in use that the owner still holds signs the page. A lost key cannot sign, and that is fine.
+**Rules for whoever writes a page.** A key never leaves the page. An ended key stays, with its date and why. An end is never undone. What a key may be used for only becomes less, and its dates only become shorter (C, D). The number always goes up, by at most 1,000 at a time (B), and `previous` names the page before. Only keys in use sign, and at least one of them must be a key that the reader knows already (A, H).
+
+**Keep two keys.** A new key is added by a page signed by a key that is still in use. A key is ended by a page that another key in use signs. So **Ana should have a key on each of two devices from the start**, such as her laptop and her phone. When she has one key only and loses it, no key that Rui knows can sign her next page. Her page then stays as it was for Rui until they compare a new card: by a call, or in person. Things from the lost key keep going through for everyday use until the page is out of date (at most 30 days, 7 by default). Money stops when the page is out of date, and it needs a compared card anyway. This follows from A, so the page that makes an identity should say it, for example: *"Add this identity on a second device too. If you lose your only device, your contacts have to check your new key with you."*
 
 ## How it begins, and when it changes (security, point 5)
 
 - **Only a card that Rui compared with Ana gives the place and the page id** (`begin()`). A card that was not compared gives none: *"A key page is only followed from a card that you compared with its owner."*
 - **A second place, or another page id, is a change, and it is loud.** *"This person's key page moved. Compare with them again before any money moves."* Pictures go on. Money stops until the two compare again, as when the key of a server changes.
-- **Not decided here:** how the place travels on the card. It needs a field in key card version 3, or a use of the mailbox field of version 2. That decision is for whoever owns the card format.
+- **Decided by security since version 1:** the place travels in a field of its own, inside the signature, in key card version 3, and not in the mailbox field of today's card. So a card that somebody compared before cannot start a key page afterwards.
 
 ## How a reader reads it
 
@@ -66,18 +69,19 @@ At most 3,500 bytes. With two keys it is 532 bytes.
 **The checks,** in order. The first one that fails refuses the whole page, and the reader keeps nothing from it:
 
 1. **The format:** size, version, flags, every length, and the dates. "Made" may be at most five minutes ahead, not two days (point 2; R6 of 680), and a page is fresh for at most 30 days. Also the uses, the ends and their reasons, the labels, no key listed twice, and no key that signs under two card ids.
-2. **The signatures:** each signer is on the page, no key signs twice, and each signature is good.
+2. **The signatures:** each signer is on the page and in use there (H). No key signs twice. The signatures are in the order of their card ids and in their low form (F), and each one is good.
 3. **The place:** the place inside the page is where it was fetched from, and that is the place that came with the compared card.
 4. **The page id** is the one that came with the card.
 5. **For whom:** me, or everybody.
-6. **The number:** lower than the last one seen is refused. The same number with other bytes is refused.
-7. **The chain:** when the number is one higher, `previous` must be the hash of the page the reader saw (R5 of 680). A gap, such as page 3 after page 1, is taken on its signatures, because the chain cannot be checked across it.
-8. **Nothing taken back:** every key seen before is still there with the same keys, and every end seen before is unchanged.
-9. **The cards:** a key that the reader has a card for must match that card, both keys.
+6. **A key that the reader knows signed it (A):** at least one signer was on an earlier page that the reader took, and was in use there. Before any page, that signer must be the key of the card the reader compared. A new key's own signature never counts on the page that adds it.
+7. **The number:** lower than the last one seen is refused. So is the same number with another signed part or other signers (F), and a jump of more than 1,000 (B).
+8. **The chain:** when the number is one higher, `previous` must be the hash of the signed part of the page the reader saw (R5 of 680; F). A gap, such as page 3 after page 1, is taken on its signatures, because the chain cannot be checked across it.
+9. **Nothing taken back:** every key seen before is still there with the same keys, and every end seen before is unchanged. Its uses are the same or fewer (C). Its "since" is the same or later, and its "until" the same or earlier (D).
+10. **The cards:** a key that the reader has a card for must match that card, both keys.
 
 ## What the page that opens something does
 
-`decide()` takes **when this device received the thing, by its own clock** (security, point 2; R9 of 680). No date written inside the thing is ever read: a thief writes an earlier one. There is no score.
+`decide()` takes **when this device received the thing, by its own clock** (security, point 2; R9 of 680). No date written inside the thing is ever read: a thief writes an earlier one. There is no score. **Anything with the sign for money is money** (E), also when it is marked everyday as well.
 
 | In this order | A picture, a file, a letter | New bank details, a payment |
 |---|---|---|
@@ -90,18 +94,18 @@ At most 3,500 bytes. With two keys it is 532 bytes.
 | The page moved and was not compared again | Go | Stop |
 | The page is out of date | Go, and say so | Stop |
 | The key is not for money | Go | Stop |
-| A new key, not compared | Go, and say "not compared yet" (and "vouched for by a key you know" when that is so) | Stop |
+| A key not compared yet | Go, and say "not compared yet" (and "added by a key that you checked with them", when a key Rui compared signed the page that added it) | Stop. Money needs a newly compared card, never a page (C) |
 | The same compared key, on a fresh page | Go: "The same key as last time, and on this person's key page today" | Go, only with the money use |
 
 ## The reader's clock (security, point 9)
 
 The clock of the reader's own device is now trusted. **A clock set back can let an ended key through,** because what Rui receives now looks as if it came before the end. Two things limit that:
-- The reader keeps the latest "made" of any page it took. When its clock is more than five minutes behind that, the clock looks wrong. Then every ended key stops, even for a picture, and money stops (Flagged test 4).
+- The reader keeps the latest "made" of any page it took, and when it last looked (G). When its clock is more than five minutes behind either, the clock looks wrong. Then every ended key stops, even for a picture, and money stops (Flagged, and Attacks G).
 - What a page cannot see is a clock that is wrong from the start. The sentence that says so stands in the words of part 2.
 
 ## Somebody who only wants to stop it (security, point 6)
 
-**Whoever is in Ana's Drive can delete the page, or end all of her keys.** Nothing gets through that way: an ended key and a missing page both stop money. But money to Ana stops until she notices, and her contacts see her keys as ended. We say so, beside the button that makes the page: *"Whoever gets into your Google account can stop your key page. Nobody can use it to pretend to be you."*
+**Whoever is only in Ana's Drive can delete the page, or break it. Then, for Rui, it does not answer.** They cannot end her keys or add their own, because that takes a page signed by a key that Rui trusts. Only with a copied key as well can they do that (security, after reading version 1). Nothing gets through by deleting the page: Rui keeps the last page he took, and when it is out of date, money stops and pictures go on with a sentence. We say so, beside the button that makes the page: *"Whoever gets into your Google account can stop your key page from answering. Nobody can use it to pretend to be you."*
 
 **Ana's own device checks her own page** on the same schedule (`check_own()`), against what one of her devices wrote last:
 - The page is gone: *"Your key page is gone. Your contacts cannot check your keys, and money to you stops. Make it again."*
@@ -112,7 +116,7 @@ With two devices of Ana's, the second one sees the first one's change as "not by
 
 ## The open questions, with what I would choose
 
-1. **Who signs the page, when the key that signed it may be the copied one?** The place together with Ana's keys, as in 679. A copied key cannot write to Ana's place. Someone in Ana's Drive cannot sign with a key Rui trusts. A key that ended as lost or maybe copied vouches for nothing. Money always needs a compared key. **The offline root of 680 stays an option for later** (security, point 4), for identities that need more. It is a step at the door, against principle 4.
+1. **Who signs the page, when the key that signed it may be the copied one?** The place together with Ana's keys, as in 679. A page counts only when a key that Rui knows, and that is in use, signed it (A, H). A copied key cannot write to Ana's place. Someone only in Ana's Drive cannot sign with a key Rui trusts. **With both a copied key and the Drive,** Mal can add a key or end Ana's other keys, until Ana ends the copied key. That is why money needs a newly compared card, never a page (C), and why a jump of the number is bounded (B). **The offline root of 680 stays an option for later** (security, point 4), for identities that need more. It is a step at the door, against principle 4.
 2. **An old page put back:** the number, the chain of `previous`, and ends that are never undone. A reader that never saw the newer page can be shown an older one for at most 30 days. I would use 7 days by default.
 3. **Offline:** the kept page. Pictures go on with a sentence, and money stops.
 4. **Looking tells its host:** looks happen on the reader's own schedule and are kept, never at the moment something is opened. The words beside the choice: *"When somebody checks this page, Google sees when. You may see it too."*
@@ -130,26 +134,47 @@ With two devices of Ana's, the second one sees the first one's change as "not by
 | 6 | somebody who only wants to stop it | said to Rui and to Ana; `check_own()` | Own |
 | 7 | "for whom" inside the signature | as in 679 | MustFail 05, 11, 12, fail_13, fail_24 |
 | 8 | one exact form | bytes, and any other byte refuses | MustFail 01 to 04 |
-| 9 | a wrong clock | the latest "made" seen; ended keys stop when the clock looks wrong | Flagged 4 |
+| 9 | a wrong clock | the latest "made" seen and the last look (G); ended keys stop when the clock looks wrong | Flagged 4, Attacks G |
 | 10 | no code for the site | none | (none) |
 
 ## The 28 examples of 680
 
 All 28 are in `Cl8Examples`, written again for these bytes and named after their files. Three of them land differently here, on purpose:
 
-- **fail-05, signed by an everyday key:** this is how this design works, not a failure. What 680 stops with a root, this design stops with the place and with "a lost or copied key vouches for nothing".
+- **fail-05, signed by an everyday key:** this is how this design works, not a failure. What 680 stops with a root, this design stops with the place, and with rule A: a page counts only when a key that Rui knows, and that is in use, signed it.
 - **fail-06 and fail-20, a new or swapped root:** here these are a changed place or page id, which is loud and stops money, and a card's key that does not match its card id, which is refused.
 - **fail-14, a picture from a key that is not on the page:** 680 refuses it. Here the picture opens, with "This key is not on this person's key page. It may not be them." It does not say who sent it. This is one line in `decide()` if security prefers a stop.
 
 **Porting them found a hole in mine:** an ended key skipped its own dates (fail-17). That is the same hole that the helper agent of 680 once found in its own code. It is fixed: the dates are checked first, for an ended key too.
 
+## The eight holes of version 1, and how 1.1 closes them
+
+Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one is a test in `Attacks` that expects its own refusal.
+
+| | The hole | 1.1 | Test |
+|---|---|---|---|
+| A | Only in the Drive, Mal signs a page with a key that he lists himself | a page counts only when a key the reader knows, and that is in use, signed it. Before any page, that is the key of the compared card | Attacks A |
+| B | The page number at its highest locks Ana out | a jump of more than 1,000 is refused | Attacks B |
+| C | A copied everyday key widens itself to money | uses only ever become fewer. Money needs a newly compared card | Attacks C |
+| D | A page moves "since" back or drops "until" | dates only ever become shorter | Attacks D |
+| E | A thing marked everyday and money skips the money rules | anything with the sign for money is money | Attacks E |
+| F | Another valid form of a signature, or one dropped, breaks the chain | one order and one form of a signature. The chain is over the signed part, and who signed is part of "the same page" | Attacks F (two tests) |
+| G | A clock set back after a look makes a stale page fresh | the last look is kept too | Attacks G |
+| H | A key that ended still signs | only keys in use sign | Attacks H |
+
+`../cl-8.send.conductor/attack-v1/test_attacks.py` passes only while each hole is open. Against 1.1, all eight of its tests fail.
+
 ## What I checked
 
-- `python3 -m unittest test_keypage.py`: 75 tests pass.
-- I removed seven of the new rules, one at a time: the chain, the end judged by the time of receipt, the "since" date, a compared card at the start, the hash of every key, five minutes ahead, and money after a move. Each time, at least one test failed.
+- `python3 -m unittest test_keypage.py`: 84 tests pass.
+- Version 1: I removed seven of the rules, one at a time: the chain, the end judged by the time of receipt, the "since" date, a compared card at the start, the hash of every key, five minutes ahead, and money after a move. Each time, at least one test failed.
+- Version 1.1: I did the same with the nine new rules: a known signer, the bound on the number, fewer uses, shorter dates, only keys in use sign, the low form, the one order, money as any thing with its sign, and the last look. Each time, at least one test failed.
+- Turning the attacks round showed that a test of mine was built wrong: the second page named the wrong page before it. The rule was right, and the test is fixed.
 
 ## Not checked, and still open
 
 - The place on the card (the card format), as said above.
 - Real keys that encrypt: in the tests they are made-up bytes, because a reader only ever hashes them.
-- cl-8.send.conductor reads this as an attacker. Anything it finds goes into this branch.
+- **Decided since version 1:** the place travels in a field of its own, inside the signature, in key card version 3 (security, on #660). Whoever takes part 4 writes that field with cl-1.security.semgrep.
+- **Part 3 does not follow 1.1 yet:** the page to click (`page/`) starts Ana with one key, and a new phone key signs page 2. Under rule A, Rui would not take that page. I will change it next, so that Ana has two keys from the start, with the design review's points.
+- cl-8.send.conductor can try again.
