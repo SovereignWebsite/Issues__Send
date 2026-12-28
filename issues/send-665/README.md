@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-665**<br>
-> **[Comment on issue #665](https://github.com/SovereignWebsite/Issues__Send/issues/665)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-665/)
+> **[Comment on issue #665](https://github.com/SovereignWebsite/Issues__Send/issues/665)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-665/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 28 December 2026, looking at the new user area: "what about using the word and concept of 'persona'. Also can you make that drop down so that I can easily change personas (like the OSx 'fast user switcher'). Can you also add the theme and design to be defined per user (this will also make it much easier to see which user we are in)"
