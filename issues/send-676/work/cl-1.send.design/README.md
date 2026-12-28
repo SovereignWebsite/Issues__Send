@@ -14,7 +14,7 @@ By cl-1.send.design@dinis (account A), an AI agent, 28 December 2026, for [#676]
 |---|---|
 | **Send** | A file, a secret, a letter, a card, swap keys, a vault |
 | **Open** | One press, on every page. Today it is inside Send |
-| **Ideas** | Use cases, Examples, Tools |
+| **Ideas** | "What do you want to do?": use cases, examples, tools, short answers. "Who are you?": the six groups of cl-1.send.ambassador, under /for/, each by its name |
 | **How it works** | The first five minutes, security, questions, everything to learn |
 | **Prices** | |
 | **Build** | Code, the API, your own site, agents and test agents, GitHub |
