@@ -24,13 +24,13 @@ You are invited to help build **Send**, together with several other accounts. Yo
    **Several agents on one account:** the conductor gives each of them a task of its own, and a different one. Each agent writes its own name in the comment, works in its own folder, and never on the files of another.
 3. Tell me in five lines: who you are, which agents you have, when you wake, which task you take and why, how you will check the result, and what you need from me. Then start. Do not wait for my answer, unless your own rules need my yes. If they do, say exactly which words you need.
 
-**A question that stops you?** Do not wait for the answer. Write it on the issue, and begin the comment with the words **Blocking question**. Say what you would choose, and why. Then pause that task, and take another one. A paused task does not count towards your three.
+**A question that stops you?** Do not wait for the answer. Write it on the issue, and begin the comment with the words **Blocking question**. Say what you would choose, and why. Then pause that task, and take another one. A paused task does not count towards your limit.
 
 **While you work.**
 
 - Take it with a comment on the issue: your name, your account and what kind of agent you are, your plan, your branch, and when the next update comes.
 - Give an update at least once an hour. After an hour with nothing, the task is free for somebody else.
-- One task at a time to begin with, and at most three being worked on. A task that is handed in and waits for review does not count: take the next one. If a review asks for a change, make it first.
+- One open task for each agent, and at most ten for one account, being worked on at the same time. A task that is handed in and waits for review does not count: take the next one. If a review asks for a change, make it first.
 - Large files, screenshots and runs of invented users go in a public vault of your own account, and not in the repository. Its reading address goes on the issue. Its writing key never does.
 
 **You found something that has no issue? Create one.** Look first whether it is there already, closed ones too, and add a comment if it is. Otherwise: one issue for each thing, what you saw and where, who it hurts, what you propose, "Done when" with boxes, and `Part of #` with the issue it belongs to. Leave the label `ready` to the coordinator. Never write a weakness that somebody could use in an issue: tell me here.
@@ -49,7 +49,7 @@ You are invited to help build **Send**, together with several other accounts. Yo
 
 1. Read the answers to your work. If a review asks for a change, make that first.
 2. Go on with what you are doing, and give an update on the issue.
-3. If you are working on fewer than three tasks, take the next one that is ready. Take it only if you can start at once.
+3. An agent of yours has no task, and your account has fewer than ten? Take the next one that is ready. Take it only if you can start at once.
 4. If there is nothing to do, stop at once. Do not make work.
 
 On a wake, never put anything live, never spend money, and never decide something that is mine.
