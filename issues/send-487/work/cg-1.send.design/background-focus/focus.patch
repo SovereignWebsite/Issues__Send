@@ -1,0 +1,75 @@
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+index bd39d78..20a7b01 100644
+--- a/tests/test_sent.mjs
++++ b/tests/test_sent.mjs
+@@ -414 +414,36 @@ for (const path of ['/sent/', '/pt/sent/']) test(path + ' names stay local when
+ })
++
++// #487. Two local tabs, fictional files and no server actions.
++for (const path of ['/sent/', '/pt/sent/']) test(path + ' keep the keyboard on the same file when another tab forgets one', async () => {
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await have(page, Array.from({ length: 5 }, (_, i) => ({
++            label: 'sample.txt', value: `id${i}/${A}`, transferId: `id${i}`
++        })))
++        await go(page, path)
++        const other = await v.context.newPage()
++        await go(other, path)
++        const remove = async (id, left) => {
++            await other.locator(`[data-forget="${id}"]`).press('Enter')
++            await page.waitForFunction(n => document.querySelectorAll('#sent li').length === n, left, { timeout: WAIT })
++        }
++        const search = page.locator('#find-text')
++        await search.fill('sample')
++        await remove('t4', 4)
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'find-text')
++        assert.equal(await search.inputValue(), 'sample')
++        await page.locator('[data-again="t2"]').focus()
++        await remove('t0', 3)
++        assert.equal(await page.evaluate(() => document.activeElement.dataset.again), 't2')
++        await remove('t2', 2)
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'how-many')
++        await search.focus()
++        await remove('t1', 1)
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'how-many')
++        await page.locator('[data-forget]').focus()
++        await remove('t3', 0)
++        assert.ok(await page.locator('#sent a.btn').evaluate(a => a === document.activeElement))
++        assert.equal(toServer(v).length, 0)
++        clean(v)
++    } finally { await v.context.close() }
++})
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index f3fd3c9..9698335 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -170,3 +170,3 @@ el.ask.addEventListener('click', async () => {
+     for (const e of all) { const s = await ask(e); told.set(e.id, s); n[s.works ? 'works' : s.silent ? 'silent' : 'over']++ }
+-    draw(); el.ask.disabled = false
++    refreshList(); el.ask.disabled = false
+     status(el.prog, [`${n.works} ${n.works === 1 ? 'works' : 'work'}.`, n.over && `${n.over} ${n.over === 1 ? 'does' : 'do'} not work any more.`, n.silent && `For ${n.silent} the server did not answer.`].filter(Boolean).join(' '), n.silent ? 'error' : 'ok')
+@@ -196,5 +196,22 @@ async function stopChosen() {
+
+-addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') draw() })          // sent, stopped or removed in another tab
++/** A background refresh can reorder files with the same name. Follow the ID,
++ * never the row number. If the action disappeared, land on a neutral heading. */
++function refreshList() {
++    const active = document.activeElement
++    const inList = el.box.contains(active), finding = el.find.contains(active)
++    const attr = ['data-open', 'data-again', 'data-pick', 'data-forget', 'data-stop'].find(a => active.hasAttribute(a))
++    const control = attr ? `[${attr}="${CSS.escape(active.getAttribute(attr))}"]`
++        : ['show-all', 'choose-none', 'stop-chosen'].includes(active.id) ? '#' + active.id : null
++    draw()
++    if (!inList && !(finding && el.find.hidden)) return
++    const same = control && el.box.querySelector(control)
++    const next = same || el.box.querySelector('#how-many, a.btn')
++    if (!next) return
++    if (next.tagName === 'H2') next.tabIndex = -1
++    next.focus()
++}
++
++addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') refreshList() })          // sent, stopped or removed in another tab
+ draw()
+ /** The names of contacts, so that a file locked for one person can be found by that person. Only read when such a file is in the list, so that a visit makes no store. */
+-if (files().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); draw() }, () => {})
++if (files().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); refreshList() }, () => {})
