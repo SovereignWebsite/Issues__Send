@@ -1,7 +1,7 @@
 # 124: Reviews that never stop: code, quality and security, with fresh eyes each time
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-124**<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-124**<br>
 > **[Comment on issue #124](https://github.com/SovereignWebsite/Issues__Send/issues/124)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-124/)
 <!-- /nav -->
 

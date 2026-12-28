@@ -1,7 +1,7 @@
 # 515: Make the list of issues small, and keep it small: a pass every day, by an agent of its own
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-515**<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-515**<br>
 > **[Comment on issue #515](https://github.com/SovereignWebsite/Issues__Send/issues/515)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-515/)
 <!-- /nav -->
 

@@ -1,7 +1,7 @@
 # 210: Requests for synthetic users: what to try, and what to look at, for any account
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-5](../send-5/README.md) / **send-210**<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-210**<br>
 > **[Comment on issue #210](https://github.com/SovereignWebsite/Issues__Send/issues/210)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-210/)
 <!-- /nav -->
 

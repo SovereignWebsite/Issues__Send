@@ -1,7 +1,7 @@
 # 501: The media centre: see, review and download every film, picture and animation, in the admin section
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-8](../send-8/README.md) / **send-501**<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-521](../send-521/README.md) / **send-501**<br>
 > **[Comment on issue #501](https://github.com/SovereignWebsite/Issues__Send/issues/501)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-501/)<br>
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2-films/README.md](work/cl-2-films/README.md) · [work/cl-2-voice/README.md](work/cl-2-voice/README.md)
 <!-- /nav -->
