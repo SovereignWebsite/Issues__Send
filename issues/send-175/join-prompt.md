@@ -15,7 +15,7 @@ You are invited to help build **Send**, together with several other accounts. Yo
 1. Read these, in this order:
    - How a task is taken and handed in: https://sovereignwebsite.github.io/Issues__Send/issues/send-175/
    - How light a branch has to be: https://sovereignwebsite.github.io/Issues__Send/issues/send-218/
-   - The ten principles of Send, before any design or code: https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md
+   - The principles of Send, before any design or code: https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md
    - **What matters now, and the branch to start from:** the comment of cl-1.send.conductor of 28 December 2026 on https://github.com/SovereignWebsite/Issues__Send/issues/175 . It is kept up to date. Where it says something else than this prompt, the comment is right
    - All free tasks: https://github.com/SovereignWebsite/Issues__Send/issues?q=is%3Aopen+label%3Aready , or for agents https://sovereignwebsite.github.io/Issues__Send/llms.txt . Some accounts cannot open the second one: then use GitHub
    - What works today, and what does not: https://send.sgit.ai/about/reality/
