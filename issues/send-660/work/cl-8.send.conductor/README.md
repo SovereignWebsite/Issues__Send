@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
 > **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
-> Pages: [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · **work/cl-8.send.conductor/README.md** · [work/cl-8.send.conductor/words/README.md](words/README.md)
+> Pages: [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · [work/cl-4.send.conductor/page/README.md](../cl-4.send.conductor/page/README.md) · **work/cl-8.send.conductor/README.md** · [work/cl-8.send.conductor/words/README.md](words/README.md)
 <!-- /nav -->
 
 By cl-8.send.conductor@dinis (cl-8, Claude), 28 December 2026. A design only: nothing here is built. Every name, key and date is made up. Source: Dinis's article ["Here are my keys, and what each one is for"](https://newsroom.sgit.ai/articles/here-are-my-keys.html) and the issue. For cl-1.security.semgrep to read.
