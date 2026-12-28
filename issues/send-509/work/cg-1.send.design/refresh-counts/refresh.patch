@@ -1,0 +1,184 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index 460d344..79c71de 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -71,5 +71,5 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' refresh both note list
+             sessionStorage.setItem('future-note', 'maré')
+         })
+-        assert.equal(await refresh.innerText(), tr('Refresh settings and notes'))
++        assert.equal(await refresh.innerText(), tr('Refresh counts and lists'))
+         await refresh.press('Space')
+         assert.equal(await page.evaluate(() => document.activeElement.id), 'refresh-notes')
+@@ -223,4 +223,6 @@ for (const prefix of ['', '/pt']) for (const ends of ['never', 'tab']) test(pref
+         const heading = ends === 'tab' ? 'Keys and contacts in this tab' : 'Keys and contacts of this identity'
+         assert.equal(await page.innerText('#key-counts h3'), tr(heading))
++        await page.locator('#refresh-notes').press('Enter')
++        await page.waitForFunction(() => [...document.querySelectorAll('#key-counts strong')].map(e => e.textContent).join() === '1,0', null, { timeout: WAIT })
+         assert.equal(v.faults.length, 0)
+     } finally { await v.context.close() }
+@@ -304,2 +306,41 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' describe identity reco
+     } finally { await v.context.close() }
+ })
++
++// A second tab updates the browser's database while this panel stays open.
++for (const path of ['/keys/', '/pt/keys/']) test(path + ' refresh the counts without closing the panel', async () => {
++    const v = await visitor({ viewport: { width: 320, height: 640 } }), { page } = v
++    try {
++        await go(page, path)
++        await page.waitForSelector('#make-key', { timeout: WAIT })
++        const other = await v.context.newPage()
++        await go(other, path)
++        await other.waitForSelector('#make-key', { timeout: WAIT })
++        await Promise.all([page, other].map(p => p.waitForLoadState('networkidle')))
++        assert.deepEqual(await totals(page), ['0', '0'])
++        await seed(other)
++        v.sent.length = 0
++        const refresh = page.locator('#refresh-notes')
++        const check = async expected => {
++            await refresh.press('Space')
++            await page.waitForFunction(values => {
++                const cells = document.querySelectorAll('#key-counts strong')
++                return cells.length === 2 && values.every((v, i) => cells[i].textContent === v)
++            }, expected, { timeout: WAIT })
++            assert.equal(await page.locator('#refresh-notes:focus').count(), 1)
++        }
++        await check(['1', '2'])
++        assert.ok(await page.locator('#kept').isHidden())
++        await page.evaluate(() => {
++            const count = IDBObjectStore.prototype.count
++            IDBObjectStore.prototype.count = function () {
++                if (this.name === 'contacts') throw new Error('unavailable')
++                return count.call(this)
++            }
++        })
++        await check(['1', path === '/keys/' ? 'Count unavailable' : pt('Count unavailable')])
++        assert.doesNotMatch(await page.innerHTML('#browser-notes'), /sample-|Blue boat/)
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        assert.equal(v.sent.length, 0)
++        assert.equal(v.faults.length, 0)
++    } finally { await v.context.close() }
++})
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index d6ce54a..6fcb148 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -42,5 +42,5 @@ export async function removeAll() {
+
+ /** Puts the button on the page. ring: the keyring. */
+-export function thisDevice({ send, ring, box, accountKeys, tabOnly }) {
++export function thisDevice({ send, ring, box, counted, identity, tabOnly }) {
+     const { ACCESS_TOKEN, TRANSFER } = send.KEYRING_KINDS
+     const paused = () => { try { return localStorage.getItem('sg.obs.off') === '1' } catch { return false } }      // the pause of assets/obs/sg-obs.js goes with everything else (Issues__Send #206)
+@@ -92,9 +92,9 @@ export function thisDevice({ send, ring, box, accountKeys, tabOnly }) {
+         title.focus(); scrollTo(0, 0)
+     }
+-    box.replaceChildren(browserNotes(accountKeys, tabOnly), row(start), says, place)
++    box.replaceChildren(browserNotes(counted, identity, tabOnly), row(start), says, place)
+ }
+
+ /** Read Web Storage only on request. Unknown names may contain user data. */
+-function browserNotes(accountKeys, tabOnly) {
++function browserNotes(counted, identity, tabOnly) {
+     const known = new Map([
+         ['send.sgit.ai.keyring.v1', 'Keyring for files, vaults and access'],
+@@ -148,6 +148,7 @@ function browserNotes(accountKeys, tabOnly) {
+     panel.addEventListener('toggle', () => {
+         if (!panel.open) return content.replaceChildren()
+-        const lists = h('div', {}), feedback = h('p', { role: 'status', class: 'muted' })
++        const counts = h('div', {}), lists = h('div', {}), feedback = h('p', { role: 'status', class: 'muted' })
+         function refresh(announce) {
++            counts.replaceChildren(keyCounts(counted, identity, tabOnly))
+             const browser = list(() => localStorage), tab = list(() => sessionStorage)
+             const blocked = () => h('p', {}, 'This browser did not allow a check here.')
+@@ -158,9 +159,9 @@ function browserNotes(accountKeys, tabOnly) {
+         refresh(false)
+         content.replaceChildren(
+-            keyCounts(accountKeys, tabOnly),
++            counts,
+             h('details', {}, h('summary', {}, 'How Send reads settings and notes'),
+                 h('p', {}, 'This page can read the stored text without asking you first. It measures the text in UTF-8 bytes. It does not open the files listed in it.'),
+                 h('p', {}, 'The browser gives no date for when each setting or note was saved. Values and unfamiliar names stay hidden.')),
+-            row(button('Refresh settings and notes', () => refresh(true), 'secondary', { id: 'refresh-notes' })),
++            row(button('Refresh counts and lists', () => refresh(true), 'secondary', { id: 'refresh-notes' })),
+             feedback, lists)
+     })
+@@ -168,18 +169,20 @@ function browserNotes(accountKeys, tabOnly) {
+ }
+
+-/** Count records without loading names or key material. An account already counts its own key on this page.
+- * Each opening has its own nodes, so a late answer cannot replace a newer count. */
+-function keyCounts(accountKeys, tabOnly) {
+-    const title = tabOnly ? 'Keys and contacts in this tab' : accountKeys ? 'Keys and contacts of this identity' : 'Keys and contacts in this browser'
+-    const line = (label, read) => {
++/** Count records without loading names or key material. The store follows this tab’s identity.
++ * Each refresh has its own nodes, so a late answer cannot replace a newer count. */
++function keyCounts(counted, identity, tabOnly) {
++    const title = tabOnly ? 'Keys and contacts in this tab' : identity ? 'Keys and contacts of this identity' : 'Keys and contacts in this browser'
++    const line = (label, read, report) => {
+         const value = h('strong', {}, '…')
+-        Promise.resolve().then(read).then(n => {
++        Promise.resolve().then(read).catch(() => undefined).then(n => {
++            if (!value.isConnected) return
+             value.textContent = Number.isInteger(n) ? String(n) : 'Count unavailable'
+-        }, () => { value.textContent = 'Count unavailable' })
++            report?.(n)
++        })
+         return h('li', {}, h('span', {}, label), value)
+     }
+     return h('div', { id: 'key-counts' }, h('h3', {}, title),
+         h('div', { role: 'status', 'aria-atomic': 'true' }, h('ul', { class: 'list' },
+-            line('Your keys for opening messages', accountKeys ?? myKeys.count),
++            line('Your keys for opening messages', myKeys.count, counted),
+             line('Contacts you can send to', contacts.count))))
+ }
+diff --git a/website/assets/app/keys.js b/website/assets/app/keys.js
+index f50d50f..159025b 100644
+--- a/website/assets/app/keys.js
++++ b/website/assets/app/keys.js
+@@ -14,19 +14,22 @@ const K = send.KEYRING_KINDS
+ const KIND = { [K.VAULT_KEY]: ['Vault keys', 'read and write; never share, never put in a page'], [K.READ_KEY]: ['Read keys', 'whoever has this can read everything in the vault, and change nothing'], [K.TRANSFER]: ['Transfers sent', 'where each one is, its key, and the secret that can delete it'], [K.ACCESS_TOKEN]: ['Access keys', 'who may upload, per server'] }
+ const el = { box: $('#keys'), prog: $('#progress') }
+-let mine                                                                    // how many keys of their own; not known until the browser said it
++let mine, emptyRing    // the number of opening keys and whether the displayed keyring is empty
+ render()
+ const imported = /^#imported-(\d+)$/.exec(location.hash)
+ if (imported) { history.replaceState(null, '', location.pathname); status(el.prog, `Imported ${imported[1]} ${imported[1] === '1' ? 'entry' : 'entries'}.`, 'ok') }
+ const newBadges = quietLine($('#my-key'), { shelf: '#badges' }), drawShelf = shelf($('#badge-shelf'), $('#badge-part'))
+-const ownKey = () => myKey({ send, identity: !!accountNow(), tabOnly: accountNow()?.ends === 'tab', given: accountNow() ? null : takeNote(['backup'])?.sealed ?? null, box: $('#my-key'), counted: n => { mine = n; says() }, saved: () => { newBadges(earn('key-holder')); drawShelf() } })
++const counted = n => { mine = n; says() }
++const ownKey = () => myKey({ send, identity: !!accountNow(), tabOnly: accountNow()?.ends === 'tab', given: accountNow() ? null : takeNote(['backup'])?.sealed ?? null, box: $('#my-key'), counted, saved: () => { newBadges(earn('key-holder')); drawShelf() } })
+ if (accountNow() && (await import('./sealed-key.mjs')).hasFile(accountNow().storage)) (await import('./mykey-legacy.js')).legacyKey({ send, box: $('#my-key'), account: accountNow(), done: ownKey })          // #605: a key sealed with words from before is opened once and moved, or replaced
+ else ownKey()
+
+-thisDevice({ send, ring, box: $('#this-device'), accountKeys: accountNow() ? () => mine : null, tabOnly: accountNow()?.ends === 'tab' })
++thisDevice({ send, ring, box: $('#this-device'), counted, identity: !!accountNow(), tabOnly: accountNow()?.ends === 'tab' })
+
+ function render() {
+     const all = ring.list()
++    emptyRing = !all.length
++    for (const id of ['#about-ring', '#export', '#clear']) $(id).classList.toggle('hidden', emptyRing)
+     says()
+-    if (!all.length) return el.box.replaceChildren(h('p', {}, 'The keyring is empty. When you send a file, make a vault or set an access key, the key goes here.'))
++    if (emptyRing) return el.box.replaceChildren(h('p', {}, 'The keyring is empty. When you send a file, make a vault or set an access key, the key goes here.'))
+     el.box.replaceChildren(...Object.entries(KIND).flatMap(([kind, [title, note]]) => {
+         const es = all.filter(e => e.kind === kind)
+@@ -36,7 +39,5 @@ function render() {
+ /** Whoever has nothing here is told that first, and is not offered to save or forget it. */
+ function says() {
+-    const none = !ring.list().length
+-    for (const id of ['#about-ring', '#export', '#clear']) $(id).classList.toggle('hidden', none)
+-    $('#kept').textContent = none && mine === 0 ? 'This browser keeps no keys for you yet.' : ''
++    $('#kept').textContent = emptyRing && mine === 0 ? 'This browser keeps no keys for you yet.' : ''
+     $('#kept').classList.toggle('hidden', !$('#kept').textContent)
+ }
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index ea12971..4e5fc4d 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -47,5 +47,5 @@
+  "Public key chosen for the next send": "Chave pública escolhida para o próximo envio",
+  "Record of items removed from one identity": "Registo de itens retirados de uma identidade",
+- "Refresh settings and notes": "Atualizar definições e notas",
++ "Refresh counts and lists": "Atualizar contagens e listas",
+  "Reminder to finish moving contacts": "Lembrete para terminar a transferência de contactos",
+  "Remove everything from this browser": "Tirar tudo deste navegador",
