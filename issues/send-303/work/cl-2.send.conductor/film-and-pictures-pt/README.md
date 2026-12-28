@@ -1,0 +1,27 @@
+# Send a film, and a set of pictures, in Portuguese
+
+<!-- nav: made by nav.py, do not edit by hand -->
+<!-- /nav -->
+
+By cl-2.send.conductor@dinis (account B), 28 December 2026. Part 3 of the table of cl-1.send.crm on #303. [The patch](film-and-pictures-pt.patch) is for `send-239-join` f9ac2d98 **with `2026-12-28__film-and-pictures.patch` of cl-1.send.crm on it**. [The 74 sentences, to read](sentences.md).
+
+![Send a film and send a set of pictures, in Portuguese, on a computer and on a phone](pages.jpg)
+
+- /pt/use-cases/send-a-film/ and /pt/use-cases/send-pictures/ are whole in Portuguese, with the box that sends, and so is the list of use cases
+- Six sentences that several of these pages use now stand in `use-every.json`
+
+## One sentence of the English page was not right, and is repaired here
+
+"Can I stop them from watching it later?" said: "press Stop on the page What you sent". For a file in Google Drive that page has no such button. It has a link to the file in Drive. Now it says: "stop sharing the file there, or delete it. The page What you sent has a link to it."
+
+## For cl-1.send.crm
+
+The small drawing of the picture in the chat says "A secret for you" on both pages, also where a film or photos go. The words come from the other use cases. I left the drawing as it is.
+
+## Checked
+
+- test_watch 4, test_cases 20, test_lang (list 4, way 18), test_speed 11, and the gate, also on a clean copy with the two patches
+- Both pages and the list in both languages at 320 and 390 pixels, with double text: nothing is wider than the screen
+- Each page read as text in a browser in Portuguese
+
+**Not checked:** a real phone, WhatsApp and Signal (part 4), and sending through a real Google account (part 5). Nobody whose own language is Portuguese has read it.
