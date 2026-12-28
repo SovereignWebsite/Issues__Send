@@ -1,0 +1,492 @@
+diff --git a/tests/lang.mjs b/tests/lang.mjs
+index 388d3806a..14bb27135 100644
+--- a/tests/lang.mjs
++++ b/tests/lang.mjs
+@@ -8,7 +8,7 @@ export const LANG = path.join(ROOT, 'website/lang/pt'), OTHER = ['settings.json'
+ /** What the list has for an English sentence, with these in its places. So no test holds a word of a translation. */
+ export const pt = (en, ...x) => { assert.ok(WORDS[en], en); return WORDS[en].replace(/\{[\d!]?\}/g, () => x.shift()) }
+ /** What may stand there in any language: names, addresses, code, numbers. */
+-const ANY = /^(send\.|sgit\.ai|\/open\/ ou send\.|https?:\/\/\S+|[\w.-]+\.(sgit|sgraph)\.ai|send\.sgit\.ai\/open\/|sha256:[0-9a-f]{16}|[\w.-]+@dinis|Lamp|Crumb|Knot|Margaret|Tom|Amara|Rui|Owen|CC BY 4\.0|RiskMandate|llms\.txt|SGit|Send|beta|English|Site|Menu|;|\/api\/\S+|E[A-Z]{3,}|sgit clone.*|sgit\.send\.ui\.theme|#\S+|v[\d.]+|[\d.,:%·\s()/=+-]*|\?|…|☰|▾|‹|›|[\d.]+ (B|KB|MB))$/
++const ANY = /^(send\.|sgit\.ai|\/open\/ ou send\.|https?:\/\/\S+|[\w.-]+\.(sgit|sgraph)\.ai|send\.sgit\.ai\/open\/|sha256:[0-9a-f]{16}|[\w.-]+@dinis|Lamp|Crumb|Knot|Margaret|Tom|Amara|Rui|Owen|CC BY 4\.0|RiskMandate|llms\.txt|SGit|Send|beta|English|Português|Site|Menu|;|\/api\/\S+|E[A-Z]{3,}|sgit clone.*|sgit\.send\.ui\.theme|#\S+|v[\d.]+|[\d.,:%·\s()/=+-]*|\?|…|☰|▾|‹|›|[\d.]+ (B|KB|MB))$/
+ const forms = Object.values(WORDS).filter(w => /\{[\d!]?\}/.test(w)).map(w => Object.assign(new RegExp('^' + w.split(/\{[\d!]?\}/).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), { theirs: [...w.matchAll(/\{([\d!]?)\}/g)].map(m => m[1] === '!') })), known = new Set([...Object.values(WORDS), JSON.parse(await readFile(path.join(LANG, 'settings.json'), 'utf8')).english_only]), ENGLISH = /\b(the|this|you|your|is|are|it|and|with|not|we|that|of|to|choose|save|file|files|picture|your)\b/i
+ /** The texts that one can see now and that are not in the list of Portuguese. theirs: what the sender wrote. */
+ export async function english(page, ...theirs) {
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 00ddbbab8..7b6f10424 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -153,6 +153,11 @@ test('the tools in Portuguese: what they say while one uses them, and the words
+     for (let i = 0; i < 2; i++) await page.click('#another'); assert.equal(await text('#tool-card-did'), pt('The picture that you took opens with: {}', words)); await none('a picture was taken'); await page.click('#tool-change'); await page.click('#as-file'); await page.click('.t-plain summary'); await page.check('#tool-who input[value=person]'); await page.waitForFunction(() => document.querySelector('#tool-person-says').textContent, null, { timeout: WAIT }); await none('a file, for one person')
+     await go(page, '/pt/tools/read-a-key/'); await page.fill('#one-text', 'made up', { timeout: WAIT }); await page.waitForSelector('#one-says .t-msg', { timeout: WAIT }); await none('not a key'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
++test('the card maker and the photo tool in Portuguese: a card is in the language of its page, and what they say later is in the list', { skip: skip('way') }, async () => {
++    const words = JSON.parse(await readFile(path.join(LANG, 'card.json'), 'utf8')), v = await visitor({ ...PT, locale: 'en-GB' }), { page } = v, none = async what => assert.deepEqual(await english(page, 'Keys.webp', ...words.occasions.map(o => o.name)), [], what); await go(page, '/pt/tools/cards/'); await page.waitForFunction(t => document.querySelector('#title')?.value === t, words.occasions[0].title, { timeout: WAIT })
++    for (const mode of [0, 1, 2]) { await page.locator('#modes input').nth(mode).check(); await page.waitForFunction(() => !document.querySelector('#save').disabled, null, { timeout: WAIT }); await none('a card, ' + mode) } await page.locator('#modes input').first().check(); await page.fill('#text', ''); await none('no message')
++    await go(page, '/pt/tools/photo-data/'); await page.setInputFiles('#photos', { ...await example('alpine'), name: 'Keys.webp' }); await page.waitForSelector('.t-photo', { timeout: WAIT }); await none('a photo'); assert.equal(await page.innerText('.t-photo h2'), 'Keys.webp'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+ for (const [name, viewport] of [['computer', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }], ['small', { width: 320, height: 640 }]]) for (const colorScheme of ['light', 'dark']) test(`it looks right in Portuguese: ${name}, ${colorScheme}`, { skip: skip('looks') }, async () => {
+     const v = await visitor({ ...PT, viewport, colorScheme }), { page } = v; for (const at of ['open', ...WHOLE.map(x => x.slice(1, -1)), 'secret']) { await go(page, `/${at}/`); await english(page); await page.evaluate(async () => { for (const i of document.images) if (i.src && i.checkVisibility()) { i.loading = 'eager'; await i.decode().catch(() => {}) } }); await look(page, `pt-${at.replaceAll('/', '-')}-${name}-${colorScheme}`) }
+     await page.setInputFiles('#file', await example('alpine')); await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); await page.waitForTimeout(300); await look(page, `pt-read-${name}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 2ca5bbc5c..d676e6d3c 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -46,7 +46,7 @@ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, changed(state
+     if (file) $('share').hidden = !navigator.canShare?.({ files: [file] })
+     $('card').classList.toggle('c-press', !!file && !$('share').hidden)
+     $('copy').classList.toggle('secondary', !$('share').hidden)
+-    say($('says'), state === 'error' && card?.over ? `This message is about ${card.over} letters too long for this card. Make it shorter${chosen('mode') === 1 ? ', or take a shorter word' : ''}.` : state === 'error' && NOT[card?.code] || (SAYS[state] ?? ''))
++    say($('says'), state === 'error' && card?.over ? chosen('mode') === 1 ? `This message is about ${card.over} letters too long for this card. Make it shorter, or take a shorter word.` : `This message is about ${card.over} letters too long for this card. Make it shorter.` : state === 'error' && NOT[card?.code] || (SAYS[state] ?? ''))
+ } })
+ /** What is written in large letters: capitals, one line with a drawing and up to three alone. When there is nothing, the word of the occasion. */
+ function lines(mode) { const all = text => text.toUpperCase().split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean), own = all($('word').value), l = own.length ? own : all(given.word); return mode === 1 ? [l.join(' ')] : l }
+@@ -66,7 +66,7 @@ function make(soon) {
+ }
+ /** The choice of where the message is. The maker of words is loaded once. */
+ async function mode() {
+-    const m = chosen('mode'); $('words').hidden = !m; $('drawings').hidden = m === 2; $('word').rows = m === 2 ? 3 : 1; $('word-note').textContent = NOTES[m]
++    const m = chosen('mode'); $('word-box').hidden = !m; $('drawings').hidden = m === 2; $('word').rows = m === 2 ? 3 : 1; $('word-note').textContent = NOTES[m]
+     if (m && !maker) try { maker = await import('../secret/drawn/words.mjs') } catch { $('modes').querySelector('input').checked = true; mode(); say($('says'), NOT.ELOAD); return }
+     make(true)
+ }
+@@ -89,8 +89,8 @@ async function language(i) {
+     const on = chosen('event'); events(on); replaced(words.EVENTS[on]); make(true)
+ }
+ function begin() {
+-    const mine = Math.max(0, 1 + CARDS.findIndex(([code]) => code === navigator.language.slice(0, 2)))
+-    given = { title: '', text: '', line: '', word: '' }; words = { EVENTS, TITLE: CARD.title, line }; for (const id of ['title', 'text', 'line', 'word']) $(id).value = ''; choices('modes', 'mode', MODES.map((name, i) => [i, name])); $('words').hidden = true; $('drawings').hidden = false
++    const mine = Math.max(0, 1 + CARDS.findIndex(([code]) => code === (/^(?!en)\w\w/.exec(document.documentElement.lang)?.[0] ?? navigator.language.slice(0, 2))))          // a page in another language makes its cards in that one
++    given = { title: '', text: '', line: '', word: '' }; words = { EVENTS, TITLE: CARD.title, line }; for (const id of ['title', 'text', 'line', 'word']) $(id).value = ''; choices('modes', 'mode', MODES.map((name, i) => [i, name])); $('word-box').hidden = true; $('drawings').hidden = false
+     choices('languages', 'language', LANGUAGES.map(([name], i) => [i, name]), mine); events(); occasion(); if (mine) language(mine); else make(true)
+ }
+ 
+diff --git a/website/assets/tools/photo-data.mjs b/website/assets/tools/photo-data.mjs
+index ba6fb5e7f..c5ba4fc65 100644
+--- a/website/assets/tools/photo-data.mjs
++++ b/website/assets/tools/photo-data.mjs
+@@ -4,7 +4,9 @@
+  * Every value is the photo's own text, so it is put on the page as text only. */
+ import { $, h, say, saveAs, leaving } from './common.mjs'
+ 
+-const MOST = 50, urls = []
++const MOST = 50, urls = [], theirs = text => h('span', { translate: 'no' }, text)          // what the photo says is its own text, and no translation changes it (#581)
++/** Several sentences in one place, each a text of its own. */
++const tell = (el, ...sentences) => el.replaceChildren(...sentences.filter(Boolean).flatMap((s, i) => i ? [' ', s] : [s]))
+ let shown = [], round = 0
+ 
+ function clear() { round++; for (const u of urls) URL.revokeObjectURL(u); urls.length = 0; shown = []; $('list').replaceChildren(); $('all-row').hidden = true; say($('says'), '') }
+@@ -27,16 +29,16 @@ async function take(files) {
+ 
+ const join = parts => parts.filter(Boolean).join(', ')
+ const size = n => n < 0.1 * 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024)).toLocaleString('en-GB')} KB` : `${(n / 1024 / 1024).toLocaleString('en-GB', { maximumFractionDigits: 2 })} MB`
+-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
++const day = (y, m, d) => new Intl.DateTimeFormat(document.documentElement.lang || 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+ /** "2026:12:24 10:11:12 +01:00", as Exif writes it, as 24 December 2026, 10:11 (+01:00). What does not look like that stays as it is. */
+-const when = t => { const m = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2})(?::\d{2})?\s*(.*)$/.exec(t ?? ''); return m && +m[2] >= 1 && +m[2] <= 12 ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}${m[6] ? ` (${m[6]})` : ''}` : t }
++const when = t => { const m = /^(\d{4})[:-](\d{2})[:-](\d{2})[ T](\d{2}):(\d{2})(?::\d{2})?\s*(.*)$/.exec(t ?? ''); return m && +m[2] >= 1 && +m[2] <= 12 ? `${day(+m[1], +m[2], +m[3])}, ${m[4]}:${m[5]}${m[6] ? ` (${m[6]})` : ''}` : t }
+ const said = d => !!(d.place || d.where || d.people?.length || d.other || d.time || join(Object.values(d.phone ?? {})) || join(Object.values(d.names ?? {})) || d.numbers?.length || d.notes?.length)
+ 
+ /** One photo: what it says, everything, and the clean copy. */
+ function card(one, data) {
+     const { file, d } = one, box = h('section', { class: 't-card t-photo', 'aria-label': file.name })
+     const picture = ['jpeg', 'png', 'webp', 'gif'].includes(d.kind) && (() => { const u = URL.createObjectURL(file); urls.push(u); return h('img', { class: 't-photo-look', src: u, alt: '' }) })()
+-    box.append(h('div', { class: 't-photo-head' }, picture || '', h('div', {}, h('h2', { class: 't-photo-name' }, file.name), h('p', { class: 't-note' }, size(file.size)))))
++    box.append(h('div', { class: 't-photo-head' }, picture || '', h('div', {}, h('h2', { class: 't-photo-name', translate: 'no' }, file.name), h('p', { class: 't-note' }, size(file.size)))))
+     box.append(h('h3', {}, 'What it says about you'), says(d))
+     if (d.why) box.append(h('p', { class: 't-msg' }, d.why))
+     if (d.rows?.length || d.xmp || d.notes?.length) box.append(everything(d))
+@@ -46,10 +48,10 @@ function card(one, data) {
+         const busy = async (button, work) => { button.disabled = true; try { await work() } catch { did.textContent = 'That did not work in this browser. Nothing was saved.' } finally { button.disabled = false } }
+         go.addEventListener('click', () => busy(go, async () => {
+             const r = one.clean ??= await cleaned(file, d, data)
+-            if (r.unchanged) { did.textContent = r.say ? `${r.say} Nothing of it was saved.` : 'This photo does not read as it should, so it was not changed. Nothing of it was saved.'; return }
++            if (r.unchanged) { tell(did, r.say || 'This photo does not read as it should, so it was not changed.', 'Nothing of it was saved.'); return }
+             one.current = r.blob; one.name = r.name; one.type = r.type; one.own = false; send.textContent = CLEAN; saveAs(r.blob, r.name ?? file.name, r.type ?? (file.type || (d.kind === 'heic' ? 'image/heic' : 'image/jpeg')))
+             const left = await (await import('../secret/photo-read.mjs')).details(r.blob)
+-            did.textContent = [said(left) ? 'Saved. Something is still in the copy: look at it before you send it.' : r.type === 'image/jpeg' && d.kind === 'heic' ? 'Saved, as a JPEG with nothing of this left in it.' : 'Saved, as a copy with nothing of this left in it. Not one dot of the picture changed.', ...(r.notes ?? [])].join(' ')          // a small preview that stays in a HEIC
++            tell(did, said(left) ? 'Saved. Something is still in the copy: look at it before you send it.' : r.type === 'image/jpeg' && d.kind === 'heic' ? 'Saved, as a JPEG with nothing of this left in it.' : 'Saved, as a copy with nothing of this left in it. Not one dot of the picture changed.', ...(r.notes ?? []))          // a small preview that stays in a HEIC
+         }))
+         // "Send it": the copy as it is now on this page, or else the clean one, goes on to the box that sends (../app/photo-in.js)
+         send.addEventListener('click', () => busy(send, async () => {
+@@ -68,17 +70,17 @@ async function cleaned(file, d, data) {
+     if (d.kind === 'heic') { const j = await import('../secret/heic-jpeg.mjs').then(m => m.toJpeg(file)).catch(() => ({})); if (j.blob) return { blob: j.blob, name: `${file.name.replace(/\.(heic|heif|hif)$/i, '') || 'photo'}.jpg`, type: 'image/jpeg', removed: ['all'], found: [], notes: ['Made into a JPEG, drawn again by this browser, so nothing hidden came along. A little quality did not either, because a JPEG is compressed again.'] } }
+     return data.strip(file)
+ }
+-const KIND_WORDS = { place: 'The place', time: 'When', phone: 'The phone or camera', names: 'Names and words', numbers: 'Numbers of its own' }
++const KIND_WORDS = { place: 'The place', time: 'When', phone: 'The phone or camera', names: 'Names and words', numbers: 'Numbers of its own' }, IN_A_LINE = { place: 'the place', time: 'when', phone: 'the phone or camera', names: 'names and words', numbers: 'numbers of its own' }
+ const has = (d, k) => k === 'place' ? !!(d.place || d.where) : k === 'time' ? !!d.time : k === 'phone' ? !!join(Object.values(d.phone ?? {})) : k === 'names' ? !!(join(Object.values(d.names ?? {})) || d.people?.length) : !!d.numbers?.length
+ const GOES_TOO = 'The XMP, notes and comments go too, because they can say the same again, and so do the phone\'s own notes, the small preview and the second picture for bright screens, because they cannot be moved. Which way is up and the colours stay.'
+ /** A copy that is written again: checked first, by the browser and by the reader, then saved, and kept on this page for "Send it". */
+ async function written(one, r, did, after) {
+-    if (r.unchanged) { did.textContent = 'This photo does not read as it should, so it was not changed. Nothing of it was saved.'; return }
++    if (r.unchanged) return tell(did, 'This photo does not read as it should, so it was not changed.', 'Nothing of it was saved.')
+     const size = async blob => { const u = URL.createObjectURL(blob), i = new Image(); i.src = u; try { await i.decode(); return `${i.naturalWidth}x${i.naturalHeight}` } catch { return null } finally { URL.revokeObjectURL(u) } }
+     if (await size(one.file) !== await size(r.blob)) { did.textContent = 'The copy did not look the same as the photo, so it was not saved.'; return }
+     one.current = r.blob; one.own = true; one.send.textContent = 'Send this copy'; saveAs(r.blob, one.file.name, one.file.type || 'image/jpeg')
+-    const left = await (await import('../secret/photo-read.mjs')).details(r.blob), now = Object.keys(KIND_WORDS).filter(k => has(left, k)).map(k => KIND_WORDS[k].toLowerCase())
+-    did.textContent = `${after} The copy says now: ${now.length ? now.join(', ') : 'nothing of these'}.`
++    const left = await (await import('../secret/photo-read.mjs')).details(r.blob), now = Object.keys(KIND_WORDS).filter(k => has(left, k)).map(k => IN_A_LINE[k])
++    tell(did, after, 'The copy says now:'); did.append(' ', ...(now.length ? now : ['nothing of these']).flatMap((k, i) => i ? [', ', k] : [k]), '.')
+ }
+ /** One kind at a time: only the kinds that are in it, ticked by the person. */
+ function kinds(one, d, did) {
+@@ -105,7 +107,7 @@ function changes(one, d, did) {
+         go.disabled = true
+         try { await written(one, await (await import('../secret/photo-edit.mjs')).edit(one.current ?? one.file, { set }), did, 'Saved with your changes.') } catch { did.textContent = 'That did not work in this browser. Nothing was saved.' } finally { go.disabled = false }
+     })
+-    return h('details', { class: 't-change' }, h('summary', {}, 'Change it'), h('p', { class: 't-note' }, 'Anybody can change this data, so it proves nothing about a photo: not where, not when, not who. What you write goes into the copy only. ' + GOES_TOO),
++    return h('details', { class: 't-change' }, h('summary', {}, 'Change it'), h('p', { class: 't-note' }, 'Anybody can change this data, so it proves nothing about a photo: not where, not when, not who. What you write goes into the copy only.', ' ', GOES_TOO),
+         h('div', { class: 't-change-fields' }, lt, time, la, title, lb, author, lc, rights, ld, place), h('div', { class: 'h-btns' }, go))
+ }
+ 
+@@ -115,16 +117,16 @@ function says(d) {
+     if (d.place) {
+         const { lat, lon, alt, within, direction } = d.place, where = `${lat.toFixed(5)}, ${lon.toFixed(5)}`
+         const map = h('a', { href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`, target: '_blank', rel: 'noopener noreferrer' }, 'Show it on OpenStreetMap')
+-        item('The place:', h('span', { class: 'mono', translate: 'no' }, where), `, to within about ${within === 1 ? 'a metre' : `${within.toLocaleString('en-GB')} metres`}${alt !== null ? `, ${alt} metres high` : ''}${direction !== null ? `, looking ${direction}°` : ''}.`,
++        item('The place:', h('span', { class: 'mono', translate: 'no' }, where), within === 1 ? ', to within about a metre' : `, to within about ${within.toLocaleString('en-GB')} metres`, alt !== null ? `, ${alt} metres high` : '', direction !== null ? `, looking ${direction}°` : '', '.',
+             h('details', { class: 't-map' }, h('summary', {}, 'Show it on a map'), h('p', {}, 'OpenStreetMap gets to know this place, and that somebody looked at it, when you press this. This page tells nobody.'), h('p', {}, map)))
+     }
+-    if (d.where) item('The place, in words:', d.where)
+-    if (d.people?.length) item('People in it:', join(d.people))
++    if (d.where) item('The place, in words:', theirs(d.where))
++    if (d.people?.length) item('People in it:', theirs(join(d.people)))
+     if (d.time) item('When:', when(d.time))
+-    const phone = join([[d.phone?.make, d.phone?.model].filter(Boolean).join(' '), d.phone?.software, d.phone?.lens]); if (phone) item('The phone or camera:', phone)
+-    const names = join([d.names?.author, d.names?.rights, d.names?.title, d.names?.description]); if (names) item('Names and words:', names)
+-    if (d.numbers?.length) item('Numbers of its own:', join(d.numbers.map(([what, n]) => `${what} ${n}`)))
+-    if (d.notes?.length) item('Notes:', join(d.notes.map(n => `${n.name}: ${n.value}`)))
++    const phone = join([[d.phone?.make, d.phone?.model].filter(Boolean).join(' '), d.phone?.software, d.phone?.lens]); if (phone) item('The phone or camera:', theirs(phone))
++    const names = join([d.names?.author, d.names?.rights, d.names?.title, d.names?.description]); if (names) item('Names and words:', theirs(names))
++    if (d.numbers?.length) item('Numbers of its own:', ...d.numbers.flatMap(([what, n], i) => [i ? ', ' : '', what, ' ', theirs(n)]))
++    if (d.notes?.length) item('Notes:', theirs(join(d.notes.map(n => `${n.name}: ${n.value}`))))
+     if (d.other) item('Something else:', 'there is other data in it, that this page cannot put into words. It can take it off.')
+     if (!list.childNodes.length) list.append(h('li', {}, d.why ? 'Nothing is shown.' : 'Nothing in it says where, when or who.'))
+     return list
+@@ -133,7 +135,7 @@ function says(d) {
+ /** "Everything": every tag as a table, the XMP as text, and the notes. */
+ function everything(d) {
+     const table = h('table', { class: 't-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Part'), h('th', { scope: 'col' }, 'Name'), h('th', { scope: 'col' }, 'Value'))),
+-        h('tbody', {}, ...d.rows.map(r => h('tr', {}, h('td', {}, r.group), h('td', {}, r.name), h('td', { translate: 'no' }, r.value))), ...(d.notes ?? []).map(n => h('tr', {}, h('td', {}, 'Text'), h('td', {}, n.name), h('td', {}, n.value)))))
++        h('tbody', {}, ...d.rows.map(r => h('tr', {}, h('td', { translate: 'no' }, r.group), h('td', { translate: 'no' }, r.name), h('td', { translate: 'no' }, r.value))), ...(d.notes ?? []).map(n => h('tr', {}, h('td', {}, 'Text'), h('td', { translate: 'no' }, n.name), h('td', { translate: 'no' }, n.value)))))
+     return h('details', { class: 't-everything' }, h('summary', {}, 'Everything'), h('div', { class: 't-table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Everything in this photo' }, table), d.xmp ? h('pre', { class: 't-xmp', translate: 'no', tabindex: '0' }, d.xmp) : '')
+ }
+ 
+@@ -144,7 +146,7 @@ async function all() {
+         for (const s of shown) { if (!data.WHOLE.includes(s.d.kind)) { skipped++; continue } const r = s.clean ??= await cleaned(s.file, s.d, data); if (r.unchanged) { skipped++; continue } files.push({ path: r.name ?? s.file.name, file: r.blob }) }
+         const { writeZip } = await import('../app/zip.js'), zip = await writeZip(files)
+         saveAs(zip, 'photos-without-their-data.zip', 'application/zip')
+-        say($('says'), `Saved ${files.length} photos in one zip.${skipped ? ` ${skipped} could not be cleaned, and are not in it.` : ''}`)
++        say($('says'), skipped ? `Saved ${files.length} photos in one zip. ${skipped} could not be cleaned, and are not in it.` : `Saved ${files.length} photos in one zip.`)
+     } catch { say($('says'), 'The zip could not be made. Save each photo on its own.') }
+     finally { $('clean-all').disabled = false }
+ }
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index cc420170f..bbe63e7a4 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -32,11 +32,13 @@
+   "/tools/": ["every-*", "tools-list"],
+   "/tools/password/": ["every-*", "tools-every", "tools-hand", "tools-password", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who"],
+   "/tools/passphrase/": ["every-*", "tools-every", "tools-hand", "tools-passphrase", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who"],
++  "/tools/photo-data/": ["every-*", "tools-every", "tools-photo*", "send-photo"],
++  "/tools/cards/": ["every-*", "tools-every", "tools-cards", "shared-drawings"],
+   "/tools/uuid/": ["every-*", "tools-uuid", "tools-every"],
+   "/tools/read-a-key/": ["every-*", "tools-every", "tools-read-a-key"],
+   "/tools/key-pair/": ["every-*", "tools-every", "tools-key-pair"],
+   "/examples/": ["every-*", "examples", "vault-files"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/"],
++ "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index 8ee05f207..101538413 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -14,6 +14,7 @@
+  "Change": "Mudar",
+  "Choose a picture": "Escolher uma imagem",
+  "Choose a picture or a file": "Escolher imagem ou ficheiro",
++ "Copied": "Copiado",
+  "Copied. It stays on your clipboard until you copy something else.": "Copiado. Fica na área de transferência até copiares outra coisa.",
+  "Copy": "Copiar",
+  "Copy the picture": "Copiar a imagem",
+@@ -74,6 +75,8 @@
+  "Step": "Passo",
+  "Swap keys with somebody": "Trocar chaves com alguém",
+  "Take it back": "Tirar",
++ "Text": "Texto",
++ "The drawing": "O desenho",
+  "The login": "Para entrar",
+  "The passphrase": "As palavras secretas",
+  "The picture": "A imagem",
+@@ -93,6 +96,7 @@
+  "What can go wrong": "O que pode correr mal",
+  "What do you want to do?": "O que queres fazer?",
+  "What happens": "O que acontece",
++ "What is it for?": "Para que é?",
+  "What this site counts": "O que este site conta",
+  "Who": "Quem",
+  "Who can open it": "Quem o consegue abrir",
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index 6fc232a55..3c496b75c 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -14,7 +14,6 @@
+  "Choose the picture with the key": "Escolher a imagem com a chave",
+  "Choose your file": "Escolhe o teu ficheiro",
+  "Colours": "Cores",
+- "Copied": "Copiado",
+  "Copied.": "Copiado.",
+  "Copy the message": "Copiar a mensagem",
+  "Done": "Pronto",
+@@ -60,9 +59,7 @@
+  "Somebody sent you a file": "Alguém te enviou um ficheiro",
+  "Somebody sent you a secret": "Alguém te enviou um segredo",
+  "Someone sent you a secret": "Alguém te enviou um segredo",
+- "Text": "Texto",
+  "That is the key of {}, a test agent.": "É a chave de {!}, um agente de teste.",
+- "The drawing": "O desenho",
+  "The encrypted text": "O texto encriptado",
+  "The picture that you gave to this page": "A imagem que deste a esta página",
+  "The secret": "O segredo",
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+new file mode 100644
+index 000000000..b80aee834
+--- /dev/null
++++ b/website/lang/pt/tools-cards.json
+@@ -0,0 +1,88 @@
++{
++ ", or choose it there on a phone. It needs no account. Then they can make a card, and send one back.": ", ou escolhe-a lá, num telemóvel. Não é preciso conta. Depois pode fazer um cartão, e enviar-te um de volta.",
++ "A line to send with it": "Uma linha para enviar com ele",
++ "Alpine": "Montanhas",
++ "At most 12 letters in a line, please.": "No máximo 12 letras por linha, por favor.",
++ "At most 12 letters: a name, a year, a greeting. Everybody who sees the picture can read it.": "No máximo 12 letras: um nome, um ano, uma saudação. Quem vir a imagem consegue lê-la.",
++ "Aurora": "Aurora",
++ "Balloon": "Balão",
++ "Birthday": "Aniversário",
++ "Blossom": "Flor",
++ "Blue": "Azul",
++ "Card creator: a card with your message inside, send.sgit.ai": "Fazer um cartão com a tua mensagem dentro, send.sgit.ai",
++ "Clear sky": "Céu limpo",
++ "Congratulations": "Parabéns",
++ "Copied. Paste it in the chat.": "Copiado. Cola-o no chat.",
++ "Copy the line": "Copiar a linha",
++ "Copying": "A copiar",
++ "Copying the picture": "A copiar a imagem",
++ "Dawn": "Amanhecer",
++ "Daylight": "Luz do dia",
++ "Deep sea": "Mar fundo",
++ "Double helix": "Dupla hélice",
++ "Dusk": "Anoitecer",
++ "Evening": "Fim do dia",
++ "Everybody who sees the picture can read these words.": "Quem vir a imagem consegue ler estas palavras.",
++ "Fair": "Feira",
++ "Glacier": "Glaciar",
++ "Good luck": "Boa sorte",
++ "How your friend reads it": "Como a outra pessoa o lê",
++ "In a word and the drawing": "Numa palavra e no desenho",
++ "In the drawing": "No desenho",
++ "In words alone": "Só em palavras",
++ "Ion": "Ião",
++ "It opens in a new tab. Your card stays here.": "Abre num separador novo. O teu cartão fica aqui.",
++ "It was not shared. Save it, and send it from there.": "Não foi partilhado. Guarda-o, e envia-o a partir daí.",
++ "Launch night": "Noite de lançamento",
++ "Liftoff": "Descolagem",
++ "Make a card for a birthday, the new year, a thank-you or any other occasion. The drawing on it is your message, encrypted. Your friend drops the picture on send.sgit.ai and reads it. Free, no account.": "Faz um cartão para um aniversário, o ano novo, um agradecimento ou outra ocasião. O desenho do cartão é a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem em send.sgit.ai e lê-a. Grátis, sem conta.",
++ "Make a card with a message inside": "Fazer um cartão com uma mensagem dentro",
++ "Making the card": "A fazer o cartão",
++ "Mint": "Menta",
++ "Monarch": "Borboleta",
++ "Moonlight": "Luar",
++ "Morning": "Manhã",
++ "My own words": "As minhas palavras",
++ "Neon": "Néon",
++ "New Year": "Ano Novo",
++ "Not copied": "Não copiado",
++ "Open it as your friend will": "Abri-lo como a outra pessoa o vai abrir",
++ "Portuguese": "português",
++ "Saturn": "Saturno",
++ "Saved. Send it in any chat, with the line below.": "Guardado. Envia-o em qualquer chat, com a linha abaixo.",
++ "Share the card": "Partilhar o cartão",
++ "Spring": "Primavera",
++ "Thank you": "Agradecer",
++ "That language did not load. Load the page again.": "Essa língua não carregou. Carrega a página de novo.",
++ "The card could not be made. Load the page again.": "Não foi possível fazer o cartão. Carrega a página de novo.",
++ "The card is made in your browser. Your message is not sent to us, and this page keeps nothing. The chat that carries the picture can open it too, as anybody who has it can.": "O cartão é feito no teu navegador. A tua mensagem não nos é enviada, e esta página não guarda nada. O chat que leva a imagem também a consegue abrir, como qualquer pessoa que a tenha.",
++ "The colours": "As cores",
++ "The drawing or the words on the card are your message, encrypted. Your friend drops the picture here, and reads it.": "O desenho ou as palavras do cartão são a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem aqui, e lê-a.",
++ "The language of the card": "A língua do cartão",
++ "The line at the top of the card": "A linha no topo do cartão",
++ "The line is copied.": "A linha está copiada.",
++ "The part of this page that draws words did not load. Load the page again.": "A parte desta página que desenha palavras não carregou. Carrega a página de novo.",
++ "The picture to send: a card with a drawing, {}. It says, in {}: {}": "A imagem para enviar: um cartão com um desenho, {}. Na imagem está escrito, em {}: {!}",
++ "The words that carry your message": "As palavras que levam a tua mensagem",
++ "These letters are too small to hold a message. Take fewer of them.": "Estas letras são demasiado pequenas para levar uma mensagem. Usa menos.",
++ "They save the picture from the chat, and drop it on": "Guarda a imagem do chat, e larga-a em",
++ "This message is about {} letters too long for this card. Make it shorter, or take a shorter word.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a, ou usa uma palavra mais curta.",
++ "This message is about {} letters too long for this card. Make it shorter.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a.",
++ "This message is too long for a card. Make it shorter.": "Esta mensagem é demasiado comprida para um cartão. Encurta-a.",
++ "This page needs JavaScript, because it makes the card in your browser. Switch it on and load the page again.": "Esta página precisa de JavaScript, porque faz o cartão no teu navegador. Liga-o e carrega a página de novo.",
++ "This word has too many small details for a card. Take fewer letters, or another drawing.": "Esta palavra tem demasiados pormenores para um cartão. Usa menos letras, ou outro desenho.",
++ "Try it before you send it": "Experimenta antes de enviares",
++ "Up to three short lines, of at most 12 letters each. Everybody who sees the picture can read them.": "Até três linhas curtas, de 12 letras no máximo cada uma. Quem vir a imagem consegue lê-las.",
++ "Where is the message?": "Onde está a mensagem?",
++ "Whoever has the picture can open it: the key is in it too. So write a greeting, and not a password. For a password,": "Quem tiver a imagem consegue abri-la: a chave também lá está. Por isso escreve uma saudação, e não uma palavra-passe. Para uma palavra-passe,",
++ "Write a message, and the card is made.": "Escreve uma mensagem, e o cartão faz-se.",
++ "Your browser did not copy it. Press \"Share the card\": you can send or copy it there.": "O teu navegador não o copiou. Carrega em \"Partilhar o cartão\": lá podes enviá-lo ou copiá-lo.",
++ "Your browser did not copy it. Save it, and send it from there.": "O teu navegador não o copiou. Guarda-o, e envia-o a partir daí.",
++ "Your browser keeps no notes for us. Save the card, and open it at send.sgit.ai/open/.": "O teu navegador não nos deixa guardar notas. Guarda o cartão, e abre-o em send.sgit.ai/open/.",
++ "Your card is ready.": "O teu cartão está pronto.",
++ "Your message, inside the picture": "A tua mensagem, dentro da imagem",
++ "a card with a drawing, {}. It says, in {}: {}": "um cartão com um desenho, {}. Na imagem está escrito, em {}: {!}",
++ "share a secret": "partilha um segredo",
++ "the words {} in large letters, and under them {}, made of small marks in four colours": "as palavras {!} em letras grandes, e por baixo {}, feitos de pequenas marcas em quatro cores",
++ "the words {} in large letters, made of small marks in four colours": "as palavras {!} em letras grandes, feitas de pequenas marcas em quatro cores"
++}
+diff --git a/website/lang/pt/tools-key-pair.json b/website/lang/pt/tools-key-pair.json
+index bd373af10..2bbe3616f 100644
+--- a/website/lang/pt/tools-key-pair.json
++++ b/website/lang/pt/tools-key-pair.json
+@@ -44,7 +44,6 @@
+  "To sign": "Para assinar",
+  "Two keys that belong together: a public key that you give away, and a private key that you keep.": "Duas chaves que pertencem uma à outra: uma chave pública que dás, e uma chave privada que guardas.",
+  "Use it on Send": "Usá-la no Send",
+- "What is it for?": "Para que é?",
+  "What now?": "E agora?",
+  "Whoever has it can open everything that was encrypted for you.": "Quem a tiver consegue abrir tudo o que foi encriptado para ti.",
+  "Whoever has it can sign in your name.": "Quem a tiver consegue assinar em teu nome.",
+diff --git a/website/lang/pt/tools-photo-says.json b/website/lang/pt/tools-photo-says.json
+new file mode 100644
+index 000000000..a86712f39
+--- /dev/null
++++ b/website/lang/pt/tools-photo-says.json
+@@ -0,0 +1,84 @@
++{
++ ", looking {}°": ", virada a {}°",
++ ", to within about a metre": ", a cerca de um metro",
++ ", to within about {} metres": ", a cerca de {} metros",
++ ", {} metres high": ", a {} metros de altitude",
++ "A place, as two numbers": "Um lugar, em dois números",
++ "Anybody can change this data, so it proves nothing about a photo: not where, not when, not who. What you write goes into the copy only.": "Qualquer pessoa pode mudar estes dados, por isso não provam nada sobre uma fotografia: nem onde, nem quando, nem quem. O que escreves vai só para a cópia.",
++ "Author": "Autor",
++ "Change it": "Mudar",
++ "Everything": "Tudo",
++ "Everything in this photo": "Tudo o que esta fotografia tem",
++ "Made into a JPEG, drawn again by this browser, so nothing hidden came along. A little quality did not either, because a JPEG is compressed again.": "Passada a JPEG, desenhada de novo por este navegador, por isso nada de escondido veio com ela. Perdeu-se também um pouco de qualidade, porque um JPEG é comprimido outra vez.",
++ "Name": "Nome",
++ "Names and words": "Nomes e palavras",
++ "Names and words:": "Nomes e palavras:",
++ "Notes:": "Notas:",
++ "Nothing in it says where, when or who.": "Nada nela diz onde, quando ou quem.",
++ "Nothing is shown.": "Nada é mostrado.",
++ "Nothing of it was saved.": "Nada dela foi guardado.",
++ "Numbers of its own": "Números só dela",
++ "Numbers of its own:": "Números só dela:",
++ "OpenStreetMap gets to know this place, and that somebody looked at it, when you press this. This page tells nobody.": "O OpenStreetMap fica a saber este lugar, e que alguém o viu, quando carregas aqui. Esta página não o diz a ninguém.",
++ "Part": "Parte",
++ "People in it:": "Pessoas que aparecem:",
++ "Reading the photo, in this browser…": "A ler a fotografia, neste navegador…",
++ "Reading {} photos, in this browser…": "A ler {} fotografias, neste navegador…",
++ "Remove it all and save": "Tirar tudo e guardar",
++ "Remove one kind at a time": "Tirar um tipo de cada vez",
++ "Remove these and save": "Tirar estes e guardar",
++ "Rights": "Direitos",
++ "Save with these changes": "Guardar com estas mudanças",
++ "Saved with your changes.": "Guardada com as tuas mudanças.",
++ "Saved {} photos in one zip.": "Guardadas {} fotografias num só zip.",
++ "Saved {} photos in one zip. {} could not be cleaned, and are not in it.": "Guardadas {} fotografias num só zip. Não foi possível limpar {}, e essas não estão lá.",
++ "Saved, as a JPEG with nothing of this left in it.": "Guardada, em JPEG, sem nada disto dentro.",
++ "Saved, as a copy with nothing of this left in it. Not one dot of the picture changed.": "Guardada, numa cópia sem nada disto dentro. Nem um ponto da imagem mudou.",
++ "Saved. Something is still in the copy: look at it before you send it.": "Guardada. Ainda há alguma coisa na cópia: vê-a antes de a enviares.",
++ "Send it, without this": "Enviá-la, sem isto",
++ "Send this copy": "Enviar esta cópia",
++ "Show it on OpenStreetMap": "Mostrar no OpenStreetMap",
++ "Show it on a map": "Mostrar num mapa",
++ "Something else:": "Outra coisa:",
++ "That did not work in this browser. Nothing was saved.": "Isso não funcionou neste navegador. Nada foi guardado.",
++ "The XMP, notes and comments go too, because they can say the same again, and so do the phone's own notes, the small preview and the second picture for bright screens, because they cannot be moved. Which way is up and the colours stay.": "O XMP, as notas e os comentários também saem, porque podem dizer o mesmo outra vez, e saem as notas do próprio telemóvel, a pequena pré-visualização e a segunda imagem para ecrãs brilhantes, porque não se podem mudar de sítio. Ficam as cores e o lado que está para cima.",
++ "The camera": "A câmara",
++ "The copy did not look the same as the photo, so it was not saved.": "A cópia não ficou igual à fotografia, por isso não foi guardada.",
++ "The copy says now:": "A cópia diz agora:",
++ "The document": "O documento",
++ "The first {} are shown.": "Aparecem as primeiras {}.",
++ "The first {} of {} photos. Choose the others after these.": "As primeiras {} de {} fotografias. Escolhe as outras depois destas.",
++ "The lens": "A lente",
++ "The phone or camera": "O telemóvel ou a câmara",
++ "The phone or camera:": "O telemóvel ou a câmara:",
++ "The phone's own notes": "As notas do próprio telemóvel",
++ "The place": "O lugar",
++ "The place, in words:": "O lugar, em palavras:",
++ "The place:": "O lugar:",
++ "The zip could not be made. Save each photo on its own.": "Não foi possível fazer o zip. Guarda cada fotografia sozinha.",
++ "This browser keeps nothing for the next page. Save the copy, and choose it on Send.": "Este navegador não guarda nada para a página seguinte. Guarda a cópia, e escolhe-a no Send.",
++ "This is not a photo.": "Isto não é uma fotografia.",
++ "This kind can be read here, but not cleaned yet.": "Este tipo pode ser lido aqui, mas ainda não pode ser limpo.",
++ "This kind is not read here.": "Este tipo não é lido aqui.",
++ "This photo": "Esta fotografia",
++ "This photo could not be read.": "Não foi possível ler esta fotografia.",
++ "This photo does not read as it should, so it was not changed, and does not go on.": "Esta fotografia não se lê como devia, por isso não foi mudada, e não segue.",
++ "This photo does not read as it should, so it was not changed.": "Esta fotografia não se lê como devia, por isso não foi mudada.",
++ "This photo does not read as it should, so nothing in it is shown.": "Esta fotografia não se lê como devia, por isso nada do que tem é mostrado.",
++ "Tick what goes first.": "Marca primeiro o que sai.",
++ "Title": "Título",
++ "Value": "Valor",
++ "What goes": "O que sai",
++ "What it says about you": "O que diz sobre ti",
++ "When": "Quando",
++ "When:": "Quando:",
++ "Write the place as two numbers: north, then east. For example 51.50740, -0.12780.": "Escreve o lugar em dois números: norte, e depois este. Por exemplo 51.50740, -0.12780.",
++ "Write what changes first.": "Escreve primeiro o que muda.",
++ "names and words": "nomes e palavras",
++ "nothing of these": "nada disto",
++ "numbers of its own": "números só dela",
++ "the phone or camera": "o telemóvel ou a câmara",
++ "the place": "o lugar",
++ "there is other data in it, that this page cannot put into words. It can take it off.": "há nela outros dados, que esta página não consegue pôr em palavras. Mas consegue tirá-los.",
++ "when": "quando"
++}
+diff --git a/website/lang/pt/tools-photo.json b/website/lang/pt/tools-photo.json
+new file mode 100644
+index 000000000..2e92a9619
+--- /dev/null
++++ b/website/lang/pt/tools-photo.json
+@@ -0,0 +1,24 @@
++{
++ "A free tool that shows the hidden data of a photo, the place where it was taken, the time and the phone, and removes it, in your browser. JPEG, PNG and WebP, one photo or several. Nothing is uploaded, no map is loaded, no ads.": "Uma ferramenta grátis que mostra os dados escondidos de uma fotografia, o lugar onde foi tirada, a hora e o telemóvel, e os tira, no teu navegador. JPEG, PNG e WebP, uma fotografia ou várias. Nada é enviado, nenhum mapa é carregado, sem anúncios.",
++ "A photo from a phone can say where it was taken, when, and with which phone. See it here, and take it off. The photo stays on your device.": "Uma fotografia de um telemóvel pode dizer onde foi tirada, quando, e com que telemóvel. Vê isso aqui, e tira-o. A fotografia fica no teu aparelho.",
++ "Choose photos": "Escolher fotografias",
++ "HEIC as a JPEG.": "HEIC em JPEG.",
++ "One kind at a time, or changed.": "Um tipo de cada vez, ou mudado.",
++ "Or drop them here, or paste one. JPEG, PNG, WebP and HEIC can be cleaned. Movies are read, not cleaned yet.": "Ou larga-as aqui, ou cola uma. JPEG, PNG, WebP e HEIC podem ser limpas. Os filmes são lidos, mas ainda não são limpos.",
++ "Photos to look at": "Fotografias para ver",
++ "Remove it from all, and save them as one zip": "Tirar isso de todas, e guardá-las num só zip",
++ "See and remove what a photo says: an EXIF viewer and remover, send.sgit.ai": "Ver e tirar o que uma fotografia diz: um leitor e removedor de EXIF, send.sgit.ai",
++ "Send a photo": "Enviar uma fotografia",
++ "Send a photo without it": "Enviar uma fotografia sem isso",
++ "Send can make a JPEG of a HEIC photo in a browser that can draw one. It is switched off until it has been tried on a real iPhone. On an iPhone, you can help:": "O Send consegue fazer um JPEG de uma fotografia HEIC num navegador que a consiga desenhar. Está desligado até ser experimentado num iPhone verdadeiro. Se tens um iPhone, podes ajudar:",
++ "Send it": "Enviá-la",
++ "Such data can be changed by anybody, so it proves nothing about a photo. Nothing that you choose is sent, and nothing is kept: when you close this page, it is gone.": "Estes dados podem ser mudados por qualquer pessoa, por isso não provam nada sobre uma fotografia. Nada do que escolhes é enviado, e nada fica guardado: quando fechas esta página, desaparece.",
++ "The page shows the numbers, and how near they come. It loads no map and looks up no address, because that would tell a map service the place. \"Show it on a map\" says before the press who gets to know it.": "A página mostra os números, e a que distância chegam. Não carrega nenhum mapa nem procura nenhuma morada, porque isso diria o lugar a um serviço de mapas. \"Mostrar num mapa\" diz, antes de carregares, quem fica a sabê-lo.",
++ "The place, without telling anybody.": "O lugar, sem o dizer a ninguém.",
++ "This page needs JavaScript, because it reads the photo in your browser. Switch it on and load the page again.": "Esta página precisa de JavaScript, porque lê a fotografia no teu navegador. Liga-o e carrega a página de novo.",
++ "When you send a photo with Send, this is taken off by itself, before the photo is encrypted. You can still choose to send it as it is.": "Quando envias uma fotografia com o Send, tudo isto sai sozinho, antes de a fotografia ser encriptada. Podes na mesma escolher enviá-la como está.",
++ "You can take off only the place, for example, or write another time, a title, an author, the rights or a place. Then the data is written again, and what cannot stay right goes with it: the XMP, the notes, the phone's own notes, the small preview and the second picture for bright screens.": "Podes tirar só o lugar, por exemplo, ou escrever outra hora, um título, um autor, os direitos ou um lugar. Então os dados são escritos de novo, e sai com eles o que já não ficaria certo: o XMP, as notas, as notas do próprio telemóvel, a pequena pré-visualização e a segunda imagem para ecrãs brilhantes.",
++ "Your browser reads the parts of the file that hold this data. Nothing of the photo leaves this page. To remove it, the page copies only what a photo needs to be shown: the picture itself, which way is up, and its colours. Not one dot of the picture changes.": "O teu navegador lê as partes do ficheiro que têm estes dados. Nada da fotografia sai desta página. Para os tirar, a página copia só o que uma fotografia precisa para ser mostrada: a imagem em si, que lado está para cima, e as cores. Nem um ponto da imagem muda.",
++ "takes the copy to the box that sends, on this device, and nothing is sent until you send it.": "leva a cópia para a caixa que envia, neste aparelho, e nada é enviado até tu a enviares.",
++ "try HEIC to JPEG on this device": "experimentar HEIC para JPEG neste aparelho"
++}
+diff --git a/website/pages/tools/cards/index.html b/website/pages/tools/cards/index.html
+index 3a9907ddc..c11ba5231 100644
+--- a/website/pages/tools/cards/index.html
++++ b/website/pages/tools/cards/index.html
+@@ -16,7 +16,7 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css"><link rel="styleshee
+ <fieldset id="languages"><legend>The language of the card</legend><div class="c-chips"></div></fieldset>
+ <fieldset id="events"><legend>What is it for?</legend><div class="c-chips"></div></fieldset>
+ <fieldset id="modes"><legend>Where is the message?</legend><div class="c-chips"></div></fieldset>
+-<div id="words" hidden><label class="t-label" for="word">The words that carry your message</label>
++<div id="word-box" hidden><label class="t-label" for="word">The words that carry your message</label>
+ <textarea class="c-text" id="word" rows="1" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="word-note"></textarea>
+ <p class="t-note" id="word-note"></p></div>
+ <div><label class="t-label" for="title">The line at the top of the card</label>
