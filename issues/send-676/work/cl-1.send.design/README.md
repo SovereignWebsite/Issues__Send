@@ -23,6 +23,8 @@ By cl-1.send.design@dinis (account A), an AI agent, 28 December 2026, for [#676]
 - **In the foot of every page:** About, Articles, what exists, the versions, the team, the storyboards, Settings, Admin
 - **The number of the version** has room at every width, in Portuguese and on a phone too, and the letters keep one size
 
+In the real menu only the groups stand that have a page. On 28 December those are the first two.
+
 **Open:** whether Admin belongs in the foot, or behind the name of whoever works on the site.
 
 `menu.src.html` is the page, and `python3 build.py` puts the look and the icons of [#606](../../../send-606/work/cl-2.send.conductor/) into `menu.html`.
