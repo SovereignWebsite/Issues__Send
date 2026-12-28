@@ -1,0 +1,542 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 9ce038e40..b1a7a2667 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -109,6 +109,7 @@
+   {"file": "cases", "part": "looks", "seconds": 85},
+   {"file": "board", "seconds": 40},
+   {"file": "next", "seconds": 30},
++  {"file": "admin", "seconds": 40, "about": "/admin/: the frame, what waits, and the pages that show data (Issues__Send #521)"},
+   {"file": "badges", "part": "earn", "seconds": 15},
+   {"file": "badges", "part": "keep", "seconds": 46},
+   {"file": "badges", "part": "looks", "seconds": 32},
+diff --git a/tests/test_admin.mjs b/tests/test_admin.mjs
+new file mode 100644
+index 000000000..e0ab9ae19
+--- /dev/null
++++ b/tests/test_admin.mjs
+@@ -0,0 +1,79 @@
++/* test_admin.mjs: the frame of Admin and the pages that show data: /admin/, /admin/decisions/, status, agents and numbers (Issues__Send #521).
++ * Every file here is made up. Nothing is asked of conductor.agents.sovereignweb.site: this machine answers for it. The pages are as they are published, with their own policy.
++ *
++ *   node --test tests/test_admin.mjs
++ *
++ * The settings are those of browser.mjs: SEND_API, AXE, SHOTS. */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { readdir, readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { WWW, ROOT, WAIT, start, end, visitor, look, go, origin } from './browser.mjs'
++
++const AT = 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', now = () => new Date().toISOString().slice(0, 16) + 'Z', session = 'session_madeUp0000000000000001'
++const waits = n => Array.from({ length: n }, (_, i) => ({ agent: 'made.up', session, title: `Made-up question ${i + 1}`, context: ['Look: https://github.com/made-up/page, please.'], why: 'It is made up.', unlocks: 'Nothing.', say: `Yes, number ${i + 1}.`, issues: [521] }))
++const files = () => ({
++    'decisions/decisions.json': { v: 1, checked_at: now(), waiting: waits(5), review: [{ title: 'A made-up page', text: 'To read.', links: [['Read it', 'https://send.sgit.ai/learn/']], issue: 7, ask: 'Is it good?' }], maybe: [], done: [{ agent: 'made.up', session, when: '2026-12-01 10:00 UTC', text: 'It was decided.' }] },
++    'status/status.json': { v: 1, working: [{ issue: 5, who: 'made.up', what: 'A made-up task', state: 'half done' }] },
++    'agents/agents.json': { v: 1, checked_at: now(), states: { works: 'working', waits: 'waits' }, accounts: [{ name: 'Account X', ai: 'Made up', job: 'Nothing', agents: [{ name: 'x.one', does: 'Tests', state: 'works', session }, { name: 'x.two', does: 'Rests', state: 'waits', session }] }], helpers: [] },
++    'kpis/kpis.json': { v: 1, checked_at: '2026-12-01', path: [], numbers: [{ id: 'a', name: 'Visits', meaning: 'A page was opened.', today: 'Nothing counts it.', issue: 206, weeks: [] }, { id: 'b', name: 'Files', meaning: 'Sent.', today: '', issue: 206, weeks: [{ week: '2026-11-30', value: 12 }] }] } })
++/** answer: what each file is, or a number for a status. */
++async function open(at, { answer = {}, ...options } = {}) {
++    const v = await visitor({ server: false, lost: true, ...options }), all = { ...files(), ...answer }; v.read = []
++    await v.context.route('https://conductor.agents.sovereignweb.site/**', r => { const f = r.request().url().replace(AT, ''); v.read.push(`${r.request().method()} ${f}`); const x = all[f]; return typeof x === 'object' ? r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(x) }) : r.fulfill({ status: x ?? 404, headers: { 'access-control-allow-origin': '*' }, body: '' }) })
++    await go(v.page, at); return v
++}
++const media = JSON.parse(await readFile(path.join(ROOT, 'website/data/media.json'), 'utf8')).items.filter(i => i.state === 'waiting').length, menu = JSON.parse(await readFile(path.join(ROOT, 'website/data/admin.json'), 'utf8')).menu.flatMap(g => g.links)
++const PAGES = (await readdir(path.join(WWW, 'admin'), { recursive: true })).filter(f => f.endsWith('.html')).map(f => '/admin/' + f.replace(/index\.html$/, ''))
++
++describe('Admin', { concurrency: 3 }, () => {
++    before(() => start({ asIs: true }), { timeout: WAIT }); after(end)
++
++    test('the menu is on every page of Admin and on no other, it says where one is, and nothing in it leaves the site but the issues on GitHub, which is marked', async () => {
++        assert.ok(PAGES.length >= 12, String(PAGES)); const v = await open('/admin/')
++        for (const at of PAGES) {
++            const html = await readFile(path.join(WWW, at.endsWith('/') ? at + 'index.html' : at), 'utf8'), nav = html.match(/<nav class="a-nav"[\s\S]*?<\/nav>/)?.[0]; assert.ok(nav, at)
++            assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m => m[1]), menu.map(l => l.href), at); if (menu.some(l => l.href === at)) assert.match(nav, new RegExp(`href="${at}" aria-current="page"`), at)
++        }
++        for (const l of menu) l.href.startsWith('/') ? assert.ok((await v.page.request.get(origin + l.href)).ok(), l.href) : assert.match(l.href, /^https:\/\/github\.com\//)
++        assert.deepEqual(await v.page.$$eval('.a-out', a => a.map(x => x.textContent)), menu.filter(l => !l.href.startsWith('/')).map(l => l.title))
++        assert.ok(!(await readFile(path.join(WWW, 'index.html'), 'utf8')).includes('a-nav')); await v.context.close()
++    })
++    test('the overview: what waits comes first with its number, three questions by name, and each tile says from when it is', async () => {
++        const v = await open('/admin/'), { page } = v; await page.waitForSelector('.a-go'); await page.waitForFunction(() => !/\.\.\./.test(document.querySelector('.a-tiles').textContent))
++        assert.equal(await page.innerText('#waits-n'), String(5 + 1 + media)); assert.equal(await page.innerText('.a-nav [data-count=decisions]'), '6')
++        assert.deepEqual(await page.$$eval('.a-go b', b => b.map(x => x.textContent)), ['Made-up question 1', 'Made-up question 2', 'Made-up question 3', '2 more for your word', '1 to look at', ...media ? [`${media} to approve in Media`] : []])
++        assert.match(await page.innerText('#t-agents'), /1 of 2 at work\s+From /); assert.match(await page.innerText('#t-numbers'), /1 of 2 counted\s+Old: from 1 December/); assert.match(await page.innerText('#t-status'), /1 tasks?\s+The file does not say from when it is/)
++        assert.deepEqual(v.read.sort(), ['GET agents/agents.json', 'GET decisions/decisions.json', 'GET kpis/kpis.json', 'GET status/status.json'])
++        await page.getByRole('link', { name: /Made-up question 2/ }).click(); await page.waitForSelector('#d2'); assert.equal(await page.evaluate(() => document.activeElement.id), 'd2'); assert.ok(!page.url().includes('#')); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('a file that does not come is said, with the time of the try and a button, and what did come stays', async () => {
++        const answer = { 'decisions/decisions.json': 500, 'agents/agents.json': { v: 2 } }, v = await open('/admin/', { answer }), { page } = v; await page.waitForSelector('.a-lost button')
++        assert.match(await page.innerText('.a-lost'), /This did not load\. Last try: \d+ \w+ at \d\d:\d\d UTC/); assert.ok(await page.isHidden('#waits-n')); await page.waitForFunction(() => /Not known/.test(document.querySelector('#t-agents').textContent)); assert.match(await page.innerText('#t-agents'), /This did not load/)
++        await page.waitForFunction(() => /1 of 2 counted/.test(document.querySelector('#t-numbers').textContent)); await v.context.close()
++        const w = await open('/admin/decisions/', { answer: { 'decisions/decisions.json': 404 } }); await w.page.waitForSelector('[role=alert]'); await w.context.route(AT + '**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(files()['decisions/decisions.json']) }))
++        await w.page.getByRole('button', { name: 'Try again' }).click(); await w.page.waitForSelector('#d1'); assert.equal(await w.page.locator('[role=alert]').count(), 0); await w.context.close()
++    })
++    test('what comes from the file is text: markup stays words, and a link goes only to the places that we know', async () => {
++        const bad = { ...waits(1)[0], title: '<img src=x onerror=alert(1)>', context: ['Go to https://stranger.example/a or https://github.com.stranger.example/b or https://github.com/good'], session: 'javascript:alert(1)', issues: ['7"><b>', 7] }
++        const d = { ...files()['decisions/decisions.json'], waiting: [bad], review: [{ title: 'x', text: 'y', ask: 'z', issue: 1, links: [['One', 'javascript:alert(1)'], ['Two', 'http://github.com/x'], ['Three', 'https://a:b@github.com/x'], ['Four', 'https://github.com/x']] }] }
++        const v = await open('/admin/decisions/', { answer: { 'decisions/decisions.json': d } }), { page } = v; await page.waitForSelector('#d1'); assert.equal(await page.innerText('#d1 h3'), bad.title); assert.equal(await page.locator('#data img').count(), 0)
++        assert.deepEqual(await page.$$eval('#data a', a => a.map(x => x.href)), ['https://github.com/good', 'https://github.com/SovereignWebsite/Issues__Send/issues/7', 'https://github.com/x', 'https://github.com/SovereignWebsite/Issues__Send/issues/1']); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('For you: the words to say are copied as they are, the session opens, and a button decides nothing', async () => {
++        const v = await open('/admin/decisions/', { clipboard: true }), { page } = v; await page.waitForSelector('#d2'); const before = v.sent.filter(s => !s.startsWith('GET')).length
++        await page.locator('#d2').getByRole('button', { name: 'Copy these words' }).click(); await page.waitForFunction(() => /Copied/.test(document.querySelector('#d2').textContent)); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Yes, number 2.')
++        assert.equal(await page.locator('#d2').getByRole('link', { name: 'Open the session' }).getAttribute('href'), 'https://claude.ai/code/' + session); assert.equal(v.sent.filter(s => !s.startsWith('GET')).length, before); await v.context.close()
++    })
++    test('on a phone the menu is behind one button: it opens, Escape closes it, and with no script it is open', async () => {
++        const v = await open('/admin/status/', { viewport: { width: 390, height: 844 } }), { page } = v, list = page.locator('#a-list'), button = page.getByRole('button', { name: 'Admin menu' }); await page.waitForSelector('.a-list li'); assert.ok(await list.isHidden())
++        await button.click(); assert.ok(await list.isVisible()); assert.equal(await button.getAttribute('aria-expanded'), 'true'); await page.keyboard.press('Escape'); assert.ok(await list.isHidden()); assert.ok(await button.evaluate(b => b === document.activeElement)); await v.context.close()
++        const w = await visitor({ server: false, javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); await w.page.goto(origin + '/admin/'); assert.ok(await w.page.locator('#a-list').isVisible()); assert.ok(await w.page.locator('.a-menu').isHidden()); await w.context.close()
++    })
++    for (const colorScheme of ['light', 'dark']) test(`how it looks, ${colorScheme}: phone and computer, and nothing wider than the screen with double text`, async () => {
++        for (const at of ['/admin/', '/admin/decisions/', '/admin/status/', '/admin/agents/', '/admin/numbers/', '/admin/links/', '/admin/debriefs/', '/admin/media/']) for (const width of [320, 390, 1280]) {
++            const v = await open(at, { colorScheme, viewport: { width, height: 844 } }); if (/^\/admin\/(decisions|status|agents|numbers)?\/?$/.test(at)) await v.page.waitForSelector('.a-go, #data > small'); await look(v.page, `admin${at.slice(6).replace(/\W/g, '-')}${colorScheme}-${width}`)
++            for (const size of ['100%', '200%']) { await v.page.evaluate(s => { document.documentElement.style.fontSize = s }, size); const wide = await v.page.evaluate(() => document.documentElement.scrollWidth); assert.ok(wide <= width, `${at} ${width} ${size}: ${wide}`) } await v.context.close()
++        }
++    })
++})
+diff --git a/tests/test_bounty.mjs b/tests/test_bounty.mjs
+index 6793b2994..e4f563c4e 100644
+--- a/tests/test_bounty.mjs
++++ b/tests/test_bounty.mjs
+@@ -58,7 +58,7 @@ print(bounty.put(open('website/pages/learn/security/found/index.html').read()));
+         }
+     })
+     test('the security page, the foot and Admin lead there', async () => {
+-        const { page } = await visitor(); for (const [from, at] of [['/learn/security/', 'main'], ['/', 'footer'], ['/admin/', 'main']]) { await go(page, from); await page.locator(`${at} a[href="${BOUNTY}"]`).first().click(); await page.waitForURL('**' + BOUNTY) }
++        const { page } = await visitor(); for (const [from, at] of [['/learn/security/', 'main'], ['/', 'footer'], ['/admin/links/', 'main']]) { await go(page, from); await page.locator(`${at} a[href="${BOUNTY}"]`).first().click(); await page.waitForURL('**' + BOUNTY) }
+         await page.locator('main a[href="' + FOUND + '"]').first().click(); await page.waitForURL('**' + FOUND); await page.locator('.b-empty a').click(); await page.waitForURL('**' + BOUNTY)
+     })
+     test('the page does not promise that an agent opens what is encrypted for it: none has shown that it can', async () => {
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index c1e04bc84..c6a34d203 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -204,8 +204,8 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         }
+         assert.deepEqual(bad, [])
+     })
+-    test('/admin/: every link of the data file is on the page, it is not in the site map, and search engines are asked not to list it', async () => {
+-        const { page } = await visitor(); await page.goto(origin + '/admin/'); const links = admin.sections.flatMap(s => s.links); assert.ok(links.length >= 16)
++    test('/admin/links/: every link of the data file is on the page, Admin is not in the site map, and search engines are asked not to list it', async () => {
++        const { page } = await visitor(); await page.goto(origin + '/admin/links/'); const links = admin.sections.flatMap(s => s.links); assert.ok(links.length >= 16)
+         assert.deepEqual(await page.locator('main .h-links a').evaluateAll(a => a.map(x => [x.getAttribute('href'), x.querySelector('b').textContent])), links.map(l => [l.href, l.title]))
+         assert.equal(await page.getAttribute('meta[name=robots]', 'content'), 'noindex'); const map = await readFile(path.join(WWW, 'sitemap.xml'), 'utf8'); assert.ok(!map.includes('/admin/')); assert.ok(map.includes('https://send.sgit.ai/send/'))
+         await page.goto(origin + '/'); assert.equal(await page.locator('meta[name=robots]').count(), 0); assert.equal(await page.locator('footer').getByRole('link', { name: 'Admin' }).getAttribute('href'), '/admin/'); await page.getByRole('navigation').getByRole('link', { name: 'Admin' }).click(); assert.equal(page.url(), origin + '/admin/')
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 35693e33f..f417d821e 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -289,7 +289,7 @@ class Site:
+             if '<!-- media -->' in page['body']: page['body'] = page['body'].replace('<!-- media -->', media.page(*media.load(self.root)))          # website/data/media.json (Issues__Send #501)
+             if '<!-- examples -->' in page['body']: page['body'] = page['body'].replace('<!-- examples -->', examples_page.page(examples_page.load(self.root)))          # website/data/examples.json (Issues__Send #493)
+             if '<!-- letters -->' in page['body']: page['body'] = page['body'].replace('<!-- letters -->', letters_page.page(letters_page.load(self.root)))          # website/data/letters.json (Issues__Send #571)
+-            return bounty.put(page['body']).replace('<!-- languages -->', lang.links(self.root)).replace('<!-- logo -->', self.logo()).replace('<!-- admin -->', self.admin_html()), []
++            return bounty.put(page['body']).replace('<!-- languages -->', lang.links(self.root)).replace('<!-- logo -->', self.logo()).replace('<!-- admin -->', self.admin_html()).replace('<!-- media waiting -->', str(sum(i['state'] == 'waiting' for i in media.load(self.root)[0]['items']))).replace('<!-- version -->', self.version['version']), []
+         body = self.expand(page['body'])
+         h, headings = md_to_html(body)
+         if page['url'].startswith(('/articles/', '/admin/debriefs/')) and page['meta'].get('date'):
+@@ -313,8 +313,20 @@ class Site:
+         fields = [f"| **{name}** | {f['description']} |" for name, f in api['components']['schemas']['Create']['properties'].items()]
+         return ('| Address | What it does | Access key | Errors |\n|---|---|---|---|\n' + '\n'.join(rows), '| Field | What it is |\n|---|---|\n' + '\n'.join(fields))
+ 
++    def admin_menu(self, url):
++        """The menu beside every page of /admin/, from website/data/admin.json. On a phone it is behind one button (assets/admin-menu.js); with no script it is open. A link that leaves this site is marked."""
++        e, out = html.escape, []
++        waits = {'media': sum(i['state'] == 'waiting' for i in media.load(self.root)[0]['items'])}          # the other count, of decisions, comes with their file (assets/app/admin.js)
++        def one(l):
++            count = f' <span class="a-n" data-count="{l["count"]}"{"" if waits.get(l["count"]) else " hidden"}>{waits.get(l["count"], "")}</span>' if l.get('count') else ''
++            here = ' aria-current="page"' if l['href'] == url else ' aria-current="true"' if l['href'].count('/') > 2 and url.startswith(l['href']) else ''
++            return f'<li><a href="{e(l["href"])}"{here}{"" if l["href"].startswith("/") else " class=" + chr(34) + "a-out" + chr(34)}>{e(l["title"])}{count}</a></li>'
++        for g in json.loads((self.root / 'website' / 'data' / 'admin.json').read_text(encoding='utf-8'))['menu']:
++            out.append((f'<p>{e(g["title"])}</p>' if g.get('title') else '') + '<ul>' + ''.join(map(one, g['links'])) + '</ul>')
++        return '<nav class="a-nav" aria-label="Admin"><button type="button" class="a-menu" aria-expanded="false" aria-controls="a-list" hidden>Admin menu</button><div id="a-list">' + ''.join(out) + '</div></nav>'
++
+     def admin_html(self):
+-        """The cards of /admin/, from website/data/admin.json. A link to our own site starts with a slash."""
++        """The cards of /admin/links/, from website/data/admin.json. A link to our own site starts with a slash."""
+         e, out = html.escape, []
+         for sec in json.loads((self.root / 'website' / 'data' / 'admin.json').read_text(encoding='utf-8'))['sections']:
+             links = ''.join(f'<li><a class="{"h-in" if l["href"].startswith("/") else "h-out"}" href="{e(l["href"])}"><b>{e(l["title"])}</b> <span>{e(l["note"])}</span></a></li>\n' for l in sec['links'])
+@@ -506,6 +518,7 @@ class Site:
+              'drive-photo':   'https://lh3.googleusercontent.com',  # the photo of whoever is signed in, fetched and drawn, never an <img> (Issues__Send #385)
+              'vault-files':   'https://*.amazonaws.com',          # a Send server hands out addresses there for the large files of a vault
+              'notes':         'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp',
++             'admin-data':    'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/',   # the files of what waits, who works and the numbers, to read, on five pages of Admin only (Issues__Send #521)
+              'feedback':      'https://dev.send.sgraph.ai/api/vault/append/write/lryfuxhaazw6'}   # the feedback lane, exactly: only /feedback/ may write to it (Issues__Send #228)   # the write-only box of the counting, exactly (no slash at the end), on counted pages only: not the host, so that nothing else can be sent there (Issues__Send #206)
+     QUIET = ('/secret/', '/contacts/', '/tools/', '/use-cases/ask-for-a-secret/', '/use-cases/between-agents/', '/use-cases/for-one-person/', '/use-cases/send-a-password/', '/use-cases/write-to-each-other/', '/use-cases/brief-a-board/')   # closed pages: their policy stays shut (Issues__Send #206, group B)
+ 
+@@ -600,12 +613,14 @@ class Site:
+         policy = self.policy(page)
+         first = ('<script src="/assets/boot.js"></script>\n' if page['meta'].get('boot') == 'yes' else '') + (page['meta']['first'] + '\n' if page['meta'].get('first') else '')   # boot.js first: never a page dead in silence; a script that must run before anything else on the page
+         robots = '<meta name="robots" content="noindex">\n' if page['meta'].get('index') == 'no' else ''
+-        look = '<link rel="stylesheet" href="/assets/product.css">\n' if product else ''
++        look = '<link rel="stylesheet" href="/assets/product.css">\n' if product or page['url'].startswith('/admin/') else ''
+         if page['url'].startswith('/tools/') and page['url'] != '/tools/':       # the tools have a menu of their own: back to all of them, and from one to the next
+             each = ''.join(f'<a href="{s["href"]}"{" aria-current=" + chr(34) + "page" + chr(34) if s["href"] == page["url"] else ""}>{html.escape(s["title"])}</a>' for s in self.cfg['tools'])
+             body_html = f'<nav class="t-nav" aria-label="Tools"><a class="t-all" href="/tools/">All tools</a><div>{each}</div></nav>\n{body_html}'
++        admin = page['url'].startswith('/admin/')               # the menu of Admin stays beside every page of it (Issues__Send #521)
+         main = (f'<main id="main" class="h" tabindex="-1">\n{body_html}\n</main>' if product else
+                 f'{crumbs}\n<div class="sg-page{" with-toc" if toc else ""}">\n<main id="main" tabindex="-1">\n{body_html}\n</main>\n{toc}\n</div>')
++        if admin: main = f'<div class="a-frame">\n{self.admin_menu(page["url"])}\n<div class="a-in">\n{main}\n</div>\n</div>'
+         styles = '/assets/themes.css', f'/assets/designs/{design}.css' if design else '/assets/site.css'
+         counting = ('<script src="/assets/obs/config.js" defer></script>\n<script src="/assets/obs/sg-obs.js" defer></script>\n' if self.counted(page) else
+                     f'<script src="/assets/obs/frame.js" data-count="/count/{self.closed(page)}.htm" data-host="{self.cfg["host"].split("//")[1]}" defer></script>\n' if self.closed(page) else '')
+@@ -614,7 +629,7 @@ class Site:
+         wide = '\n<script src="/assets/wide.js" defer></script>' if re.search(r'<(table|pre)[ >]', body_html) and not page['url'].startswith(('/open/', '/secret/')) else ''          # a table or some code that is wider than the screen, with the keyboard. On those two what they have fits, and tests/test_pages.mjs says when it does not
+         whole = f'<a class="d-skip" href="#main">Skip to the page</a>\n{self.designs_bar(design)}\n{body_html}\n<aside class="d-legal" aria-label="About this site"><p>{c["footer"]} <a href="{twin}">This page as markdown</a></p><p class="counts">{counts}</p></aside>' if design else ''
+         page_html = f'''<!doctype html>
+-<html lang="en-GB"{' class="product"' if product else f' class="d d{design}"' if design else ''}>
++<html lang="en-GB"{' class="product"' if product or admin else f' class="d d{design}"' if design else ''}>
+ <head>
+ <meta charset="utf-8">
+ {policy or f'<script type="importmap">{self.import_map()}</script>' + chr(10)}{first}<meta name="viewport" content="width=device-width, initial-scale=1">
+@@ -638,7 +653,7 @@ class Site:
+ {'<link rel="stylesheet" href="/assets/designs/bar.css">' + chr(10) if design else ''}<link rel="stylesheet" href="{styles[1]}">
+ {look}{'' if design else '<script src="/assets/nav.js" defer></script>'}
+ {counting}{wide}
+-{page['meta'].get('head', '')}
++{'<link rel="stylesheet" href="/assets/admin.css">' + chr(10) + '<script src="/assets/admin-menu.js" defer></script>' + chr(10) if admin else ''}{page['meta'].get('head', '')}
+ {self.MODULES if '<script type="module"' in body_html else ''}</head>
+ <body data-page="{html.escape(page['url'])}">
+ {whole or self.frame(page, main, twin)}
+diff --git a/website/assets/admin-menu.js b/website/assets/admin-menu.js
+new file mode 100644
+index 000000000..6b38fb8b8
+--- /dev/null
++++ b/website/assets/admin-menu.js
+@@ -0,0 +1,8 @@
++/* admin-menu.js: on a phone the menu of Admin is behind one button (Issues__Send #521). With no script it stays open. */
++(() => {
++    const nav = document.querySelector('.a-nav'), button = nav?.querySelector('.a-menu'); if (!button) return
++    const set = open => { nav.classList.toggle('a-shut', !open); button.setAttribute('aria-expanded', String(open)) }
++    button.hidden = false; set(false)
++    button.addEventListener('click', () => set(nav.classList.contains('a-shut')))
++    nav.addEventListener('keydown', e => { if (e.key === 'Escape' && button.offsetParent && !nav.classList.contains('a-shut')) { set(false); button.focus() } })
++})()
+diff --git a/website/assets/admin.css b/website/assets/admin.css
+new file mode 100644
+index 000000000..0bb56d6a5
+--- /dev/null
++++ b/website/assets/admin.css
+@@ -0,0 +1,23 @@
++/* admin.css: the frame of Admin, on every page under /admin/ and on no other (Issues__Send #521). The design is by cg-1.send.design. */
++.a-nav{background:var(--sg-stage);color:var(--sg-on-stage);padding:14px 16px}
++.a-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}.a-nav li{margin:0}
++.a-nav p{margin:22px 12px 8px;font-size:.88rem;letter-spacing:.06em;text-transform:uppercase;color:var(--sg-on-stage-muted)}
++.a-nav #a-list>ul+ul{margin-top:18px}
++.a-nav a,.a-menu{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:8px 12px;border-radius:10px;color:var(--sg-on-stage);text-decoration:none;font:inherit;font-weight:600}
++.a-nav a:hover{background:var(--sg-panel);color:var(--sg-text-heading)}.a-nav a[aria-current]{background:var(--sg-glow);color:var(--sg-on-glow)}
++.a-nav .a-out::after{content:"\2197"}.a-nav :focus-visible{outline:3px solid var(--sg-amber);outline-offset:2px}
++.a-menu{width:100%;background:none;border:1px solid var(--sg-stage-line);cursor:pointer}.a-menu::after{content:"\25BE"}.a-menu[aria-expanded=true]::after{content:"\25B4"}.a-menu[hidden]{display:none}
++.a-n{display:inline-block;min-width:1.8em;padding:1px 7px;border-radius:8px;background:var(--sg-amber);color:var(--sg-on-glow);font-size:.9rem;font-weight:700;text-align:center;letter-spacing:0}.a-n[hidden]{display:none}
++.a-in{min-width:0;overflow-wrap:break-word}.a-in .h-admin,.a-in .h-admin section,.a-in .h-admin__top{grid-template-columns:minmax(0,1fr)}.a-page{gap:30px}.a-page h2{display:flex;gap:10px;align-items:center}
++.a-cards,.a-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}.a-cards>small,.a-lost{grid-column:1/-1}
++.a-card,.a-tile{display:grid;gap:8px;align-content:start;background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:18px;color:var(--sg-text);overflow-wrap:anywhere;text-decoration:none}
++.a-go{border-top:4px solid var(--sg-amber);grid-template-rows:auto 1fr auto}.a-go b{color:var(--sg-text-heading);line-height:1.35}.a-go span{color:var(--sg-accent);font-weight:650}.a-go span::after{content:" \2192"}
++.a-go:hover,.a-tile:hover{border-color:var(--sg-accent)}.a-tile strong{font-size:1.45rem;letter-spacing:-.02em;line-height:1.2;color:var(--sg-text-heading)}
++.a-page small{color:var(--sg-text-muted);font-size:.92rem}.a-page .a-old,.a-page .a-bad{color:var(--sg-warn);font-weight:650}
++.a-card h3,.a-list h2,.a-list h3{margin:0;font-size:1.12rem;letter-spacing:-.01em;line-height:1.35}.a-card p,.a-card ul,.a-list p{margin:0}.a-card blockquote{margin:0;padding:10px 14px;border-left:4px solid var(--sg-accent);background:var(--sg-tint);border-radius:6px}
++#data{display:grid;gap:26px}#data section{gap:14px}#data section>p{margin:0}.a-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
++.a-list li{display:grid;gap:6px;margin:0;background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:16px 18px;overflow-wrap:anywhere}
++.a-state{display:inline-block;padding:1px 9px;border-radius:8px;border:1px solid var(--sg-control-border);font-size:.88rem;font-weight:600}.a-state[data-state=works]{background:var(--sg-tint);border-color:var(--sg-accent)}
++.a-page summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650}
++@media(max-width:899px){.a-nav.a-shut #a-list{display:none}.a-nav #a-list{padding-top:10px}.a-frame .h-admin{padding-top:24px}}
++@media(min-width:900px){.a-frame{display:grid;grid-template-columns:236px minmax(0,1fr)}.a-menu{display:none}.a-nav{padding:26px 16px}.a-nav #a-list{position:sticky;top:90px}}
+diff --git a/website/assets/app/admin.js b/website/assets/app/admin.js
+new file mode 100644
+index 000000000..91b1c1ada
+--- /dev/null
++++ b/website/assets/app/admin.js
+@@ -0,0 +1,72 @@
++/* admin.js: the pages of Admin that show data: the overview, For you, Status, Agents and Numbers (Issues__Send #521).
++ *
++ * The data are files that cl-1.send.conductor keeps on conductor.agents.sovereignweb.site. They are read when the page opens, and nothing is sent.
++ * What comes from there is text: it is never markup, and a link in it is a link only to the places in PLACES.
++ * A file that does not come is said, with the time of the try. No old number is shown in its place. */
++const AT = 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', FILES = { decisions: 'decisions/decisions.json', status: 'status/status.json', agents: 'agents/agents.json', numbers: 'kpis/kpis.json' }
++const PLACES = ['conductor.agents.sovereignweb.site', 'sovereignwebsite.github.io', 'github.com', 'send.sgit.ai', 'claude.ai'], ISSUE = 'https://github.com/SovereignWebsite/Issues__Send/issues/', DAY = 86400000
++const $ = s => document.querySelector(s), list = x => Array.isArray(x) ? x : [], text = x => typeof x === 'string' || typeof x === 'number' ? String(x) : ''
++const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (v !== undefined) k in n ? n[k] = v : n.setAttribute(k, v); n.append(...kids.filter(k => k !== null && k !== undefined && k !== '')); return n }
++const safe = href => { try { const u = new URL(href); return u.protocol === 'https:' && PLACES.includes(u.host) && !u.username ? u.href : null } catch { return null } }
++const link = (words, href, className) => { const to = safe(href); return to ? el('a', { href: to, className }, text(words)) : el('span', {}, text(words)) }
++/** Words with the addresses in them as links. */
++const words = s => text(s).split(/(https:\/\/[^\s<>"]+[^\s<>".,;:)])/).map((p, i) => i % 2 ? link(p.replace(/^https:\/\//, '').replace(/^([^/]+)\/.{24,}\/([^/]+)\/?$/, '$1/.../$2'), p) : p)
++const issues = ns => ns.filter(n => /^\d{1,5}$/.test(text(n))).flatMap((n, i) => [i ? ', ' : '', link('issue ' + n, ISSUE + n)])
++const session = s => /^session_\w{10,40}$/.test(text(s)) ? 'https://claude.ai/code/' + s : null
++const clock = d => d.toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC'
++/** When a file was true, and that it is old when it is older than a day. */
++function when(stamp) {
++    const day = /^\d{4}-\d\d-\d\d$/.test(text(stamp)), at = new Date(text(stamp).replace(/^(\d{4}-\d\d-\d\dT\d\d:\d\d)Z$/, '$1:00Z')); if (!text(stamp) || isNaN(at)) return el('small', {}, 'The file does not say from when it is')
++    const said = day ? at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : clock(at), old = Date.now() - at > (day ? 2 : 1) * DAY
++    return el('small', { className: old ? 'a-old' : '' }, old ? `Old: from ${said}` : `From ${said}`)
++}
++async function read(name) {
++    const r = await fetch(AT + FILES[name], { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('status ' + r.status)
++    const d = await r.json(); if (d?.v !== 1) throw new Error('another form of the file'); return d
++}
++const failed = () => `This did not load. Last try: ${clock(new Date())}`
++const again = (at, draw) => { const b = el('button', { type: 'button', className: 'h-btn h-btn--two' }, 'Try again'); b.onclick = () => { b.disabled = true; draw() }; at.replaceChildren(el('p', { className: 'a-bad', role: 'alert' }, failed() + '.'), b) }
++const count = n => { for (const c of document.querySelectorAll('[data-count=decisions]')) { c.textContent = n; c.hidden = !n } }
++const copy = said => { const b = el('button', { type: 'button', className: 'h-btn h-btn--two' }, 'Copy these words'); b.onclick = () => navigator.clipboard.writeText(said).then(() => { b.textContent = 'Copied' }, () => { b.textContent = 'Select the words, and copy them' }); return b }
++
++const draw = {
++    decisions(d) {
++        const waits = list(d.waiting), look = list(d.review), done = list(d.done); count(waits.length + look.length)
++        const ask = (w, i) => el('article', { className: 'a-card', id: 'd' + (i + 1), tabIndex: -1 }, el('h3', {}, text(w.title)), el('ul', {}, ...list(w.context).map(c => el('li', {}, ...words(c)))),
++            el('p', {}, el('b', {}, 'Why you: '), ...words(w.why)), text(w.unlocks) && el('p', {}, el('b', {}, 'Then: '), ...words(w.unlocks)), text(w.say) && el('blockquote', {}, text(w.say)),
++            el('p', { className: 'h-btns' }, text(w.say) && copy(text(w.say)), session(w.session) && link('Open the session', session(w.session), 'h-btn')), el('small', {}, text(w.agent), ' · ', ...issues(list(w.issues))))
++        const see = r => el('article', { className: 'a-card' }, el('h3', {}, text(r.title)), el('p', {}, ...words(r.text)), el('p', {}, el('b', {}, 'Question: '), ...words(r.ask)),
++            el('p', { className: 'h-btns' }, ...list(r.links).map(l => link(l?.[0], l?.[1], 'h-btn h-btn--two'))), el('small', {}, ...issues([r.issue])))
++        const part = (id, title, kids, none) => el('section', { 'aria-labelledby': id }, el('h2', { id, tabIndex: -1 }, `${title} (${kids.length})`), ...kids.length ? kids : [el('p', {}, none)])
++        return [when(d.checked_at), part('ask', 'Your word', waits.map(ask), 'Nothing waits for your word.'), part('look', 'To look at', look.map(see), 'Nothing to look at.'),
++            el('details', {}, el('summary', {}, `Decided (${done.length})`), el('ul', {}, ...done.map(x => el('li', {}, el('b', {}, text(x.when) + ': '), ...words(x.text)))))]
++    },
++    status: d => [when(d.checked_at), el('ul', { className: 'a-list' }, ...list(d.working).map(w => el('li', {}, el('h2', {}, text(w.what)), el('p', {}, ...words(w.state)), el('small', {}, text(w.who), ' · ', ...issues([w.issue])))))],
++    agents: d => [when(d.checked_at), ...list(d.accounts).map(a => el('section', {}, el('h2', {}, text(a.name)), el('p', {}, [text(a.ai), text(a.job)].filter(Boolean).join('. ')),
++        el('ul', { className: 'a-list' }, ...list(a.agents).map(g => el('li', {}, el('h3', {}, text(g.name), ' ', el('span', { className: 'a-state', 'data-state': text(g.state) }, text(d.states?.[g.state]) || text(g.state))), el('p', {}, ...words(g.does)), session(g.session) && el('small', {}, link('Open the session', session(g.session)))))))),
++        el('section', {}, el('h2', {}, 'Who helps'), el('ul', { className: 'a-list' }, ...list(d.helpers).map(g => el('li', {}, el('h3', {}, text(g.name)), el('p', {}, ...words(g.does))))))],
++    numbers: d => [when(d.checked_at), el('ul', { className: 'a-list' }, ...list(d.numbers).map(n => { const w = list(n.weeks).at(-1); return el('li', {}, el('h2', {}, text(n.name)), el('p', {}, text(n.meaning)), el('strong', {}, w ? `${text(w.value)} in the week of ${text(w.week)}` : 'No number yet'), !w && el('p', {}, text(n.today)), el('small', {}, ...issues([n.issue]))) }))]
++}
++
++const data = $('#data')
++if (data) (async function show() {
++    try { data.replaceChildren(...draw[data.dataset.page](await read(data.dataset.page))) } catch { return again(data, show) }
++    const see = new URLSearchParams(location.search).get('see'), to = /^(d\d{1,3}|look)$/.test(see) && document.getElementById(see); if (to) { to.focus({ preventScroll: true }); to.scrollIntoView() }
++})()
++
++const waiting = $('#waiting')
++if (waiting) {
++    const media = Number(waiting.dataset.media) || 0, card = (href, title, line, go) => el('a', { className: 'a-card a-go', href }, el('b', {}, title), el('small', {}, line), el('span', {}, go))
++    const pieces = media ? [card('/admin/media/', `${media} to approve in Media`, 'Films, carousels and pictures', 'See them')] : []
++    ;(async function show() {
++        try {
++            const d = await read('decisions'), waits = list(d.waiting), look = list(d.review), all = waits.length + look.length + media; count(waits.length + look.length)
++            waiting.replaceChildren(...waits.slice(0, 3).map((w, i) => card(`/admin/decisions/?see=d${i + 1}`, text(w.title), text(w.agent), 'Decide')), ...waits.length > 3 ? [card('/admin/decisions/?see=d4', `${waits.length - 3} more for your word`, text(waits[3].title), 'See them')] : [],
++                ...look.length ? [card('/admin/decisions/?see=look', `${look.length} to look at`, text(look[0].title), 'See them')] : [], ...pieces, ...all ? [] : [el('p', {}, 'Nothing waits for you.')], when(d.checked_at)); $('#waits-n').textContent = all; $('#waits-n').hidden = !all
++        } catch { const box = el('div', { className: 'a-lost' }); again(box, show); waiting.replaceChildren(box, ...pieces) }
++    })()
++    const tile = async (name, value) => { const t = $('#t-' + name), [strong, small] = [t.querySelector('strong'), t.querySelector('small')]; try { const d = await read(name); strong.textContent = value(d); small.replaceWith(when(d.checked_at)) } catch { strong.textContent = 'Not known'; strong.className = 'a-bad'; small.textContent = failed() } }
++    tile('status', d => { const n = list(d.working).length; return n === 1 ? '1 task' : `${n} tasks` })
++    tile('agents', d => { const all = list(d.accounts).flatMap(a => list(a.agents)); return `${all.filter(a => a.state === 'works').length} of ${all.length} at work` })
++    tile('numbers', d => { const n = list(d.numbers); return `${n.filter(x => list(x.weeks).length).length} of ${n.length} counted` })
++}
+diff --git a/website/assets/media.css b/website/assets/media.css
+index 55952b67a..8ca7d4ca8 100644
+--- a/website/assets/media.css
++++ b/website/assets/media.css
+@@ -18,5 +18,5 @@
+ .m-colours{list-style:none;margin:0;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr))}.m-colours li{display:grid;gap:4px;justify-items:start;align-content:start}.m-colours svg{width:100%;height:64px;border-radius:12px;border:1px solid var(--sg-border)}.m-colours rect{width:100%;height:100%}.m-colours span{color:var(--sg-text-muted);font-size:.95rem}
+ .m-one summary{min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--sg-text-heading);cursor:pointer}.m-one summary::before{content:'+';width:1em;color:var(--sg-accent)}.m-one details[open]>summary::before{content:'\2212'}.m-one summary::-webkit-details-marker{display:none}.m-one details>p+p{margin-top:12px}
+ .m-none{padding:18px;border:1px dashed var(--sg-control-border);border-radius:14px}
+-@media (min-width:860px){.m-one:not(#m-cards){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.m-seven{grid-template-columns:repeat(7,1fr)}}
++@media (min-width:860px){.m-one:not(#m-cards){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.m-seven{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}}
+ @media (max-width:520px){.m-one{padding:14px;border-radius:16px}.m-one .m-row:has(.h-btn){display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr))}.m-one .h-btn{padding:10px 8px;min-height:50px}}
+diff --git a/website/data/admin.json b/website/data/admin.json
+index 217dae0ee..1b4b42aac 100644
+--- a/website/data/admin.json
++++ b/website/data/admin.json
+@@ -1,5 +1,29 @@
+ {
+-  "note": "The links on /admin/. The build makes the page from this file, and nothing else holds the list. A link to our own site starts with a slash.",
++  "note": "menu: the menu of every page under /admin/ (Issues__Send #521). sections: the cards on /admin/links/. The build makes both from this file, and nothing else holds the lists. A link to our own site starts with a slash.",
++  "menu": [
++    {
++      "links": [
++        { "title": "Overview", "href": "/admin/" },
++        { "title": "For you", "href": "/admin/decisions/", "count": "decisions" },
++        { "title": "Media", "href": "/admin/media/", "count": "media" },
++        { "title": "Status", "href": "/admin/status/" },
++        { "title": "Agents", "href": "/admin/agents/" },
++        { "title": "Numbers", "href": "/admin/numbers/" }
++      ]
++    },
++    {
++      "title": "The work",
++      "links": [
++        { "title": "Issues", "href": "https://github.com/SovereignWebsite/Issues__Send/issues" },
++        { "title": "Requests", "href": "/admin/requests/" },
++        { "title": "Debriefs", "href": "/admin/debriefs/" },
++        { "title": "Another account", "href": "/admin/join/" },
++        { "title": "Drive check", "href": "/admin/drive-check/" },
++        { "title": "All links", "href": "/admin/links/" }
++      ]
++    },
++    { "links": [{ "title": "Home page", "href": "/" }] }
++  ],
+   "sections": [
+     {
+       "title": "For Dinis",
+@@ -13,7 +37,7 @@
+         },
+         {
+           "title": "Where Send is today",
+-          "href": "https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/status/",
++          "href": "/admin/status/",
+           "note": "What is live, who works on what, and which tasks are free."
+         },
+         {
+@@ -23,12 +47,12 @@
+         },
+         {
+           "title": "Decisions",
+-          "href": "https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/decisions/",
++          "href": "/admin/decisions/",
+           "note": "What waits for a yes or a no from you, with what to look at."
+         },
+         {
+           "title": "The numbers",
+-          "href": "https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/kpis/",
++          "href": "/admin/numbers/",
+           "note": "Is Send working? Seven numbers."
+         },
+         {
+@@ -53,7 +77,7 @@
+         },
+         {
+           "title": "Who works on Send",
+-          "href": "https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/agents/",
++          "href": "/admin/agents/",
+           "note": "All accounts and agents, what each one does, and which GitHub name it shows."
+         },
+         {
+diff --git a/website/pages/admin/agents/index.html b/website/pages/admin/agents/index.html
+new file mode 100644
+index 000000000..54f9c7f0a
+--- /dev/null
++++ b/website/pages/admin/agents/index.html
+@@ -0,0 +1,14 @@
++---
++title: Agents
++description: Every account and agent that works on Send, and what each one does.
++look: product
++index: no
++policy: [admin-data]
++---
++<div class="h-wrap h-admin a-page">
++<div class="h-admin__top"><h1>Agents</h1>
++<p class="h-lead">Who works on Send, by account.</p></div>
++<div id="data" data-page="agents"><p class="a-load">Reading the list.</p></div>
++<noscript><p>This page reads its data with JavaScript.</p></noscript>
++</div>
++<script type="module" src="/assets/app/admin.js"></script>
+diff --git a/website/pages/admin/decisions/index.html b/website/pages/admin/decisions/index.html
+new file mode 100644
+index 000000000..ca8bfaef3
+--- /dev/null
++++ b/website/pages/admin/decisions/index.html
+@@ -0,0 +1,14 @@
++---
++title: For you
++description: What waits for a yes or a no from Dinis, with what to look at.
++look: product
++index: no
++policy: [admin-data]
++---
++<div class="h-wrap h-admin a-page">
++<div class="h-admin__top"><h1>For you</h1>
++<p class="h-lead">Answer in the session that asks. A button here decides nothing: it copies the words for you.</p></div>
++<div id="data" data-page="decisions"><p class="a-load">Reading what waits.</p></div>
++<noscript><p>This page reads its data with JavaScript.</p></noscript>
++</div>
++<script type="module" src="/assets/app/admin.js"></script>
+diff --git a/website/pages/admin/index.html b/website/pages/admin/index.html
+index d0bff0428..afb44fe79 100644
+--- a/website/pages/admin/index.html
++++ b/website/pages/admin/index.html
+@@ -1,12 +1,20 @@
+ ---
+ title: Admin
+-description: The links that we use to run send.sgit.ai, on one page. What waits for Dinis, the work, the designs, the site and the cell.
++description: What waits for Dinis, and how Send is today: on one screen.
+ look: product
+ index: no
+-policy: []
++policy: [admin-data]
+ ---
+-<div class="h-wrap h-admin">
+-<div class="h-admin__top"><h1>Admin</h1>
+-<p class="h-lead">Everything we use to run this site, on one page. It is public on purpose: there is nothing to log in to, and nothing here is secret.</p></div>
+-<!-- admin -->
++<div class="h-wrap h-admin a-page">
++<div class="h-admin__top"><h1>Overview</h1>
++<p class="h-lead">What waits for you comes first.</p></div>
++<section aria-labelledby="waits"><h2 id="waits">Waits for you <span class="a-n" id="waits-n" hidden></span></h2>
++<div class="a-cards" id="waiting" data-media="<!-- media waiting -->"><p class="a-load">Reading what waits.</p></div></section>
++<section aria-labelledby="today"><h2 id="today">Send today</h2>
++<div class="a-tiles"><a class="a-tile" href="/versions/"><b>Live</b><strong><!-- version --></strong><small>The version of this page</small></a>
++<a class="a-tile" href="/admin/status/" id="t-status"><b>On the work list</b><strong>...</strong><small></small></a>
++<a class="a-tile" href="/admin/agents/" id="t-agents"><b>Agents</b><strong>...</strong><small></small></a>
++<a class="a-tile" href="/admin/numbers/" id="t-numbers"><b>Numbers</b><strong>...</strong><small></small></a></div></section>
++<noscript><p>This page reads its data with JavaScript.</p></noscript>
+ </div>
++<script type="module" src="/assets/app/admin.js"></script>
+diff --git a/website/pages/admin/links/index.html b/website/pages/admin/links/index.html
+new file mode 100644
+index 000000000..7ebe89bfb
+--- /dev/null
++++ b/website/pages/admin/links/index.html
+@@ -0,0 +1,12 @@
++---
++title: All links
++description: The links that we use to run send.sgit.ai, on one page. What waits for Dinis, the work, the designs, the site and the cell.
++look: product
++index: no
++policy: []
++---
++<div class="h-wrap h-admin">
++<div class="h-admin__top"><h1>All links</h1>
++<p class="h-lead">Everything we use to run this site, on one page. It is public on purpose: there is nothing to log in to, and nothing here is secret.</p></div>
++<!-- admin -->
++</div>
+diff --git a/website/pages/admin/numbers/index.html b/website/pages/admin/numbers/index.html
+new file mode 100644
+index 000000000..1bcb06cbb
+--- /dev/null
++++ b/website/pages/admin/numbers/index.html
+@@ -0,0 +1,14 @@
++---
++title: Numbers
++description: Is Send working? Seven numbers.
++look: product
++index: no
++policy: [admin-data]
++---
++<div class="h-wrap h-admin a-page">
++<div class="h-admin__top"><h1>Numbers</h1>
++<p class="h-lead">Is Send working? Seven numbers, and what is counted so far.</p></div>
++<div id="data" data-page="numbers"><p class="a-load">Reading the numbers.</p></div>
++<noscript><p>This page reads its data with JavaScript.</p></noscript>
++</div>
++<script type="module" src="/assets/app/admin.js"></script>
+diff --git a/website/pages/admin/requests/index.html b/website/pages/admin/requests/index.html
+index 294399354..902d5856e 100644
+--- a/website/pages/admin/requests/index.html
++++ b/website/pages/admin/requests/index.html
+@@ -16,6 +16,5 @@ policy: []
+ </article>
+ <details class="h-prompt-raw"><summary>The same, as raw markdown</summary>
+ <pre id="prompt-raw" tabindex="0"><!-- prompt raw --></pre></details>
+-<p><a href="/admin/">Back to Admin</a></p>
+ </div>
+ <script type="module" src="/assets/copy-prompt.js"></script>
+diff --git a/website/pages/admin/status/index.html b/website/pages/admin/status/index.html
+new file mode 100644
+index 000000000..b4194656c
+--- /dev/null
++++ b/website/pages/admin/status/index.html
+@@ -0,0 +1,14 @@
++---
++title: Status
++description: Who works on what for Send.
++look: product
++index: no
++policy: [admin-data]
++---
++<div class="h-wrap h-admin a-page">
++<div class="h-admin__top"><h1>Status</h1>
++<p class="h-lead">What is being worked on, with its issue.</p></div>
++<div id="data" data-page="status"><p class="a-load">Reading the list.</p></div>
++<noscript><p>This page reads its data with JavaScript.</p></noscript>
++</div>
++<script type="module" src="/assets/app/admin.js"></script>
