@@ -41,6 +41,10 @@ By the helper (`notes-of-the-helper.md`):
 - test_policy: 32 of 32.
 - A browser with no access key, at 390 and 1280 px: after a file is chosen, only "In a picture" and "In your own Google Drive" are offered, and the six words are made already.
 
+## Corrected after hand-in
+
+The answer to "Can I take it back?" said that a file sent through our server can be stopped "on Keys". The Stop button is on What you sent (/sent/, `website/assets/app/sent.js`), so the sentence now says so, in English and in Portuguese ("O que enviaste"). Found by the helper of row 7. After the fix: gate PASSED, test_lang 28 of 28.
+
 ## Not checked
 
 - Sending and opening a real report from this page, by any of the three ways (test_file, test_google, test_lock and the like were not run).
