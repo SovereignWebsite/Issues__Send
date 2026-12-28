@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-303: Use cases: one page for each job, and the product is on the page](../../../README.md)<br>
 > **[Comment on issue #303](https://github.com/SovereignWebsite/Issues__Send/issues/303)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-303/)<br>
-> Pages: [work/cl-2.send.conductor/film-and-pictures-pt/README.md](README.md) · **work/cl-2.send.conductor/film-and-pictures-pt/sentences.md** · [work/cl-2.send.conductor/something-to-read/README.md](../something-to-read/README.md) · [work/cl-2.send.conductor/something-to-read/sentences.md](../something-to-read/sentences.md)
+> Pages: [work/cl-2.send.conductor/film-and-pictures-pt/README.md](README.md) · **work/cl-2.send.conductor/film-and-pictures-pt/sentences.md** · [work/cl-2.send.conductor/no-words/README.md](../no-words/README.md) · [work/cl-2.send.conductor/something-to-read/README.md](../something-to-read/README.md) · [work/cl-2.send.conductor/something-to-read/sentences.md](../something-to-read/sentences.md)
 <!-- /nav -->
 
 74 sentences, 28 December 2026. For Dinis: say what sounds wrong by its number, as "14: ...". There is no hurry in it: nothing here is a promise that the pages of today do not make in Portuguese already.

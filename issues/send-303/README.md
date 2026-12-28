@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-303**<br>
 > **[Comment on issue #303](https://github.com/SovereignWebsite/Issues__Send/issues/303)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-303/)<br>
-> Pages: [work/cl-2.send.conductor/film-and-pictures-pt/README.md](work/cl-2.send.conductor/film-and-pictures-pt/README.md) · [work/cl-2.send.conductor/film-and-pictures-pt/sentences.md](work/cl-2.send.conductor/film-and-pictures-pt/sentences.md) · [work/cl-2.send.conductor/something-to-read/README.md](work/cl-2.send.conductor/something-to-read/README.md) · [work/cl-2.send.conductor/something-to-read/sentences.md](work/cl-2.send.conductor/something-to-read/sentences.md)
+> Pages: [work/cl-2.send.conductor/film-and-pictures-pt/README.md](work/cl-2.send.conductor/film-and-pictures-pt/README.md) · [work/cl-2.send.conductor/film-and-pictures-pt/sentences.md](work/cl-2.send.conductor/film-and-pictures-pt/sentences.md) · [work/cl-2.send.conductor/no-words/README.md](work/cl-2.send.conductor/no-words/README.md) · [work/cl-2.send.conductor/something-to-read/README.md](work/cl-2.send.conductor/something-to-read/README.md) · [work/cl-2.send.conductor/something-to-read/sentences.md](work/cl-2.send.conductor/something-to-read/sentences.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/). It brings together [send-180](../send-180/) (people who search), [send-229](../send-229/) (pages for groups) and the outreach of [send-195](../send-195/).
