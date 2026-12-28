@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-683: An agent gets one of our pictures and "what does this say?": one page, and programs with nothing to install](../../../README.md)<br>
 > **[Comment on issue #683](https://github.com/SovereignWebsite/Issues__Send/issues/683)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-683/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](../README.md) · **work/cl-3.send.conductor/bash/README.md**
+> Pages: [work/cl-2.send.conductor/part-6/README.md](../../cl-2.send.conductor/part-6/README.md) · [work/cl-3.send.conductor/README.md](../README.md) · **work/cl-3.send.conductor/bash/README.md**
 <!-- /nav -->
 
 For Issues__Send #683. `read.bash` reads a PNG of SGit Send with **bash and nothing else**: no od, xxd, gzip, openssl, python, node, awk, sed, tr or wc. It uses only bash builtins (and subshells of bash itself). Proof: every test below also passed with `env -i PATH=/nonexistent "$(command -v bash)" read.bash ...` (p01, p13, p16, p20 and `--self-test`), where any outside program would fail with "command not found".
