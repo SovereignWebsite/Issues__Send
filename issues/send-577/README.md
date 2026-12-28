@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-574](../send-574/README.md) / **send-577**<br>
 > **[Comment on issue #577](https://github.com/SovereignWebsite/Issues__Send/issues/577)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-577/)<br>
-> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/f5/README.md](work/cl-3.send.conductor/f5/README.md) · [work/cl-3.send.conductor/f6/README.md](work/cl-3.send.conductor/f6/README.md)
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/f5/README.md](work/cl-3.send.conductor/f5/README.md) · [work/cl-3.send.conductor/f6/README.md](work/cl-3.send.conductor/f6/README.md) · [work/cl-3.send.conductor/f8/README.md](work/cl-3.send.conductor/f8/README.md)
 <!-- /nav -->
 
 > Dinis, 27 Dec 2026, after a letter had gone from his iPhone to an agent and back: "That worked too :) Now let's put this on the main site as a fully supported workflow. And document it and create videos with the multiple workflows and scenarios (ask the conductor to create tasks for these that can then be picked up by the multiple accounts we have working here)"
