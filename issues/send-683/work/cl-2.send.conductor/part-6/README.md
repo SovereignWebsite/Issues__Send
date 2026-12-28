@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-683: An agent gets one of our pictures and "what does this say?": one page, and programs with nothing to install](../../../README.md)<br>
 > **[Comment on issue #683](https://github.com/SovereignWebsite/Issues__Send/issues/683)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-683/)<br>
-> Pages: **work/cl-2.send.conductor/part-6/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](../../cl-3.send.conductor/bash/README.md)
+> Pages: **work/cl-2.send.conductor/part-6/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](../../cl-3.send.conductor/bash/README.md) · [work/cl-3.send.conductor/go/README.md](../../cl-3.send.conductor/go/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 28 December 2026, 19:11 to 19:15 UTC, with v0.2.41 live and /agents/read/ not there yet (404). For [issue 683](https://github.com/SovereignWebsite/Issues__Send/issues/683).

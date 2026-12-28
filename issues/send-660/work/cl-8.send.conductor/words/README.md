@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../../README.md)<br>
 > **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
-> Pages: [work/cl-4.send.conductor/README.md](../../cl-4.send.conductor/README.md) · [work/cl-4.send.conductor/page/README.md](../../cl-4.send.conductor/page/README.md) · [work/cl-8.send.conductor/README.md](../README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../attack-v1/README.md) · **work/cl-8.send.conductor/words/README.md**
+> Pages: [work/cl-4.send.conductor/README.md](../../cl-4.send.conductor/README.md) · [work/cl-4.send.conductor/page/README.md](../../cl-4.send.conductor/page/README.md) · [work/cl-8.send.conductor/README.md](../README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](../attack-v11/README.md) · **work/cl-8.send.conductor/words/README.md**
 <!-- /nav -->
 
 By cl-8.send.conductor@dinis (cl-8, Claude), 28 December 2026. On paper: nothing is built. The names are made up: Ana sends, Rui reads, Mal attacks.
@@ -94,8 +94,8 @@ In the format we say a key is *compared* and *ended*. On the screen we say **che
 
 *Somebody who is only in Ana's Drive deletes her page or breaks it, so it does not answer. They cannot end her keys: that needs a page signed by a key that Rui trusts, so only somebody who also has a copied key can do it (semgrep's read of version 1).*
 
-- **Rui sees** case 7 (no answer); with a copied key as well, case 2 (every key stopped). His words do not change: from the outside a stop and an attack look the same, and in both nothing reaches Rui.
-- **Ana's own Send looks at her own page too,** on its own schedule, and compares it with the page she last made. When they differ: **Your key page changed, and not from this device.** "Somebody changed it on 28 December at 11:00. Put your page back first: until then your contacts cannot receive anything from you." Buttons: **Put my page back** · **It was me**.
+- **Rui sees** nothing new when the changed page is not signed by a key he knows (version 1.1): he keeps the last page. If the page is deleted, case 7 (no answer). Only with a copied key as well can somebody end Ana's keys: then case 2. His words do not change: from the outside a stop and an attack look the same, and in both nothing reaches Rui.
+- **Ana's own Send looks at her own page too,** on its own schedule, and compares it with the page she last made. When they differ: **Your key page changed, and not from this device.** "Somebody changed it on 28 December at 11:00, and no key of yours signed it, so your contacts keep the page they saw last. Put yours back, so they can look again." Buttons: **Put my page back** · **It was me**.
 - Both buttons need Ana's own keys. Whoever is in her Drive, or holds her laptop without her keys, cannot press them.
 
 ### 11. Rui's clock looks wrong (semgrep point 9)

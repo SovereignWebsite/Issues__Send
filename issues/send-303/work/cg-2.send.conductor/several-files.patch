@@ -1,0 +1,285 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index caafb8e..f31c34d 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -112,4 +112,35 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+         } finally { await rm(folder, { recursive: true, force: true }) }
+     })
++    test('several files: a folder keeps two files with the same name in different places', async () => {
++        const { makeZip, nameOf, tidy, why } = await import('../website/assets/app/several.js')
++        const { readZip, unpack } = await import('../website/assets/app/zip.js')
++        const bits = ['Blue boat', 'Red boat'], paths = ['Harbour/Monday/note.txt', 'Harbour/Friday/note.txt']
++        const items = tidy(paths.map((path, i) => ({ path, file: new File([bits[i]], 'note.txt', { type: 'text/plain' }) })))
++        assert.equal(why(items), '')
++        const many = Array.from({ length: 2000 }, (_, i) => ({ path: i + '.txt', file: items[0].file }))
++        assert.equal(why(many), '')
++        assert.match(why([...many, items[1]]), /2,000 can go together at most/)
++        const zip = await makeZip(items, nameOf(items))
++        assert.equal(zip.name, 'Harbour.zip')
++        const bytes = new Uint8Array(await zip.arrayBuffer()), { files } = readZip(bytes)
++        assert.deepEqual(files.map(f => f.path), paths)
++        for (const [i, file] of files.entries()) assert.equal(new TextDecoder().decode(await unpack(bytes, file)), bits[i])
++    })
++    test('several files: choose two at once and inspect the zip before sending', async () => {
++        for (const prefix of ['', '/pt']) {
++            const v = await visitor({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), { page } = v
++            await go(page, prefix + at('several-files'))
++            const names = ['boat.txt', 'pier.txt']
++            await page.setInputFiles('#file', names.map(name => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) })))
++            await page.waitForSelector('#several summary', { timeout: WAIT })
++            assert.equal(await page.locator('#picked li').count(), 1)
++            assert.match(await page.innerText('#picked'), /\.zip/i)
++            await page.locator('#several summary').press('Enter')
++            await page.waitForSelector('#several details[open] li', { timeout: WAIT })
++            assert.deepEqual(await page.locator('#several li .mono').allTextContents(), names)
++            assert.deepEqual(v.faults, [])
++            await v.context.close()
++        }
++    })
+     test('there is one source of each product: the same markup on its own page and here, and only the level of the titles differs', async () => {
+         const html = async p => (await readFile(path.join(WWW, p, 'index.html'), 'utf8')), down = t => t.replace(/(<\/?h)([1-5])\b/g, (_, a, n) => a + (+n + 1))
+@@ -139,4 +170,9 @@ describe('looks', { concurrency: 2, skip: skip('looks') }, () => {
+         const twice = async n => { for (const [size, font] of [['200%', ''], ['', '"DejaVu Sans"'], ['200%', '"DejaVu Sans"']]) { await page.evaluate(([s, f]) => { document.documentElement.style.fontSize = s; document.body.style.fontFamily = f }, [size, font]); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${n} ${size} ${font}`); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.u-panel *, .u-words *')].filter(e => e.checkVisibility() && !e.closest('pre, [aria-hidden], .link-box, .qr') && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className || e.tagName)), [], `${n} ${size} ${font}`) } await page.evaluate(() => { document.documentElement.style.fontSize = ''; document.body.style.fontFamily = '' }) }
+         await go(page, '/use-cases/'); await shot('index'); await twice('index')
++        for (const prefix of ['', '/pt']) {
++            await go(page, prefix + at('several-files'))
++            await page.waitForSelector('#drop', { timeout: WAIT })
++            await twice(prefix ? 'pt-several-files' : 'several-files')
++        }
+         await go(page, '/pt/use-cases/'); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); await twice('pt-index')          // the Portuguese cards too, with their longer words (Issues__Send #621)
+         await page.evaluate(() => { document.querySelector('.u-cards b').textContent += ' Inconstitucionalissimamentemadeupword' }); await twice('pt-index-long'); await page.evaluate(() => { document.documentElement.style.fontSize = '' })          // and a long made-up word, so that the test stays useful when the words change
+diff --git a/tools/use-cases/draw.mjs b/tools/use-cases/draw.mjs
+index 63b2085..ba062e0 100644
+--- a/tools/use-cases/draw.mjs
++++ b/tools/use-cases/draw.mjs
+@@ -42,4 +42,8 @@ export const STEPS = {
+     (l) => step(l, `${film(66, 44, .86)}${lock(222, 92, 1.3)}`),
+     (l) => step(l, `${screen}${play(180, 84)}<path d="M108 126h144" stroke="${P}" stroke-width="5" stroke-linecap="round" opacity=".4"/><path d="M108 126h58" stroke="${G}" stroke-width="5" stroke-linecap="round"/>${person(180, 214, G, 1.7)}`)),
++  'several-files': (s) => says3(s,
++    (l) => step(l, `${sheet(56, 52, -8, 1)}${sheet(146, 36, 5, 1)}${photo(208, 84, 8, 1)}`),
++    (l) => step(l, `${sheet(108, 40, -8, 1)}${sheet(174, 30, 8, 1)}${tray('ZIP')}${lock(206, 118, .92)}`),
++    (l) => step(l, `${screen}${[0, 1, 2].map(i => sheet(98 + 56 * i, 46, 0, .54)).join('')}${person(180, 214, G, 1.7)}`)),
+   'send-pictures': (s) => says3(s,
+     (l) => step(l, `${photo(76, 58, -10)}${photo(136, 46, 3)}${photo(196, 60, 12)}`),
+@@ -75,5 +79,5 @@ export const SMALL = {
+   'security-report': (l) => step(l, `${report(76, 34, -4, .98)}${cells(196, 46, 9, 10, 12, 9, SQ, .1)}${lock(228, 82, 1.2)}`),
+   'give-access': (l) => step(l, `<g transform="rotate(-4 130 100)"><path fill="#0B2836" d="M62 34h136a10 10 0 0 1 10 10v22a9 9 0 0 0 0 18v62a10 10 0 0 1-10 10H62a10 10 0 0 1-10-10V84a9 9 0 0 0 0-18V44a10 10 0 0 1 10-10z"/><path d="M66 75h128" stroke="${P}" stroke-width="2" stroke-dasharray="5 6" opacity=".6"/><text x="68" y="60" font-size="15" font-weight="800" fill="${P}">Access key</text>${key(72, 98, 1.75)}</g>${arrow(224, 104, 24)}${person(300, 180, P, 2.2)}`),
+-  'several-files': (l) => step(l, `${sheet(92, 20, -12, .8)}${sheet(156, 8, 5, .8)}${sheet(222, 26, 14, .8)}${tray('One vault')}`),
++  'several-files': (l) => step(l, `${sheet(92, 20, -12, .8)}${sheet(156, 8, 5, .8)}${sheet(222, 26, 14, .8)}${tray('ZIP')}`),
+   'report-from-an-agent': (l) => OLD.agents(['', '', '', l])[3],
+ };
+diff --git a/website/data/guides/several-files.md b/website/data/guides/several-files.md
+new file mode 100644
+index 0000000..a786d65
+--- /dev/null
++++ b/website/data/guides/several-files.md
+@@ -0,0 +1,7 @@
++1. Press `Choose a file` and select several files at once. For a folder, use `or a folder` where available. You can also drop the files together.
++2. Your browser makes one zip. Open `What is in it` to check the first 200 names. You can send up to 2,000 files together. If you missed a file, use `Change` and choose the full set again.
++3. The limit applies to the finished zip. Choose `In a picture` for up to 20 MB without an account. For up to 100 MB you can use your own Google Drive after signing in. If the zip is larger, send fewer files at a time.
++4. Anyone with the picture can open it by default. To send to one person, choose that option under `More choices` before sending.
++5. For the route without an account, press `Make the picture`. Save the original picture. In the chat, attach it as a document so the chat does not shrink it.
++
++The other person gives the picture to [Open](/open/) and can save individual files or the whole zip. [See a folder first](/examples/#x-folder).
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index d23b5c3..470e0d0 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -483,5 +483,5 @@
+      "Notes, a table and a folder, each inside a picture, as your friend would get them."
+     ],
+-    "next": "send-a-password"
++    "next": "several-files"
+    }
+   },
+@@ -502,7 +502,93 @@
+   },
+   {
+-   "id": "several-files", "group": "file", "entry": ["vaults"], "free": true, "href": "/send/",
++   "id": "several-files", "group": "file", "entry": ["send-file", "folder-zip"], "free": true,
+    "name": "Send several files together",
+-   "text": "Several files, or a folder, go as one zip that your browser makes. The other person sees them as a list, and photos as a gallery."
++   "text": "Several files, or a folder, go as one zip that your browser makes. The other person sees them as a list, and photos as a gallery.",
++   "page": {
++    "title": "Send several files or a folder as one zip",
++    "description": "Choose several files here. Send makes one zip in your browser. Share it in a picture up to 20 MB or through Google Drive up to 100 MB.",
++    "h1": "Send several files together",
++    "lead": "Select the files together or drop a folder here. Your browser makes one zip.",
++    "free": "Free. Anyone with the picture can open it by default.",
++    "product": "file",
++    "box": "Choose files or a folder",
++    "sizes": [
++     [
++      "Zip up to 20 MB",
++      "Send the picture as a document in your chat. No account needed."
++     ],
++     [
++      "Zip up to 100 MB",
++      "Sign in to your own Google Drive. The picture opens the file there."
++     ]
++    ],
++    "note": "Check the list before you send. To limit who can open the zip, choose one person under More choices.",
++    "steps_title": "What happens",
++    "steps": [
++     [
++      "Check the files",
++      "Open the list under the zip name. If something is missing, choose the files again in one go.",
++      "two documents and a photo"
++     ],
++     [
++      "Make one picture",
++      "Your browser encrypts the zip. Save the picture that Send gives you.",
++      "a lock in front of a folder"
++     ],
++     [
++      "Attach it as a document",
++      "A chat can shrink a photo and lose the files inside. Keep the original picture.",
++      "a screen showing three files"
++     ]
++    ],
++    "other_title": "What the other person does",
++    "other_lead": "They get your picture, and a line such as this one.",
++    "chat": {
++     "picture": "file",
++     "message": "Here are the files. Save the picture and open it here: https://send.sgit.ai/open/"
++    },
++    "does": [
++     [
++      "They give the picture to our page",
++      "They choose it, drop it or paste it. They need no account and no app."
++     ],
++     [
++      "They see the files",
++      "The list keeps the folders. Photos can also open as a gallery."
++     ],
++     [
++      "They choose what to save",
++      "Save one file or the whole zip."
++     ]
++    ],
++    "questions": [
++     [
++      "Can I send a folder from my phone?",
++      "If the folder button is unavailable, select several files at once in the file picker."
++     ],
++     [
++      "How many files can go together?",
++      "Up to 2,000 files. The list shows the first 200 names. Send smaller batches if you want to check every name."
++     ],
++     [
++      "Which size counts?",
++      "The size of the finished zip. If it is too large, send fewer files at a time."
++     ],
++     [
++      "What if the picture will not open?",
++      "Ask for the original picture as a document. A screenshot or a chat preview may lose part of the zip."
++     ],
++     [
++      "Can I take it back?",
++      "A zip inside a picture stays with whoever has it. In Drive you can stop sharing, but copies already saved still work."
++     ]
++    ],
++    "more": [
++     "/examples/#x-folder",
++     "Open an example",
++     "See how a folder opens before sending your own."
++    ],
++    "next": "send-a-password"
++   }
+   },
+   {
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 47e82b1..a77ecc4 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -29,4 +29,5 @@
+   "/use-cases/send-pictures/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-pictures", "use-every"],
+   "/use-cases/send-something-to-read/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-read", "use-every"],
++  "/use-cases/several-files/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-files", "use-every"],
+   "/use-cases/ask-for-a-secret/": ["every-*", "shared*", "open-people", "open-picture", "open-swap", "open-key", "open-letters", "open-file", "open-more", "open-wrong", "secret-share", "secret-sending", "send-*", "keys-*", "use-ask", "use-every", "identity-risks"],
+   "/use-cases/between-agents/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-agents*", "use-every"],
+@@ -59,5 +60,5 @@
+   "/examples/": ["every-*", "examples", "vault-files"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/phone/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/"],
++ "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/several-files/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/phone/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/use-every.json b/website/lang/pt/use-every.json
+index 9385952..40cd2bb 100644
+--- a/website/lang/pt/use-every.json
++++ b/website/lang/pt/use-every.json
+@@ -26,5 +26,7 @@
+  "See them all": "Ver tudo",
+  "Send a film": "Enviar um filme",
++ "Send several files together": "Enviar vários ficheiros juntos",
+  "Send something to read": "Enviar algo para ler",
++ "Several files, or a folder, go as one zip that your browser makes. The other person sees them as a list, and photos as a gallery.": "Vários ficheiros, ou uma pasta, vão num só zip feito pelo teu navegador. A outra pessoa vê-os numa lista, e as fotografias numa galeria.",
+  "The next use case": "O exemplo seguinte",
+  "They choose it, drop it or paste it. They need no account and no app.": "Escolhe-a, larga-a ou cola-a. Não precisa de conta nem de aplicação.",
+@@ -45,4 +47,5 @@
+  "Why does the picture have to go as a document?": "Porque é que a imagem tem de ir como documento?",
+  "Your browser encrypts it": "O teu navegador encripta-o",
++ "ZIP": "ZIP",
+  "maren": "maren"
+ }
+diff --git a/website/lang/pt/use-files.json b/website/lang/pt/use-files.json
+new file mode 100644
+index 0000000..01ce6ac
+--- /dev/null
++++ b/website/lang/pt/use-files.json
+@@ -0,0 +1,36 @@
++{
++ "A chat can shrink a photo and lose the files inside. Keep the original picture.": "O chat pode reduzir uma fotografia e perder os ficheiros que contém. Guarda a imagem original.",
++ "A drawing: a lock in front of a folder.": "Um desenho: um cadeado à frente de uma pasta.",
++ "A drawing: a screen showing three files.": "Um desenho: um ecrã com três ficheiros.",
++ "A drawing: two documents and a photo.": "Um desenho: dois documentos e uma fotografia.",
++ "A zip inside a picture stays with whoever has it. In Drive you can stop sharing, but copies already saved still work.": "Um zip dentro de uma imagem fica com quem a tiver. No Drive podes parar a partilha, mas as cópias já guardadas continuam a abrir.",
++ "Ask for the original picture as a document. A screenshot or a chat preview may lose part of the zip.": "Pede a imagem original como documento. Uma captura de ecrã ou a pré-visualização no chat pode perder parte do zip.",
++ "Attach it as a document": "Anexa a imagem como documento",
++ "Can I send a folder from my phone?": "Posso enviar uma pasta do telemóvel?",
++ "Check the files": "Confere os ficheiros",
++ "Check the list before you send. To limit who can open the zip, choose one person under More choices.": "Confere a lista antes de enviares. Para limitar quem pode abrir o zip, escolhe uma só pessoa em Mais escolhas.",
++ "Choose files or a folder": "Escolhe ficheiros ou uma pasta",
++ "Choose several files here. Send makes one zip in your browser. Share it in a picture up to 20 MB or through Google Drive up to 100 MB.": "Escolhe aqui vários ficheiros. O Send cria um zip no teu navegador. Partilha-o numa imagem até 20 MB ou pelo Google Drive até 100 MB.",
++ "Free. Anyone with the picture can open it by default.": "Grátis. Por defeito, quem tiver a imagem pode abrir o zip.",
++ "Here are the files. Save the picture and open it here:": "Aqui tens os ficheiros. Guarda a imagem e abre-a aqui:",
++ "How many files can go together?": "Quantos ficheiros posso enviar de uma vez?",
++ "If the folder button is unavailable, select several files at once in the file picker.": "Se o botão da pasta não estiver disponível, seleciona vários ficheiros de uma só vez na janela de escolha.",
++ "Make one picture": "Cria uma imagem",
++ "Open the list under the zip name. If something is missing, choose the files again in one go.": "Abre a lista por baixo do nome do zip. Se faltar alguma coisa, volta a escolher todos os ficheiros de uma só vez.",
++ "Save one file or the whole zip.": "Guarda um ficheiro ou o zip inteiro.",
++ "See how a folder opens before sending your own.": "Vê como se abre uma pasta antes de enviares a tua.",
++ "Select the files together or drop a folder here. Your browser makes one zip.": "Seleciona os ficheiros em conjunto ou larga aqui uma pasta. O teu navegador cria um zip.",
++ "Send several files or a folder as one zip": "Enviar vários ficheiros ou uma pasta num só zip",
++ "Send the picture as a document in your chat. No account needed.": "Envia a imagem como documento no chat. Não precisas de conta.",
++ "Sign in to your own Google Drive. The picture opens the file there.": "Entra no teu Google Drive. A imagem abre o ficheiro que lá fica.",
++ "The list keeps the folders. Photos can also open as a gallery.": "A lista mantém as pastas. As fotografias também podem abrir numa galeria.",
++ "The size of the finished zip. If it is too large, send fewer files at a time.": "O tamanho do zip pronto. Se for demasiado grande, envia menos ficheiros de cada vez.",
++ "They choose what to save": "Escolhe o que quer guardar",
++ "They see the files": "A outra pessoa vê os ficheiros",
++ "Up to 2,000 files. The list shows the first 200 names. Send smaller batches if you want to check every name.": "Até 2000 ficheiros. A lista mostra os primeiros 200 nomes. Envia menos de cada vez se quiseres conferir todos os nomes.",
++ "What if the picture will not open?": "E se a imagem não abrir?",
++ "Which size counts?": "Que tamanho conta?",
++ "Your browser encrypts the zip. Save the picture that Send gives you.": "O teu navegador encripta o zip. Guarda a imagem que o Send te dá.",
++ "Zip up to 100 MB": "Zip até 100 MB",
++ "Zip up to 20 MB": "Zip até 20 MB"
++}
+diff --git a/website/lang/pt/use-list.json b/website/lang/pt/use-list.json
+index 4efa581..4316951 100644
+--- a/website/lang/pt/use-list.json
++++ b/website/lang/pt/use-list.json
+@@ -11,5 +11,4 @@
+  "It goes as a picture, encrypted. They give it to our page, say yes, and choose a file.": "Vai numa imagem, encriptada. A outra pessoa dá-a à nossa página, diz que sim, e escolhe um ficheiro.",
+  "One report of up to 100 MB, with a passphrase or for one person. Our server gets neither its name nor its key.": "Um relatório de até 100 MB, com palavras secretas ou para uma só pessoa. O nosso servidor não recebe nem o nome nem a chave.",
+- "One vault": "Um cofre",
+  "Play it": "Jogar",
+  "Report": "Relatório",
+@@ -17,7 +16,5 @@
+  "Send a file that only one person can open": "Enviar um ficheiro que só uma pessoa consegue abrir",
+  "Send a password or a secret": "Enviar uma palavra-passe ou um segredo",
+- "Send several files together": "Enviar vários ficheiros juntos",
+  "Send the result of a security test": "Enviar o resultado de um teste de segurança",
+- "Several files, or a folder, go as one zip that your browser makes. The other person sees them as a list, and photos as a gallery.": "Vários ficheiros, ou uma pasta, vão num só zip feito pelo teu navegador. A outra pessoa vê-os numa lista, e as fotografias numa galeria.",
+  "Type it, choose how many days it opens, and send the picture. They copy the password from the page.": "Escreve-a, escolhe durante quantos dias abre, e envia a imagem. A visita copia a palavra-passe da página.",
+  "Up to 100 MB. Choose the file, and then \"One person, with their key\" under \"More choices\".": "Até 100 MB. Escolhe o ficheiro, e depois \"Uma só pessoa, com a chave dela\" em \"Mais escolhas\".",

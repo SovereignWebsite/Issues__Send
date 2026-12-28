@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
 > **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
-> Pages: **work/cl-4.send.conductor/README.md** · [work/cl-4.send.conductor/page/README.md](page/README.md) · [work/cl-8.send.conductor/README.md](../cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/words/README.md](../cl-8.send.conductor/words/README.md)
+> Pages: **work/cl-4.send.conductor/README.md** · [work/cl-4.send.conductor/page/README.md](page/README.md) · [work/cl-8.send.conductor/README.md](../cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](../cl-8.send.conductor/attack-v11/README.md) · [work/cl-8.send.conductor/words/README.md](../cl-8.send.conductor/words/README.md)
 <!-- /nav -->
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On paper. No code for the site** (security, point 10).
