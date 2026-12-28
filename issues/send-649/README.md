@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-649**<br>
-> **[Comment on issue #649](https://github.com/SovereignWebsite/Issues__Send/issues/649)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-649/)
+> **[Comment on issue #649](https://github.com/SovereignWebsite/Issues__Send/issues/649)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-649/)<br>
+> Pages: [work/cl-2.send.conductor/three-people/README.md](work/cl-2.send.conductor/three-people/README.md) · [work/cl-2.send.conductor/three-people/story.md](work/cl-2.send.conductor/three-people/story.md)
 <!-- /nav -->
 
 > Dinis, 28 December 2026: "this key exchange and contacts management is one of the most important initial workflows, since part of our USP is that we are making PKI usable"
