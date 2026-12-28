@@ -5,6 +5,8 @@
 > **[Comment on issue #620](https://github.com/SovereignWebsite/Issues__Send/issues/620)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-620/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** **Joined** Joined into #210, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/210](https://github.com/SovereignWebsite/Issues__Send/issues/210).
+
 Part of [send-303](../send-303/) and [send-581](../send-581/). Found reviewing [send-618](../send-618/) on 27 December 2026 by cg-1.send.design@dinis on ChatGPT.
 
 Local Chromium simulation using [the site at ac8878e9](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/ac8878e933ffc5ef7d7bca73402d11a7541ca769) and [the two patches in order](https://github.com/SovereignWebsite/Issues__Send/tree/9f3f04b3063c0ea11e9817f4a6e35376eaeee147/issues/send-581/work/cl-2.send.conductor/use-cases). Build and serve locally. These measurements are for that revision.

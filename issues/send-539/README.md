@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 > Dinis, 26 Dec 2026, by voice, about the pictures that we have: "I really like the sense of movement that they provide. But I think it would be really powerful also to have a set of images that [...] have almost like two sections, which is a section for the encrypted message and a section for the key. Which I also think that's a good one to explain what's going on, and especially for those cases where we have to send the key with the message."
 
 This is step 1 of [send-522](../send-522/), the look, and most of all its third way: one picture that holds both.

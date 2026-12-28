@@ -5,6 +5,8 @@
 > **[Comment on issue #486](https://github.com/SovereignWebsite/Issues__Send/issues/486)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-486/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** Joined into [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605): one file for each identity is its piece F (live since v0.2.34); the passkey, six words and recovery code are overtaken by [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md).
+
 Part of [send-485](../send-485/). **First, because everything else stands on it.** It settles what [send-74](../send-74/) leaves open, and it is what [send-30](../send-30/) asks for.
 
 ## The idea

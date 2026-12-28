@@ -5,6 +5,8 @@
 > **[Comment on issue #74](https://github.com/SovereignWebsite/Issues__Send/issues/74)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-74/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** the Drive folder stays; the keyring opened by a passkey with a recovery code does not ([PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md), principle 4; [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605)).
+
 **3. Google.** Part of [send-62](../send-62/), which explains the four modes.
 
 ## What to do

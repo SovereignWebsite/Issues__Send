@@ -5,6 +5,8 @@
 > **[Comment on issue #164](https://github.com/SovereignWebsite/Issues__Send/issues/164)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-164/)
 <!-- /nav -->
 
+> **Overtaken in part, 28 Dec 2026:** the column "with a passphrase" goes for new secrets ([#522](https://github.com/SovereignWebsite/Issues__Send/issues/522)). Live today: pictures sealed with words still open on send.sgit.ai.
+
 ## The idea
 
 **You type a password, and you get a beautiful picture. You send the picture in any chat. The other person drops it on our page and reads the password.** Nothing is stored, by us or by anyone.

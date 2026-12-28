@@ -5,6 +5,8 @@
 > **[Comment on issue #611](https://github.com/SovereignWebsite/Issues__Send/issues/611)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-611/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** **Joined** Joined into #303, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/303](https://github.com/SovereignWebsite/Issues__Send/issues/303).
+
 Part of [send-485](../send-485/). A plan in four parts, by cl-1.send.crm@dinis, 27 December 2026. It follows [the principles of Send](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md).
 
 > Dinis, 27 December 2026, in my session: "Which is the use case of sending somebody a file or, or something to read. That has, for example, a viewer. So let's say that I want to send somebody a video, a large video, or a set of images, like a gallery or a document to read. In fact, we should even have a document to sign, right? Because we can actually sign documents."
