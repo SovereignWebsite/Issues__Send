@@ -1,0 +1,341 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index caafb8e87..4bbbed76c 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -113,7 +113,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     })
+     test('there is one source of each product: the same markup on its own page and here, and only the level of the titles differs', async () => {
+         const html = async p => (await readFile(path.join(WWW, p, 'index.html'), 'utf8')), down = t => t.replace(/(<\/?h)([1-5])\b/g, (_, a, n) => a + (+n + 1))
+-        for (const [part, home, ...others] of [['secret', 'secret', 'send-a-password'], ['send', 'send', 'for-one-person', 'between-agents'], ['who', 'keys/access-card', 'for-one-person', 'between-agents'], ['key', 'keys', 'ask-for-a-secret']]) {
++        for (const [part, home, ...others] of [['secret', 'secret', 'send-a-password', 'wifi-for-a-guest'], ['send', 'send', 'for-one-person', 'between-agents'], ['who', 'keys/access-card', 'for-one-person', 'between-agents'], ['key', 'keys', 'ask-for-a-secret']]) {
+             const text = execFileSync('python3', ['-c', 'import sys, free; from pathlib import Path; print(free.words(Path(sys.argv[1]).read_text(encoding="utf-8"), free.read(Path("."))))', `website/parts/${part}.html`], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, PYTHONPATH: 'tools' } }).trim(); for (const piece of text.split('<!-- part: who -->')) { assert.ok((await html(home)).includes(piece), home); for (const o of others) assert.ok((await html('use-cases/' + o)).includes(down(piece)), o) }
+         }
+         const policy = t => /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(t)[1]; assert.equal(policy(await html('use-cases/send-a-password')), policy(await html('secret'))); for (const p of PAGES) if (cases.find(c => c.id === p).page.product === 'file') { const rule = async f => policy(await html(f)).replace(/ 'sha256-[^']+'/g, ''); assert.equal(await rule('use-cases/' + p), await rule('send'), p + ' can ask whom /send/ can, and no other') } else assert.ok(!policy(await html('use-cases/' + p)).includes('connect-src'), p + ' can ask nobody')
+@@ -129,7 +129,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+ 
+ describe('looks', { concurrency: 2, skip: skip('looks') }, () => {
+     test('the product is in the first screen of a phone, also of a small one and with a wide letter', async () => {
+-        const { page } = await visitor(); for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) for (const [id, first] of [['send-a-password', '#secret'], ['for-one-person', '#secret-text'], ['ask-for-a-secret', '#make-key'], ['between-agents', '#secret-text'], ['pt/use-cases/between-agents', '#secret-text']]) for (const font of ['', '"DejaVu Sans"']) {      // the field itself, in both languages (issue 620)
++        const { page } = await visitor(); for (const [width, height] of [[320, 640], [390, 844], [1280, 800]]) for (const [id, first] of [['send-a-password', '#secret'], ['wifi-for-a-guest', '#secret'], ['for-one-person', '#secret-text'], ['ask-for-a-secret', '#make-key'], ['between-agents', '#secret-text'], ['pt/use-cases/between-agents', '#secret-text']]) for (const font of ['', '"DejaVu Sans"']) {      // the field itself, in both languages (issue 620)
+             if (font && width === 320) continue
+             await page.setViewportSize({ width, height }); await go(page, id.startsWith('pt/') ? `/${id}/` : at(id)); await page.waitForSelector(first, { timeout: WAIT }); await page.evaluate(f => { document.body.style.fontFamily = f }, font); const b = await page.locator(first).boundingBox(); assert.ok(b.y + Math.min(b.height, 44) <= height, `${id} ${width} ${font}: ${Math.round(b.y)}`)
+         }
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index e5c71b6a6..3de524cc5 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -348,7 +348,7 @@ describe('look: the menu, no sideways scroll, axe clean', { concurrency: 4, skip
+ 
+ // Issue 284. Large text is set in two ways: on the page, as in the inspector, and as the setting of the browser, which a page has to respect.
+ describe('size: twice the text, and everything still fits', { concurrency: 3, skip: skip('size') }, () => {
+-    const ROUTES = ['/', '/send/', '/open/', '/secret/', '/secret/share/', '/keys/', '/settings/', '/use/pricing/', '/for/ai-agents/', '/for/handing-over-logins/', '/admin/', '/designs/', '/use-cases/', '/use-cases/send-a-password/', '/use-cases/for-one-person/', '/use-cases/ask-for-a-secret/', '/use-cases/between-agents/'], twice = page => page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
++    const ROUTES = ['/', '/send/', '/open/', '/secret/', '/secret/share/', '/keys/', '/settings/', '/use/pricing/', '/for/ai-agents/', '/for/handing-over-logins/', '/admin/', '/designs/', '/use-cases/', '/use-cases/send-a-password/', '/use-cases/wifi-for-a-guest/', '/use-cases/for-one-person/', '/use-cases/ask-for-a-secret/', '/use-cases/between-agents/'], twice = page => page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
+     const LETTERS = ['', '"DejaVu Sans"'], top = page => page.evaluate(() => document.querySelector('.sg-header').getBoundingClientRect().height)
+     for (const colorScheme of ['light', 'dark']) for (const width of [390, 1280]) test(`no page is wider than the screen, normal and double text, ${colorScheme}, ${width} px`, async () => {
+         const { page } = await visitor({ colorScheme, viewport: { width, height: width === 390 ? 844 : 800 } }), bad = []
+diff --git a/tests/test_obs.mjs b/tests/test_obs.mjs
+index d8126c8f1..97446c933 100644
+--- a/tests/test_obs.mjs
++++ b/tests/test_obs.mjs
+@@ -144,7 +144,7 @@ for (const [why, init] of [
+ })
+ 
+ test('the closed pages (secrets, contacts, tools, the five use cases) load no counter and keep their policy shut', async () => {
+-    for (const where of ['/secret/share/', '/contacts/', '/tools/', '/tools/password/', '/use-cases/for-one-person/', '/use-cases/send-a-password/', '/use-cases/write-to-each-other/']) {
++    for (const where of ['/secret/share/', '/contacts/', '/tools/', '/tools/password/', '/use-cases/for-one-person/', '/use-cases/send-a-password/', '/use-cases/wifi-for-a-guest/', '/use-cases/write-to-each-other/']) {
+         const { page, context } = await visitor()
+         await page.goto(SITE + where)
+         await page.waitForLoadState('load')
+@@ -182,7 +182,7 @@ test('a note never holds a key, an id, a query or anything after # in the addres
+     }
+ })
+ 
+-const CLOSED = { '/secret/': 'secret', '/secret/share/': 'secret-share', '/contacts/': 'contacts', '/tools/': 'tools', '/tools/password/': 'tools-password', '/use-cases/for-one-person/': 'use-cases-for-one-person', '/use-cases/send-a-password/': 'use-cases-send-a-password' }
++const CLOSED = { '/secret/': 'secret', '/secret/share/': 'secret-share', '/contacts/': 'contacts', '/tools/': 'tools', '/tools/password/': 'tools-password', '/use-cases/for-one-person/': 'use-cases-for-one-person', '/use-cases/send-a-password/': 'use-cases-send-a-password', '/use-cases/wifi-for-a-guest/': 'use-cases-wifi-for-a-guest' }
+ const counting = page => page.waitForFunction(() => document.querySelector('iframe[src^="/count/"]'), null, { timeout: 5000 }).then(() => page.frames().find(f => /\/count\//.test(f.url())))
+ 
+ test('a closed page keeps connect-src shut, and a sealed frame sends only the view of its own address', async () => {
+diff --git a/tests/test_policy.mjs b/tests/test_policy.mjs
+index 432ad3f25..eb7076e34 100644
+--- a/tests/test_policy.mjs
++++ b/tests/test_policy.mjs
+@@ -26,7 +26,7 @@ if (!existsSync(path.join(RELEASE, 'send/send-api.js'))) stop(`the pinned releas
+ if (!existsSync(path.join(WWW, 'index.html'))) stop('www/ is not built; run python3 tools/build.py')
+ const { startServer } = await import(path.join(RELEASE, 'tests/server.mjs'))
+ const TALK = ['', 'send', 'open', 'keys', 'settings', 'vaults'],      // the home page has the box that sends (#385)
+-      ALL = [...TALK, 'admin', 'admin/join', 'admin/requests', 'secret', 'secret/share', 'google', 'contacts', 'test-agents', ...['send-a-password', 'for-one-person', 'ask-for-a-secret', 'between-agents'].map(c => 'use-cases/' + c), 'learn/security/bounty', 'learn/security/found'], CORS = { 'access-control-allow-origin': '*' }
++      ALL = [...TALK, 'admin', 'admin/join', 'admin/requests', 'secret', 'secret/share', 'google', 'contacts', 'test-agents', ...['send-a-password', 'wifi-for-a-guest', 'for-one-person', 'ask-for-a-secret', 'between-agents'].map(c => 'use-cases/' + c), 'learn/security/bounty', 'learn/security/found'], CORS = { 'access-control-allow-origin': '*' }
+ let api, local, here, browser
+ 
+ /** change: a file of the API by its path, and what to do with its text. html: what to do with a page. */
+@@ -77,7 +77,7 @@ describe('the policy of the app pages, as published', { concurrency: 3 }, () =>
+     test('each page talks only to the hosts it needs, and only to the server that this browser is set to', async () => {
+         const drive = 'https://www.googleapis.com/x', out = 'https://oauth2.googleapis.com/x', files = 'https://made-up.s3.eu-west-2.amazonaws.com/x', other = 'https://my-server.example/x', machine = 'http://localhost:8787/x'
+         const allowed = async (v, p) => { await v.page.goto(`${SITE}/${p}/`); return v.page.evaluate(async all => { const yes = []; for (const u of all) { window.violations = []; await fetch(u).catch(() => {}); await new Promise(ok => setTimeout(ok, 60)); if (!window.violations.length) yes.push(u) } return yes }, [SERVER + '/x', drive, out, files, other, machine]) }
+-        const v = await visitor(); for (const [p, want] of Object.entries({ send: [SERVER + '/x', drive, out, files], open: [SERVER + '/x', drive, files], vaults: [SERVER + '/x', files], keys: [SERVER + '/x'], settings: [SERVER + '/x'], secret: [], admin: [], contacts: [], 'test-agents': [], 'use-cases/send-a-password': [], 'use-cases/for-one-person': [], 'use-cases/ask-for-a-secret': [], 'use-cases/between-agents': [] })) assert.deepEqual(await allowed(v, p), want, p)
++        const v = await visitor(); for (const [p, want] of Object.entries({ send: [SERVER + '/x', drive, out, files], open: [SERVER + '/x', drive, files], vaults: [SERVER + '/x', files], keys: [SERVER + '/x'], settings: [SERVER + '/x'], secret: [], admin: [], contacts: [], 'test-agents': [], 'use-cases/send-a-password': [], 'use-cases/wifi-for-a-guest': [], 'use-cases/for-one-person': [], 'use-cases/ask-for-a-secret': [], 'use-cases/between-agents': [] })) assert.deepEqual(await allowed(v, p), want, p)
+         const own = await visitor({ storage: { 'send.sgit.ai.endpoint': 'https://my-server.example', 'send.sgit.ai.keyring.v1': JSON.stringify({ version: 1, entries: [{ id: 'a', kind: 'send-access-token', value: 'made-up', label: 'x', endpoint: SERVER }] }) } }); assert.deepEqual(await allowed(own, 'settings'), [other]); assert.deepEqual(await allowed(own, 'keys'), [SERVER + '/x', other], 'and on /keys/ to a server that it has an access key for')
+     })
+     test('the one script that stands in a page is our own files, and the policy names its hash and opens nothing else', async () => {
+@@ -98,7 +98,7 @@ describe('the policy of the app pages, as published', { concurrency: 3 }, () =>
+         }
+     })
+     test('only /open/, and the home page and /send/ for the file that somebody sends (issue 418), can show a picture, a movie or a sound from an address inside the browser (issues 393 and 399), and only as that; the pages where a secret becomes a picture show that picture, and nothing else (issue 406)', async () => {
+-        for (const p of ALL) { const rule = (await readFile(path.join(WWW, p, 'index.html'), 'utf8')).match(/<meta http-equiv[^>]*>/)[0]; const own = ['', 'send', 'secret', 'secret/share', 'use-cases/send-a-password', 'use-cases/for-one-person', 'use-cases/between-agents', 'keys', 'tools/password', 'tools/passphrase', 'tools/photo-data'].includes(p), file = ['', 'send', 'open'].includes(p)          // the picture that they made themselves (issue 406)
++        for (const p of ALL) { const rule = (await readFile(path.join(WWW, p, 'index.html'), 'utf8')).match(/<meta http-equiv[^>]*>/)[0]; const own = ['', 'send', 'secret', 'secret/share', 'use-cases/send-a-password', 'use-cases/wifi-for-a-guest', 'use-cases/for-one-person', 'use-cases/between-agents', 'keys', 'tools/password', 'tools/passphrase', 'tools/photo-data'].includes(p), file = ['', 'send', 'open'].includes(p)          // the picture that they made themselves (issue 406)
+             assert.equal(/img-src ([^;]*);/.exec(rule)[1], p === 'open' || own ? "'self' blob:" : "'self'", p); assert.equal(/media-src ([^;]*);/.exec(rule)?.[1], file ? 'blob:' : undefined, p); assert.equal(rule.split('blob:').length, file ? 3 : own ? 2 : 1, p) }
+         const v = await visitor(), { page } = v; await page.goto(SITE + '/open/'); assert.deepEqual(await page.evaluate(async () => {
+             const url = (text, type) => URL.createObjectURL(new Blob([text], { type })), out = {}
+diff --git a/tools/check.py b/tools/check.py
+index 546fa6a96..e4c0dc50a 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -319,7 +319,7 @@ class Gate:
+             if re.search(r'localhost|127\.0\.0\.1', policy + ''.join(re.findall(r'data-connect="[^"]*"', text))): self.fail(f'{rel}: the live policy allows this machine')
+             if text.index('http-equiv="Content-Security-Policy"') > min(text.index('<script'), text.index('<link')): self.fail(f'{rel}: the policy is not first')
+             if re.search(r'<style|<[^>]*\s(style|on\w+)=', text): self.fail(f'{rel}: inline script or style on a page with a strict policy')
+-        for page in ('', 'send', 'open', 'keys', 'keys/access-card', 'settings', 'vaults', 'admin', 'admin/join', 'admin/requests', 'secret', 'secret/share', 'google', 'contacts', 'test-agents', 'tools', 'tools/password', 'tools/passphrase', 'tools/key-pair', 'tools/read-a-key', 'tools/uuid', 'tools/photo-data', 'tools/cards', 'use-cases/send-a-password', 'use-cases/for-one-person', 'use-cases/ask-for-a-secret', 'use-cases/between-agents', 'use-cases/brief-a-board', 'learn/security/bounty', 'learn/security/found'):
++        for page in ('', 'send', 'open', 'keys', 'keys/access-card', 'settings', 'vaults', 'admin', 'admin/join', 'admin/requests', 'secret', 'secret/share', 'google', 'contacts', 'test-agents', 'tools', 'tools/password', 'tools/passphrase', 'tools/key-pair', 'tools/read-a-key', 'tools/uuid', 'tools/photo-data', 'tools/cards', 'use-cases/send-a-password', 'use-cases/wifi-for-a-guest', 'use-cases/for-one-person', 'use-cases/ask-for-a-secret', 'use-cases/between-agents', 'use-cases/brief-a-board', 'learn/security/bounty', 'learn/security/found'):
+             if 'http-equiv="Content-Security-Policy"' not in (WWW / page / 'index.html').read_text(encoding='utf-8'): self.fail(f'/{page}: no policy')
+ 
+     def speed(self):
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index d232abbb3..ee767decd 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -520,7 +520,7 @@ class Site:
+              'notes':         'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp',
+              'admin-data':    'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/',   # the files of what waits, who works and the numbers, to read, on five pages of Admin only (Issues__Send #521)
+              'feedback':      'https://dev.send.sgraph.ai/api/vault/append/write/lryfuxhaazw6'}   # the feedback lane, exactly: only /feedback/ may write to it (Issues__Send #228)   # the write-only box of the counting, exactly (no slash at the end), on counted pages only: not the host, so that nothing else can be sent there (Issues__Send #206)
+-    QUIET = ('/secret/', '/contacts/', '/tools/', '/use-cases/ask-for-a-secret/', '/use-cases/between-agents/', '/use-cases/for-one-person/', '/use-cases/send-a-password/', '/use-cases/write-to-each-other/', '/use-cases/brief-a-board/')   # closed pages: their policy stays shut (Issues__Send #206, group B)
++    QUIET = ('/secret/', '/contacts/', '/tools/', '/use-cases/ask-for-a-secret/', '/use-cases/between-agents/', '/use-cases/for-one-person/', '/use-cases/send-a-password/', '/use-cases/wifi-for-a-guest/', '/use-cases/write-to-each-other/', '/use-cases/brief-a-board/')   # closed pages: their policy stays shut (Issues__Send #206, group B)
+ 
+     def closed(self, page):
+         """A closed page (QUIET) counts through a sandboxed frame: the word that names it, or None (Issues__Send #206, group B)."""
+diff --git a/tools/use-cases/draw.mjs b/tools/use-cases/draw.mjs
+index 63b20857e..caf43e8a1 100644
+--- a/tools/use-cases/draw.mjs
++++ b/tools/use-cases/draw.mjs
+@@ -16,6 +16,8 @@ const only = (what, i) => (s) => OLD[what](Array(6).fill(s))[i];
+ /** A letter (#576): an envelope with a stamp and a seal, and a row of small marks that are the encrypted letter. 200 wide, 200 high from y 50. */
+ export const envelope = (x = 0, y = 0, k = 1) => { let m = ''; const C = [G, A, R, '#2F7F86']; for (let i = 0; i < 16; i++) m += `<rect x="${22 + i * 10}" y="184" width="7" height="7" rx="1.5" fill="${C[(i * 7 + 3) % 4]}"/>`;
+   return `<g transform="translate(${x} ${y}) scale(${k})"><rect x="10" y="50" width="180" height="150" rx="12" fill="${P}" stroke="${N}" stroke-width="4"/><path d="M12 62l88 68 88-68" fill="none" stroke="${N}" stroke-width="5" stroke-linejoin="round"/><rect x="146" y="64" width="30" height="36" rx="3" fill="${A}" stroke="${N}" stroke-width="3"/><circle cx="100" cy="130" r="15" fill="${R}"/>${m}</g>`; };
++/** The sign of Wi-Fi: two arcs and a dot, the dot at x, y. */
++const wifi = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><g fill="none" stroke="${G}" stroke-width="11" stroke-linecap="round"><path d="M-46 -44a66 66 0 0 1 92 0M-28 -24a40 40 0 0 1 56 0"/></g><circle r="9" fill="${G}"/></g>`;
+ const play = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${26 * k}" fill="${G}"/><path d="M${x - 8 * k} ${y - 13 * k}l${22 * k} ${13 * k}-${22 * k} ${13 * k}z" fill="${N}"/>`;
+ const film = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})"><rect width="168" height="112" rx="12" fill="${N}" stroke="${P}" stroke-width="4"/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${14 + i * 25}" y="9" width="14" height="10" rx="2" fill="${P}"/><rect x="${14 + i * 25}" y="93" width="14" height="10" rx="2" fill="${P}"/>`).join('')}${play(84, 56)}</g>`;
+ const screen = `<rect x="82" y="22" width="196" height="122" rx="12" fill="#0B2836" stroke="${P}" stroke-width="4"/>`;
+@@ -53,6 +55,10 @@ export const STEPS = {
+     (l) => step(l, `${person(66, 180, G, 2.2)}${person(296, 180, P, 2.2)}${open(110, 60, 1.05)}${open(222, 60, 1.05)}${arrow(146, 132, 64)}<path d="M214 160h-64m10-10l-11 10 11 10" fill="none" stroke="${P}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+     (l) => step(l, `${paper(26, 72, 128, 78, 'Your letter', 'Hi Bo!')}${arrow(168, 112, 28)}${envelope(214, 30, .68)}`),
+     (l) => step(l, `${person(56, 184, G, 2.1)}${person(304, 184, P, 2.1)}${says(104, 36, 152, 64, ['03391 87606', '30155 98723'], 16)}`)),
++  'wifi-for-a-guest': (s) => says3(s,          // the network Harbour-Guest and its password are made up
++    (l) => step(l, `${wifi(86, 136)}${paper(158, 62, 172, 82, 'Harbour-Guest', 'Seagull-Tea-7')}`),
++    only('logins-words', 2),
++    (l) => step(l, `${box(24, 70)}${arrow(112, 120, 30)}<rect x="154" y="20" width="128" height="200" rx="18" fill="${N}" stroke="${P}" stroke-width="4"/><rect x="164" y="40" width="108" height="148" rx="6" fill="${P}"/>${wifi(218, 96, .42)}<text x="174" y="128" font-size="11" fill="#4B5468">Harbour-Guest</text><text x="174" y="148" font-size="12" font-weight="800" fill="${N}">Seagull-Tea-7</text><rect x="174" y="158" width="50" height="20" rx="6" fill="${G}"/><text x="182" y="173" font-size="12" font-weight="800" fill="${N}">Copy</text>${person(314, 182, G, 2)}`)),
+   'between-agents': (s) => says3(s,
+     (l) => step(l, `${bot(290, 128, A, 1.15)}${bot(70, 128, G, 1.15)}${open(154, 58, 1.2)}<path d="M208 142h-54m10-10l-11 10 11 10" fill="none" stroke="${P}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+     (l) => step(l, `${bot(72, 128, G, 1.15)}${arrow(124, 112, 40)}${box(200, 62)}${lock(276, 112, 1.1)}`),
+@@ -69,7 +75,7 @@ export const SMALL = {
+   'send-something-to-read': (l) => STEPS['send-something-to-read'](['', '', ''])[0].replace('A drawing: .', l),
+   'send-pictures': (l) => STEPS['send-pictures'](['', '', ''])[2].replace('A drawing: .', l),
+   'between-agents': (l) => step(l, `${bot(70, 128, G, 1.15)}${bot(290, 128, A, 1.15)}${box(128, 52)}${lock(204, 96, 1)}`),
+-  wifi: (l) => step(l, `<g fill="none" stroke="${G}" stroke-width="11" stroke-linecap="round"><path d="M40 92a66 66 0 0 1 92 0M58 112a40 40 0 0 1 56 0"/></g><circle cx="86" cy="136" r="9" fill="${G}"/>${paper(158, 62, 172, 82, 'For the guest', 'Seagull-Tea-7')}`),
++  'wifi-for-a-guest': (l) => STEPS['wifi-for-a-guest'](['', '', ''])[0].replace('A drawing: .', l),
+   'login-for-a-client': only('logins-words', 3),
+   'file-for-one-person': (l) => step(l, `${sheet(58, 46, -5, 1.05)}${lock(126, 108, 1.1)}<path d="M184 116h42" stroke="${P}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>${person(284, 172, P, 2.4)}${key(222, 146, .75)}`),
+   'security-report': (l) => step(l, `${report(76, 34, -4, .98)}${cells(196, 46, 9, 10, 12, 9, SQ, .1)}${lock(228, 82, 1.2)}`),
+diff --git a/tools/use-cases/pages.mjs b/tools/use-cases/pages.mjs
+index 6d7026a33..3639326f7 100644
+--- a/tools/use-cases/pages.mjs
++++ b/tools/use-cases/pages.mjs
+@@ -21,7 +21,7 @@ const NO_SCRIPT = '<noscript><p class="sg-warn">This page needs JavaScript, beca
+ const FREE = 'policy: []\napi: yes\n';
+ const PRODUCTS = {
+   secret: { front: 'boot: yes\nstrict: yes\npictures: own\napi: yes\n', css: '<link rel="stylesheet" href="/assets/secret/secret.css">', script: '/assets/secret/start.mjs', last: '/assets/secret/next.mjs',
+-    html: () => '<div class="job sealed" data-first="make" data-field="The password" data-decided="template days art kind">\n<!-- part: secret level=2 text=send-a-password -->\n</div>' },
++    html: (g, id) => `<div class="job sealed" data-first="make" data-field="${esc(g.field ?? 'The password')}" data-decided="template days art kind">\n<!-- part: secret level=2 text=${id} -->\n</div>` },          // field: the label of the box, for the job of the page
+   person: { front: FREE + 'pictures: own\n', script: '/assets/app/send.js', html: () => `<div class="job" data-what="secret" data-who="person" data-decided="what who">\n${NO_SCRIPT}\n<!-- part: send level=2 text=for-one-person -->\n</div>` },
+   ask: { front: FREE, script: '/assets/app/ask.js', html: () => `<div class="job" data-page="/use-cases/for-one-person/" data-message="Please send me the password, so that only I can open it.">\n<h2>Your public key to ask with</h2>\n${NO_SCRIPT}\n<!-- part: key level=2 text=ask-for-a-secret -->\n</div>` },
+   letter: { front: FREE + 'pictures: own\n', script: '/assets/app/letter-case.js', html: () => `<div class="job" id="letter-case">\n${NO_SCRIPT}\n<h2>Start with your card</h2>\n<p>Make it once, and send its picture to the person you want to write to. Did you get a letter? Open it.</p>\n<p class="row-actions"><button type="button" class="btn" id="letter-start">Make my card</button> <a class="btn secondary" id="letter-open" href="/open/">Open a letter</a></p>\n<p class="muted">Your card is the picture of your key: the next screens call it your key. The page asks you for a name first.</p>\n</div>` },          // #576 P1, #601: the swap of the home page (swap.js), and a way to open a letter
+diff --git a/website/data/guides/wifi-for-a-guest.md b/website/data/guides/wifi-for-a-guest.md
+new file mode 100644
+index 000000000..ff0df2407
+--- /dev/null
++++ b/website/data/guides/wifi-for-a-guest.md
+@@ -0,0 +1,8 @@
++The page needs a browser with JavaScript.
++
++1. Type the Wi-Fi password in the box The Wi-Fi password, at most 240 bytes. A plain letter takes 1 byte. Type only the password, so that the guest can paste it.
++2. Leave the switch `Passphrase` on. The page suggests six words. Without the switch, whoever has the picture can read the password.
++3. The picture on the page is the message now. Press `Copy the picture` or `Save the picture`, and send it in any chat. Tell the guest the name of the network too.
++4. The page then shows the words. Say them another way, on a call or when the guest arrives. `Do not put the words in the chat with the picture.`
++
++The guest saves the picture on their phone, opens it on [the page that opens it](/open/), and types the words. Then they copy the password.
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index d23b5c3dc..e59f6859a 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -40,7 +40,7 @@
+      ["How long does it work?", "Our page opens it for 7 days, and then refuses. This is a help, not a guarantee: if it matters, change the password too."]
+     ],
+     "more": ["/secret/share/", "Share a secret with every choice", "1, 7 or 30 days, seven drawings, the steps for a Gmail password, a QR code, or no passphrase."],
+-    "next": "for-one-person"
++    "next": "wifi-for-a-guest"
+    }
+   },
+   {
+@@ -188,9 +188,43 @@
+    }
+   },
+   {
+-   "id": "wifi", "group": "secret", "entry": ["secret"], "free": true, "href": "/secret/share/",
++   "id": "wifi-for-a-guest", "group": "secret", "entry": ["secret"], "free": true,
+    "name": "Give a guest the Wi-Fi password",
+-   "text": "Type it, choose how many days it opens, and send the picture. They copy the password from the page."
++   "text": "It goes as a picture. They open it on their phone with the words that you tell them, and copy the password.",
++   "page": {
++    "title": "Give a guest the Wi-Fi password, without leaving it in the chat",
++    "description": "Send a guest your Wi-Fi password as a picture. They open it on their phone with words that you tell them, and copy the password. It is encrypted in your browser. Free, no account.",
++    "h1": "Give a guest the Wi-Fi password",
++    "lead": "Put it in a picture, and send it in any chat. Tell your guest the words that open it, on a call or at the door.",
++    "free": "Free. No account, for you or for them.",
++    "product": "secret",
++    "field": "The Wi-Fi password",
++    "note": "We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it.",
++    "steps_title": "What happens",
++    "steps": [
++     ["You type the Wi-Fi password", "Only the password, so that they can paste it. Your browser encrypts it and makes a picture of it.", "a Wi-Fi sign, and a note with the name of the network and its password"],
++     ["You send it, and tell them the words", "The picture goes in the chat that you already use. The words go another way: on a call, or when they arrive.", "two roads: the picture in a chat, and six words on a phone"],
++     ["They open it on their phone", "They give the picture to our page and type the words. Then they copy the password into the settings of their phone.", "a phone with the password on it, and a button to copy it"]
++    ],
++    "other_title": "What your guest sees",
++    "other_lead": "They get your picture and this message. The page writes it for you. Tell them the name of the network too, for example Harbour-Guest.",
++    "chat": { "picture": "card", "message": "I sent you a secret as a picture. Save the picture, then open it here: https://send.sgit.ai/open/\nIt asks for a passphrase. I will tell you that another way.", "call": "maple river candle orbit velvet stone" },
++    "does": [
++     ["They save the picture", "The full picture, and not the small one in the chat."],
++     ["They open our page", "In the browser of their phone. They need no account and no app."],
++     ["They type the words that you told them", "The password is there, with a button to copy it. They paste it where the phone asks for the Wi-Fi password."]
++    ],
++    "questions": [
++     ["Who can read the password?", "Whoever has the picture and the words. So never put the words in the same chat as the picture."],
++     ["Can I leave out the words?", "Yes: switch off Passphrase. Then whoever has the picture can read the password."],
++     ["Can they scan the picture with the camera?", "No. It opens only on our page. They save the picture, and choose it there."],
++     ["How long does it work?", "Our page opens it for 7 days, and then refuses. A password that they copied keeps working."],
++     ["Can I stop them using the Wi-Fi later?", "Not with Send. Once they have read the password, they know it. Change the Wi-Fi password when you want that."],
++     ["What if we lose the words?", "Nobody can bring them back, and neither can we. Make a new picture."]
++    ],
++    "more": ["/secret/share/", "Share a secret with every choice", "1, 7 or 30 days, seven drawings, the steps for a Gmail password, a QR code, or no passphrase."],
++    "next": "for-one-person"
++   }
+   },
+   {
+    "id": "login-for-a-client", "group": "secret", "entry": ["secret"], "free": true, "href": "/for/handing-over-logins/",
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 47e82b112..c3a89adde 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -24,6 +24,7 @@
+   "/learn/vaults-and-keys/": ["every-*", "learn-vaults"],
+   "/use-cases/": ["every-*", "use-list", "use-every"],
+   "/use-cases/send-a-password/": ["every-*", "shared*", "secret-*", "use-password", "use-every"],
++  "/use-cases/wifi-for-a-guest/": ["every-*", "shared*", "secret-*", "use-password", "use-wifi", "use-every"],
+   "/use-cases/for-one-person/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-person", "use-every"],
+   "/use-cases/send-a-film/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-film", "use-every"],
+   "/use-cases/send-pictures/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "open-more", "send-*", "home-page", "use-pictures", "use-every"],
+@@ -58,6 +59,6 @@
+   "/for/msps/": ["every-*", "for-msps", "for-every"],
+   "/examples/": ["every-*", "examples", "vault-files"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/phone/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/"],
++ "whole": ["/", "/send/", "/sent/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/phone/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/use-every.json b/website/lang/pt/use-every.json
+index 9385952ee..a4dd3675e 100644
+--- a/website/lang/pt/use-every.json
++++ b/website/lang/pt/use-every.json
+@@ -12,17 +12,21 @@
+  "For one person. Only their key opens it.": "Para uma só pessoa. Só a chave dela a abre.",
+  "Free. For the Google Drive way you sign in with Google.": "Grátis. Para o caminho do Google Drive, entras com a Google.",
+  "Free. No account, for you or for them.": "Grátis. Sem conta, nem para ti nem para a outra pessoa.",
++ "Give a guest the Wi-Fi password": "Dar a palavra-passe do Wi-Fi a uma visita",
+  "Give this to anybody": "Dá isto a quem quiseres",
+  "Harbour-Blue-42": "Harbour-Blue-42",
++ "Harbour-Guest": "Harbour-Guest",
+  "How long can it be?": "Que tamanho pode ter?",
+  "I sent you a secret as a picture. Save the picture, then open it here:": "Enviei-te um segredo numa imagem. Guarda a imagem e depois abre-a aqui:",
+  "In the chat": "No chat",
++ "It goes as a picture. They open it on their phone with the words that you tell them, and copy the password.": "Vai numa imagem. A visita abre-a no telemóvel com as palavras que lhe dizes, e copia a palavra-passe.",
+  "It goes in a picture, or in your own Google Drive. You get a picture to hand over.": "Vai numa imagem, ou para o teu próprio Google Drive. Recebes uma imagem para entregar.",
+  "It opens at once": "Abre logo",
+  "Notes, a report or instructions. They read it as a page in their browser, with nothing to install.": "Notas, um relatório ou instruções. A outra pessoa lê-os como uma página no navegador, sem instalar nada.",
+  "Open an example": "Abrir um exemplo",
+  "Questions": "Perguntas",
+  "Read about security": "Ler sobre segurança",
++ "Seagull-Tea-7": "Seagull-Tea-7",
+  "See them all": "Ver tudo",
+  "Send a film": "Enviar um filme",
+  "Send something to read": "Enviar algo para ler",
+diff --git a/website/lang/pt/use-list.json b/website/lang/pt/use-list.json
+index 4efa5811e..a4b0cdf6e 100644
+--- a/website/lang/pt/use-list.json
++++ b/website/lang/pt/use-list.json
+@@ -2,9 +2,7 @@
+  ". Everything else is free.": ". Tudo o resto é grátis.",
+  "Access key": "Chave de acesso",
+  "Choose one, and do it in your browser. To send a file through our server you need": "Escolhe uma coisa, e faz no teu navegador. Para enviar um ficheiro pelo nosso servidor precisas de",
+- "For the guest": "Para a visita",
+  "Get a report from your agent": "Receber um relatório do teu agente",
+- "Give a guest the Wi-Fi password": "Dar a palavra-passe do Wi-Fi a uma visita",
+  "Give somebody an access key, so that they can send files": "Dar uma chave de acesso a alguém, para que possa enviar ficheiros",
+  "Hand a login to a client": "Entregar a um cliente os dados para entrar",
+  "It encrypts the file, sends it, and gives you one link. The next agent can open the same link.": "Encripta o ficheiro, envia-o, e dá-te um só link. O agente seguinte pode abrir o mesmo link.",
+@@ -13,13 +11,11 @@
+  "One vault": "Um cofre",
+  "Play it": "Jogar",
+  "Report": "Relatório",
+- "Seagull-Tea-7": "Seagull-Tea-7",
+  "Send a file that only one person can open": "Enviar um ficheiro que só uma pessoa consegue abrir",
+  "Send a password or a secret": "Enviar uma palavra-passe ou um segredo",
+  "Send several files together": "Enviar vários ficheiros juntos",
+  "Send the result of a security test": "Enviar o resultado de um teste de segurança",
+  "Several files, or a folder, go as one zip that your browser makes. The other person sees them as a list, and photos as a gallery.": "Vários ficheiros, ou uma pasta, vão num só zip feito pelo teu navegador. A outra pessoa vê-os numa lista, e as fotografias numa galeria.",
+- "Type it, choose how many days it opens, and send the picture. They copy the password from the page.": "Escreve-a, escolhe durante quantos dias abre, e envia a imagem. A visita copia a palavra-passe da página.",
+  "Up to 100 MB. Choose the file, and then \"One person, with their key\" under \"More choices\".": "Até 100 MB. Escolhe o ficheiro, e depois \"Uma só pessoa, com a chave dela\" em \"Mais escolhas\".",
+  "What do you want to do? Send a password, ask somebody for one, send a file that one person can open, or let two AI agents share a secret. One page for each job.": "O que queres fazer? Enviar uma palavra-passe, pedir uma a alguém, enviar um ficheiro que só uma pessoa consegue abrir, ou fazer com que dois agentes de IA partilhem um segredo. Uma página para cada coisa.",
+  "With an access key": "Com chave de acesso",
+diff --git a/website/lang/pt/use-wifi.json b/website/lang/pt/use-wifi.json
+new file mode 100644
+index 000000000..e27c81535
+--- /dev/null
++++ b/website/lang/pt/use-wifi.json
+@@ -0,0 +1,28 @@
++{
++ "A drawing: a Wi-Fi sign, and a note with the name of the network and its password.": "Um desenho: o sinal do Wi-Fi, e uma nota com o nome da rede e a palavra-passe.",
++ "A drawing: a phone with the password on it, and a button to copy it.": "Um desenho: um telemóvel com a palavra-passe, e um botão para a copiar.",
++ "Can I leave out the words?": "Posso não usar palavras secretas?",
++ "Can I stop them using the Wi-Fi later?": "Posso impedir a visita de usar o Wi-Fi mais tarde?",
++ "Can they scan the picture with the camera?": "A visita pode ler a imagem com a câmara?",
++ "Give a guest the Wi-Fi password, without leaving it in the chat, send.sgit.ai": "Dar a palavra-passe do Wi-Fi a uma visita, sem a deixar no chat, send.sgit.ai",
++ "In the browser of their phone. They need no account and no app.": "No navegador do telemóvel. Não precisa de conta nem de aplicação.",
++ "No. It opens only on our page. They save the picture, and choose it there.": "Não. Só abre na nossa página. A visita guarda a imagem, e escolhe-a lá.",
++ "Not with Send. Once they have read the password, they know it. Change the Wi-Fi password when you want that.": "Com o Send, não. Depois de ler a palavra-passe, a visita sabe-a. Quando quiseres, muda a palavra-passe do Wi-Fi.",
++ "Only the password, so that they can paste it. Your browser encrypts it and makes a picture of it.": "Só a palavra-passe, para que a visita a possa colar. O teu navegador encripta-a e faz dela uma imagem.",
++ "Our page opens it for 7 days, and then refuses. A password that they copied keeps working.": "A nossa página abre-a durante 7 dias, e depois recusa. Uma palavra-passe que a visita já copiou continua a funcionar.",
++ "Put it in a picture, and send it in any chat. Tell your guest the words that open it, on a call or at the door.": "Põe-na numa imagem, e envia-a em qualquer chat. Diz à tua visita as palavras que a abrem, numa chamada ou à porta.",
++ "Send a guest your Wi-Fi password as a picture. They open it on their phone with words that you tell them, and copy the password. It is encrypted in your browser. Free, no account.": "Envia a uma visita a palavra-passe do teu Wi-Fi numa imagem. A visita abre-a no telemóvel com as palavras que lhe dizes, e copia a palavra-passe. É encriptada no teu navegador. Grátis, sem conta.",
++ "The Wi-Fi password": "A palavra-passe do Wi-Fi",
++ "The password is there, with a button to copy it. They paste it where the phone asks for the Wi-Fi password.": "A palavra-passe está lá, com um botão para a copiar. A visita cola-a onde o telemóvel pede a palavra-passe do Wi-Fi.",
++ "The picture goes in the chat that you already use. The words go another way: on a call, or when they arrive.": "A imagem vai no chat que já usas. As palavras vão por outro caminho: numa chamada, ou quando a visita chegar.",
++ "They get your picture and this message. The page writes it for you. Tell them the name of the network too, for example Harbour-Guest.": "Recebe a tua imagem e esta mensagem. A página escreve-a por ti. Diz-lhe também o nome da rede, por exemplo Harbour-Guest.",
++ "They give the picture to our page and type the words. Then they copy the password into the settings of their phone.": "Dá a imagem à nossa página e escreve as palavras. Depois copia a palavra-passe para as definições do telemóvel.",
++ "They open it on their phone": "A visita abre-a no telemóvel",
++ "They type the words that you told them": "Escreve as palavras que lhe disseste",
++ "What your guest sees": "O que a tua visita vê",
++ "Who can read the password?": "Quem consegue ler a palavra-passe?",
++ "Whoever has the picture and the words. So never put the words in the same chat as the picture.": "Quem tiver a imagem e as palavras. Por isso, nunca ponhas as palavras no mesmo chat que a imagem.",
++ "Yes: switch off Passphrase. Then whoever has the picture can read the password.": "Sim: desliga Palavras secretas. Então quem tiver a imagem consegue ler a palavra-passe.",
++ "You send it, and tell them the words": "Envias a imagem, e dizes as palavras",
++ "You type the Wi-Fi password": "Escreves a palavra-passe do Wi-Fi"
++}
