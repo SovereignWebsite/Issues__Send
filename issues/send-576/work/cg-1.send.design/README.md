@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-574](../../../send-574/README.md) / [send-576: Letters, the pages: a use case, how it works, when it goes wrong, for agents, in Portuguese](../../README.md)<br>
 > **[Comment on issue #576](https://github.com/SovereignWebsite/Issues__Send/issues/576)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-576/)<br>
-> Pages: **work/cg-1.send.design/README.md**
+> Pages: **work/cg-1.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 Follow-up to [#580](https://github.com/SovereignWebsite/Issues__Send/pull/580) for [#576](https://github.com/SovereignWebsite/Issues__Send/issues/576) P3. This complete patch replaces the previous patch. Apply it once to a clean [send-227-join at 651b8220](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/651b8220342338cab83e47aac29ae0daab897fb4), the [#574](https://github.com/SovereignWebsite/Issues__Send/issues/574) integration build reviewed on 27 December 2026.
