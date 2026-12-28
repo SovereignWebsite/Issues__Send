@@ -1,8 +1,13 @@
-"""Made-up key pages: the good ones must be taken, and every bad one refused or flagged, for the reason given.
+"""Made-up key pages, version 1: the good ones are taken, and every bad one is refused or flagged, for the reason given.
 
-Ana and Rui are made-up people. Every key is made fresh at each run, and none is kept.
+Two sets: the pages of cl-4.send.conductor (679), and the 28 examples of cl-8.send.conductor (680, `../cl-8.send.conductor/
+examples/`), each written again for these bytes and named after its file. Ana, Rui and Mal are made-up people. Every key is
+made new at each run, and none is kept. The key that encrypts is made-up bytes: a reader only ever hashes it.
+
 Run: python3 -m unittest test_keypage.py   (from this folder)
 """
+import hashlib
+import io
 import os
 import unittest
 
@@ -12,19 +17,24 @@ from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 import keypage as kp
 
 NOW = 1798416000            # 28 December 2026, 00:00 UTC
-DAY = kp.DAY
+DAY, HOUR, MIN = kp.DAY, kp.HOUR, kp.MINUTE
 PLACE = "drive:1AnaKeyPageFileId"
 RUI = os.urandom(16)        # Rui's card id: Rui reads Ana's page
+EVERY, MONEY = kp.USE_EVERYDAY, kp.USE_MONEY
 
 
-def key():
-    k = ec.generate_private_key(ec.SECP256R1())
-    point = k.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
-    return os.urandom(16), point, k
+class Card:
+    """A key card v2 of Ana's: a key that encrypts (made-up bytes) and a real key that signs."""
 
+    def __init__(self):
+        self.key = ec.generate_private_key(ec.SECP256R1())
+        self.point = self.key.public_key().public_bytes(Encoding.X962, PublicFormat.UncompressedPoint)
+        self.spki = b"\x30\x82\x02\x22" + os.urandom(546)
+        self.id = kp.card_id(self.spki, self.point)
+        self.fp = hashlib.sha256(self.spki).digest()
 
-def entry(card, uses=kp.USE_EVERYDAY, since=NOW - 100 * DAY, until=0, ended=0, reason=0, label="laptop"):
-    return kp.Entry(card[0], card[1], uses, since, until, ended, reason, label)
+    def entry(self, uses=EVERY, since=NOW - 100 * DAY, until=0, ended=0, reason=0, label="laptop"):
+        return kp.Entry(self.id, self.fp, self.point, uses, since, until, ended, reason, label)
 
 
 class Ana:
@@ -32,83 +42,85 @@ class Ana:
 
     def __init__(self):
         self.page_id = os.urandom(16)
-        self.laptop = key()
-        self.phone = key()
-        self.sequence = 0
+        self.laptop, self.phone, self.day = Card(), Card(), Card()
+        self.sequence, self.last = 0, bytes(32)
 
-    def page(self, entries, signers, made=NOW, fresh=7 * DAY, for_whom=RUI, place=PLACE, flags=0, sequence=None):
+    def page(self, entries, signers, made=NOW, fresh=7 * DAY, for_whom=RUI, place=PLACE, flags=0, sequence=None, previous=None):
         self.sequence = sequence or self.sequence + 1
-        body = kp.write_body(self.page_id, self.sequence, made, made + fresh, place, for_whom, entries, flags)
-        return kp.sign(body, [(s[0], s[2]) for s in signers])
+        prev = previous if previous is not None else (bytes(32) if self.sequence == 1 else self.last)
+        body = kp.write_body(self.page_id, self.sequence, made, made + fresh, prev, place, for_whom, entries, flags)
+        data = kp.sign(body, [(s.id, s.key) for s in signers])
+        self.last = hashlib.sha256(data).digest()
+        return data
 
 
-def rui_knows(ana, state="compared"):
+def rui_knows(ana, state="compared", cards=None):
     c = kp.Contact()
-    c.trusted[ana.laptop[0]] = (ana.laptop[1], state)
+    kp.begin(c, PLACE, ana.page_id, from_compared_card=True)
+    for card in cards or [ana.laptop]:
+        c.trusted[card.id] = (card.spki, card.point, state)
     return c
+
+
+def take(ana, c, data, now=NOW):
+    return kp.read(data, PLACE, RUI, c, now)
 
 
 class Good(unittest.TestCase):
     def test_one_key_in_use(self):
-        ana = Ana()
-        c = rui_knows(ana)
-        result = kp.read(ana.page([entry(ana.laptop)], [ana.laptop]), PLACE, RUI, c, NOW)
-        self.assertEqual(result["facts"][ana.laptop[0]], ["in use", "compared"])
-        self.assertEqual(kp.decide(ana.laptop[0], kp.USE_EVERYDAY, result, c)[0], "go")
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
+        self.assertEqual(kp.decide(ana.laptop.id, EVERY, NOW, NOW, c)[0], "go")
 
     def test_for_everybody(self):
-        ana = Ana()
-        data = ana.page([entry(ana.laptop)], [ana.laptop], for_whom=bytes(16), flags=1)
-        self.assertTrue(kp.read(data, PLACE, os.urandom(16), kp.Contact(), NOW)["fresh"])
+        ana = Ana(); c = rui_knows(ana)
+        kp.read(ana.page([ana.laptop.entry()], [ana.laptop], for_whom=bytes(16), flags=1), PLACE, os.urandom(16), c, NOW)
 
     def test_the_same_page_twice(self):
-        ana = Ana()
-        c = rui_knows(ana)
-        data = ana.page([entry(ana.laptop)], [ana.laptop])
-        kp.read(data, PLACE, RUI, c, NOW)
-        kp.read(data, PLACE, RUI, c, NOW + DAY)
+        ana = Ana(); c = rui_knows(ana); data = ana.page([ana.laptop.entry()], [ana.laptop])
+        take(ana, c, data); take(ana, c, data, NOW + DAY)
+
+    def test_a_gap_in_the_numbers_is_taken(self):
+        """Page 2 was never seen: page 3 cannot be tied to page 1 by `previous`, and is taken on its signatures."""
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
+        ana.page([ana.laptop.entry()], [ana.laptop])
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
 
     def test_ana_replaces_her_laptop_key_and_the_old_one_vouches(self):
-        """The usual change: the old key still works, ends as 'replaced', and signs the page beside the new one."""
-        ana = Ana()
-        c = rui_knows(ana)
-        kp.read(ana.page([entry(ana.laptop)], [ana.laptop]), PLACE, RUI, c, NOW)
-        page = ana.page([entry(ana.laptop, ended=NOW + DAY, reason=1), entry(ana.phone, since=NOW + DAY)],
-                        [ana.laptop, ana.phone], made=NOW + DAY)
-        result = kp.read(page, PLACE, RUI, c, NOW + DAY)
-        self.assertEqual(result["facts"][ana.laptop[0]][0], "ended:replaced")
-        self.assertIn("vouched for by a key that you know", result["facts"][ana.phone[0]])
-        self.assertEqual(kp.decide(ana.laptop[0], kp.USE_EVERYDAY, result, c)[0], "stop")
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
+        take(ana, c, ana.page([ana.laptop.entry(ended=NOW + HOUR, reason=1), ana.phone.entry(since=NOW + HOUR)],
+                              [ana.laptop, ana.phone], made=NOW + HOUR), NOW + HOUR)
+        self.assertEqual(kp.decide(ana.laptop.id, EVERY, NOW + 2 * HOUR, NOW + 2 * HOUR, c)[0], "stop")
+        self.assertIn("vouched for", kp.decide(ana.phone.id, EVERY, NOW + 2 * HOUR, NOW + 2 * HOUR, c)[1])
 
     def test_ana_loses_her_laptop_and_rui_s_next_file_does_not_go_to_the_old_key(self):
-        """The story of part 3. The lost key vouches for nothing, so the new key stays 'new' until it is compared."""
-        ana = Ana()
-        c = rui_knows(ana)
-        kp.read(ana.page([entry(ana.laptop)], [ana.laptop]), PLACE, RUI, c, NOW)
-        page = ana.page([entry(ana.laptop, ended=NOW + DAY, reason=2), entry(ana.phone, since=NOW + DAY)],
-                        [ana.phone], made=NOW + DAY)
-        result = kp.read(page, PLACE, RUI, c, NOW + DAY)
-        self.assertEqual(kp.decide(ana.laptop[0], kp.USE_EVERYDAY, result, c)[0], "stop")
-        self.assertEqual(result["facts"][ana.phone[0]], ["in use", "new on this page"])
-        self.assertEqual(kp.decide(ana.phone[0], kp.USE_EVERYDAY, result, c)[0], "say")
-        self.assertEqual(kp.decide(ana.phone[0], kp.USE_MONEY, result, c)[0], "stop")
+        """The story of part 3. The lost key vouches for nothing: the new key stays 'not compared'."""
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
+        take(ana, c, ana.page([ana.laptop.entry(ended=NOW + HOUR, reason=2), ana.phone.entry(since=NOW + HOUR)],
+                              [ana.phone], made=NOW + HOUR), NOW + HOUR)
+        t = NOW + 2 * HOUR
+        self.assertEqual(kp.decide(ana.laptop.id, EVERY, t, t, c)[0], "stop")
+        self.assertEqual(kp.decide(ana.phone.id, EVERY, t, t, c), ("say", "A new key on this person's key page. You have not compared it yet."))
+        self.assertEqual(kp.decide(ana.phone.id, MONEY, t, t, c)[0], "stop")
 
 
 class MustFail(unittest.TestCase):
-    """Each made-up page here must be refused, with the sentence named."""
+    """Each made-up page here must be refused, with the sentence named, and Rui keeps nothing of it."""
 
     def setUp(self):
-        self.ana = Ana()
-        self.c = rui_knows(self.ana)
-        self.good = self.ana.page([entry(self.ana.laptop)], [self.ana.laptop])
+        self.ana = Ana(); self.c = rui_knows(self.ana)
+        self.good = self.ana.page([self.ana.laptop.entry()], [self.ana.laptop])
 
     def refused(self, data, says, place=PLACE, me=RUI, now=NOW, contact=None):
         contact = contact or self.c
-        before = (contact.last_sequence, dict(contact.seen))
+        before = (contact.last_sequence, dict(contact.seen), contact.page)
         with self.assertRaises(kp.Refused) as e:
             kp.read(data, place, me, contact, now)
         self.assertIn(says, str(e.exception))
-        self.assertEqual(before, (contact.last_sequence, dict(contact.seen)), "a refused page changed what Rui keeps")
+        self.assertEqual(before, (contact.last_sequence, dict(contact.seen), contact.page), "a refused page changed what Rui keeps")
 
     def test_01_cut_short(self):
         self.refused(self.good[:-10], "cut short")
@@ -123,145 +135,345 @@ class MustFail(unittest.TestCase):
         self.refused(self.good[:1] + b"\x02" + self.good[2:], "does not know")
 
     def test_05_one_byte_changed_after_signing(self):
-        bad = bytearray(self.good)
-        bad[20] ^= 1                            # inside the sequence number
+        bad = bytearray(self.good); bad[23] ^= 1        # inside 'made'
         self.refused(bytes(bad), "changed after it was signed")
 
     def test_06_signed_by_a_key_that_is_not_listed(self):
-        mal = key()
-        self.refused(self.ana.page([entry(self.ana.laptop)], [mal]), "does not list")
+        self.refused(self.ana.page([self.ana.laptop.entry()], [Card()]), "does not list")
 
     def test_07_not_signed(self):
-        body = kp.write_body(self.ana.page_id, 1, NOW, NOW + DAY, PLACE, RUI, [entry(self.ana.laptop)])
+        body = kp.write_body(self.ana.page_id, 1, NOW, NOW + DAY, bytes(32), PLACE, RUI, [self.ana.laptop.entry()])
         self.refused(body + b"\x00", "not signed")
 
     def test_08_copied_to_another_place(self):
         self.refused(self.good, "copied from another place", place="drive:1MalsFile")
 
     def test_09_mal_makes_his_own_page_in_his_own_place(self):
-        """Mal has the copied key: he can sign, but not write in Ana's place, and Rui only reads Ana's place."""
-        kp.read(self.good, PLACE, RUI, self.c, NOW)
-        mal_page = self.ana.page([entry(self.ana.laptop)], [self.ana.laptop], place="drive:1MalsFile")
-        self.refused(mal_page, "not the place of this contact", place="drive:1MalsFile")
+        mal = self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], place="drive:1MalsFile")
+        self.refused(mal, "not the place of this contact", place="drive:1MalsFile")
 
     def test_10_another_page_id_in_the_same_place(self):
-        kp.read(self.good, PLACE, RUI, self.c, NOW)
-        other = Ana()
-        other.laptop = self.ana.laptop
-        self.refused(other.page([entry(self.ana.laptop)], [self.ana.laptop], sequence=5), "another key page")
+        other = Ana(); other.laptop = self.ana.laptop
+        self.refused(other.page([self.ana.laptop.entry()], [self.ana.laptop]), "another key page")
 
     def test_11_made_for_somebody_else(self):
         self.refused(self.good, "somebody else", me=os.urandom(16))
 
     def test_12_for_everybody_but_names_a_reader(self):
-        self.refused(self.ana.page([entry(self.ana.laptop)], [self.ana.laptop], flags=1), "whom it is for")
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], flags=1), "whom it is for")
 
     def test_13_an_old_page_put_back(self):
-        """Question 2: whoever can write in Ana's Drive puts back the page from before the laptop was lost."""
-        old = self.good
-        kp.read(old, PLACE, RUI, self.c, NOW)
-        new = self.ana.page([entry(self.ana.laptop, ended=NOW + DAY, reason=2), entry(self.ana.phone)],
-                            [self.ana.phone], made=NOW + DAY)
-        kp.read(new, PLACE, RUI, self.c, NOW + DAY)
-        self.refused(old, "older than one you have already seen", now=NOW + 2 * DAY)
+        take(self.ana, self.c, self.good)
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=2), self.ana.phone.entry()], [self.ana.phone]))
+        self.refused(self.good, "older than one you have already seen")
 
     def test_14_two_pages_with_one_number(self):
-        kp.read(self.good, PLACE, RUI, self.c, NOW)
-        fork = self.ana.page([entry(self.ana.laptop, label="other")], [self.ana.laptop], sequence=1)
-        self.refused(fork, "same number")
+        take(self.ana, self.c, self.good)
+        self.refused(self.ana.page([self.ana.laptop.entry(label="other")], [self.ana.laptop], sequence=1), "same number")
 
     def test_15_an_ended_key_in_use_again(self):
-        ended = self.ana.page([entry(self.ana.laptop, ended=NOW, reason=3), entry(self.ana.phone)], [self.ana.phone])
-        kp.read(ended, PLACE, RUI, self.c, NOW)
-        self.refused(self.ana.page([entry(self.ana.laptop), entry(self.ana.phone)], [self.ana.laptop]),
-                     "in use again")
+        take(self.ana, self.c, self.good)
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=3), self.ana.phone.entry()], [self.ana.phone]))
+        self.refused(self.ana.page([self.ana.laptop.entry(), self.ana.phone.entry()], [self.ana.laptop]), "in use again")
 
     def test_16_a_key_dropped_from_the_page(self):
-        both = self.ana.page([entry(self.ana.laptop), entry(self.ana.phone)], [self.ana.laptop])
-        kp.read(both, PLACE, RUI, self.c, NOW)
-        self.refused(self.ana.page([entry(self.ana.phone)], [self.ana.phone]), "never drops one")
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(), self.ana.phone.entry()], [self.ana.laptop]))
+        self.refused(self.ana.page([self.ana.phone.entry()], [self.ana.phone]), "never drops one")
 
-    def test_17_a_known_key_with_another_point(self):
-        mal = key()
-        self.refused(self.ana.page([(entry((self.ana.laptop[0], mal[1], None)))], [(self.ana.laptop[0], None, mal[2])]),
-                     "not the key on this person's card")
+    def test_17_a_known_card_id_with_another_key_that_signs(self):
+        mal = Card(); mal.id = self.ana.laptop.id; mal.fp = self.ana.laptop.fp
+        self.refused(self.ana.page([mal.entry()], [mal]), "not the key on this person's card")
 
-    def test_18_one_key_twice(self):
-        self.refused(self.ana.page([entry(self.ana.laptop), entry(self.ana.laptop)], [self.ana.laptop]), "twice")
+    def test_18_a_known_card_id_with_another_key_that_encrypts(self):
+        """The fingerprint is the hash of the key, for every key (security, point 2; cl-8 R1)."""
+        bad = self.ana.laptop.entry(); bad.encrypt_fp = hashlib.sha256(b"Mal's key").digest()
+        self.refused(self.ana.page([bad], [self.ana.laptop]), "not the key on this person's card")
 
-    def test_19_dated_in_the_future(self):
-        self.refused(self.ana.page([entry(self.ana.laptop)], [self.ana.laptop], made=NOW + 3 * DAY), "future")
+    def test_19_one_key_twice(self):
+        self.refused(self.ana.page([self.ana.laptop.entry(), self.ana.laptop.entry()], [self.ana.laptop]), "twice")
 
-    def test_20_fresh_for_too_long(self):
-        self.refused(self.ana.page([entry(self.ana.laptop)], [self.ana.laptop], fresh=31 * DAY), "30 days")
+    def test_20_one_key_that_signs_under_two_card_ids(self):
+        other = self.ana.laptop.entry(); other.card_id = os.urandom(16)
+        self.refused(self.ana.page([self.ana.laptop.entry(), other], [self.ana.laptop]), "twice")
 
-    def test_21_ends_before_it_starts(self):
-        self.refused(self.ana.page([entry(self.ana.laptop, until=NOW - 200 * DAY)], [self.ana.laptop]),
-                     "ends before it starts")
+    def test_21_dated_six_minutes_ahead(self):
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], made=NOW + 6 * MIN), "future")
 
-    def test_22_an_end_with_no_reason(self):
-        self.refused(self.ana.page([entry(self.ana.laptop, ended=NOW)], [self.ana.laptop]), "does not add up")
+    def test_22_fresh_for_too_long(self):
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], fresh=31 * DAY), "30 days")
 
-    def test_23_a_label_with_a_direction_character(self):
-        self.refused(self.ana.page([entry(self.ana.laptop, label="pho\u202ene")], [self.ana.laptop]), "hidden")
+    def test_23_ends_before_it_starts(self):
+        self.refused(self.ana.page([self.ana.laptop.entry(until=NOW - 200 * DAY)], [self.ana.laptop]), "ends before it starts")
 
-    def test_24_an_unknown_use(self):
-        self.refused(self.ana.page([entry(self.ana.laptop, uses=4)], [self.ana.laptop]), "use that this version")
+    def test_24_an_end_with_no_reason(self):
+        self.refused(self.ana.page([self.ana.laptop.entry(ended=NOW)], [self.ana.laptop]), "does not add up")
 
-    def test_25_no_keys(self):
+    def test_25_a_label_with_a_direction_character(self):
+        self.refused(self.ana.page([self.ana.laptop.entry(label="pho\u202ene")], [self.ana.laptop]), "hidden")
+
+    def test_26_an_unknown_use(self):
+        self.refused(self.ana.page([self.ana.laptop.entry(uses=4)], [self.ana.laptop]), "use that this version")
+
+    def test_27_no_keys(self):
         self.refused(self.ana.page([], [self.ana.laptop]), "no keys")
 
-    def test_26_signed_twice_by_one_key(self):
-        self.refused(self.ana.page([entry(self.ana.laptop)], [self.ana.laptop, self.ana.laptop]), "signed twice")
+    def test_28_signed_twice_by_one_key(self):
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop, self.ana.laptop]), "signed twice")
+
+    def test_29_the_next_page_does_not_follow(self):
+        """The chain of `previous` (security, point 2; cl-8 R5)."""
+        take(self.ana, self.c, self.good)
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], previous=os.urandom(32)), "does not follow")
+
+    def test_30_page_one_that_names_a_page_before_it(self):
+        self.refused(self.ana.page([self.ana.laptop.entry()], [self.ana.laptop], sequence=1, previous=os.urandom(32)), "which page came before")
+
+    def test_31_no_place_yet(self):
+        self.refused(self.good, "comes with a card that you compared", contact=kp.Contact())
+
+
+class Begins(unittest.TestCase):
+    """How it begins, and a change of place (security, point 5)."""
+
+    def test_only_from_a_compared_card(self):
+        with self.assertRaises(kp.Refused):
+            kp.begin(kp.Contact(), PLACE, os.urandom(16), from_compared_card=False)
+
+    def test_a_new_place_is_loud_and_stops_money_until_compared_again(self):
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry(uses=3)], [ana.laptop]))
+        self.assertEqual(kp.decide(ana.laptop.id, MONEY, NOW, NOW, c)[0], "go")
+        self.assertIn("moved", kp.begin(c, "drive:1NewPlace", ana.page_id, from_compared_card=True))
+        kp.read(ana.page([ana.laptop.entry(uses=3)], [ana.laptop], place="drive:1NewPlace"), "drive:1NewPlace", RUI, c, NOW)
+        self.assertEqual(kp.decide(ana.laptop.id, MONEY, NOW, NOW, c)[0], "stop")
+        self.assertEqual(kp.decide(ana.laptop.id, EVERY, NOW, NOW, c)[0], "go")
+        kp.compared_again(c)
+        self.assertEqual(kp.decide(ana.laptop.id, MONEY, NOW, NOW, c)[0], "go")
+
+
+class Schedule(unittest.TestCase):
+    """The reader looks on its own schedule, not when something is opened (security, point 3)."""
+
+    def test_decide_never_fetches_and_the_look_is_spread(self):
+        ana = Ana(); c = rui_knows(ana); c.last_look = NOW
+        times = {kp.next_look(c, NOW, rnd=lambda x=x: x) for x in (0.0, 0.5, 0.99)}
+        self.assertTrue(all(NOW + 3 * HOUR <= t <= NOW + 9 * HOUR for t in times) and len(times) == 3)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop], fresh=HOUR))
+        self.assertEqual(kp.next_look(c, NOW, rnd=lambda: 0.99), NOW + HOUR, "never later than the page stays fresh")
+
+
+class Own(unittest.TestCase):
+    """Somebody who only wants to stop it (security, point 6): Ana's own reader checks her own page."""
+
+    def test_ana_sees_a_change_that_she_did_not_make(self):
+        ana = Ana()
+        mine = ana.page([ana.laptop.entry()], [ana.laptop])
+        h = hashlib.sha256(mine).digest()
+        self.assertIsNone(kp.check_own(mine, 1, h))
+        self.assertIn("gone", kp.check_own(None, 1, h))
+        self.assertIn("not by this device", kp.check_own(ana.page([ana.laptop.entry(ended=NOW, reason=3)], [ana.laptop]), 1, h))
+        self.assertIn("older", kp.check_own(ana.page([ana.laptop.entry(label="x")], [ana.laptop], sequence=1), 1, h))
+        self.assertIn("no longer reads", kp.check_own(mine[:-5], 1, h))
+
+    def test_for_rui_every_key_ended_stops_money_and_nothing_gets_through(self):
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry(uses=3, ended=NOW, reason=3)], [ana.laptop]))
+        self.assertEqual(kp.decide(ana.laptop.id, MONEY, NOW, NOW, c)[0], "stop")
+        self.assertEqual(kp.decide(ana.laptop.id, EVERY, NOW + MIN, NOW + MIN, c)[0], "stop")
+
+
+class Cl8Examples(unittest.TestCase):
+    """The 28 examples of cl-8.send.conductor (680), on these bytes. The page of fail-01 to fail-24: Ana's laptop key
+    (letters, files), her phone key, and a one-day key; then the laptop key ends at 09:30 on 28 December."""
+
+    def setUp(self):
+        self.ana = Ana(); self.c = rui_knows(self.ana, cards=[self.ana.laptop, self.ana.phone])
+        a = self.ana
+        self.t0 = NOW + 9 * HOUR                     # 28 December, 09:00
+        self.end = self.t0 + 30 * MIN                # the laptop key ends at 09:30
+        self.day_until = NOW + DAY + 12 * HOUR       # the one-day key runs out at noon on the 29th
+        self.page7 = a.page([a.laptop.entry(), a.phone.entry(uses=3, label="phone"), a.day.entry(since=NOW, until=self.day_until, label="one day")],
+                            [a.laptop, a.phone], made=self.t0)
+        take(a, self.c, self.page7, self.t0)
+
+    def ended(self, made=None, fresh=7 * DAY):
+        a = self.ana
+        return a.page([a.laptop.entry(ended=self.end, reason=3), a.phone.entry(uses=3, label="phone"),
+                       a.day.entry(since=NOW, until=self.day_until, label="one day")], [a.phone], made=made or self.end, fresh=fresh)
+
+    def answer(self, card, use, received, now):
+        return kp.decide(card.id, use, received, now, self.c)[0]
+
+    def test_fail_01_after_it_ended(self):
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(self.answer(self.ana.laptop, EVERY, self.end + HOUR, self.end + 2 * HOUR), "stop")
+
+    def test_fail_02_backdated(self):
+        """The thief writes last week's date inside the file. decide() has no place for that date: only when Rui received it."""
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(self.answer(self.ana.laptop, EVERY, self.end + 95 * MIN, self.end + 2 * HOUR), "stop")
+
+    def test_fail_03_replayed_old_page(self):
+        take(self.ana, self.c, self.ended(), self.end)
+        with self.assertRaises(kp.Refused):
+            take(self.ana, self.c, self.page7, self.end + HOUR)
+
+    def test_fail_04_same_serial_changed(self):
+        a = self.ana
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(label="x")], [a.laptop], sequence=1, made=self.t0), self.t0)
+
+    def test_fail_05_signed_by_everyday_key(self):
+        """Not a failure in this design: everyday keys sign the page (question 1 of 679). What 680 stops with a root,
+        this stops with the place and with 'a lost or copied key vouches for nothing': see test_fail_06 and Flagged."""
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(self.answer(self.ana.phone, EVERY, self.end + MIN, self.end + MIN), "go")
+
+    def test_fail_06_new_root(self):
+        """680: another root. Here: another place or page id, which is loud and stops money."""
+        self.assertIn("moved", kp.begin(self.c, "drive:1Other", os.urandom(16), from_compared_card=True))
+        self.assertEqual(self.c.place_state, "changed")
+
+    def test_fail_07_wrong_use(self):
+        self.assertEqual(self.answer(self.ana.laptop, MONEY, self.t0, self.t0), "stop")
+
+    def test_fail_08_key_not_on_page(self):
+        self.assertEqual(self.answer(Card(), MONEY, self.t0, self.t0), "stop")
+
+    def test_fail_09_day_key_next_day(self):
+        t = self.day_until + 3 * HOUR
+        self.assertEqual(self.answer(self.ana.day, EVERY, t, t + HOUR), "stop")
+
+    def test_fail_10_ended_key_vanished(self):
+        a = self.ana
+        take(a, self.c, self.ended(), self.end)
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.phone.entry(uses=3), a.day.entry(since=NOW, until=self.day_until)], [a.phone], made=self.end + HOUR), self.end + HOUR)
+
+    def test_fail_11_stale_for_bank_details(self):
+        later = self.t0 + 8 * DAY
+        self.assertEqual(self.answer(self.ana.phone, MONEY, later, later), "stop")
+
+    def test_fail_12_issued_in_future(self):
+        with self.assertRaises(kp.Refused):
+            take(self.ana, self.c, self.ended(made=self.t0 + HOUR), self.t0)
+
+    def test_fail_13_sealed_for_someone_else(self):
+        with self.assertRaises(kp.Refused):
+            kp.read(self.ended(), PLACE, os.urandom(16), self.c, self.end)
+
+    def test_fail_14_stale_photo_key_not_on_page(self):
+        """680 refuses. Here a picture goes on, with 'It may not be them': the claim of who sent it is not given.
+        One line to change in decide(), if security wants a stop."""
+        later = self.t0 + 40 * DAY
+        self.assertEqual(kp.decide(Card().id, EVERY, later, later, self.c), ("say", "This key is not on this person's key page. It may not be them."))
+
+    def test_fail_15_stale_photo_ended_key(self):
+        take(self.ana, self.c, self.ended(fresh=DAY), self.end)
+        later = self.end + 40 * DAY
+        self.assertEqual(self.answer(self.ana.laptop, EVERY, later, later), "stop")
+
+    def test_fail_16_ended_key_past_until(self):
+        a = self.ana
+        p = a.page([a.laptop.entry(ended=self.end, reason=3), a.phone.entry(uses=3), a.day.entry(since=NOW, until=self.day_until, ended=self.day_until + DAY, reason=4)],
+                   [a.phone], made=self.day_until + DAY)
+        take(a, self.c, p, self.day_until + DAY)
+        self.assertEqual(self.answer(a.day, EVERY, self.day_until + HOUR, self.day_until + DAY), "stop")
+
+    def test_fail_17_ended_key_before_from(self):
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(self.answer(self.ana.laptop, EVERY, NOW - 200 * DAY, self.end), "stop")
+
+    def test_fail_18_unknown_state(self):
+        a = self.ana
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(ended=self.t0, reason=9), a.phone.entry()], [a.phone], made=self.t0), self.t0)
+
+    def test_fail_19_key_listed_twice(self):
+        a = self.ana
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(), a.laptop.entry(), a.phone.entry()], [a.phone], made=self.t0), self.t0)
+
+    def test_fail_20_root_key_swapped(self):
+        """680: the root's key beside its fingerprint. Here: a card's key beside its card id."""
+        a = self.ana; mal = Card(); mal.id = a.phone.id
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(), mal.entry(), a.day.entry(since=NOW, until=self.day_until)], [mal], made=self.t0), self.t0)
+
+    def test_fail_21_identity_not_root(self):
+        """680: identity.id is not the root. Here: the page id is not the one that came with the card."""
+        other = Ana(); other.laptop = self.ana.laptop
+        with self.assertRaises(kp.Refused):
+            take(other, self.c, other.page([self.ana.laptop.entry()], [self.ana.laptop], sequence=9, made=self.t0), self.t0)
+
+    def test_fail_22_use_as_a_string(self):
+        a = self.ana
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(uses=0x41)], [a.laptop], made=self.t0), self.t0)
+
+    def test_fail_23_ended_key_back_in_use(self):
+        a = self.ana
+        take(a, self.c, self.ended(), self.end)
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry(), a.phone.entry(uses=3), a.day.entry(since=NOW, until=self.day_until)], [a.phone], made=self.end + HOUR), self.end + HOUR)
+
+    def test_fail_24_sealed_for_nobody(self):
+        a = self.ana
+        with self.assertRaises(kp.Refused):
+            take(a, self.c, a.page([a.laptop.entry()], [a.laptop], for_whom=bytes(16), made=self.t0), self.t0)
+
+    def test_pass_1_new_page(self):
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(self.answer(self.ana.phone, MONEY, self.end + MIN, self.end + MIN), "go")
+
+    def test_pass_2_before_it_ended(self):
+        take(self.ana, self.c, self.ended(), self.end)
+        self.assertEqual(kp.decide(self.ana.laptop.id, EVERY, self.t0, self.end + HOUR, self.c),
+                         ("say", "This came before the key ended (maybe copied). The key has ended since."))
+
+    def test_pass_3_stale_for_a_photo(self):
+        later = self.t0 + 8 * DAY
+        self.assertEqual(self.answer(self.ana.phone, EVERY, later, later), "say")
+
+    def test_pass_4_sealed_for_rui(self):
+        take(self.ana, self.c, self.ended(), self.end)
 
 
 class Flagged(unittest.TestCase):
     """Pages that are taken, but must not say more than they can."""
 
     def setUp(self):
-        self.ana = Ana()
-        self.c = rui_knows(self.ana)
+        self.ana = Ana(); self.c = rui_knows(self.ana)
 
     def test_an_out_of_date_page_still_ends_keys_but_says_no_more(self):
-        page = self.ana.page([entry(self.ana.laptop, uses=3)], [self.ana.laptop], fresh=DAY)
-        result = kp.read(page, PLACE, RUI, self.c, NOW + 2 * DAY)
-        self.assertFalse(result["fresh"])
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_EVERYDAY, result, self.c)[0], "say")
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_MONEY, result, self.c)[0], "stop")
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(uses=3)], [self.ana.laptop], fresh=DAY))
+        t = NOW + 2 * DAY
+        self.assertEqual(kp.decide(self.ana.laptop.id, EVERY, t, t, self.c)[0], "say")
+        self.assertEqual(kp.decide(self.ana.laptop.id, MONEY, t, t, self.c)[0], "stop")
 
     def test_a_handover_by_a_key_that_may_be_copied_vouches_for_nothing(self):
-        """Mal has the copied laptop key and Ana's Drive: he adds his key and signs with the copied one."""
-        mal = key()
-        page = self.ana.page([entry(self.ana.laptop, ended=NOW, reason=3), entry(mal)], [self.ana.laptop, mal])
-        result = kp.read(page, PLACE, RUI, self.c, NOW)
-        self.assertNotIn("vouched for by a key that you know", result["facts"][mal[0]])
-        self.assertEqual(kp.decide(mal[0], kp.USE_MONEY, result, self.c)[0], "stop")
+        mal = Card()
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=3), mal.entry(since=NOW)], [self.ana.laptop, mal]))
+        self.assertNotIn("vouched", kp.decide(mal.id, EVERY, NOW + MIN, NOW + MIN, self.c)[1])
+        self.assertEqual(kp.decide(mal.id, MONEY, NOW + MIN, NOW + MIN, self.c)[0], "stop")
 
     def test_money_needs_a_fresh_page_the_money_use_and_a_compared_key(self):
-        page = self.ana.page([entry(self.ana.laptop)], [self.ana.laptop])
-        result = kp.read(page, PLACE, RUI, self.c, NOW)
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_MONEY, result, self.c)[0], "stop")
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry()], [self.ana.laptop]))
+        self.assertEqual(kp.decide(self.ana.laptop.id, MONEY, NOW, NOW, self.c)[0], "stop")
         together = rui_knows(self.ana, "together")
-        page = self.ana.page([entry(self.ana.laptop, uses=3)], [self.ana.laptop])
-        result = kp.read(page, PLACE, RUI, together, NOW)
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_MONEY, result, together)[0], "stop")
-        result = kp.read(page, PLACE, RUI, self.c, NOW)
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_MONEY, result, self.c)[0], "go")
+        take(self.ana, together, self.ana.page([self.ana.laptop.entry(uses=3)], [self.ana.laptop]))
+        self.assertEqual(kp.decide(self.ana.laptop.id, MONEY, NOW, NOW, together)[0], "stop")
 
-    def test_past_its_end_date(self):
-        page = self.ana.page([entry(self.ana.laptop, until=NOW - DAY)], [self.ana.laptop])
-        result = kp.read(page, PLACE, RUI, self.c, NOW)
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_EVERYDAY, result, self.c)[0], "stop")
+    def test_a_clock_set_back_cannot_let_an_ended_key_through(self):
+        """Security, point 9. Rui's clock was set back a day: what he receives now looks older than the end."""
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=3), self.ana.phone.entry()], [self.ana.phone]))
+        wrong = NOW - DAY
+        self.assertEqual(kp.decide(self.ana.laptop.id, EVERY, wrong, wrong, self.c)[0], "stop")
+        self.assertIn("clock looks wrong", kp.decide(self.ana.phone.id, MONEY, wrong, wrong, self.c)[1])
 
-    def test_offline(self):
-        """Question 3: the page does not answer. A picture goes on, with a sentence. Money stops."""
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_EVERYDAY, None, self.c)[0], "say")
-        self.assertEqual(kp.decide(self.ana.laptop[0], kp.USE_MONEY, None, self.c)[0], "stop")
-
-    def test_a_key_not_on_the_page(self):
-        page = self.ana.page([entry(self.ana.laptop)], [self.ana.laptop])
-        result = kp.read(page, PLACE, RUI, self.c, NOW)
-        self.assertEqual(kp.decide(os.urandom(16), kp.USE_MONEY, result, self.c)[0], "stop")
+    def test_nothing_looked_at_yet(self):
+        self.assertEqual(kp.decide(self.ana.laptop.id, EVERY, NOW, NOW, self.c)[0], "say")
+        self.assertEqual(kp.decide(self.ana.laptop.id, MONEY, NOW, NOW, self.c)[0], "stop")
 
 
 if __name__ == "__main__":
