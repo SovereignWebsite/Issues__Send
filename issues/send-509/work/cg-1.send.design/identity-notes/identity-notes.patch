@@ -1,0 +1,93 @@
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index b894948..8fd55bc 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -99,2 +99,10 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and
+     const entries = [
++        ['localStorage', 'send.sgit.ai.accts', 'Identities saved in this browser'],
++        ['localStorage', 'send.sgit.ai.acct.here', 'Default identity for new tabs'],
++        ['localStorage', 'send.sgit.ai.acct.tabs', 'When temporary identities were last used'],
++        ['localStorage', 'send.sgit.ai.acct.ended', 'Notice that an identity expired'],
++        ['sessionStorage', 'send.sgit.ai.acct.tab', 'Temporary identity for this tab only'],
++        ['sessionStorage', 'send.sgit.ai.acct.chosen', 'Saved identity chosen for this tab'],
++        ['sessionStorage', 'send.sgit.ai.acct.out', 'Keep this tab signed out'],
++        ['sessionStorage', 'send.sgit.ai.acct.swept', 'Notice that a temporary identity was removed'],
+         ['localStorage', 'send.sgit.ai.api-base', 'Alternative source for the Send API'],
+@@ -114,2 +122,3 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and
+             for (const [scope, name] of rows) window[scope].setItem(name, 'sample-note')
++            sessionStorage.setItem('send.sgit.ai.acct.chosen.private-name', 'sample-note')
+             sessionStorage.setItem('send.sgit.ai.contact.extra', 'sample-note')
+@@ -127,3 +136,3 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and
+         assert.ok((await panel.innerText()).includes(translate('Other entry')))
+-        assert.doesNotMatch(await panel.innerHTML(), /sample-note|contact[.]extra/)
++        assert.doesNotMatch(await panel.innerHTML(), /sample-note|private-name|contact[.]extra/)
+         assert.ok(await page.evaluate(rows => rows.every(([scope, name]) => window[scope].getItem(name) === 'sample-note'), entries))
+@@ -209,2 +218,5 @@ for (const ends of ['never', 'tab']) test('account ' + ends + ' keeps its counts
+         assert.deepEqual(await totals(page), ['1', '0'])          // #605: an identity has its key from the start; none of the browser's own
++        const panel = page.locator('#browser-notes')
++        const expected = ends === 'tab' ? 'Temporary identity for this tab only' : 'Saved identity chosen for this tab'
++        assert.ok((await panel.innerText()).includes(expected))
+         assert.match(await page.innerText('#key-counts h3'), ends === 'tab' ? /in this tab/ : /this account/)
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index f177b8c..500e739 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -105,4 +105,10 @@ function browserNotes(accountKeys, tabOnly) {
+         ['sgit.send.ui.design', 'Home page design'],
+-        ['send.sgit.ai.acct.here', 'Account to use in this browser'],
+-        ['send.sgit.ai.acct.tab', 'Account to use in this tab'],
++        ['send.sgit.ai.accts', 'Identities saved in this browser'],
++        ['send.sgit.ai.acct.here', 'Default identity for new tabs'],
++        ['send.sgit.ai.acct.tabs', 'When temporary identities were last used'],
++        ['send.sgit.ai.acct.ended', 'Notice that an identity expired'],
++        ['send.sgit.ai.acct.tab', 'Temporary identity for this tab only'],
++        ['send.sgit.ai.acct.chosen', 'Saved identity chosen for this tab'],
++        ['send.sgit.ai.acct.out', 'Keep this tab signed out'],
++        ['send.sgit.ai.acct.swept', 'Notice that a temporary identity was removed'],
+         ['send.sgit.ai.pass-on', 'Note for the next page'],
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 53260dc..174cd7c 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -158,2 +158,3 @@ details + .row-actions { margin-top: var(--sg-sp-3); }
+ .kv { display: grid; gap: var(--sg-sp-1) var(--sg-sp-4); grid-template-columns: max-content 1fr; font-size: var(--sg-fs-small); }
++#browser-notes li > span.muted { white-space: nowrap; }
+ #key-counts li { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(45%); align-items: baseline; gap: var(--sg-sp-3); padding: var(--sg-sp-2) 0; }
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index 3e3ca9f..2d6e7bb 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -6,4 +6,2 @@
+  "A vault key that is not written down somewhere else is a vault that is lost.": "Uma chave de cofre que não está escrita noutro lado é um cofre perdido.",
+- "Account to use in this browser": "Conta a usar neste navegador",
+- "Account to use in this tab": "Conta a usar neste separador",
+  "Alternative source for the Send API": "Origem alternativa da API do Send",
+@@ -15,2 +13,3 @@
+  "Count unavailable": "Não foi possível contar",
++ "Default identity for new tabs": "Identidade predefinida para novos separadores",
+  "Everything is removed": "Está tudo tirado",
+@@ -21,2 +20,3 @@
+  "How Send reads settings and notes": "Como o Send lê as definições e as notas",
++ "Identities saved in this browser": "Identidades guardadas neste navegador",
+  "If you open a page of Send in this browser again, it gets a new random number for counting visits, and you can pause that on": "Se abrires de novo uma página do Send neste navegador, ela recebe um novo número aleatório para contar visitas, e podes pausar isso em",
+@@ -25,2 +25,3 @@
+  "Keep it": "Deixar ficar",
++ "Keep this tab signed out": "Manter a sessão terminada neste separador",
+  "Keyring for files, vaults and access": "Porta-chaves para ficheiros, cofres e acesso",
+@@ -37,2 +38,4 @@
+  "Nothing stored here.": "Não há nada guardado aqui.",
++ "Notice that a temporary identity was removed": "Aviso de que uma identidade temporária foi removida",
++ "Notice that an identity expired": "Aviso de que uma identidade expirou",
+  "Other entry": "Outra entrada",
+@@ -50,2 +53,3 @@
+  "Save the keyring": "Guardar o porta-chaves",
++ "Saved identity chosen for this tab": "Identidade guardada escolhida para este separador",
+  "See what this browser keeps": "Ver o que este navegador guarda",
+@@ -57,2 +61,3 @@
+  "Storage name": "Nome no armazenamento",
++ "Temporary identity for this tab only": "Identidade temporária só para este separador",
+  "The browser gives no date for when each setting or note was saved. Values and unfamiliar names stay hidden.": "O navegador não indica a data em que cada definição ou nota foi guardada. Os valores e os nomes desconhecidos ficam ocultos.",
+@@ -74,2 +79,3 @@
+  "What you copied: copy something else now.": "O que copiaste: copia agora outra coisa.",
++ "When temporary identities were last used": "Última utilização das identidades temporárias",
+  "Without it you can send only what is free. If you got it as a picture, that picture brings it back, until its end date.": "Sem ela só podes enviar o que é grátis. Se a recebeste numa imagem, essa imagem trá-la de volta, até à data em que acaba.",
