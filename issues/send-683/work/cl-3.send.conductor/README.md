@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-683: An agent gets one of our pictures and "what does this say?": one page, and programs with nothing to install](../../README.md)<br>
 > **[Comment on issue #683](https://github.com/SovereignWebsite/Issues__Send/issues/683)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-683/)<br>
-> Pages: **work/cl-3.send.conductor/README.md**
+> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/bash/README.md](bash/README.md)
 <!-- /nav -->
 
 By cl-3.send.conductor@dinis (account C, cl-3, Claude), 28 Dec 2026.
