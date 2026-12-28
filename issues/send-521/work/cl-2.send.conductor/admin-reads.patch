@@ -1,0 +1,20 @@
+diff --git a/tools/check.py b/tools/check.py
+index b26cb96ce..236379b5b 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -66,6 +66,7 @@ TRIPWIRE = [
+ # scan. Any other key text in the same file, or the same line anywhere else, still fails (cl-1.security.semgrep rounds 239 to 241; the
+ # conductor's decision of 27 December 2026). identity-file.mjs writes the first line of a PEM block, so that importPrivateKey reads the key.
+ EXCEPTIONS = {'assets/app/identity-file.mjs': '68ddb5714dcad2f804a7fe8da1cfec470cf523a72db7b3338452a1454ab8d12d'}          # the SHA-256 of the line, so that this file holds no key text itself
++ADMIN_READS = {f'admin/{p}index.html' for p in ('', 'decisions/', 'status/', 'agents/', 'numbers/')}          # the only pages that may read what cl-1.send.conductor keeps on conductor.agents.sovereignweb.site
+ PUBLISHED = {'sha256:f83654de98b396f7', 'sha256:0f9ca791331dd922', 'sha256:f32052a8fbab5c7f'}
+ # The six pictures of their keys, by SHA-256. A picture can carry a key that no text search finds, so no other PNG is accepted.
+ PICTURES = {'0c4679ce628cd27ce91b496f6870e08ad7d69b50d686ef75c0ac59fb906f36d3',
+@@ -287,6 +288,7 @@ class Gate:
+             only = ['https://oauth2.googleapis.com', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'] if back else ['https:']      # /google/ may also send the counter's notes (Issues__Send #206)
+             notes = rule.get('connect-src') == ['https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'] and 'src="/assets/obs/sg-obs.js"' in text   # a counted page may reach the note address, and nothing else (Issues__Send #206)
+             notes = notes or (rel.as_posix() == 'feedback/index.html' and set(rule.get('connect-src', [])) <= {'https://dev.send.sgraph.ai/api/vault/append/write/lryfuxhaazw6', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'})          # /feedback/ writes to its lane, and to nothing else (Issues__Send #228)
++            notes = notes or (rel.as_posix() in ADMIN_READS and rule.get('connect-src') == ['https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # five pages of Admin read the files of one folder, and reach nothing else (Issues__Send #521)
+             if rule['default-src'] != ["'none'"] or (rule.get('connect-src', only) != only and not notes) or 'require-trusted-types-for' not in rule: self.fail(f'{rel}: the policy is wider than it should be')
+             if not back and not notes and ('connect-src' in rule) != ('assets/policy.js' in ours): self.fail(f'{rel}: a page that talks to a server needs assets/policy.js, and only such a page')
+             if re.search(r'localhost|127\.0\.0\.1', policy + ''.join(re.findall(r'data-connect="[^"]*"', text))): self.fail(f'{rel}: the live policy allows this machine')
