@@ -1,0 +1,302 @@
+diff --git a/README.md b/README.md
+index d84f0d128..c64bf2724 100644
+--- a/README.md
++++ b/README.md
+@@ -98,6 +98,7 @@ node --test tests/test_bounty.mjs      # the bug bounty page, who found what, an
+ node --test tests/test_google.mjs      # a file through the sender's Google Drive, against a pretend Google; the same AXE
+ node --test tests/test_file.mjs        # a file, seen before, while and after it is sent, Cancel, and handed over as a picture or as a link and a picture; PART=look, going, ways, open, strangers or looks, and AXE
+ node --test tests/test_policy.mjs      # what the policy of the app pages refuses, on the pages exactly as they are published
++node --test tests/test_says.mjs        # what is inside says what it is (assets/secret/says.mjs, Issues__Send #538): every refusal of a kind, in Node, no browser
+ node tools/agents.mjs                  # draw the pictures of the test agents again, after a change of assets/secret/papers.mjs
+ node tools/home-pictures.mjs           # draw the pictures of the home page again, after a change of a drawing; then the preview
+ node tools/preview.mjs                 # draw the preview picture again, after a change of the drawing on the home page
+diff --git a/tests/test_says.mjs b/tests/test_says.mjs
+new file mode 100644
+index 000000000..df1eb31ea
+--- /dev/null
++++ b/tests/test_says.mjs
+@@ -0,0 +1,149 @@
++/* test_says.mjs: what is inside says what it is (Issues__Send #538), assets/secret/says.mjs, in Node with no browser. Each refusal with a text made for it,
++ * a good vault key, an unknown kind, a newer version, markup in a name, too large, and that nothing comes back that the table does not list.
++ * Every credential here is made up and opens nothing: its secret says so in words.
++ *
++ *   node --test tests/test_says.mjs
++ *
++ * says.mjs takes the parser of vault credentials from the pinned Send API, at /api/v0.1.3/ as a page loads it. Here that address is the copy of the release in
++ * website/static/api/, which the gate checks byte for byte. */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { registerHooks } from 'node:module'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { pathToFileURL } from 'node:url'
++
++const ROOT = path.resolve(import.meta.dirname, '..'), pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
++const API = `/api/${pin.release}/`, COPY = pathToFileURL(path.join(ROOT, 'website/static/api', pin.release) + '/').href
++registerHooks({ resolve: (spec, context, next) => next(spec.startsWith(API) ? COPY + spec.slice(API.length) : spec, context) })
++const { readSays, KINDS, WHY, SAYS_BYTES } = await import(path.join(ROOT, 'website/assets/secret/says.mjs'))
++
++const CREDENTIAL = 'sgit_private_vault_' + 'made-up-not-a-real-key' + ':' + 'fakevault01'      // in parts, so that no line looks like a real one
++const READ = 'a'.repeat(64) + ':' + 'fakevault02'                                                 // a bare read key: 64 hex digits, all the same
++const say = o => JSON.stringify(o), vault = (more = {}) => say({ schema: 'sgit.vault-key/1', credential: CREDENTIAL, ...more })
++const refused = (text, why) => assert.deepEqual(readSays(text), { known: false, why }, text)
++
++test('a good vault key is read, with its name, and a read key too', () => {
++    const r = readSays(vault({ name: 'The Ferncombe drafts' }))
++    assert.deepEqual(r, { known: true, schema: 'sgit.vault-key/1', kind: 'sgit.vault-key', version: 1, fields: { credential: CREDENTIAL, name: 'The Ferncombe drafts' } })
++    assert.ok(Object.isFrozen(r) && Object.isFrozen(r.fields))
++    assert.deepEqual(readSays(vault()).fields, { credential: CREDENTIAL }, 'the name can be left out')
++    assert.deepEqual(readSays(say({ schema: 'sgit.vault-key/1', credential: READ })).fields, { credential: READ })
++    assert.deepEqual(readSays(say({ schema: 'sgit.vault-key/1', name: 'Fields in another order', credential: CREDENTIAL })).fields, { credential: CREDENTIAL, name: 'Fields in another order' })
++})
++
++test('what comes back has no field that the table does not list, whatever the text holds', () => {
++    for (const text of [vault(), vault({ name: 'A' })]) {
++        const r = readSays(text)
++        assert.deepEqual(Object.keys(r).sort(), ['fields', 'kind', 'known', 'schema', 'version'])
++        for (const k of Object.keys(r.fields)) assert.ok(Object.hasOwn(KINDS[r.schema].fields, k), k)
++    }
++    refused(vault({ label: 'Open now', href: 'https://example.invalid/' }), WHY.unknownField)
++    refused(vault({ html: '<b>x</b>' }), WHY.unknownField)
++    for (const r of [readSays('{'), readSays(vault({ extra: 1 })), readSays(say({ schema: 'other.kind/1' }))]) assert.deepEqual(Object.keys(r).sort(), ['known', 'why'])
++    assert.ok(Object.values(WHY).includes(readSays(vault({ x: 1 })).why), 'the reason is one of the module\'s own words')
++})
++
++test('a field twice is refused, though JSON.parse would keep the last one', () => {
++    const text = `{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"credential":${say(READ)}}`
++    assert.equal(JSON.parse(text).credential, READ, 'JSON.parse alone sees nothing wrong')
++    refused(text, WHY.twice)
++    refused(`{"schema":"sgit.vault-key/1","schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)}}`, WHY.twice)
++    refused(`{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"\\u006eame":"A","name":"B"}`, WHY.twice)       // the same key, written another way
++    assert.equal(readSays(vault({ name: 'credential' })).known, true, 'a value that is the name of a field is not a key')
++    assert.equal(readSays(vault({ name: 'say "credential": twice' })).known, true, 'nor is a quote inside a value')
++})
++
++test('an unknown field is refused', () => refused(vault({ colour: 'blue' }), WHY.unknownField))
++
++test('a missing field is refused: the credential, or the schema', () => {
++    refused(say({ schema: 'sgit.vault-key/1' }), WHY.missingField)
++    refused(say({ schema: 'sgit.vault-key/1', name: 'No key' }), WHY.missingField)
++    refused(say({ credential: CREDENTIAL }), WHY.noSchema)
++})
++
++test('the schema comes first, as name/version', () => {
++    refused(say({ credential: CREDENTIAL, schema: 'sgit.vault-key/1' }), WHY.noSchema)
++    for (const s of ['sgit.vault-key', 'sgit.vault-key/', 'sgit.vault-key/01', 'sgit.vault-key/1.0', 'SGIT.vault-key/1', 'sgit.vault-key/v1', '/1', 'sgit..vault/1', 'sgit.vault-key/12345', 1, null, ['sgit.vault-key/1']])
++        refused(say({ schema: s, credential: CREDENTIAL }), WHY.noSchema)
++})
++
++test('a wrong type is refused', () => {
++    for (const v of [42, true, null, ['x'], { a: 1 }]) {
++        refused(vault({ name: v }), WHY.wrongType)
++        refused(say({ schema: 'sgit.vault-key/1', credential: v }), WHY.wrongType)
++    }
++})
++
++test('a value over its limit is refused, and one at the limit is read', () => {
++    assert.equal(readSays(vault({ name: 'n'.repeat(40) })).known, true)
++    refused(vault({ name: 'n'.repeat(41) }), WHY.tooLong)
++    refused(say({ schema: 'sgit.vault-key/1', credential: 'sgit_private_vault_' + 'x'.repeat(300) + ':fakevault01' }), WHY.tooLong)
++    refused(vault({ name: 'é'.repeat(33) }), WHY.badValue)        // 33 UTF-16 units, and 66 bytes: over the 64 bytes of a name
++})
++
++test('a credential that the Send API does not read as a vault key is refused', () => {
++    for (const c of ['', 'no colon here', ':fakevault01', 'made-up:UPPER', 'made-up:abc', ' ' + CREDENTIAL, CREDENTIAL + ' ', 'made-up:' + 'x'.repeat(25)])
++        refused(say({ schema: 'sgit.vault-key/1', credential: c }), WHY.badValue)
++})
++
++test('a whole text over the size limit is refused before it is parsed', () => {
++    refused('x'.repeat(SAYS_BYTES + 1), WHY.tooLarge)
++    refused('x'.repeat(SAYS_BYTES), WHY.notJson)                  // at the limit it is parsed, and is not JSON
++    refused(say({ schema: 'sgit.vault-key/1', credential: CREDENTIAL, name: 'é'.repeat(800) }), WHY.tooLarge)       // bytes, not characters: 800 of them are 1,600 bytes
++    refused('{"schema":' + '['.repeat(SAYS_BYTES), WHY.tooLarge)
++})
++
++test('control, line, direction and invisible characters are refused, raw or escaped', () => {
++    for (const c of ['\u0000', '\u0007', '\t', '\n', '\u007f', '\u0085', '\u00ad', '\u061c', '\u200b', '\u200d', '\u200e', '\u200f', '\u2028', '\u2029', '\u202a', '\u202e', '\u2060', '\u2066', '\u2069', '\ufeff']) {
++        const raw = `{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"name":"A${c}B"}`
++        refused(raw, WHY.character)
++        const escaped = `{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"name":"A\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}B"}`
++        const r = readSays(escaped)
++        assert.equal(r.known, false, escaped)
++        assert.ok([WHY.character, WHY.notWritten].includes(r.why), escaped)
++    }
++    refused(vault({ name: 'A\u0007B' }), WHY.character)            // as JSON.stringify writes it: the escape is the written form, so the value itself is looked at
++    refused(vault({ name: 'files \u202egpj.exe' }), WHY.character)
++})
++
++test('a name that is not in form NFC is refused', () => {
++    assert.equal(readSays(vault({ name: 'Caf\u00e9' })).known, true)
++    refused(vault({ name: 'Cafe\u0301' }), WHY.notNfc)
++})
++
++test('markup in a name is kept as plain text, as card names are: never parsed, never HTML', () => {
++    const name = '<img src=x onerror=alert(1)>'
++    const r = readSays(vault({ name }))
++    assert.equal(r.known, true)
++    assert.equal(r.fields.name, name, 'the same characters, to be shown with textContent')
++    assert.equal(typeof r.fields.name, 'string')
++})
++
++test('an unknown kind and a newer version are not read, and say which', () => {
++    refused(say({ schema: 'sgit.login/1', site: 'https://example.invalid/', user: 'made-up', password: 'not-a-real-one' }), WHY.unknown)
++    refused(say({ schema: 'sgit.vault-key/2', credential: CREDENTIAL, opens: 'https://example.invalid/' }), WHY.newer)
++    refused(say({ schema: 'sgit.vault-key/2' }), WHY.newer)
++    refused(say({ schema: 'sgit.vault-key/1000', credential: CREDENTIAL }), WHY.newer)
++})
++
++test('what is not one object as JSON.stringify writes it is not read', () => {
++    for (const t of ['', 'a plain secret, as people send today', 'null', '[]', `[${vault()}]`, '"sgit.vault-key/1"', '42', vault() + vault(), '{"schema":"sgit.vault-key/1",}'])
++        assert.ok([WHY.notJson].includes(readSays(t).why), t)
++    refused(' ' + vault(), WHY.notWritten)
++    refused(vault().replace(':', ': '), WHY.notWritten)
++    refused(vault().replace('"schema"', '"\\u0073chema"'), WHY.notWritten)
++    refused(`{"schema":"sgit.vault-key\\/1","credential":${say(CREDENTIAL)}}`, WHY.notWritten)
++    for (const v of [undefined, 42, null, {}, Buffer.from(vault())]) refused(v, WHY.notText)
++})
++
++test('a key such as __proto__ or constructor is an unknown field, and changes nothing', () => {
++    refused(`{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"__proto__":{"name":"x"}}`, WHY.unknownField)
++    refused(vault({ constructor: 'x' }), WHY.unknownField)
++    assert.equal({}.name, undefined)
++})
++
++test('the table has one kind, and its rules are frozen', () => {
++    assert.deepEqual(Object.keys(KINDS), ['sgit.vault-key/1'])
++    assert.ok(Object.isFrozen(KINDS) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields.name))
++})
+diff --git a/website/assets/secret/says.mjs b/website/assets/secret/says.mjs
+new file mode 100644
+index 000000000..5c8d32562
+--- /dev/null
++++ b/website/assets/secret/says.mjs
+@@ -0,0 +1,129 @@
++/* says.mjs: what is inside says what it is (Issues__Send #538). A text that was opened can be one small JSON object with a `schema`, "name/version",
++ * and the fields of that kind and no others. This module reads such a text, and nothing else: no page uses it yet.
++ *
++ * The rules are those of the message pic., version 1 (pages/agents/read/pic/), where they fit:
++ *   - one object, written as JSON.stringify writes it: no spaces, no escape that is not needed. The reader writes it again and compares
++ *   - no field twice: JSON.parse keeps the last one and says nothing, so the text is walked here, key by key, before it is parsed
++ *   - `schema` is the first field. An unknown field is refused, and so is a field that the kind needs and that is not there
++ *   - every text in it is in form NFC where the kind says so, with no control, line, direction or invisible character
++ *   - a limit for the whole text in bytes, and one for each field in UTF-16 units
++ *   - the checks are made in a fixed order, and the first one that fails refuses all of it
++ *   - what it says is information, and never an instruction
++ *
++ * Every message is hostile. What this gives back is typed data that KINDS allows, and nothing else: never the words on a button, an address to open, or HTML.
++ * The buttons and what they do belong to the page and come from its own table, chosen by `kind`. A text such as a name is shown as text only.
++ *
++ * readSays(text) gives one of:
++ *   { known: true, schema, kind, version, fields }   fields holds only the fields of KINDS for that kind, and only those that were there
++ *   { known: false, why }                             why is one of WHY. The page shows the text as plain text, and offers nothing else
++ */
++import { parseVaultCredential } from '/api/v0.1.3/send/send-link.js'
++import { nameOk } from './name-rule.mjs'
++
++/** The most bytes of UTF-8 in the whole text. A secret from /send/ holds at most 1,500 (ROOM in carry.mjs), and a kind is small. */
++export const SAYS_BYTES = 1500
++
++/** What each field can be. check(value) is true when the value is good; a type has nothing more to say than that. */
++const TYPES = {
++    /** A vault key or a read key, as the Send API reads it in a link (`credential:vaultId`), and exactly as written: no space around it. */
++    'vault-credential': v => v === v.trim() && parseVaultCredential(v) !== null,
++    /** A short name, by the one rule of names for cards (name-rule.mjs): NFC, 64 bytes, no control, line or direction character. Plain text: markup in it stays text. */
++    'name': v => nameOk(v),
++}
++
++/** The kinds. Each one: its name and version, and its fields. A field: type (a key of TYPES), max (UTF-16 units), required, nfc (the text has to be in form NFC already).
++ *  A new kind is one more entry here, with a test. A new version of a kind is a new entry beside the old one: what was made before still opens. */
++export const KINDS = Object.freeze({
++    'sgit.vault-key/1': Object.freeze({
++        kind: 'sgit.vault-key', version: 1,
++        fields: Object.freeze({
++            credential: Object.freeze({ type: 'vault-credential', max: 300, required: true, nfc: true }),
++            name: Object.freeze({ type: 'name', max: 40, required: false, nfc: true }),
++        }),
++    }),
++})
++
++/** Why a text was not read. Only these words come back, never anything taken from the text. */
++export const WHY = Object.freeze({
++    notText: 'not-text',           // not a string at all
++    tooLarge: 'too-large',         // more than SAYS_BYTES
++    character: 'character',        // a control, line, direction or invisible character, anywhere
++    notJson: 'not-json',           // not JSON, or JSON that is not one object
++    twice: 'twice',                // a field twice
++    notWritten: 'not-as-written',  // not as JSON.stringify writes it
++    noSchema: 'no-schema',         // no `schema`, or not first, or not "name/version"
++    unknown: 'unknown',            // a kind that this page does not know
++    newer: 'newer',                // a newer version of a kind that it knows
++    unknownField: 'unknown-field', // a field that the kind does not have
++    missingField: 'missing-field', // a field that the kind needs
++    wrongType: 'wrong-type',       // a field that is not text
++    tooLong: 'too-long',           // a field over its limit
++    notNfc: 'not-nfc',             // a field not in form NFC, where the kind says so
++    badValue: 'bad-value',         // a field that its type refuses
++})
++
++/** C0 and C1 controls, DEL, the line and paragraph separators, the direction marks and embeddings, and the invisible ones (zero widths, word joiner, BOM, soft hyphen). */
++const REFUSED = /[\p{Cc}\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u
++const SCHEMA = /^([a-z][a-z0-9-]{0,31}(?:\.[a-z][a-z0-9-]{0,31}){0,3})\/([1-9][0-9]{0,3})$/
++const no = why => Object.freeze({ known: false, why })
++
++/** True when an object in the JSON text has a key twice. It walks the text once, as JSON, and keeps a set of keys for each open object.
++ *  The text is JSON already (JSON.parse took it), so this only has to find strings, keys and brackets. */
++function hasTwice(text) {
++    const open = []                                   // for each open bracket: a Set of keys for an object, null for an array
++    for (let i = 0; i < text.length; i++) {
++        const c = text[i]
++        if (c === '{') open.push(new Set())
++        else if (c === '[') open.push(null)
++        else if (c === '}' || c === ']') open.pop()
++        else if (c === '"') {
++            let j = i + 1
++            while (text[j] !== '"') j += text[j] === '\\' ? 2 : 1
++            const raw = text.slice(i, j + 1)
++            let k = j + 1
++            while (' \t\n\r'.includes(text[k]) && k < text.length) k++
++            const top = open[open.length - 1]
++            if (text[k] === ':' && top) {               // a key: compared as JSON reads it, so "a" and "\u0061" are the same key
++                const key = JSON.parse(raw)
++                if (top.has(key)) return true
++                top.add(key)
++            }
++            i = j
++        }
++    }
++    return false
++}
++
++/** Reads one text. Never throws, and gives back nothing that the text could choose but the values of the fields that KINDS allows. */
++export function readSays(text) {
++    if (typeof text !== 'string') return no(WHY.notText)
++    if (new TextEncoder().encode(text).length > SAYS_BYTES) return no(WHY.tooLarge)
++    if (REFUSED.test(text)) return no(WHY.character)
++    let data
++    try { data = JSON.parse(text) } catch { return no(WHY.notJson) }
++    if (data === null || typeof data !== 'object' || Array.isArray(data)) return no(WHY.notJson)
++    if (hasTwice(text)) return no(WHY.twice)
++    if (JSON.stringify(data) !== text) return no(WHY.notWritten)
++    const keys = Object.keys(data)
++    if (keys[0] !== 'schema' || typeof data.schema !== 'string') return no(WHY.noSchema)
++    const m = SCHEMA.exec(data.schema)
++    if (!m) return no(WHY.noSchema)
++    const row = KINDS[data.schema]
++    if (!row) {
++        const versions = Object.values(KINDS).filter(r => r.kind === m[1]).map(r => r.version)
++        return no(versions.length && Number(m[2]) > Math.max(...versions) ? WHY.newer : WHY.unknown)
++    }
++    for (const k of keys.slice(1)) if (!Object.hasOwn(row.fields, k)) return no(WHY.unknownField)
++    const fields = {}
++    for (const [k, rule] of Object.entries(row.fields)) {
++        if (!Object.hasOwn(data, k)) { if (rule.required) return no(WHY.missingField); continue }
++        const v = data[k]
++        if (typeof v !== 'string') return no(WHY.wrongType)
++        if (v.length > rule.max) return no(WHY.tooLong)
++        if (REFUSED.test(v)) return no(WHY.character)          // an escape such as \u0007 is written by JSON.stringify too: so the values are looked at again
++        if (rule.nfc && v !== v.normalize('NFC')) return no(WHY.notNfc)
++        if (!TYPES[rule.type](v)) return no(WHY.badValue)
++        fields[k] = v
++    }
++    return Object.freeze({ known: true, schema: `${row.kind}/${row.version}`, kind: row.kind, version: row.version, fields: Object.freeze(fields) })
++}
