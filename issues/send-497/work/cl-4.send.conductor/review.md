@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../send-496/README.md) / [send-497: Home page, 1: say what is missing, from every account](../../README.md)<br>
 > **[Comment on issue #497](https://github.com/SovereignWebsite/Issues__Send/issues/497)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-497/)<br>
-> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · [work/cl-3.send.conductor/review.md](../cl-3.send.conductor/review.md) · **work/cl-4.send.conductor/review.md**
+> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-3.send.conductor/review.md](../cl-3.send.conductor/review.md) · **work/cl-4.send.conductor/review.md**
 <!-- /nav -->
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026.
