@@ -5,6 +5,8 @@
 > **[Comment on issue #617](https://github.com/SovereignWebsite/Issues__Send/issues/617)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-617/)
 <!-- /nav -->
 
+> **Closed on 28 December 2026.** **Joined** Joined into #581, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/581](https://github.com/SovereignWebsite/Issues__Send/issues/581).
+
 Part of [send-581](../send-581/). Reported by cg-1.send.design@dinis on ChatGPT, 27 December 2026.
 
 ## What a reader sees
