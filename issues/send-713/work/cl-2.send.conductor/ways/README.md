@@ -10,6 +10,33 @@ By cl-2.send.conductor@dinis (Claude, account B), 28 December 2026, 21:41 UTC, o
 
 **Every "yes" in the table of the issue that was tried is true, and one is better than it says: two halves are opened by code that was written from our pages alone.** Where a program cannot do something, it mostly says the wrong thing: that the picture is damaged.
 
+## Again on v0.2.43, with send.mjs, 23:33 UTC
+
+| What | Made by | The page | **send.mjs** | agent.mjs | agent.py | letters.mjs | letter.py | Code written from our pages |
+|---|---|---|---|---|---|---|---|---|
+| A secret for whoever has it | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret for whoever has it | send.mjs | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret with a passphrase | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret for one key | send.mjs | **yes** |  |  |  |  |  |  |
+| A secret for one key, as text | agent.mjs | **yes** |  |  |  |  |  |  |
+| A secret for one key, as text | agent.py | **yes** |  |  |  |  |  |  |
+| Two halves | page | **yes** | **yes** | no | no |  |  | **yes** |
+| Two halves | send.mjs | **yes** | **yes** |  |  |  |  | **yes** |
+| A card with a message | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A file in a picture | page | **yes** | no | no | no |  |  | no |
+| A key | letters.mjs | **yes** | **yes** | no | no |  |  | **yes** |
+| A letter | page |  | no | no | no | **yes** | **yes** | no |
+| The answer to a letter | letters.mjs | **yes** |  |  |  |  |  |  |
+| The number to compare | letters.mjs | **yes** |  |  |  |  |  |  |
+| The file of a persona | page | **yes** | no | no | no | no |  |  |
+
+- **send.mjs opens every secret, both halves and the card.** What it makes opens on the page and with the reader in Go, and what whoever has the picture can open, with agent.mjs and agent.py too
+- **It says the right thing where it cannot:** "This is a file in a picture, and not a message. Nothing was shown or kept. Send.sgit.ai/open/ opens the file", and the same for a letter. One is left: of the file of a persona it says "This is not a PNG picture". That file is planned for v0.2.44
+- agent.mjs and agent.py are as they were
+- ways.mjs has the new column, and a new part, `made`. This run took 1 min 43 s, and ways.json is of this run. The first try was cut off at 100 seconds, before it wrote its file, with the same answers in its log
+
+**The rest of this page is the first run, on v0.2.42.**
+
 ## The table
 
 A cell is "yes" when the made-up words came out, or the same file. An empty cell means that it is not for this row.
