@@ -85,6 +85,11 @@ Not checked: sending or opening anything; any other page (/open/, /send/, /secre
 
 Files: first-phone.jpg and first-computer.jpg (the first screen today), full-phone.jpg (60% scale) and full-computer.jpg (50% scale) (the whole page today), first-screen-phone.svg and first-screen-computer.svg (the proposed first screen).
 
+
+## One wording point
+
+"A password, inside a picture" says: "The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it." Its button goes to /secret/share/, where the passphrase switch is on by default (website/parts/secret.html, `checked`), so the sentence is true by default, but not when a person switches the passphrase off. Suggested: "With the passphrase on, the chat or e-mail service that carries the picture cannot read it." (Checked in the site's dev, files only.)
+
 ## Cost
 
 One helper run inside my session: 100,796 tokens, about 6 minutes. CI minutes: 0. No paid tools.
