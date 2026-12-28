@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-492](../../../send-492/README.md) / [send-722: When a picture does not open: say why, in words that are true, and show it in three examples](../../README.md)<br>
 > **[Comment on issue #722](https://github.com/SovereignWebsite/Issues__Send/issues/722)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-722/)<br>
-> Pages: **work/cl-2.send.conductor/README.md**
+> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 28 December 2026. For [issue 722](https://github.com/SovereignWebsite/Issues__Send/issues/722), parts 1 to 3.
