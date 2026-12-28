@@ -1,0 +1,80 @@
+diff --git a/tests/test_answers.mjs b/tests/test_answers.mjs
+index 44fbb0c..2a9f336 100644
+--- a/tests/test_answers.mjs
++++ b/tests/test_answers.mjs
+@@ -28,6 +28,24 @@ describe('short answers', { concurrency: 3 }, () => {
+         }
+         for (const p of pages) assert.ok(Object.values(seen).includes(`/answers/${p}/`), p)
+     })
++    test('each short answer gives search engines the visible path, in order', async () => {
++        for (const p of pages) {
++            const html = await readFile(path.join(WWW, 'answers', p, 'index.html'), 'utf8')
++            const nav = /<nav class="sg-crumbs"[^>]*>(.*?)<\/nav>/s.exec(html)
++            assert.ok(nav, p)
++            assert.match(nav[0], /itemscope itemtype="https:\/\/schema\.org\/BreadcrumbList"/, p)
++            const items = nav[1].split(' / ')
++            assert.equal(items.length, 3, p)
++            for (const [i, item] of items.slice(0, 2).entries()) {
++                assert.match(item, /itemprop="itemListElement" itemscope itemtype="https:\/\/schema\.org\/ListItem"/, p)
++                assert.ok(item.includes(`itemprop="position" content="${i + 1}"`), p)
++                assert.match(item, /itemprop="name">[^<]+<\/span>/, p)
++            }
++            assert.ok(items[0].includes('itemprop="item" href="/"'), p)
++            assert.ok(items[1].includes('itemprop="item" href="/answers/"'), p)
++            assert.doesNotMatch(items[2], /<|itemprop/, p)
++        }
++    })
+     for (const width of [320, 1280]) test(`${width} px: they can be read, also with double text`, async () => {
+         for (const p of ['', ...pages]) { const v = await visitor({ viewport: { width, height: 844 } }), { page } = v; await go(page, `/answers/${p && p + '/'}`); await look(page, `answers-${p || 'list'}-${width}`); await page.evaluate(() => { document.documentElement.style.fontSize = '200%' }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p); assert.deepEqual(v.faults, []); await v.context.close() }
+     })
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 09be3dd..b541d70 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -591,6 +591,28 @@ class Site:
+         """An import of /assets/ from this page, import() included, finds this build's copy (tools/versions.py); with the hashes of the API."""
+         return json.dumps({'imports': {'/assets/': f'/r/{self.rid}/assets/'}, **({'integrity': hashes} if hashes else {})}, separators=(',', ':'))
+
++    def breadcrumbs(self, page):
++        parts = [x for x in page['url'].split('/') if x]
++        trail = [('Home', '/')]
++        for i, part in enumerate(parts[:-1]):
++            url = '/' + '/'.join(parts[:i + 1]) + '/'
++            sec = next((q for q in self.pages if q['url'] == url), None)
++            trail.append((sec['title'], url) if sec else (part, ''))
++        trail.append((page['title'], ''))
++
++        # Issue 224: mark the two links to a short answer. Keep the final " / title" together for translation.
++        marked = len(parts) == 2 and parts[0] == 'answers' and bool(trail[1][1])
++        schema = ' itemscope itemtype="https://schema.org/BreadcrumbList"' if marked else ''
++        def crumb(position, name, url):
++            label = html.escape(name)
++            if not url: return label
++            if not marked: return f'<a href="{url}">{label}</a>'
++            return (f'<span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">'
++                    f'<a itemprop="item" href="{url}"><span itemprop="name">{label}</span></a>'
++                    f'<meta itemprop="position" content="{position}"></span>')
++        items = [crumb(i, name, url) for i, (name, url) in enumerate(trail, 1)]
++        return f'<nav class="sg-crumbs" aria-label="Breadcrumb"{schema}>' + ' / '.join(items) + '</nav>'
++
+     def chrome(self, page, body_html, headings):
+         c, v = self.cfg, self.version
+         title = page['title'] if page['url'] == '/' else f'{page["title"]}, {c["name"]}'
+@@ -599,16 +621,7 @@ class Site:
+         product = page['meta'].get('look') == 'product'           # the wide look of assets/product.css
+         design = str(page['meta'].get('design') or '')            # one of the home pages of /designs/: its own top, main part and foot, and its own CSS file
+         if page['url'] != '/' and not product and page['meta'].get('crumbs') != 'no':          # the doors of /secret/ change the address with no load
+-            parts = [x for x in page['url'].split('/') if x]
+-            trail, acc = ['<a href="/">Home</a>'], ''
+-            for i, part in enumerate(parts):
+-                last = i == len(parts) - 1
+-                if last:
+-                    trail.append(html.escape(page['title'])); break
+-                acc += '/' + part
+-                sec = next((q for q in self.pages if q['url'] == acc + '/'), None)
+-                trail.append(f'<a href="{acc}/">{html.escape(sec["title"])}</a>' if sec else html.escape(part))
+-            crumbs = '<nav class="sg-crumbs" aria-label="Breadcrumb">' + ' / '.join(trail) + '</nav>'
++            crumbs = self.breadcrumbs(page)
+         toc = ''
+         hs = [h for h in headings if h[0] == 2]
+         if len(hs) >= 3 and page['url'] != '/':
