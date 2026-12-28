@@ -1,0 +1,326 @@
+diff --git a/tests/test_contacts.mjs b/tests/test_contacts.mjs
+index 03137e3fd..65de7fb7e 100644
+--- a/tests/test_contacts.mjs
++++ b/tests/test_contacts.mjs
+@@ -87,7 +87,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         for (const [kind, at] of [['paste', 'body'], ['drop', 'h1'], ['drop', '#key-drop']]) for (const what of [{ file: png }, { html }]) { assert.equal(await give(kind, at, what), true); await lampRead(`${kind} ${at} ${Object.keys(what)}`) }
+         assert.equal(await give('paste', 'body', { text: maren.text }), true); await page.waitForSelector('#new-name', { timeout: WAIT }); assert.equal(await give('paste', '#new-name', { text: 'Maren' }), false, 'the browser puts it into the box'); assert.ok(await page.isVisible('#new-name'))
+         await give('paste', 'body', { html: '<img src="https://elsewhere.example/k.png">', text: '' }); await says(page, '#add-says', /address of the picture/); assert.ok(!v.sent.some(s => /elsewhere/.test(s)))
+-        await give('paste', 'body', { file: Buffer.from('not a picture').toString('base64') }); await says(page, '#add-says', /We cannot look|could not|not one of our pictures/)
++        await give('paste', 'body', { file: Buffer.from('not a picture').toString('base64') }); await says(page, '#add-says', /We cannot look|could not|found no key in this picture/)
+     })
+     test('a contact that was not compared has one quiet line: it asks nothing, a press opens the number, and it goes when they compared (issue 649)', async () => {
+         for (const lang of ['', '/pt']) { const v = await visitor({ viewport: { width: 320, height: 700 } }), { page } = v, line = page.locator('.quiet-line'); await go(page, lang + '/contacts/'); await page.waitForSelector('#people > *', { timeout: WAIT }); await page.click('#by-text summary'); await page.fill('#key-text', maren.text); await page.fill('#new-name', NAME, { timeout: WAIT }); await page.click('#keep'); await line.waitFor({ timeout: WAIT })
+diff --git a/tests/test_file.mjs b/tests/test_file.mjs
+index c4f0ef06f..93f328a76 100644
+--- a/tests/test_file.mjs
++++ b/tests/test_file.mjs
+@@ -232,7 +232,7 @@ if (part('open')) {
+         const w = await visitor(), p = w.page; await go(p, '/open/'); await p.waitForLoadState('networkidle'); await give(p, 'drop', once, 'main'); await p.waitForSelector('#get-row:not(.hidden) #get', { timeout: WAIT }); assert.equal(await p.locator('#save-file').count(), 0, 'opening uses it up, so it waits'); assert.ok(!w.sent.some(s => s.includes('/download/'))); await p.click('#get'); await opened(p, PHOTO, photo.name); assert.match(await p.innerText('#last-time'), /does not open again/)
+         // the picture of another file, on the page of this link
+         await sent(a, photo, { by: 'send' }); await way(page, 'two'); const other = picture((await take(page)).body); await go(p, link); await p.waitForSelector('#key-picture', { state: 'attached' }); await p.setInputFiles('#key-picture', other); await says(p, '#progress', /This picture is the key of another file/); assert.equal(await p.innerText('#link-title'), 'Now drop the picture with the key here'); assert.ok(!w.sent.some(s => s.includes('/download/') && s.includes(link.split('#')[1])))
+-        await p.setInputFiles('#key-picture', picture(PHOTO, 'photo.jpg', 'image/jpeg')); await says(p, '#progress', /not one of our pictures/); await p.setInputFiles('#key-picture', B); await opened(p, Buffer.from('made up'), 'two.txt'); assert.equal(p.url(), link, 'the address has no key')
++        await p.setInputFiles('#key-picture', picture(PHOTO, 'photo.jpg', 'image/jpeg')); await says(p, '#progress', /We found no secret in this picture/); await p.setInputFiles('#key-picture', B); await opened(p, Buffer.from('made up'), 'two.txt'); assert.equal(p.url(), link, 'the address has no key')
+         await go(p, '/open/'); await p.waitForLoadState('networkidle'); await give(p, 'drop', B, 'main'); await says(p, '#open-box', /This is the key\. Now the link/); assert.equal(await p.locator('#save-file').count(), 0); await p.fill('#manual', link); await p.click('#open-it'); await opened(p, Buffer.from('made up'), 'two.txt')
+         await go(p, link); await p.click('#key-as-text > summary'); await p.fill('#key', key); await p.click('#get'); await opened(p, Buffer.from('made up'), 'two.txt')
+         // the sender's own list opens it too, with no key in the address
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index e5c71b6a6..e4da37993 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -137,8 +137,8 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         await page.click('#start-text'); await page.evaluate(() => navigator.clipboard.writeText('s.' + 'A'.repeat(60))); await page.keyboard.press('ControlOrMeta+V'); await page.waitForSelector('#open-it', { timeout: WAIT }); assert.equal(await page.inputValue('#secret-text'), '')
+     })
+     test('a picture that is not ours: it says so, and both ways on are there', async () => {
+-        const v = await open(), { page } = v, f = { name: 'holiday.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 300; c.getContext('2d').fillRect(50, 50, 99, 99); return c.toDataURL().split(',')[1] }), 'base64') }
+-        await drop(page, '#got', f); await answered(page); assert.match(await page.innerText('#got-picture'), /not one of our pictures[\s\S]*did not keep it, and nothing was sent/); assert.deepEqual(await page.locator('#got-picture button').allInnerTexts(), ['Go to the page that sends files', 'Choose another picture']); await quiet(v, f)
++        const v = await open(), { page } = v, f = { name: 'holiday.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 600; c.getContext('2d').fillRect(50, 50, 99, 99); return c.toDataURL().split(',')[1] }), 'base64') }
++        await drop(page, '#got', f); await answered(page); assert.match(await page.innerText('#got-picture'), /We found no secret in this picture[\s\S]*did not keep it, and nothing was sent/); assert.deepEqual(await page.locator('#got-picture button').allInnerTexts(), ['Go to the page that sends files', 'Choose another picture']); await quiet(v, f)
+     })
+     test('the six cards are real examples: each opens with a press, and one that is dragged on this page or saved opens too', async () => {
+         const v = await open(), { page } = v, cards = await page.locator('.h-cards .h-card').evaluateAll(a => a.map(x => [x.getAttribute('href'), x.querySelector('img').getAttribute('src')])); assert.equal(cards.length, 6)
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index dcc6e35c6..025c7a354 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -32,7 +32,9 @@ test('a card, on a phone in Portuguese: from the first screen to the message the
+ })
+ test('a picture that is not ours, and one that asks for words: said in Portuguese', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 'notas.txt', mimeType: 'text/plain', buffer: Buffer.from('nada') }); await page.waitForFunction(w => document.querySelector('#progress').textContent.startsWith(w), pt('There is no message from Send in this file. Choose the picture, or the encrypted .txt file, that you got.'), { timeout: WAIT }); assert.deepEqual(await english(page), [])
+-    const other = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 400; c.getContext('2d').fillRect(90, 90, 99, 99); return c.toDataURL().split(',')[1] }), 'base64'); await page.setInputFiles('#open-picture', { name: 'gato.png', mimeType: 'image/png', buffer: other }); await page.waitForFunction(w => document.querySelector('#progress').textContent.startsWith(w), pt('This is not one of our pictures: we found no secret in it. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.'), { timeout: WAIT }); assert.deepEqual(await english(page), [])
++    for (const [size, said] of [[600, 'We found no secret in this picture. A part of it may be missing, or it is not one of ours.'], [400, 'This picture is very small, so we could not read it.']]) {
++        const other = Buffer.from(await page.evaluate(size => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').fillRect(90, 90, 99, 99); return c.toDataURL().split(',')[1] }, size), 'base64'); await page.setInputFiles('#open-picture', { name: 'gato.png', mimeType: 'image/png', buffer: other })
++        await page.waitForFunction(w => document.querySelector('#progress').textContent.startsWith(w), pt(said + ' Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.'), { timeout: WAIT }); assert.deepEqual(await english(page), []) }
+     await go(page, '/secret/'); await page.setInputFiles('#file', { name: 'monarch.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/home/monarch.webp')) }); await page.waitForSelector('#ask:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page), []); await v.context.close()
+ })
+ test('in the browser of another app, and what this page sent: in Portuguese too (#430)', { skip: skip('way') }, async () => {
+diff --git a/tests/test_paste.mjs b/tests/test_paste.mjs
+index 40e7e1828..b44a2d7f1 100644
+--- a/tests/test_paste.mjs
++++ b/tests/test_paste.mjs
+@@ -40,7 +40,7 @@ describe('Paste picture', () => {
+             const v = await M.visitor(P), { page } = v; await at(page, to)
+             const photo = await page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 640, height: 480 }), x = c.getContext('2d'); x.fillStyle = '#486'; x.fillRect(0, 0, 640, 480); return c.toDataURL().split(',')[1] }), sent = v.sent.length
+             const told = async want => page.waitForFunction(([says, want]) => new RegExp(want).test(document.querySelector(says).textContent), [says, want], { timeout: M.WAIT })
+-            await copy(page, { 'image/png': photo }); await page.click(button); await told('This is not one of our pictures'); assert.equal(new URL(page.url()).pathname, to)
++            await copy(page, { 'image/png': photo }); await page.click(button); await told('We found no secret in this picture'); assert.equal(new URL(page.url()).pathname, to)
+             await page.evaluate(() => { delete URL.canParse }); await copy(page, { 'text/plain': b64('See you at eight') }); await page.click(button); await told('There is no picture in what you copied')
+             await page.evaluate(() => { navigator.clipboard.read = async () => [] }); await page.click(button); await told('There is no picture in what you copied')
+             await page.evaluate(() => { navigator.clipboard.read = async () => { throw new DOMException('no', 'NotAllowedError') } }); await page.click(button); await told('did not let the page read what you copied'); await M.look(page, 'refused')
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 8984a1b8a..72440a212 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -98,10 +98,10 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+     test('a picture: a preview that is too small, and one that was cut, on both pages', async () => {
+         const a = await visitor(), { page } = a; await go(page, '/secret/share/'); await page.waitForSelector('#art-picker:not([hidden])', { timeout: WAIT }); await page.fill('#secret', 'tulip-ladder-42'); const whole = (await takePicture(page)).body, b = await visitor(), p = b.page
+         const change = async (longest, keep) => picture(Buffer.from(await p.evaluate(async ([b64, longest, keep]) => { const i = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))])), k = longest / Math.max(i.width, i.height), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k * keep); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, i.width * k, i.height * k); return c.toDataURL('image/jpeg', .7).split(',')[1] }, [whole.toString('base64'), longest, keep]), 'base64'), 'x.jpg', 'image/jpeg')
+-        await go(p, '/open/'); const preview = await change(100, 1), cut = await change(1000, .7), none = 'This is not one of our pictures: we found no secret in it.', maybe = 'There may be a code in this picture, but we could not read it.'
++        await go(p, '/open/'); const preview = await change(100, 1), cut = await change(1000, .7), none = 'We found no secret in this picture. A part of it may be missing, or it is not one of ours.', tiny = 'This picture is very small, so we could not read it.', maybe = 'There may be a code in this picture, but we could not read it.'
+         // What is left of a cut code differs from picture to picture: sometimes a piece is seen, sometimes nothing.
+-        const which = async (at, other) => (await says(p, at, /we could not read it|we found no secret|There is no secret/)).includes(maybe) ? maybe : other
+-        for (const f of [preview, cut]) { await go(p, '/open/'); await p.waitForLoadState('networkidle'); await p.setInputFiles('#open-picture', f); await told(p, '#progress', await which('#progress', none), 'picture'); assert.match(await p.innerText('#progress'), /Open it large in your chat, save it/) }
++        const which = async (at, other) => (await says(p, at, /we could not read it|We found no secret|There is no secret/)).includes(maybe) ? maybe : other
++        for (const [f, want] of [[preview, tiny], [cut, none]]) { await go(p, '/open/'); await p.waitForLoadState('networkidle'); await p.setInputFiles('#open-picture', f); await told(p, '#progress', f === preview ? tiny : await which('#progress', want), 'picture'); assert.match(await p.innerText('#progress'), /Open it large in your chat, save it/) }
+         for (const [f, want] of [[preview, 'This picture is very small, so we could not read it.'], [cut, 'There is no secret in this picture that we can find.']]) { await go(p, '/secret/'); await p.waitForSelector('#open:not([hidden])', { timeout: WAIT }); await p.setInputFiles('#file', f); await told(p, '#open-error', await which('#open-error', want), 'picture') }
+     })
+     test('no connection: opening, downloading, sending one file and several, and the code itself', async () => {
+diff --git a/website/assets/app/contacts.js b/website/assets/app/contacts.js
+index 94a09d9f0..ab8767581 100644
+--- a/website/assets/app/contacts.js
++++ b/website/assets/app/contacts.js
+@@ -4,7 +4,8 @@
+ import { loadApi } from './api.js'
+ import { $, h, saveAs, button, row, status, errorText, sure } from './ui.js'
+ import { recipientFrom } from './lock.js'
+-import { inPicture, unread } from './picture.js'
++import { inPicture } from './picture.js'
++import { unread } from './picture-wrong.js'
+ import { given, filesIn, mayHold, ADDRESS_SAYS } from '../secret/given.mjs'
+ import { PEOPLE, TESTS } from './people-to-add.js'
+ import { allContacts, asRecipient, keepContact, renameContact, removeContact, markCompared, changedKey, keepBoth, lookAlikes, alikeWarning, exportContacts, importContacts, teamIn, testAgent, testWarning, NOT_COMPARED } from './people.js'
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index ebff36f33..3412aeca8 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -8,7 +8,8 @@ import { testAgent } from './people.js'
+ import { parseGoogleLink } from './google.js'
+ import { openGoogle } from './open-google.js'
+ import { openFile } from './open-file.js'
+-import { isPicture, inPicture, unread, ask, about } from './picture.js'
++import { isPicture, inPicture, ask, about } from './picture.js'
++import { unread } from './picture-wrong.js'
+ import { earn } from './badge-keep.js'
+ import { quietLine } from './badge-shelf.js'
+ import { count as tally } from '../obs/count.js'
+diff --git a/website/assets/app/picture-wrong.js b/website/assets/app/picture-wrong.js
+new file mode 100644
+index 000000000..4addd896b
+--- /dev/null
++++ b/website/assets/app/picture-wrong.js
+@@ -0,0 +1,16 @@
++/* picture-wrong.js: why nothing was read in a picture, in words (issues 209 and 722). picture.js loads it only then, because the home page is light. */
++/** What the reader could not do, in words. Everything else it says means that it found nothing of ours. */
++const UNSURE = {
++    EDAMAGED: 'There may be a code in this picture, but we could not read it.',
++    ESMALL: 'This picture is very small, so we could not read it.',
++    ENEWER: 'This picture was made with a newer version of our page. Load this page again, and try once more.',
++    ETWO: 'There is more than one card in this picture. Tap one of them first, so that you see it alone, and take the screenshot then.',
++    EMORE: 'There may be more than one code in this picture. Tap one of the pictures first, so that you see it alone, and take the screenshot then.',
++    ESLOW: 'It took too long to look for a secret in this picture.',
++    ELARGE: 'This picture is too large for us to look for a secret in it.',
++    ELOAD: 'A part of this page did not arrive, so we could not look for every kind of secret in this picture. Load the page again.',
++    EKIND: 'We cannot look for a secret in this kind of picture.',
++    EBROKEN: 'This picture is not complete, so we could not look for a secret in it.',
++}
++/** Why nothing was read, for the person. nothing: what we looked for. It may be ours, cut off (#722). */
++export const unread = (e, nothing = 'no secret') => UNSURE[e.code] || (/^E/.test(e.code || '') ? `We found ${nothing} in this picture. A part of it may be missing, or it is not one of ours.` : 'We could not look for a secret in this picture.')
+diff --git a/website/assets/app/picture.js b/website/assets/app/picture.js
+index 439efb2f3..457c7f424 100644
+--- a/website/assets/app/picture.js
++++ b/website/assets/app/picture.js
+@@ -1,35 +1,20 @@
+ /* picture.js: what is in a picture that somebody gives to one of our pages (issues 209 and 222).
+  *
+- * Nothing is uploaded and nothing is kept here: the picture is read in this browser. The home page and /send/ only want to know
+- * what kind of picture it is, with look and glance. They open no secret and hand nothing over: the person goes on to the page
+- * that opens it, and gives the picture once more there. /open/, and the pages that take a key, read the bytes with inPicture. The
+- * one exception is a public key, which is not secret. A private key in a picture is dropped here, and nobody gets it. */
++ * Nothing is uploaded or kept: the picture is read in this browser. look and glance, for the home page and /send/, only say what kind it is, and open no secret.
++ * /open/, and the pages that take a key, read the bytes with inPicture. A public key is not secret and goes on; a private one is dropped here. */
+ import { h, button, row } from './ui.js'
+ import { leaveNote, small, AGAIN } from '../secret/pass-on.mjs'
+ 
+ const IMAGE = /\.(png|jpe?g|webp|gif|heic|heif|avif|svg|tiff?|bmp)$/i
+ export const isPicture = file => file.type ? file.type.startsWith('image/') : IMAGE.test(file.name || '')
+ 
+-/** What the reader could not do, in words. Everything else it says means that it found nothing of ours. */
+-const UNSURE = {
+-    EDAMAGED: 'There may be a code in this picture, but we could not read it.',
+-    ENEWER: 'This picture was made with a newer version of our page. Load this page again, and try once more.',
+-    ETWO: 'There is more than one card in this picture. Tap one of them first, so that you see it alone, and take the screenshot then.',
+-    EMORE: 'There may be more than one code in this picture. Tap one of the pictures first, so that you see it alone, and take the screenshot then.',
+-    ESLOW: 'It took too long to look for a secret in this picture.',
+-    ELARGE: 'This picture is too large for us to look for a secret in it.',
+-    ELOAD: 'A part of this page did not arrive, so we could not look for every kind of secret in this picture. Load the page again.',
+-    EKIND: 'We cannot look for a secret in this kind of picture.',
+-    EBROKEN: 'This picture is not complete, so we could not look for a secret in it.',
+-}
+-
+ /** { ours: true, kind, forOne } for a secret, { ours: true, kind, key } for a public key, { ours: true, kind, sealed } for a locked access key and for the key of a file, { ours: true, kind } for a private one,
+  *  or { ours: false, text } with a sentence for the person. It never throws. */
+ export async function look(file) {
+     try {
+         return { ours: true, ...kindOf(await inPicture(file)) }
+     } catch (e) {
+-        return { ours: false, text: unread(e) }
++        return { ours: false, text: await import('./picture-wrong.js').then(m => m.unread(e), () => 'We could not look for a secret in this picture.') }
+     }
+ }
+ /** The same for a photo that somebody only wants to send: a short look at a small copy, and null unless one of ours was really read. */
+@@ -40,14 +25,12 @@ export async function glance(file) {
+ }
+ /** All that these two take from the reader. The low half of the first byte of a secret says how it opens, and 3 is for one person. */
+ const kindOf = ({ kind, text, bytes, sealed, card, letter }) => kind === 'public-key' ? { kind, key: text } : kind === 'access-key' || kind === 'file' ? { kind, sealed } : kind === 'card' || kind === 'answer' ? { kind, card } : kind === 'letter' ? { kind, letter } : { kind, forOne: kind === 'secret' && (bytes[0] & 15) === 3, ...kind === 'secret' && { bytes } }      // the encrypted bytes, for the note to the page that opens them (issue 385)
+-/** Why nothing was read, for the person. nothing: what we looked for. */
+-export const unread = (e, nothing = 'no secret') => UNSURE[e.code] || (/^E/.test(e.code || '') ? `This is not one of our pictures: we found ${nothing} in it.` : 'We could not look for a secret in this picture.')
+ 
+ /** What is in one of our pictures: { bytes, kind, text or sealed }, see ../secret/carry.mjs. It throws an error with a code when there is nothing. */
+ export async function inPicture(file, { brief = false } = {}) {
+     const [{ loadPicture }, { readPicture }, { whatIs }] = await Promise.all([import('../secret/picture.mjs'), import('../secret/kinds/index.mjs'), import('../secret/carry.mjs')])
+     const picture = await loadPicture(file, brief ? { longest: 1600 } : {})
+-    try { const bytes = await readPicture(picture, undefined, { brief }); return { bytes, ...whatIs(bytes) } } finally { picture.close() }
++    try { const bytes = await readPicture(picture, undefined, { brief }); return { bytes, ...whatIs(bytes) } } catch (e) { throw /^E(NONE|DAMAGED|MORE)$/.test(e.code) && Math.max(picture.width, picture.height) < 500 ? { code: 'ESMALL' } : e } finally { picture.close() }
+ }
+ 
+ /** What to say about one of our pictures, and the main button for it: [text, action]. */
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index 19ade49ef..8f8f767ef 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -3,7 +3,8 @@
+ import { $, $$, h, askFirst, button, copy, fileDrop, forFriend } from './ui.js'
+ import { recipientFrom } from './lock.js'
+ import { easy } from '../secret/given.mjs'
+-import { inPicture, isPicture, unread } from './picture.js'
++import { inPicture, isPicture } from './picture.js'
++import { unread } from './picture-wrong.js'
+ import { allContacts, asRecipient, named, keepContact, changedKey, keepBoth, lookAlikes, alikeWarning, testAgent, testWarning, NOT_COMPARED } from './people.js'
+ 
+ const ASK = page => `Please open ${page} and make your key there. Then send me the picture with the public key that the page shows you. With it I can send you something that only you can open.`
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 8bc702773..842e62dc8 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -382,7 +382,7 @@ async function take(files, beside, { half = false } = {}) {
+     await new Promise(ok => setTimeout(ok, 30))                 // so that the line above is on the screen
+     let bytes, code, picture
+     try { picture = await loadPicture(files[0]); if (turn === round) { picture.show($('given'), 900); showGiven() } bytes = await readPicture(picture); code = { 'public-key': 'EPUBLIC', 'private-key': 'EPRIVATE', card: 'ESWAP', answer: 'ESWAP', letter: 'ELETTER' }[whatIs(bytes).kind] } catch (e) { code = e.code ?? 'EBROKEN' }
+-    if (picture && ['ENONE', 'EDAMAGED'].includes(code) && Math.max(picture.width, picture.height) < 500) code = 'ESMALL'
++    if (picture && ['ENONE', 'EDAMAGED', 'EMORE'].includes(code) && Math.max(picture.width, picture.height) < 500) code = 'ESMALL'
+     picture?.close()
+     if (turn !== round) return
+     if (code) return problem(code)
+diff --git a/website/lang/pt/contacts-says.json b/website/lang/pt/contacts-says.json
+index 589398209..03dcd22e9 100644
+--- a/website/lang/pt/contacts-says.json
++++ b/website/lang/pt/contacts-says.json
+@@ -91,6 +91,7 @@
+  "We changed nothing. Look at their key on GitHub first, and ask them. You can also keep both.": "Não mudámos nada. Vê primeiro a chave no GitHub, e pergunta a essa pessoa. Também podes ficar com as duas.",
+  "We compared the key of {}": "Já comparámos a chave de {!}",
+  "We did not add this one. Two people can also have such names.": "Não juntámos este. Duas pessoas também podem ter nomes assim.",
++ "We found no key in this picture. A part of it may be missing, or it is not one of ours.": "Não encontrámos nenhuma chave nesta imagem. Pode faltar-lhe uma parte, ou não é uma das nossas.",
+  "We kept yours,": "Ficámos com a tua,",
+  "We read the key": "Lemos a chave",
+  "What do you call them? Keep their name, or type your own": "Como chamas a esta pessoa? Deixa o nome que ela usa, ou escreve o teu",
+diff --git a/website/lang/pt/home-page.json b/website/lang/pt/home-page.json
+index a13212a21..e94f26197 100644
+--- a/website/lang/pt/home-page.json
++++ b/website/lang/pt/home-page.json
+@@ -64,13 +64,16 @@
+  "The size, the time, and how often it was fetched": "O tamanho, a hora, e quantas vezes foi descarregado",
+  "The spare key is with the neighbour.": "A outra chave está com o vizinho.",
+  "The words, on a call:": "As palavras, numa chamada:",
++ "There may be a code in this picture, but we could not read it. Do you want to send it as a file? This page did not keep it, and nothing was sent. Go to the page that sends files, and choose it there.": "Pode haver um código nesta imagem, mas não o conseguimos ler. Queres enviá-la como ficheiro? Esta página não ficou com ela, e nada foi enviado. Vai à página que envia ficheiros, e escolhe-a lá.",
+  "These six are real, and what is in them is made up. Press one, or drag it to": "Estas seis são a sério, e o que têm dentro é inventado. Carrega numa, ou arrasta-a para",
++ "This picture is very small, so we could not read it. Do you want to send it as a file? This page did not keep it, and nothing was sent. Go to the page that sends files, and choose it there.": "Esta imagem é muito pequena, e não a conseguimos ler. Queres enviá-la como ficheiro? Esta página não ficou com ela, e nada foi enviado. Vai à página que envia ficheiros, e escolhe-a lá.",
+  "This site is on GitHub, which sees your internet address, as every host does.": "Este site está no GitHub, que vê o teu endereço de internet, como qualquer alojamento.",
+  "Two pictures that Send made. Each has a password encrypted in it. In front, a dark card with the planet Saturn: the small marks of its wide ring are the encrypted message. Behind it, a light card with a butterfly: the marks of its wings are the message. A bubble says the words that open them, as on a call: maple river candle orbit velvet stone.": "Duas imagens feitas pelo Send. Cada uma tem uma palavra-passe encriptada dentro. À frente, um cartão escuro com o planeta Saturno: as pequenas marcas do seu anel largo são a mensagem encriptada. Atrás, um cartão claro com uma borboleta: as marcas das asas são a mensagem. Um balão diz as palavras que as abrem, como numa chamada: maple river candle orbit velvet stone.",
+  "Two pictures, and then you can send each other anything, encrypted.": "Duas imagens, e depois podem enviar um ao outro o que quiserem, encriptado.",
+  "Type a password, and get a picture. Send it in any chat. The drawing itself holds the encrypted secret: each small mark in the ring, in the wings or in the petals is a piece of it. We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it.": "Escreve uma palavra-passe, e recebes uma imagem. Envia-a em qualquer chat. É o próprio desenho que leva o segredo encriptado: cada pequena marca do anel, das asas ou das pétalas é um bocado dele. Não recebemos nada e não guardamos nada. O chat ou o e-mail que leva a imagem guarda-a encriptada, e não consegue lê-la.",
+  "We cannot read it": "Não conseguimos ler",
+  "We cannot read it. Here is what that looks like": "Não consegui­mos ler. Vê como é",
++ "We found no secret in this picture. A part of it may be missing, or it is not one of ours. Do you want to send it as a file? This page did not keep it, and nothing was sent. Go to the page that sends files, and choose it there.": "Não encontrámos nenhum segredo nesta imagem. Pode faltar-lhe uma parte, ou não é uma das nossas. Queres enviá-la como ficheiro? Esta página não ficou com ela, e nada foi enviado. Vai à página que envia ficheiros, e escolhe-a lá.",
+  "We show what works": "Mostramos o que funciona",
+  "What is in the file, or its name": "O que está no ficheiro, nem o nome dele",
+  "What our server gets": "O que o nosso servidor recebe",
+diff --git a/website/lang/pt/problems-page.json b/website/lang/pt/problems-page.json
+index bf7f3ea4a..9b0a7c550 100644
+--- a/website/lang/pt/problems-page.json
++++ b/website/lang/pt/problems-page.json
+@@ -4,11 +4,11 @@
+  "\"There is no secret in this picture that we can find.\"": "\"Não encontramos nenhum segredo nesta imagem.\"",
+  "\"There may be a code in this picture, but we could not read it.\"": "\"Pode haver um código nesta imagem, mas não o conseguimos ler.\"",
+  "\"This is not complete\"": "\"Isto não está completo\"",
+- "\"This is not one of our pictures: we found no secret in it.\"": "\"Esta não é uma das nossas imagens: não encontrámos nenhum segredo nela.\"",
+  "\"This is only the address of a page. Is there a picture with it? Choose the picture. If not, ask the sender for the full link.\"": "\"Isto é só o endereço de uma página. Vinha uma imagem junto? Escolhe a imagem. Se não, pede o link completo a quem te enviou.\"",
+  "\"This page does not know that link. It may be damaged or incomplete. Copy the whole link again, or ask the sender for it.\"": "\"Esta página não conhece esse link. Pode estar estragado ou incompleto. Copia o link inteiro outra vez, ou pede-o a quem te enviou.\"",
+  "\"This picture is very small, so we could not read it.\"": "\"Esta imagem é muito pequena, e não a conseguimos ler.\"",
+  "\"This secret is damaged or incomplete. Copy all of it again, or ask the sender for a new one.\"": "\"Este segredo está estragado ou incompleto. Copia-o todo outra vez, ou pede um novo a quem te enviou.\"",
++ "\"We found no secret in this picture. A part of it may be missing, or it is not one of ours.\"": "\"Não encontrámos nenhum segredo nesta imagem. Pode faltar-lhe uma parte, ou não é uma das nossas.\"",
+  ", and a long row of letters and digits after it. That part opens what was sent. Encrypted text is such a row too, and starts with": ", e a seguir uma longa fila de letras e algarismos. É essa parte que abre o que foi enviado. Um texto encriptado também é uma fila assim, e começa por",
+  ". If there is none, ask the sender for the full link.": ". Se não houver nenhuma, pede o link completo a quem te enviou.",
+  "/ When something goes wrong": "/ Quando alguma coisa corre mal",
+diff --git a/website/lang/pt/settings-page.json b/website/lang/pt/settings-page.json
+index 72274fe59..7d49606f3 100644
+--- a/website/lang/pt/settings-page.json
++++ b/website/lang/pt/settings-page.json
+@@ -31,7 +31,10 @@
+  "The live site runs only the released code. A copy on your own machine works when that machine serves this page too. Nothing was saved.": "O site só usa o código publicado. Uma cópia na tua própria máquina funciona quando essa máquina também serve esta página. Nada foi guardado.",
+  "The picture with your access key": "A imagem com a tua chave de acesso",
+  "The server that keeps the encrypted files": "O servidor que guarda os ficheiros encriptados",
++ "There may be a code in this picture, but we could not read it. Is it the right one? Open it large in your chat, save it, and choose the saved one.": "Pode haver um código nesta imagem, mas não o conseguimos ler. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste.",
+  "This access key has a letter, a space or a sign that cannot be right. A key has only letters from a to z, large or small, digits, - and _. Copy the whole key again. Nothing was saved.": "Esta chave de acesso tem uma letra, um espaço ou um sinal que não pode estar certo. Uma chave só tem letras de a a z, grandes ou pequenas, algarismos, - e _. Copia outra vez a chave inteira. Nada foi guardado.",
++ "This picture is very small, so we could not read it. Is it the right one? Open it large in your chat, save it, and choose the saved one.": "Esta imagem é muito pequena, e não a conseguimos ler. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste.",
++ "We found no secret in this picture. A part of it may be missing, or it is not one of ours. Is it the right one? Open it large in your chat, save it, and choose the saved one.": "Não encontrámos nenhum segredo nesta imagem. Pode faltar-lhe uma parte, ou não é uma das nossas. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste.",
+  "You got your access key as a picture?": "Recebeste a tua chave de acesso numa imagem?",
+  "You look after access keys?": "És tu que tratas das chaves de acesso?",
+  "You need one to send a file through our server, and none to open one or to send through your own Google Drive. It is for the server": "Precisas de uma para enviar um ficheiro pelo nosso servidor, e de nenhuma para abrir um ou para enviar pelo teu próprio Google Drive. É para o servidor",
+diff --git a/website/lang/pt/shared-wrong.json b/website/lang/pt/shared-wrong.json
+index 4d0003039..1dd890695 100644
+--- a/website/lang/pt/shared-wrong.json
++++ b/website/lang/pt/shared-wrong.json
+@@ -48,7 +48,6 @@
+  "This is an access key for sending files, and not a secret to read.": "Isto é uma chave de acesso para enviar ficheiros, e não um segredo para ler.",
+  "This is an access key for sending files. It opens in Settings, because this page can talk to nobody. Going there": "Isto é uma chave de acesso para enviar ficheiros. Abre nas Definições, porque esta página não fala com ninguém. A ir para lá",
+  "This is not complete": "Isto não está completo",
+- "This is not one of our pictures: we found no secret in it. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.": "Esta não é uma das nossas imagens: não encontrámos nenhum segredo nela. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste. Se não ajudar, pede-a outra vez, como ficheiro ou em texto.",
+  "This is not the key of a test agent.": "Esta não é a chave de um agente de teste.",
+  "This is the backup of the signing half of a card, saved when an older key got its card. It cannot bring a key back by itself: choose the older backup file of that key, with its own words.": "Esta é a cópia de segurança da metade de assinatura de um cartão, guardada quando uma chave mais antiga recebeu o seu cartão. Sozinha não traz uma chave de volta: escolhe a cópia de segurança mais antiga dessa chave, com as suas próprias palavras.",
+  "This is the key picture of a pair. It opens nothing alone: give the picture with the data too. (pair {})": "Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados. (par {})",
+@@ -60,10 +59,12 @@
+  "This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by.": "Esta página não guardou nada. As duas imagens podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste.",
+  "This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by.": "Esta página não guardou nada. As duas imagens do par {} podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste.",
+  "This picture is not complete.": "Esta imagem não está completa.",
++ "This picture is very small, so we could not read it. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.": "Esta imagem é muito pequena, e não a conseguimos ler. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste. Se não ajudar, pede-a outra vez, como ficheiro ou em texto.",
+  "This picture opens a file, and not a secret to read.": "Esta imagem abre um ficheiro, e não um segredo para ler.",
+  "This secret ended on {}. Ask the sender for a new one.": "Este segredo acabou em {}. Pede um novo a quem te enviou.",
+  "This secret is encrypted for one person, and their key is not in this browser.": "Este segredo está encriptado para uma só pessoa, e a chave dela não está neste navegador.",
+  "We did not keep it. A private key is only for its owner, so show it to nobody. Only the keys of our test agents are public on purpose.": "Não a guardámos. Uma chave privada é só para o seu dono, por isso não a mostres a ninguém. Só as chaves dos nossos agentes de teste são públicas de propósito.",
++ "We found no secret in this picture. A part of it may be missing, or it is not one of ours. Is it the right one? Open it large in your chat, save it, and choose the saved one. If that does not help, ask for it again, as a file or as text.": "Não encontrámos nenhum segredo nesta imagem. Pode faltar-lhe uma parte, ou não é uma das nossas. É a imagem certa? Abre-a em grande no chat, guarda-a, e escolhe a que guardaste. Se não ajudar, pede-a outra vez, como ficheiro ou em texto.",
+  "With it, this browser can send files. Not sure who it is from? Call the person you think sent it, before you open it.": "Com ela, este navegador pode enviar ficheiros. Não sabes de quem é? Liga à pessoa que achas que enviou, antes de abrires.",
+  "Your browser did not let us paste.": "O teu navegador não nos deixou colar.",
+  "Your browser did not let us share. Save the picture, and send it from your chat.": "O teu navegador não nos deixou partilhar. Guarda a imagem, e envia-a a partir do chat.",
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index a01ae7512..a8f112cd6 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -59,7 +59,7 @@ We cannot find the missing part for you. We do not have it.
+ 
+ **You see** one of these:
+ 
+-- "This is not one of our pictures: we found no secret in it."
++- "We found no secret in this picture. A part of it may be missing, or it is not one of ours."
+ - "There may be a code in this picture, but we could not read it."
+ - "This picture is very small, so we could not read it."
+ - "There is no secret in this picture that we can find."
