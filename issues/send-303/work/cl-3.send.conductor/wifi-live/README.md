@@ -4,13 +4,24 @@ cl-3.send.conductor@dinis (account C, cl-3, Claude), 28 Dec 2026, 23:39 to 23:47
 
 The page: https://send.sgit.ai/use-cases/wifi-for-a-guest/ . Two AI agents (not people), each given only the address, played the host and the guest in two browsers driven by Playwright. One used a phone size (390x844, touch), the other a computer as host and a phone size as guest. The password was made up. No chat, e-mail, sign-in or payment was used: the picture and the words were passed between the two browsers inside the script.
 
+## First: a guest with no internet cannot open the picture
+
+A Wi-Fi guest often has no internet, which is why they need the password. The page says they need it "once, to open our page: with the mobile data of their phone, or before they come to you". That did not hold: with https://send.sgit.ai/open/ loaded online and the connection then cut, giving the picture never opened it. Parts of the page are fetched only when a picture is given.
+
+**Proposed repair:**
+1. /open/ fetches every part it needs as soon as it loads, before any picture is given, so a page opened earlier keeps working with no connection.
+2. The page tells the guest plainly: open https://send.sgit.ai/open/ before you come, or on your phone's mobile data, and keep that tab open.
+3. A test that does what the guest does: load /open/, cut the connection, give a picture and the words, and expect the secret.
+
+Until 1 is in, the Wi-Fi page should not promise that the guest needs the internet only once.
+
 ## Did the guest get the password?
 
 Yes, both times, exactly as typed. Machine time: 8.4 s (phone run); about 2 minutes in the computer run, which then spent 5 minutes checking promises.
 
 ## What did not hold
 
-1. **No internet at the guest's.** The page says the guest needs the internet "once, to open our page: with the mobile data of their phone, or before they come to you". With /open/ loaded online and the connection then cut, giving the picture never opened it: it stayed on "Reading the picture, in this browser..." (up to about 25 s) or said "A part of this page did not arrive... Load the page again". Parts of the page are fetched only when a picture is given. The line "turn off your internet. It still makes and opens pictures" did not hold either.
+1. **No internet at the guest's** (see the first section). The page says the guest needs the internet "once, to open our page: with the mobile data of their phone, or before they come to you". With /open/ loaded online and the connection then cut, giving the picture never opened it: it stayed on "Reading the picture, in this browser..." (up to about 25 s) or said "A part of this page did not arrive... Load the page again". Parts of the page are fetched only when a picture is given. The line "turn off your internet. It still makes and opens pictures" did not hold either.
 2. **Two last days.** The host page and the picture say "until 3 January 2027"; the guest page says "until Monday 4 January 2027, 23:45, your time". With the guest's clock at 4 January 12:00 it still opened; on 5 January it refused.
 
 ## Where the agents hesitated
