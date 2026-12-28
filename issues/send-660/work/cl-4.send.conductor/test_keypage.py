@@ -480,8 +480,9 @@ class Flagged(unittest.TestCase):
 
     def test_a_clock_set_back_cannot_let_an_ended_key_through(self):
         """Security, point 9. Rui's clock was set back a day: what he receives now looks older than the end."""
-        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(), self.ana.phone.entry()], [self.ana.laptop]))
-        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=3), self.ana.phone.entry()], [self.ana.phone]))
+        # 1.1.2: the uses come first, so the phone key is for money too, or money would stop on that before the clock
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(), self.ana.phone.entry(uses=EVERY | MONEY)], [self.ana.laptop]))
+        take(self.ana, self.c, self.ana.page([self.ana.laptop.entry(ended=NOW, reason=3), self.ana.phone.entry(uses=EVERY | MONEY)], [self.ana.phone]))
         wrong = NOW - DAY
         self.assertEqual(kp.decide(self.ana.laptop.id, EVERY, wrong, wrong, self.c)[0], "stop")
         self.assertIn("clock looks wrong", kp.decide(self.ana.phone.id, MONEY, wrong, wrong, self.c)[1])
@@ -566,11 +567,11 @@ class V111(unittest.TestCase):
         self.ana = Ana(); self.c = rui_knows(self.ana)
 
     def refused(self, data, says, now=NOW):
-        before = (self.c.last_sequence, self.c.last_look, dict(self.c.seen))
+        before = (self.c.last_sequence, self.c.last_page, self.c.page, dict(self.c.seen))     # 1.1.2: a refused look moves last_try only
         with self.assertRaises(kp.Refused) as e:
             take(self.ana, self.c, data, now)
         self.assertIn(says, str(e.exception))
-        self.assertEqual(before, (self.c.last_sequence, self.c.last_look, dict(self.c.seen)))
+        self.assertEqual(before, (self.c.last_sequence, self.c.last_page, self.c.page, dict(self.c.seen)))
 
     # ---- the first number (security, after reading 1.1) ----
 
@@ -772,6 +773,132 @@ class V111(unittest.TestCase):
         self.refused(a.page(mine[:1] + [a.phone.entry(label="phone", ended=now + HOUR, reason=3)], [a.laptop], made=now + HOUR, ends=lines[1:]),
                      "not in the list of ends", now + HOUR)
         self.assertIn("moved", kp.begin(c, "drive:1AnaNewPlace", os.urandom(16), from_compared_card=True))
+
+
+class V112(unittest.TestCase):
+    """Version 1.1.2: the four holes of cl-8.send.conductor in 1.1.1 (#731) turned round, the rule for dropping an end,
+    the two times, the button, and one meaning for "until"."""
+
+    def setUp(self):
+        self.ana = Ana(); self.c = rui_knows(self.ana)
+
+    # ---- the four holes of #731 ----
+
+    def test_1_refused_looks_count_so_a_clock_set_back_after_them_looks_wrong(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry(uses=EVERY | MONEY), a.phone.entry(label="phone")], [a.laptop]))
+        a.page([a.laptop.entry(uses=EVERY | MONEY, ended=NOW + DAY, reason=3), a.phone.entry(label="phone")], [a.phone], made=NOW + DAY)
+        for d in range(1, 21):                                   # Mal breaks every page; Rui's device keeps looking
+            with self.assertRaises(kp.Refused):
+                kp.read(b"junk", PLACE, RUI, c, NOW + d * DAY)
+        self.assertEqual((c.last_try, c.last_page), (NOW + 20 * DAY, NOW))
+        back = NOW + 3 * DAY
+        self.assertEqual(kp.decide(a.laptop.id, MONEY, back, back, c), ("stop", "This device's clock looks wrong, so Send cannot tell whether this key had ended."))
+
+    def test_2_a_money_only_key_does_not_open_a_picture_when_the_clock_looks_wrong(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(uses=MONEY, label="bank")], [a.laptop]))
+        c.last_try = NOW + 30 * DAY
+        self.assertEqual(kp.decide(a.phone.id, EVERY, NOW, NOW, c), ("stop", "This key is only for money."))
+
+    def test_3_an_ended_money_only_key_does_not_open_a_picture_received_before_its_end(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(uses=MONEY, label="bank")], [a.laptop]))
+        t = NOW + HOUR
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(uses=MONEY, label="bank", ended=t, reason=3)], [a.laptop], made=t), t)
+        self.assertEqual(kp.decide(a.phone.id, EVERY, t - 1, t + 1, c), ("stop", "This key is only for money."))
+
+    def test_3b_a_remembered_money_only_key_does_not_open_a_picture_either(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(uses=MONEY, label="bank")], [a.laptop]))
+        t = NOW + HOUR
+        take(a, c, a.page([a.laptop.entry()], [a.laptop], made=t, ends=[(a.phone.id, t, 3)]), t)
+        self.assertEqual(kp.decide(a.phone.id, EVERY, t - 1, t + 1, c), ("stop", "This key is only for money."))
+
+    def test_3c_a_key_for_everyday_only_stops_money_before_anything_else(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry()], [a.laptop]))
+        c.last_try = NOW + 30 * DAY
+        self.assertEqual(kp.decide(a.laptop.id, MONEY, NOW, NOW, c)[1], "This person does not use this key for money. Check with them another way.")
+
+    def test_4_a_card_that_only_came_together_does_not_vouch(self):
+        a, c = self.ana, self.c
+        c.trusted[a.phone.id] = (a.phone.spki, a.phone.point, "together")
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
+        mal, t = Card(), NOW + HOUR
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone"), mal.entry(since=t, label="new")], [a.phone], made=t), t)
+        self.assertEqual(kp.decide(mal.id, EVERY, t, t, c), ("say", "A key on this person's key page. You have not compared it yet."))
+
+    def test_4b_a_compared_card_still_vouches(self):
+        a, c = self.ana, self.c
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
+        new, t = Card(), NOW + HOUR
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone"), new.entry(since=t)], [a.laptop], made=t), t)
+        self.assertIn("added by a key that you checked", kp.decide(new.id, EVERY, t, t, c)[1])
+
+    # ---- one meaning for "until": valid while t < until ----
+
+    def test_5_until_at_the_exact_second_in_decide(self):
+        a, c = self.ana, self.c
+        u = NOW + DAY
+        take(a, c, a.page([a.laptop.entry(until=u)], [a.laptop]))
+        self.assertEqual(kp.decide(a.laptop.id, EVERY, u - 1, u - 1, c)[0], "go")
+        self.assertEqual(kp.decide(a.laptop.id, EVERY, u, u, c)[0], "stop")
+
+    def test_5b_until_at_the_exact_second_for_signing(self):
+        a, c = self.ana, self.c
+        u = NOW + DAY
+        take(a, c, a.page([a.laptop.entry(until=u), a.phone.entry(label="phone")], [a.laptop]))
+        take(a, c, a.page([a.laptop.entry(until=u), a.phone.entry(label="phone")], [a.laptop], made=u - 1), u - 1)
+        with self.assertRaises(kp.Refused):
+            take(a, c, a.page([a.laptop.entry(until=u), a.phone.entry(label="phone")], [a.laptop], made=u), u)
+        a.sequence -= 1; a.last = c.last_body
+        with self.assertRaises(kp.Refused):                      # made a second before, read at the second itself
+            take(a, c, a.page([a.laptop.entry(until=u), a.phone.entry(label="phone")], [a.laptop], made=u - 1, fresh=8 * DAY), u)
+
+    # ---- the button sets last_try as well ----
+
+    def test_6_the_button_sets_last_try_so_a_clock_once_far_ahead_has_a_way_out(self):
+        a, c = self.ana, self.c
+        data = a.page([a.laptop.entry(uses=EVERY | MONEY)], [a.laptop])
+        take(a, c, data, NOW + 365 * DAY)
+        right = NOW + HOUR
+        with self.assertRaises(kp.Refused):
+            kp.read(b"junk", PLACE, RUI, c, right)
+        self.assertEqual(c.last_try, NOW + 365 * DAY)             # a look alone cannot bring it down
+        kp.put_clock_right(c, right)
+        self.assertEqual(c.last_try, right)
+        self.assertEqual(kp.decide(a.laptop.id, EVERY, right, right, c)[0], "go")
+
+    # ---- the rule for dropping an end (security on the choice of 1.1.1) ----
+
+    def test_7_ana_s_device_keeps_the_line_of_a_key_that_stood_in_full(self):
+        """Rui saw key K in full, then missed the page where Mal ended it with made-up lines. Ana's device drops the made-up
+        lines and keeps K's line, and Rui takes the end of K from it. A page that drops K's line is refused by Rui."""
+        a, c, own = self.ana, self.c, kp.Owner()
+        p1 = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
+        own.saw(kp.parse(p1, NOW)); take(a, c, p1)
+        k, t2 = Card(), NOW + HOUR                               # Mal, with the copied phone key, adds K: Rui sees it
+        p2 = a.page([a.laptop.entry(), a.phone.entry(label="phone"), k.entry(since=t2, label="k")], [a.phone], made=t2)
+        own.saw(kp.parse(p2, t2)); take(a, c, p2, t2)
+        t3 = NOW + 2 * HOUR                                      # Mal ends K and adds 150 made-up ends: Rui misses it
+        fake = [(os.urandom(16), t3, 4) for _ in range(150)]
+        p3 = a.page([a.laptop.entry(), a.phone.entry(label="phone"), k.entry(since=t2, label="k", ended=t3, reason=4)],
+                    [a.phone], made=t3, ends=fake)
+        own.saw(kp.parse(p3, t3))
+        t4 = NOW + 3 * HOUR                                      # Ana ends the phone key; K's entry leaves, its line stays
+        mine = [a.laptop.entry(), a.phone.entry(label="phone", ended=t4, reason=3)]
+        lines = own.ends_for(mine)
+        self.assertEqual([x[0] for x in lines], [k.id])
+        seq, last = a.sequence, a.last
+        take(a, c, a.page(mine, [a.laptop], made=t4, ends=lines), t4)
+        self.assertEqual(c.seen[k.id][2:4], (t3, 4))
+        self.assertEqual(kp.decide(k.id, EVERY, t4, t4, c)[0], "stop")
+        c2 = rui_knows(a); take(a, c2, p1); take(a, c2, p2, t2)  # the same reader, had Ana dropped K's line too
+        a.sequence, a.last = seq, last
+        with self.assertRaises(kp.Refused) as e:
+            take(a, c2, a.page(mine, [a.laptop], made=t4), t4)
+        self.assertIn("not in the list of ends", str(e.exception))
 
 
 if __name__ == "__main__":
