@@ -1,0 +1,107 @@
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+index 061543e..1d3c902 100644
+--- a/tests/test_sent.mjs
++++ b/tests/test_sent.mjs
+@@ -318 +318,57 @@ test('keyboard after a file ends just before Show all', async () => {
+ })
++
++// #487. Simulated files and the local in-memory service only.
++for (const path of ['/sent/', '/pt/sent/']) {
++    const small = { viewport: { width: 320, height: 640 } }
++    const focused = page => page.evaluate(() => document.activeElement.id)
++    test(path + ' keyboard recovery after the last name match goes', async () => {
++        const v = await visitor(small), { page } = v
++        try {
++            await have(page, ['lake', 'river', 'pond'].map((name, i) => ({
++                label: name + '.txt', transferId: 'id' + i, value: 'id' + i + '/' + A
++            })))
++            await go(page, path)
++            await page.locator('#find-text').fill('river')
++            await page.locator('[data-forget]').press('Enter')
++            assert.equal(await page.locator('#sent li').count(), 0)
++            assert.equal(await focused(page), 'find-text')
++            assert.equal(await page.inputValue('#find-text'), 'river')
++            await page.keyboard.press('Escape')
++            assert.equal(await page.locator('#sent li').count(), 2)
++            assert.equal(toServer(v).length, 0)
++            clean(v)
++        } finally { await v.context.close() }
++    })
++    test(path + ' keyboard recovery after stopping the only active file', async () => {
++        const v = await visitor({ ...small, token: true }), { page } = v
++        try {
++            await sendOne(page, 'trail.txt', 'A fictional walk')
++            await have(page, [{ label: 'past.txt', transferId: 'old', value: 'old/' + A, ends: Date.now() - 60000 }])
++            await go(page, path)
++            await page.locator('[data-show=works]').press('Enter')
++            await page.locator('[data-stop]').press('Enter')
++            await page.waitForSelector('#sent li', { state: 'detached' })
++            assert.equal(await page.evaluate(() => document.activeElement.dataset.show), 'all')
++            await page.keyboard.press('Space')
++            assert.equal(await page.locator('#sent li').count(), 2)
++            assert.equal(await page.locator('[data-stop]').count(), 0)
++            clean(v)
++        } finally { await v.context.close() }
++    })
++    test(path + ' keyboard recovery when the finder is hidden', async () => {
++        const v = await visitor({ ...small, token: true }), { page } = v
++        try {
++            await sendOne(page, 'map.txt', 'A fictional map')
++            await go(page, path)
++            const pick = page.locator('[data-pick]')
++            await pick.press('Space')
++            await page.locator('#choose-none').press('Enter')
++            assert.ok(await pick.evaluate(b => b === document.activeElement && !b.checked))
++            await page.keyboard.press('Space')
++            await page.locator('#stop-chosen').press('Enter')
++            await pick.waitFor({ state: 'detached' })
++            assert.ok(await page.locator('[data-forget]').evaluate(b => b === document.activeElement))
++            clean(v)
++        } finally { await v.context.close() }
++    })
++}
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index fdb1e5f..f3fd3c9 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -82,3 +82,3 @@ function stopBar() {
+         button(chosen.size === 1 ? 'Stop it for everybody' : `Stop all ${chosen.size} for everybody`, stopChosen, 'danger', { id: 'stop-chosen' }),
+-        button('Choose none', () => { chosen.clear(); draw(); el.find.querySelector('#find-text')?.focus() }, 'secondary', { id: 'choose-none' }))
++        button('Choose none', () => { chosen.clear(); draw(); recoverFocus() }, 'secondary', { id: 'choose-none' }))
+ }
+@@ -121,4 +121,17 @@ function one(r) {
+
+-/** After an entry went, the keyboard goes to the one that took its place, or to the last one. */
+-function onTo(at) { const all = [...el.box.querySelectorAll('[data-forget]')], to = all[Math.min(at, all.length - 1)] ?? el.box.querySelector('a.btn'); to?.focus({ preventScroll: true }) }
++/** Keep the filter. Let the keyboard clear a name with Escape or a status with All.
++ * A one-file list hides both controls, so continue on the remaining row. */
++function recoverFocus() {
++    const target = el.find.hidden
++        ? el.box.querySelector('[data-pick], [data-forget], a.btn')
++        : el.find.querySelector(!text && show !== 'all' ? '[data-show=all]' : '#find-text')
++    target?.focus()
++}
++
++/** After an entry went, continue on its replacement or the last visible row. */
++function onTo(at) {
++    const all = el.box.querySelectorAll('[data-forget]')
++    if (all.length) all[Math.min(at, all.length - 1)].focus({ preventScroll: true })
++    else recoverFocus()
++}
+
+@@ -138,3 +151,6 @@ async function stopIt(e, name, at, pressed) {
+         ring.update(e.id, { revoked: new Date().toISOString(), deleteSecret: null })
+-        draw(); el.box.querySelector(`[data-forget="${CSS.escape(e.id)}"]`)?.focus({ preventScroll: true }); status(el.prog, `Stopped for everybody: ${name}. The server deleted it.`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })
++        draw(); status(el.prog, `Stopped for everybody: ${name}. The server deleted it.`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })
++        const remaining = el.box.querySelector(`[data-forget="${CSS.escape(e.id)}"]`)
++        if (remaining) remaining.focus({ preventScroll: true })
++        else recoverFocus()
+     } catch (err) { failed(el.prog, err); el.prog.scrollIntoView({ block: 'nearest' }); pressed.disabled = false }
+@@ -174,3 +190,6 @@ async function stopChosen() {
+     status(el.prog, [`Stopped for everybody: ${done === 1 ? 'one file' : `${done} files`}. The server deleted ${done === 1 ? 'it' : 'them'}.`, not && `${not === 1 ? 'One' : not} could not be stopped; ${not === 1 ? 'it is' : 'they are'} still chosen. Try again later.`].filter(Boolean).join(' '), not ? 'error' : 'ok')
+-    el.prog.scrollIntoView({ block: 'nearest' }); (el.box.querySelector('#stop-chosen') ?? el.find.querySelector('#find-text') ?? el.box.querySelector('h2'))?.focus({ preventScroll: true })
++    el.prog.scrollIntoView({ block: 'nearest' })
++    const retry = el.box.querySelector('#stop-chosen')
++    if (retry) retry.focus({ preventScroll: true })
++    else recoverFocus()
+ }
