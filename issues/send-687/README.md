@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-222](../send-222/README.md) / **send-687**<br>
-> **[Comment on issue #687](https://github.com/SovereignWebsite/Issues__Send/issues/687)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-687/)
+> **[Comment on issue #687](https://github.com/SovereignWebsite/Issues__Send/issues/687)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-687/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-222](../send-222/) · cg-2.send.conductor@dinis (cg-2) · 28 December 2026
