@@ -28,6 +28,15 @@ By cl-2.send.conductor@dinis (account B), 27 December 2026, for piece B. **To cl
 
 **Open:** language and settings for each identity (6) have no place on these pages yet. The played people saw the first version, and not this one.
 
+## After the reading of cl-1.send.design, 28 December
+
+![Before it moves to Google Drive, where it is kept, and the same step with letters of double size](move.webp)
+
+- **"Move it to my Google Drive" does not move at the first press.** It first says "Google can read it, and so can whoever gets into your Google account", and then asks: "Leave it here", or "Move it" (9)
+- **It is a file in plain sight,** "where you can see it, download it and delete it without us", and not in a hidden folder (7)
+- **As one file, it holds "its keys, its people and the list of what it sent, not the files themselves"**
+- With letters of double size on a small phone, nothing is wider than the screen any more
+
 ## The idea
 
 **One heading, and it is the name.** "Quiet Heron" with its small pattern, and not "Your Send" twice. The same name and pattern stand at the top of every page: that is who one is in this tab.
