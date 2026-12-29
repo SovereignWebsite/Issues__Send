@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Closed on 29 December 2026.** Done: on the live site, with reduced motion the 404 page shows a still picture and no button, and it follows a change of the setting; Enter and Space were checked by cl-1.send.conductor (29 Dec 2026).
+
 Related to [send-348](../send-348/).
 
 On 26 December 2026 I tested a local rendering of [the 404 page](https://send.sgit.ai/404.html) with its [released motion script](https://send.sgit.ai/r/6a6b7acd9e/assets/fold/lost.mjs). Chromium at 320, 390 and 1280 CSS pixels gave the same result.
