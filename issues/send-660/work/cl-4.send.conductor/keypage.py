@@ -1,4 +1,4 @@
-"""A key page, version 1.1.2 (with READ_ORDER): write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
+"""A key page, version 1.1.3: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
 
 This is the format of README.md written as code, so that the made-up pages in test_keypage.py can prove that each rule
 refuses what it should. It is not code for the site (security, point 10). It needs Python 3 and `cryptography`.
@@ -29,6 +29,7 @@ MAX_ENTRIES = 32                        # full entries on the page; ended ones m
 MAX_IN_USE = 16                         # the limit of 16 counts keys in use (1.1.1)
 MAX_ENDS = 200                          # the list of ends: card id, time and reason, 21 bytes each, never dropped
 MAX_FIRST = 1_000_000                   # the first page a reader takes has a number of at most this (1.1.1)
+MAX_ADDED = 4                           # at most this many keys new to the reader on one page (1.1.3)
 MAX_SIGNATURES = 4
 MAX_JUMP = 1000                         # a page number may jump at most this far past the last one seen (B)
 N_P256 = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
@@ -272,6 +273,9 @@ def parse(data, now):
         order.append(cid)
     if order != sorted(order):
         raise Refused("The ends on this key page are not in their one order.")
+    if n_ends + sum(1 for e in entries if not e.ended) > MAX_ENDS:
+        # 1.1.3: of the 200 lines, room is kept for the end of every key in use, so that the end of a key always fits
+        raise Refused("This key page lists too many ends to leave room for the end of every key in use.")
     for e in entries:
         if e.ended and ends.get(e.card_id) != (e.ended, e.reason):
             raise Refused("A key that ended is missing from the list of ends, or its end there is not the same.")
@@ -337,13 +341,13 @@ def next_look(contact, now, rnd=random.random):
     due = contact.last_try + int(LOOK_EVERY * (0.5 + rnd()))
     if contact.page is not None:
         due = min(due, contact.page.fresh_until)
-    return max(due, now)
+    return max(due, contact.last_try + LOOK_EVERY // 2, now)      # 1.1.3: never sooner than half the usual time
 
 
 # The order of the checks in read(), written once (1.1.2, security). A change must keep this order, and the list in README.md.
 READ_ORDER = (
     "0. no compared card for this person: nothing to read",
-    "1. the format (parse): size, version, flags, lengths, dates, uses, ends, labels, keys listed once",
+    "1. the format (parse): size, version, flags, lengths, dates, uses, ends with room for every key in use, labels, keys listed once",
     "2. the signatures (parse): signers on the page and in use, once each, in one order, low s, each one good",
     "3. the place: where it was fetched from, and the place of the compared card",
     "4. the page id",
@@ -351,8 +355,9 @@ READ_ORDER = (
     "6. the number: not lower, not the same with another page, at most 1,000,000 on a first page, a jump of at most 1,000",
     "7. the chain: previous names the page seen before, when the number is one higher",
     "8. a key that the reader knows, in use, signed it (A, H)",
-    "9. nothing taken back: keys, ends, uses and dates, or an end in the list of ends",
-    "10. the cards: a key with a card matches it",
+    "9. at most 4 keys new to this reader (1.1.3)",
+    "10. nothing taken back: keys, ends, uses and dates, or an end in the list of ends",
+    "11. the cards: a key with a card matches it",
 )
 
 
@@ -393,6 +398,9 @@ def read(data, fetched_from, my_card_id, contact, now):
     counted = [s for s, _ in page.signatures if known(s)]
     if not counted:
         raise Refused("This key page is not signed by a key that you know for this person. Check with them another way.")
+    added = [e for e in page.entries if e.card_id not in contact.seen]
+    if contact.seen and len(added) > MAX_ADDED:
+        raise Refused(f"This key page adds more than {MAX_ADDED} keys at once. Check with this person another way.")   # 1.1.3
     taken_ends = {}
     for cid, (point, efp, ended, reason, uses, since, until) in contact.seen.items():
         e = by_id.get(cid)
@@ -448,17 +456,26 @@ def put_clock_right(contact, now):
 
 @dataclass
 class Owner:
-    """What Ana's own device keeps to write her next page (1.1.2, security on the choice of 1.1.1).
+    """What Ana's own device keeps to write her next page (1.1.2, security on the choice of 1.1.1; 1.1.3).
 
     It cannot know which keys another reader saw. So it keeps the id of every key that ever stood on her page in full,
-    on any page it saw, hers or not, and never drops their lines. A line may be dropped only for a key that never stood
-    on the page in full: the made-up ends of a copied key are just that."""
+    on a page that it took, and never drops their lines. A line may be dropped only for a key that never stood on the
+    page in full: the made-up ends of a copied key are just that.
+
+    1.1.3: it takes a page only when a key signed it that her own devices hold as theirs, from her own record
+    (`own_keys`) and never from the page. And it never replaces the line of an end that it has."""
+    own_keys: set = field(default_factory=set)       # card ids of the keys her devices made: her record, not the page's
     ever_in_full: set = field(default_factory=set)
     lines: dict = field(default_factory=dict)       # card id -> (time, reason)
 
     def saw(self, page):
+        """Returns True when the page was taken. A page signed by no key of hers is not: check_own() says so to her."""
+        if not any(s in self.own_keys for s, _ in page.signatures):
+            return False
         self.ever_in_full.update(e.card_id for e in page.entries)
-        self.lines.update(page.ends)
+        for cid, line in page.ends.items():
+            self.lines.setdefault(cid, line)            # never replaced
+        return True
 
     def ends_for(self, entries):
         """The lines for her next page: every line of a key that ever stood in full. The writer adds those of ended entries."""
@@ -468,10 +485,11 @@ class Owner:
                 if cid in self.ever_in_full and cid not in on_page]
 
 
-def check_own(data, wrote_sequence, wrote_hash):
+def check_own(data, wrote_sequence, wrote_hash, own_keys=None):
     """Ana's own reader looks at her own page on the same schedule (security, point 6).
 
-    Returns None when it is what one of her devices wrote last, or the sentence that she sees."""
+    Returns None when it is what one of her devices wrote last, or the sentence that she sees. With own_keys (her own
+    record, 1.1.3), a change signed by one of her keys leads straight to ending that key: it may be a copied one."""
     if data is None:
         return "Your key page is gone. Your contacts cannot check your keys, and money to you stops. Make it again."
     digest = hashlib.sha256(data).digest()
@@ -483,6 +501,15 @@ def check_own(data, wrote_sequence, wrote_hash):
         return "Your key page was changed, and it no longer reads. Make it again, and check your Google account."
     if page.sequence <= wrote_sequence:
         return "An older or another version of your key page was put in its place. Make it again, and check your Google account."
+    if own_keys is not None:
+        labels = {e.card_id: e.label for e in page.entries}
+        mine = [s for s, _ in page.signatures if s in own_keys]
+        if not mine:
+            return ("Your key page was changed by a key that is not yours. Your contacts do not take that page. "
+                    "Put your page back, and check your Google account.")
+        names = ", ".join(f'"{labels.get(s) or "a key of yours"}"' for s in mine)
+        return (f"Your key page was changed with your key {names}, and not by this device. If that was not you, "
+                "that key may be copied: end it now. Then check your Google account.")
     return "Your key page was changed, and not by this device. If that was not you, end the keys on it and check your Google account."
 
 

@@ -95,7 +95,9 @@ In the format we say a key is *compared* and *ended*. On the screen we say **che
 *Somebody who is only in Ana's Drive deletes her page or breaks it, so it does not answer. They cannot end her keys: that needs a page signed by a key that Rui trusts, so only somebody who also has a copied key can do it (semgrep's read of version 1).*
 
 - **Rui sees** nothing new when the changed page is not signed by a key he knows (version 1.1): he keeps the last page. If the page is deleted, case 7 (no answer). Only with a copied key as well can somebody end Ana's keys: then case 2. His words do not change: from the outside a stop and an attack look the same, and in both nothing reaches Rui.
-- **Ana's own Send looks at her own page too,** on its own schedule, and compares it with the page she last made. When they differ: **Your key page changed, and not from this device.** "Somebody changed it on 28 December at 11:00, and no key of yours signed it, so your contacts keep the page they saw last. Put yours back, so they can look again." Buttons: **Put my page back** · **It was me**.
+- **Ana's own Send looks at her own page too,** on its own schedule, and compares it with the page she last made. When they differ, there are two cases:
+  - **10a. No key of Ana's signed it** (somebody only in her Drive): **Your key page changed, and not from this device.** "Somebody changed it on 28 December at 11:00, and no key of yours signed it, so your contacts keep the page they saw last. Put yours back, so they can look again." Buttons: **Put my page back** · **It was me**.
+  - **10b. One of Ana's keys signed it** (that key is copied): **Your key page changed, signed by your phone key.** "Somebody changed it on 28 December at 11:00 with that key, not from this device. End that key first, then put your page back." Buttons: **End the phone key** · **Put my page back** · **It was me**. Ending the key comes first (semgrep, 29 December).
 - Both buttons need Ana's own keys. Whoever is in her Drive, or holds her laptop without her keys, cannot press them.
 
 ### 11. Rui's clock looks wrong (semgrep point 9)

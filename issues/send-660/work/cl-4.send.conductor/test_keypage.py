@@ -264,8 +264,11 @@ class Schedule(unittest.TestCase):
         ana = Ana(); c = rui_knows(ana); c.last_look = NOW
         times = {kp.next_look(c, NOW, rnd=lambda x=x: x) for x in (0.0, 0.5, 0.99)}
         self.assertTrue(all(NOW + 3 * HOUR <= t <= NOW + 9 * HOUR for t in times) and len(times) == 3)
-        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop], fresh=HOUR))
-        self.assertEqual(kp.next_look(c, NOW, rnd=lambda: 0.99), NOW + HOUR, "never later than the page stays fresh")
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop], fresh=4 * HOUR))
+        self.assertEqual(kp.next_look(c, NOW, rnd=lambda: 0.99), NOW + 4 * HOUR, "never later than the page stays fresh")
+        c2 = rui_knows(ana)                                     # 1.1.3: a page fresh for one hour does not bring the look nearer
+        take(ana, c2, ana.page([ana.laptop.entry()], [ana.laptop], fresh=HOUR, sequence=1))
+        self.assertEqual(kp.next_look(c2, NOW, rnd=lambda: 0.99), NOW + 3 * HOUR, "never sooner than half the usual time")
 
 
 class Own(unittest.TestCase):
@@ -607,11 +610,11 @@ class V111(unittest.TestCase):
         self.assertEqual(kp.decide(a.laptop.id, MONEY, back, back, c)[0], "stop")
 
     def test_2_ended_keys_no_longer_fill_the_page_for_good(self):
-        """A copied laptop key adds 14 keys. Ana ends them all, with the laptop key, and adds a new one: 17 entries, 2 in use.
-        On the next page the ended entries leave, and their lines stay."""
+        """A copied laptop key adds 4 keys (1.1.3: at most 4 at once; it was 14 in 1.1.1). Ana ends them all, with the laptop
+        key, and adds a new one: 7 entries, 2 in use. On the next page the ended entries leave, and their lines stay."""
         a, c = self.ana, self.c
         take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
-        junk = [Card() for _ in range(14)]
+        junk = [Card() for _ in range(4)]
         take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")] + [j.entry(since=NOW, label="x") for j in junk],
                           [a.laptop], made=NOW + HOUR), NOW + HOUR)
         t, new = NOW + 2 * HOUR, Card()
@@ -731,48 +734,49 @@ class V111(unittest.TestCase):
     # ---- security's case: a copied key fills the 200 ends ----
 
     def test_8_made_up_ends_on_one_page_and_ana_drops_them(self):
-        """With the copied phone key and the Drive, Mal fills the list with 200 made-up ends, on one page, at once. Lines
-        for keys that Rui never saw are not his to keep, so Ana's next page drops them and ends the phone key."""
+        """With the copied phone key and the Drive, Mal fills the list with made-up ends, on one page, at once. 1.1.3 keeps
+        room for the end of every key in use, so with two keys in use the list holds 198. Ana's end of the phone key still
+        fits, with all of Mal's lines kept. And lines for keys that Rui never saw are not his to keep, so Ana may drop them."""
         a, c = self.ana, self.c
         take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
         t = NOW + HOUR
-        fake = [(os.urandom(16), t, 4) for _ in range(kp.MAX_ENDS)]
+        too_many = [(os.urandom(16), t, 4) for _ in range(kp.MAX_ENDS - 1)]
+        seq, last = a.sequence, a.last
+        with self.assertRaises(kp.Refused) as e:
+            kp.parse(a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.phone], made=t, ends=too_many), t)
+        self.assertIn("room for the end of every key in use", str(e.exception))
+        a.sequence, a.last = seq, last
+        fake = too_many[:kp.MAX_ENDS - 2]
         take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.phone], made=t, ends=fake), t)
         seq, last = a.sequence, a.last
-        with self.assertRaises(kp.Refused) as e:                 # one more end does not fit
-            kp.parse(a.page([a.laptop.entry(), a.phone.entry(label="phone", ended=t + HOUR, reason=3)], [a.laptop],
-                            made=t + HOUR, ends=fake), t + HOUR)
-        self.assertIn("too many ends", str(e.exception))
+        end = [a.laptop.entry(), a.phone.entry(label="phone", ended=t + HOUR, reason=3)]
+        kp.parse(a.page(end, [a.laptop], made=t + HOUR, ends=fake), t + HOUR)      # it fits, with every line kept
         a.sequence, a.last = seq, last
-        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone", ended=t + HOUR, reason=3)], [a.laptop], made=t + HOUR),
-             t + HOUR)
+        take(a, c, a.page(end, [a.laptop], made=t + HOUR), t + HOUR)               # and Ana may drop Mal's lines
         self.assertEqual(kp.decide(a.phone.id, EVERY, t + 2 * HOUR, t + 2 * HOUR, c)[0], "stop")
 
-    def test_8b_ends_of_keys_rui_saw_fill_the_list_only_look_by_look(self):
-        """With keys that Rui saw, the lines stay. 14 slots are free beside Ana's two keys, so Mal needs 16 pages: one that
-        adds 14 keys, then 15 that each end 14 and add 14 more. Rui must take each one at a look of his own: 16 looks, 48 hours
-        at the shortest and about 96 as usual. Ana's own
-        check sees the first page within one look (at most 9 hours), and one page of hers ends the phone key."""
+    def test_8b_ends_of_keys_rui_saw_never_lock_ana_out(self):
+        """With keys that Rui saw, the lines stay. 1.1.3: at most 4 keys added on one page, Rui looks no sooner than three
+        hours after his last try, and the end of a key in use always fits. So Mal fills the list in 50 pages, 150 hours at
+        the shortest, and even then Ana's page that ends the phone key and all of Mal's keys is taken."""
         a, c = self.ana, self.c
         take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
-        mine, t, lines, pages, now = [a.laptop.entry(), a.phone.entry(label="phone")], NOW, [], 0, NOW
-        prev = []
-        while len(lines) < kp.MAX_ENDS:
-            now += kp.LOOK_EVERY // 2                             # the shortest gap between two looks of Rui's
-            room = kp.MAX_ENDS - len(lines) - len(prev)
+        mine, lines, pages, now, prev = [a.laptop.entry(), a.phone.entry(label="phone")], [], 0, NOW, []
+        while True:
+            now = kp.next_look(c, now, rnd=lambda: 0.0)                      # the soonest that Rui looks
             ended = [x.entry(since=NOW, label="x", ended=now, reason=4) for x in prev]
-            new = [Card() for _ in range(max(0, min(kp.MAX_IN_USE - 2, room)))]
+            room = kp.MAX_ENDS - len(lines) - len(prev) - 2
+            new = [Card() for _ in range(max(0, min(kp.MAX_ADDED, room - kp.MAX_ADDED)))]
+            if not new and not prev:
+                break
             take(a, c, a.page(mine + ended + [x.entry(since=NOW, label="x") for x in new], [a.phone], made=now, ends=lines), now)
             lines += [(x.id, now, 4) for x in prev]
             prev, pages = new, pages + 1
-        self.assertEqual(pages, 16)
-        self.assertEqual((now - NOW) // HOUR, 48)
-        self.assertEqual(int(kp.LOOK_EVERY * 1.5) // HOUR, 9)
-        self.refused(a.page(mine[:1] + [a.phone.entry(label="phone", ended=now + HOUR, reason=3)], [a.laptop], made=now + HOUR, ends=lines),
-                     "too many ends", now + HOUR)
-        self.refused(a.page(mine[:1] + [a.phone.entry(label="phone", ended=now + HOUR, reason=3)], [a.laptop], made=now + HOUR, ends=lines[1:]),
-                     "not in the list of ends", now + HOUR)
-        self.assertIn("moved", kp.begin(c, "drive:1AnaNewPlace", os.urandom(16), from_compared_card=True))
+        self.assertEqual(pages, 50)
+        self.assertEqual((now - NOW) // HOUR, 153)
+        t = now + HOUR
+        take(a, c, a.page(mine[:1] + [a.phone.entry(label="phone", ended=t, reason=3)], [a.laptop], made=t, ends=lines), t)
+        self.assertEqual(kp.decide(a.phone.id, EVERY, t + 1, t + 1, c)[0], "stop")
 
 
 class V112(unittest.TestCase):
@@ -875,7 +879,7 @@ class V112(unittest.TestCase):
     def test_7_ana_s_device_keeps_the_line_of_a_key_that_stood_in_full(self):
         """Rui saw key K in full, then missed the page where Mal ended it with made-up lines. Ana's device drops the made-up
         lines and keeps K's line, and Rui takes the end of K from it. A page that drops K's line is refused by Rui."""
-        a, c, own = self.ana, self.c, kp.Owner()
+        a, c, own = self.ana, self.c, kp.Owner(own_keys={self.ana.laptop.id, self.ana.phone.id})
         p1 = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
         own.saw(kp.parse(p1, NOW)); take(a, c, p1)
         k, t2 = Card(), NOW + HOUR                               # Mal, with the copied phone key, adds K: Rui sees it
@@ -929,8 +933,94 @@ class ReadOrder(unittest.TestCase):
             take(ana, c, ana.page([ana.laptop.entry(), mal.entry()], [mal]))
         self.assertIn("not signed by a key that you know", str(e.exception))
 
-    def test_the_list_in_the_code_has_ten_checks_after_the_first(self):
-        self.assertEqual([x.split(".")[0] for x in kp.READ_ORDER], [str(i) for i in range(11)])
+    def test_the_list_in_the_code_has_eleven_checks_after_the_first(self):
+        self.assertEqual([x.split(".")[0] for x in kp.READ_ORDER], [str(i) for i in range(12)])
+
+
+def mal_page(ana, entries, ends, made, sequence):
+    """Mal has only Ana's Drive. He lists a key of his own, in use, and signs with it (cl-8.send.conductor, #760)."""
+    mal = Card()
+    body = kp.write_body(ana.page_id, sequence, made, made + 7 * DAY, os.urandom(32), PLACE, RUI,
+                         [mal.entry(since=NOW - DAY, label="mal")] + entries, ends=ends)
+    return kp.sign(body, [(mal.id, mal.key)])
+
+
+class V113(unittest.TestCase):
+    """Version 1.1.3: the three ways to lock Ana out that cl-8.send.conductor found in 1.1.2 (#760), turned round, and the
+    two things more that security asked for."""
+
+    def setUp(self):
+        self.ana = Ana()
+        self.own = kp.Owner(own_keys={self.ana.laptop.id, self.ana.phone.id})
+
+    def test_1_a_page_of_mal_s_does_not_change_a_line_on_ana_s_device(self):
+        a, own = self.ana, self.own
+        c = rui_knows(a, cards=[a.laptop, a.phone])
+        p1 = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
+        self.assertTrue(own.saw(kp.parse(p1, NOW))); take(a, c, p1)
+        t1 = NOW + HOUR
+        p2 = a.page([a.laptop.entry(ended=t1, reason=1), a.phone.entry(label="phone")], [a.phone], made=t1)
+        own.saw(kp.parse(p2, t1)); take(a, c, p2, t1)
+        t2 = NOW + 2 * HOUR
+        self.assertFalse(own.saw(kp.parse(mal_page(a, [], [(a.laptop.id, t2, 3)], t2, 99), t2)))
+        t = NOW + 3 * HOUR
+        mine = [a.phone.entry(label="phone")]
+        take(a, c, a.page(mine, [a.phone], made=t, ends=own.ends_for(mine)), t)
+        self.assertEqual(own.lines[a.laptop.id], (t1, 1))
+
+    def test_1b_even_a_page_of_hers_never_replaces_a_line_that_her_device_has(self):
+        a, own = self.ana, self.own
+        t1 = NOW + HOUR
+        own.saw(kp.parse(a.page([a.laptop.entry(ended=t1, reason=1), a.phone.entry(label="phone")], [a.phone], made=t1), t1))
+        t2 = NOW + 2 * HOUR                                     # the copied phone key writes another end for the laptop
+        own.saw(kp.parse(a.page([a.phone.entry(label="phone")], [a.phone], made=t2, ends=[(a.laptop.id, t2, 3)]), t2))
+        self.assertEqual(own.lines[a.laptop.id], (t1, 1))
+
+    def test_2_mal_s_pages_put_nothing_in_full_on_ana_s_device(self):
+        a, own = self.ana, self.own
+        own.saw(kp.parse(a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]), NOW))
+        t = NOW
+        for n in range(8):
+            t += 6 * HOUR
+            junk = [Card().entry(since=NOW - DAY, ended=t, reason=4, label="") for _ in range(28)]
+            self.assertFalse(own.saw(kp.parse(mal_page(a, junk, [], t, 50 + n), t)))
+        self.assertEqual(own.ever_in_full, {a.laptop.id, a.phone.id})
+        mine = [a.laptop.entry(), a.phone.entry(label="phone", ended=t + HOUR, reason=3)]
+        kp.parse(a.page(mine, [a.laptop], made=t + HOUR, ends=own.ends_for(mine)), t + HOUR)
+
+    def test_3_a_page_fresh_for_one_second_does_not_bring_the_next_look_nearer(self):
+        a = self.ana; c = rui_knows(a)
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
+        t = NOW + HOUR
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.phone], made=t, fresh=1), t)
+        self.assertEqual(kp.next_look(c, t + 1), t + kp.LOOK_EVERY // 2)
+
+    def test_3b_more_than_four_keys_added_on_one_page_is_refused(self):
+        a = self.ana; c = rui_knows(a)
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
+        t = NOW + HOUR
+        five = [Card().entry(since=NOW, label="x") for _ in range(5)]
+        with self.assertRaises(kp.Refused) as e:
+            take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")] + five, [a.phone], made=t), t)
+        self.assertIn("adds more than 4 keys", str(e.exception))
+        a.sequence -= 1; a.last = c.last_body
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")] + five[:4], [a.phone], made=t), t)
+
+    def test_3c_a_first_page_may_list_more_than_four_keys(self):
+        a = self.ana; c = rui_knows(a)
+        take(a, c, a.page([a.laptop.entry()] + [Card().entry(label="x") for _ in range(6)], [a.laptop]))
+
+    def test_4_the_words_lead_straight_to_ending_the_copied_key(self):
+        a, own = self.ana, self.own
+        mine = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
+        h = hashlib.sha256(mine).digest()
+        t = NOW + HOUR
+        by_copy = a.page([a.laptop.entry(), a.phone.entry(label="phone"), Card().entry(since=NOW, label="x")], [a.phone], made=t)
+        says = kp.check_own(by_copy, 1, h, own.own_keys)
+        self.assertIn('your key "phone"', says)
+        self.assertIn("end it now", says)
+        by_mal = mal_page(a, [], [], t, 3)
+        self.assertIn("not yours", kp.check_own(by_mal, 1, h, own.own_keys))
 
 
 if __name__ == "__main__":
