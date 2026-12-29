@@ -1,0 +1,62 @@
+diff --git a/tests/test_examples.mjs b/tests/test_examples.mjs
+index debfe18..3a0d9c5 100644
+--- a/tests/test_examples.mjs
++++ b/tests/test_examples.mjs
+@@ -80,2 +80,3 @@ test('"Open it here" opens it as if it had been chosen: the file is shown and sa
+     await page.getByRole('heading', { name: 'Six days' }).waitFor({ timeout: WAIT }); const got = await saved(page, () => page.click('#save-file')); assert.equal(got.name, 'notes.md'); assert.deepEqual(got.body, NOTES)
++    assert.equal(await page.locator('.o-panel a[href="/send/"]:visible').count(), 1, 'one way to send after opening a file')
+     assert.equal(new URL(page.url()).search, ''); assert.deepEqual(v.sent.filter(s => /^(POST|PUT|DELETE)/.test(s) && s.includes(api.base)), []); assert.deepEqual(v.faults, []); await v.context.close()
+@@ -109 +110,22 @@ test('the small picture of a file, saved from the page and chosen, dropped or gi
+ })
++
++for (const [url, locale] of [['/examples/', 'en-GB'], ['/pt/examples/', 'pt-PT']]) {
++    test('examples: three shortcuts on the first phone screen, ' + locale, async () => {
++        const { page, context } = await visitor({ locale, viewport: { width: 320, height: 640 } })
++        try {
++            for (const id of ['files', 'messages', 'closed']) {
++                await go(page, url)
++                await page.evaluate(() => document.fonts.ready)
++                const jump = page.locator(`.x-top a[href="#${id}"]`)
++                assert.equal(await jump.count(), 1, id)
++                const box = await jump.boundingBox()
++                assert.ok(box.y >= 0 && box.y + box.height <= 640 && box.x >= 0 && box.x + box.width <= 320, id)
++                await jump.click()
++                await page.waitForFunction(id => {
++                    const h = document.querySelector('#' + id + ' h2'), b = h.getBoundingClientRect()
++                    return b.top >= 0 && b.bottom <= innerHeight && h.contains(document.elementFromPoint(b.left + 5, b.top + 5))
++                }, id, { timeout: 4000 })
++            }
++        } finally { await context.close() }
++    })
++}
+diff --git a/website/assets/examples.css b/website/assets/examples.css
+index 3e179b1..ccb6f38 100644
+--- a/website/assets/examples.css
++++ b/website/assets/examples.css
+@@ -12 +12,2 @@
+ .x-own{display:grid;gap:14px;padding:clamp(20px,4vw,36px);border-radius:20px;border:1px solid var(--sg-border);background:var(--sg-tint)}
++.x-jumps{display:flex;flex-wrap:wrap;gap:0 18px}.x-jumps a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+diff --git a/website/assets/open.css b/website/assets/open.css
+index 6e63a7a..02bfc53 100644
+--- a/website/assets/open.css
++++ b/website/assets/open.css
+@@ -72,2 +72,3 @@ html:not(.o-link) :is(.o-card, #early), .o-link :is(.u-words, .o-form, .o-safe,
+ .o-link .o-panel #open-box:has(.send-one, #files) ~ .progress.ok { clip-path: inset(50%); height: 1px; margin: 0; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }      /* the card shows it. A screen reader hears it */
++.o-panel:has(#next-back:not([hidden])) .send-one { display: none; }
+ .o-panel .send-one { border-top: 1px solid var(--sg-border); margin: 18px 0 0; padding-top: 14px; }
+diff --git a/website/lang/pt/examples.json b/website/lang/pt/examples.json
+index 727a0ef..ee29f5d 100644
+--- a/website/lang/pt/examples.json
++++ b/website/lang/pt/examples.json
+@@ -59,2 +59,3 @@
+  "Open one, and see what your friend would see": "Abre um, e vê o que o teu amigo veria",
++ "Passwords and messages": "Palavras-passe e mensagens",
+  "Photos, a gallery, notes, a table, a folder, a drawing, a film, a sound and seven messages, each encrypted inside a picture by Send. Open one, drag it, or download it.": "Fotografias, uma galeria, notas, uma tabela, uma pasta, um desenho, um filme, um som e sete mensagens, cada um encriptado dentro de uma imagem feita pelo Send. Abre um, arrasta-o ou descarrega-o.",
+diff --git a/website/pages/examples/index.html b/website/pages/examples/index.html
+index 8c69362..adf51e4 100644
+--- a/website/pages/examples/index.html
++++ b/website/pages/examples/index.html
+@@ -11,2 +11,3 @@ head: <link rel="stylesheet" href="/assets/examples.css">
+ <p class="h-lead">Send makes a picture, and what you send is encrypted inside it.</p>
++<div class="x-jumps"><a href="#files">Files</a> <a href="#messages">Passwords and messages</a> <a href="#closed">When it does not open</a></div>
+ <p>Press a picture to open it. Or drag it to <a href="/open/">the page that opens pictures</a>, or download it and drop it there, as you would with one from a chat. The key is in each picture too, so whoever has it can open it, except the three at the end. Every name, place and password here is made up.</p></div>
