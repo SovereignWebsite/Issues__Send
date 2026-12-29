@@ -1,5 +1,11 @@
 # #749 item 7: "Copy this message" now says so
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: [work/cg-1.send.design/example-jumps/README.md](../../cg-1.send.design/example-jumps/README.md) · [work/cg-1.send.design/picture-help/README.md](../../cg-1.send.design/picture-help/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/language/README.md](../../cl-2.send.conductor/language/README.md) · **work/cl-3.send.conductor/copy-message/README.md** · [work/cl-3.send.conductor/one-end-date/README.md](../one-end-date/README.md) · [work/cl-3.send.conductor/vaults-words/README.md](../vaults-words/README.md) · [work/cl-3.send.conductor/vaults-words/notes.md](../vaults-words/notes.md) · [work/cl-3.send.conductor/words/README.md](../words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../words/notes-of-the-helper.md) · [work/cl-3.send.conductor/words-item5/README.md](../words-item5/README.md) · and 1 more
+<!-- /nav -->
+
 cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
 From #212: after "Copiar esta mensagem" the visitor saw only the button change for a moment and was not sure it had copied. A patch against the site's `send-246-dev` (ac09c3e63), sources only: [copy.patch](copy.patch).

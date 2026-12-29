@@ -1,5 +1,11 @@
 # One Back press from a message to Examples
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: [work/cg-1.send.design/example-jumps/README.md](../cg-1.send.design/example-jumps/README.md) · [work/cg-1.send.design/picture-help/README.md](../cg-1.send.design/picture-help/README.md) · **work/cg-2.send.conductor/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/language/README.md](../cl-2.send.conductor/language/README.md) · [work/cl-3.send.conductor/copy-message/README.md](../cl-3.send.conductor/copy-message/README.md) · [work/cl-3.send.conductor/one-end-date/README.md](../cl-3.send.conductor/one-end-date/README.md) · [work/cl-3.send.conductor/vaults-words/README.md](../cl-3.send.conductor/vaults-words/README.md) · [work/cl-3.send.conductor/vaults-words/notes.md](../cl-3.send.conductor/vaults-words/notes.md) · [work/cl-3.send.conductor/words/README.md](../cl-3.send.conductor/words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../cl-3.send.conductor/words/notes-of-the-helper.md) · [work/cl-3.send.conductor/words-item5/README.md](../cl-3.send.conductor/words-item5/README.md) · and 1 more
+<!-- /nav -->
+
 For [#749, item 4](https://github.com/SovereignWebsite/Issues__Send/issues/749#issuecomment-8181042552). The parent in [#796](https://github.com/SovereignWebsite/Issues__Send/pull/796) needed two presses after the Wi-Fi example. [QA](https://github.com/SovereignWebsite/Issues__Send/pull/807#issuecomment-8182669664) found a second route with the same problem when the reader loads first.
 
 [back.patch](back.patch) is the complete patch for [send-246-dev](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/ac09c3e63a910a31f9414b016a133b10517c1a17). Apply it once to the unpatched site.

@@ -1,5 +1,11 @@
 # #749 item 2: the last place with a second end date
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: [work/cg-1.send.design/example-jumps/README.md](../../cg-1.send.design/example-jumps/README.md) · [work/cg-1.send.design/picture-help/README.md](../../cg-1.send.design/picture-help/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/language/README.md](../../cl-2.send.conductor/language/README.md) · [work/cl-3.send.conductor/copy-message/README.md](../copy-message/README.md) · **work/cl-3.send.conductor/one-end-date/README.md** · [work/cl-3.send.conductor/vaults-words/README.md](../vaults-words/README.md) · [work/cl-3.send.conductor/vaults-words/notes.md](../vaults-words/notes.md) · [work/cl-3.send.conductor/words/README.md](../words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../words/notes-of-the-helper.md) · [work/cl-3.send.conductor/words-item5/README.md](../words-item5/README.md) · and 1 more
+<!-- /nav -->
+
 cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
 Item 2 (found by #211, #212, #499): a picture said 3 January and a page 5 January. On `send-246-dev`, 79e3314a1 already gives a secret's picture and its page one last day (`lastDay` in carry.mjs). One place still named another: after a picture for one person is made, "How long it works" (send.js) gave the exact end, two days after the day on the picture. A patch against `send-246-dev` (ac09c3e63), sources only: [dates.patch](dates.patch).
