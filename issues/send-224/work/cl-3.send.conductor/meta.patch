@@ -1,0 +1,565 @@
+diff --git a/README.md b/README.md
+index d84f0d128..ee5c9d291 100644
+--- a/README.md
++++ b/README.md
+@@ -58,6 +58,7 @@ keyring on the device. It grew from [send.sgraph.ai](https://send.sgraph.ai) and
+ - **The use cases** are `/use-cases/`, one page for each job with the product on it. A product that stands on more than one page is one file in
+   `website/parts/`, and `<!-- part: name -->` puts it there at build time. The attributes of the box around it say what the job has decided already: see the top of
+   `secret.mjs`, `send.js` and `ask.js`. The words are in `website/data/use-cases.json`; `node tools/use-cases/pages.mjs` writes the pages, and the gate fails when they differ.
++- **What a search engine reads** (Issues__Send #224). A page that may be found has a title and a description of its own in its language (50 to 250 characters), its own canonical address, and in two languages the hreflang links to both. A page that answers a question or shows steps (the short answers, the use cases and Learn) gets its data for search engines at build time, as microdata made of its own words in its own language. A page that should not be found has `index: no`, stands on `EXEMPT` with its reason, and is not in the site map. The rules are in `tools/search.py`; the gate runs them, and `python3 tools/check.py --search` runs them alone.
+ - **When something goes wrong** is `/learn/problems/`. It quotes the messages of the pages word for word, and `ui.js` leads there from an error: the sentence comes first, and its code stands after it, small, because this page and agents look for it. Change both together: `tests/test_problems.mjs` fails when they differ.
+ - **A weakness that somebody finds:** `/learn/security/bounty/` says how to tell us, and `/learn/security/found/` who found what, made from [`website/data/findings.json`](website/data/findings.json) by `tools/bounty.py`.
+   Only what is repaired is in that file. `/.well-known/security.txt` is `website/static/.well-known/security.txt`: the gate checks it by RFC 9116, and fails 30 days before its end. Then read it again and give `Expires` a new day.
+diff --git a/tests/test_search.mjs b/tests/test_search.mjs
+new file mode 100644
+index 000000000..22606cb75
+--- /dev/null
++++ b/tests/test_search.mjs
+@@ -0,0 +1,111 @@
++/* test_search.mjs: what a search engine reads of every page (Issues__Send #224): a title and a description of its own in its language, its own
++ * canonical address, the hreflang links of a page in two languages, and on a page that answers a question or shows steps, its data for search
++ * engines, made of its own words. The rules are in tools/search.py; the gate runs them as `python3 tools/check.py --search`.
++ *
++ *   node --test tests/test_search.mjs          reads www/ as tools/build.py wrote it; needs no browser */
++import { describe, test, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFile, mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
++import { spawnSync } from 'node:child_process'
++import { fileURLToPath } from 'node:url'
++import os from 'node:os'
++import path from 'node:path'
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), WWW = path.join(ROOT, 'www'), HOST = 'https://send.sgit.ai'
++const gate = folder => { const r = spawnSync('python3', ['tools/check.py', '--search', folder], { cwd: ROOT, encoding: 'utf8' }); return { ok: r.status === 0, said: r.stderr } }
++const file = u => path.join(WWW, u.endsWith('/') ? u + 'index.html' : u)
++const plain = s => s.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
++const shown = async () => [...(await readFile(path.join(WWW, 'sitemap.xml'), 'utf8')).matchAll(/<loc>https:\/\/send\.sgit\.ai(\/[^<]*)<\/loc>/g)].map(m => m[1])
++
++describe('the pages of the site', () => {
++    test('the gate finds nothing to say about any page of www/', () => {
++        const { ok, said } = gate(WWW); assert.ok(ok, said)
++    })
++    test('every page of the site map: a title and a description of its own in its language, 50 to 250 characters, and its own canonical address', async () => {
++        const seen = {}, urls = await shown(); assert.ok(urls.length > 100, 'the site map lists the site')
++        for (const u of urls) {
++            const html = await readFile(file(u), 'utf8'), head = html.split('</head>')[0], lang = /<html lang="([^"]*)"/.exec(html)[1]
++            const title = /<title>([^<]+)<\/title>/.exec(head)?.[1], said = /<meta name="description" content="([^"]*)">/.exec(head)?.[1]
++            assert.ok(title && said, u); assert.doesNotMatch(head, /<meta name="robots" content="[^"]*noindex/, `${u} is in the site map and says noindex`)
++            assert.ok(plain(said).length >= 50 && plain(said).length <= 250, `${u}: a description of ${plain(said).length} characters`)
++            assert.ok(head.includes(`<link rel="canonical" href="${HOST}${u}">`), `${u}: its own canonical address`)
++            for (const [what, x] of [['title', title], ['description', said]]) { const k = `${lang} ${what} ${x}`; assert.ok(!seen[k], `${u} and ${seen[k]} have the same ${what}`); seen[k] = u }
++        }
++    })
++    test('a page in English and Portuguese names both, on both', async () => {
++        const { whole } = JSON.parse(await readFile(path.join(ROOT, 'website/lang/pages.json'), 'utf8'))
++        for (const u of whole) for (const at of [u, '/pt' + u]) {
++            const head = (await readFile(file(at), 'utf8')).split('</head>')[0]
++            assert.ok(head.includes(`<link rel="alternate" hreflang="en" href="${HOST}${u}">`) && head.includes(`<link rel="alternate" hreflang="pt" href="${HOST}/pt${u}">`), at)
++        }
++    })
++    test('a page with noindex is in the site map in no language', async () => {
++        const urls = new Set(await shown()); for (const u of ['/login/', '/login/drive/', '/pt/login/', '/pt/login/drive/', '/admin/', '/designs/']) {
++            assert.ok(!urls.has(u), u); assert.match(await readFile(file(u), 'utf8'), /<meta name="robots" content="noindex">/, u)
++        }
++    })
++    test('each short answer, use case and page of Learn has one item of data, which names it in its own words and language', async () => {
++        const urls = (await shown()).filter(u => /^(\/pt)?\/(answers|use-cases|learn)\//.test(u)); assert.ok(urls.length >= 60, urls.length)
++        const kinds = {}
++        for (const u of urls) {
++            const html = await readFile(file(u), 'utf8'), data = html.match(/<div class="sg-data" itemscope itemtype="https:\/\/schema\.org\/(\w+)">.*?<\/div>\n/gs)
++            assert.equal(data?.length, 1, u); const [, kind] = /itemtype="https:\/\/schema\.org\/(\w+)"/.exec(data[0]); kinds[kind] = (kinds[kind] || 0) + 1
++            const main = plain(html.split(/<main\b[^>]*>/)[1].split('</main>')[0].replace(/<(script|style|svg)\b.*?<\/\1>/gs, ' ').replace(data[0], ''))
++            const h1 = plain(/<h1\b[^>]*>(.*?)<\/h1>/s.exec(html)[1]), name = plain(/<meta itemprop="name" content="([^"]*)">/.exec(data[0])[1])
++            assert.equal(name, h1, u); assert.ok(data[0].includes(`<link itemprop="url" href="${HOST}${u}">`), u)
++            for (const [, t] of data[0].matchAll(/<meta itemprop="(?:text|name)" content="([^"]*)">/g)) assert.ok(main.includes(plain(t)), `${u}: "${plain(t).slice(0, 60)}" is not on the page`)
++        }
++        assert.ok(kinds.FAQPage >= 10 && kinds.HowTo >= 3 && kinds.WebPage >= 10, JSON.stringify(kinds))
++    })
++})
++
++describe('the gate fails for a page that a search engine cannot read as its own', async () => {
++    const at = await mkdtemp(path.join(os.tmpdir(), 'search-')); after(() => rm(at, { recursive: true, force: true }))
++    const page = ({ url, title = `The page at ${url}`, said = `What the page at ${url} says, in a sentence that is long enough to choose it by.`, canonical = true, head = '', body = '' }) =>
++        `<!doctype html>\n<html lang="en-GB">\n<head>\n<meta charset="utf-8">\n${title === null ? '' : `<title>${title}</title>\n`}<meta name="description" content="${said}">\n` +
++        `${canonical ? `<link rel="canonical" href="${HOST}${url}">\n` : ''}${head}</head>\n<body>\n<main id="main">\n<h1>The heading of ${url}</h1>\n<p>Its words.</p>\n${body}</main>\n</body>\n</html>\n`
++    /** A folder built like www/: the pages, and a site map of all of them but those marked out. */
++    async function site(name, pages, out = []) {
++        const dir = path.join(at, name)
++        for (const p of pages) { const f = path.join(dir, p.url.slice(1), p.url.endsWith('/') ? 'index.html' : ''); await mkdir(path.dirname(f), { recursive: true }); await writeFile(f, page(p)) }
++        await writeFile(path.join(dir, 'sitemap.xml'), `<urlset>${pages.filter(p => !out.includes(p.url)).map(p => `<loc>${HOST}${p.url}</loc>`).join('')}</urlset>`); return dir
++    }
++    const good = [{ url: '/fixture/one/' }, { url: '/fixture/two/' }]
++
++    test('a good fixture passes, so that each failure below is the one it names', async () => {
++        const { ok, said } = gate(await site('good', good)); assert.ok(ok, said)
++    })
++    test('no title', async () => {
++        const { ok, said } = gate(await site('title', [...good, { url: '/fixture/three/', title: null }])); assert.ok(!ok); assert.match(said, /fixture\/three\/index\.html: no title/)
++    })
++    test('the same description as another page', async () => {
++        const same = 'The one description that two pages of this fixture have, which a search engine cannot tell apart.'
++        const { ok, said } = gate(await site('description', [{ url: '/fixture/one/', said: same }, { url: '/fixture/two/', said: same }])); assert.ok(!ok); assert.match(said, /fixture\/two\/index\.html: the same description as fixture\/one\/index\.html/)
++    })
++    test('a description too short', async () => {
++        const { ok, said } = gate(await site('short', [...good, { url: '/fixture/three/', said: 'Too short.' }])); assert.ok(!ok); assert.match(said, /a description of 10 characters; 50 to 250 is the rule/)
++    })
++    test('no canonical address', async () => {
++        const { ok, said } = gate(await site('canonical', [...good, { url: '/fixture/three/', canonical: false }])); assert.ok(!ok); assert.match(said, /fixture\/three\/index\.html: no canonical address/)
++    })
++    test('JSON-LD that is not JSON', async () => {
++        const { ok, said } = gate(await site('ld', [...good, { url: '/fixture/three/', head: '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": }</script>\n' }])); assert.ok(!ok); assert.match(said, /fixture\/three\/index\.html: JSON-LD that is not JSON/)
++    })
++    test('JSON-LD that names another page', async () => {
++        const { ok, said } = gate(await site('ld-name', [...good, { url: '/fixture/three/', head: '<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Another page"}</script>\n' }])); assert.ok(!ok); assert.match(said, /JSON-LD that does not name the page/)
++    })
++    test('a page that answers, with no data for search engines, or with data that says what the page does not', async () => {
++        let { ok, said } = gate(await site('none', [...good, { url: '/learn/fixture/' }])); assert.ok(!ok); assert.match(said, /learn\/fixture\/index\.html: answers a question or shows steps, and has 0 items/)
++        const data = (q, a) => `<div class="sg-data" itemscope itemtype="https://schema.org/FAQPage"><link itemprop="url" href="${HOST}/learn/fixture/"><meta itemprop="name" content="The heading of /learn/fixture/">` +
++            `<meta itemprop="description" content="What the page at /learn/fixture/ says, in a sentence that is long enough to choose it by."><div itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><meta itemprop="name" content="${q}">` +
++            `<div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><meta itemprop="text" content="${a}"></div></div></div>\n`;
++        ({ ok, said } = gate(await site('right', [...good, { url: '/learn/fixture/', body: data('The heading of /learn/fixture/', 'Its words.') }]))); assert.ok(ok, said);
++        ({ ok, said } = gate(await site('invented', [...good, { url: '/learn/fixture/', body: data('The heading of /learn/fixture/', 'Free for ever, for everybody.') }]))); assert.ok(!ok); assert.match(said, /says what the page does not: 'Free for ever/)
++    })
++    test('a page with noindex that is not on the list of exceptions, or that stands in the site map', async () => {
++        const noindex = '<meta name="robots" content="noindex">\n'
++        let { ok, said } = gate(await site('noindex', [...good, { url: '/fixture/three/', head: noindex }], ['/fixture/three/'])); assert.ok(!ok); assert.match(said, /says noindex and is not on EXEMPT/);
++        ({ ok, said } = gate(await site('mapped', [...good, { url: '/admin/fixture/', head: noindex }]))); assert.ok(!ok); assert.match(said, /admin\/fixture\/index\.html: says noindex and stands in sitemap\.xml/);
++        ({ ok, said } = gate(await site('exempt', [...good, { url: '/admin/fixture/' }], ['/admin/fixture/']))); assert.ok(!ok); assert.match(said, /is on EXEMPT \(the team's own pages\) and does not say noindex/)
++    })
++})
+diff --git a/tools/check.py b/tools/check.py
+index 7153b3db3..28c51bd96 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -30,6 +30,10 @@ What it checks, each of which has caught a real defect somewhere in the estate (
+  19. where the home page and Prices name a file size, in English and Portuguese, it is the limit of the way named beside it, as
+      website/data/features.json says: up to 20 MB inside a picture, up to 100 MB in your own Google Drive, under 4 MB through our
+      server (Issues__Send #682 and #687)
++ 20. every page that a search engine may show has a title and a description of its own in its language, its own canonical address, the
++     hreflang links of its two languages, and a place in the site map; a page that answers a question or shows steps has its data for search
++     engines, made of its own words; a page that no search engine should show is on EXEMPT with its reason, says noindex, and is not in the
++     site map: tools/search.py (Issues__Send #224)
+ """
+ import base64
+ import concurrent.futures
+@@ -49,6 +53,7 @@ import free
+ import versions
+ import keyscan
+ import modules
++import search
+ import sitekit
+ 
+ ROOT = Path(__file__).resolve().parents[1]
+@@ -408,6 +413,10 @@ class Gate:
+             m = re.search(r'&lt;/?(span|div|a|p|b|strong|em|code|br)\b.{0,40}', words)
+             if m: self.fail(f'{rel}: shows code as text: {m.group(0)}')
+ 
++    def search(self, www=WWW):
++        print('== what a search engine reads: a title, a description and an address of its own, and the data of a page that answers')
++        for p in search.problems(www, ROOT): self.fail(p)
++
+     def imported(self):
+         print('== every helper of ui.js that is called is imported')
+         app = ROOT / 'website' / 'assets' / 'app'; names = re.findall(r'^export (?:async )?(?:const|function) (\w+)', (app / 'ui.js').read_text(encoding='utf-8'), re.M)
+@@ -582,7 +591,7 @@ class Gate:
+         self.run_step('python3 tools/hashes.py --check', [sys.executable, 'tools/hashes.py', '--check'])
+         self.run_step('python3 tools/words.py', [sys.executable, 'tools/words.py'])
+         self.run_step('python3 tools/persona.py', [sys.executable, 'tools/persona.py'])          # "persona", and not "identity" (Issues__Send #665)
+-        self.syntax(); self.skips(); self.media(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.limits(); self.versions()
++        self.syntax(); self.skips(); self.media(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.search(); self.reality(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.limits(); self.versions()
+         for a in self.advisories: print(f'advisory: {a}')
+         for f in self.failures: print(f'FAIL: {f}')
+         print(f'gate: {"PASSED" if not self.failures else "FAILED"} ({len(self.failures)} failure(s), {len(self.advisories)} advisory)')
+@@ -594,6 +603,9 @@ if __name__ == '__main__':
+         gate, folder = Gate(), Path(sys.argv[2])
+         gate.tripwire(folder, [f for f in folder.rglob('*') if f.is_file()])
+         sys.exit('\n'.join(gate.failures) or 0)
++    if sys.argv[1:2] == ['--search']:          # this one check, on www/ or on another folder that is built like it: tests/test_search.mjs
++        gate = Gate(); gate.search(Path(sys.argv[2]) if sys.argv[2:] else WWW)
++        sys.exit('\n'.join(gate.failures) or 0)
+     if sys.argv[1:2] == ['--history']:
+         gate = Gate(); gate.history(sys.argv[2], Path(sys.argv[3]) if sys.argv[3:] else ROOT)
+         sys.exit('\n'.join(gate.failures) or 0)
+diff --git a/tools/search.py b/tools/search.py
+new file mode 100644
+index 000000000..3859a6522
+--- /dev/null
++++ b/tools/search.py
+@@ -0,0 +1,223 @@
++#!/usr/bin/env python3
++"""search.py: what a search engine reads of every page (Issues__Send #224, the first row: "every page has its own title, description,
++preview picture and data for search engines, and the build fails when one is missing"). The preview picture is checked by previews() in
++tools/check.py; this file holds the rest, for the build (data()) and for the gate (problems()).
++
++  python3 tools/check.py --search [folder]       this one check, on www/ or on any folder that is built like it
++
++A page that a search engine may show has:
++  - a <title> that no other page of its language has
++  - a description of its own in its language, of SHORTEST to LONGEST characters
++  - <link rel="canonical"> to its own address on the host of website/site.json, and og:url the same
++  - for a page in two languages (website/lang/pages.json, "whole"): hreflang links to both, on both
++  - a place in sitemap.xml
++A page that answers a question or shows steps (SCOPE) also has its data for search engines: one item of schema.org, made by data() from the
++words of the page itself, in its own language, so that it says nothing that the page does not say. It is microdata and not JSON-LD, because
++the gate allows one script in a page, and it is our own files (pin() in check.py; cg-2.send.conductor did the same for the path above a short
++answer). If JSON-LD ever stands in a page, it has to be JSON and name the page all the same.
++A page that no search engine should show is on EXEMPT, with its reason, and says so: noindex, and not in sitemap.xml."""
++import html
++import json
++import re
++from html.parser import HTMLParser
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++SCHEMA = 'https://schema.org/'
++TYPES = ('FAQPage', 'HowTo', 'WebPage')
++SCOPE = ('/answers/', '/use-cases/', '/learn/')          # the pages that answer a question or show steps: the short answers, the use cases, and Learn
++# Search engines show about the first 155 characters of a description and cut the rest, so those carry the sense. The bounds are not that cut:
++# under 50 a description says too little to choose a page by, and over 250 it is a paragraph and no longer a summary. The pages of tools and of
++# the app need about 200 in English, and their Portuguese is about a tenth longer, so 250 holds every page that says what it is in one or two sentences.
++SHORTEST, LONGEST = 50, 250
++# The pages that no search engine should show, by the start of their address, in any language. Each one has noindex and is not in the site map.
++EXEMPT = {
++    '/404.html': 'it is what a missing address gets: it has no address of its own',
++    '/admin/': 'the team\'s own pages',
++    '/designs/': 'drafts of the home page to try; the home page itself is the one to find',
++    '/feedback/': 'it works only on a device that was set up for feedback with its reader\'s picture',
++    '/google/': 'the Google sign-in window comes back here, and it closes at once',
++    '/login/': 'the user area shows what a person keeps in this browser, and nothing to find',
++    '/tools/heic-test/': 'a page to measure a phone with, and not a tool for people',
++}
++
++tidy = lambda s: re.sub(r'\s+', ' ', s).strip()
++HIDDEN = re.compile(r'<(script|style|svg|template|noscript)\b.*?</\1>', re.S)
++
++def text(fragment):
++    """The words of some HTML, as somebody reads them."""
++    return tidy(html.unescape(re.sub(r'<[^>]+>', ' ', HIDDEN.sub(' ', fragment))))
++
++def main_of(page):
++    m = re.search(r'<main\b[^>]*>(.*)</main>', page, re.S); return m[1] if m else ''
++
++def heading(page):
++    m = re.search(r'<h1\b[^>]*>(.*?)</h1>', main_of(page), re.S); return text(m[1]) if m else ''
++
++def described(page):
++    m = re.search(r'<meta name="description" content="([^"]*)">', page); return html.unescape(m[1]) if m else None
++
++def canonical(page):
++    m = re.search(r'<link rel="canonical" href="([^"]*)">', page); return html.unescape(m[1]) if m else None
++
++def address(rel):
++    """The address of a file of www/: index.html is its folder."""
++    return '/' + rel.removesuffix('index.html')
++
++def bare(url, codes):
++    """The address without its language: /pt/learn/ is /learn/."""
++    code = next((c for c in codes if url.startswith(f'/{c}/')), '')
++    return (url[len(code) + 1:] if code else url), code
++
++# --- what the build writes ------------------------------------------------------------------------------------------
++
++def kind(url, page):
++    """Which item of schema.org a page of SCOPE is, and what it holds, from its own words: a short answer with its steps is a HowTo; a short
++    answer is one question with the answer that comes first; a use case with its questions is a FAQPage; any other page is a WebPage."""
++    body = main_of(page)
++    if url.startswith('/answers/') and url != '/answers/':
++        steps = re.search(r'<h2 id="the-steps[^"]*">.*?</h2>\s*<ol>(.*?)</ol>', body, re.S)          # the id stays English in each language
++        if steps: return 'HowTo', [text(li) for li in re.findall(r'<li>(.*?)</li>', steps[1], re.S)]
++        first = re.search(r'</h1>\s*<p>(.*?)</p>', body, re.S)
++        if first: return 'FAQPage', [(heading(page), text(first[1]))]
++    help_ = re.search(r'<section class="h-sec" id="help">(.*?)</section>', body, re.S)
++    if url.startswith('/use-cases/') and help_:
++        asked = [(text(q), text(a)) for q, a in re.findall(r'<details\b[^>]*>\s*<summary>(.*?)</summary>(.*?)</details>', help_[1], re.S)]
++        if asked: return 'FAQPage', asked
++    return 'WebPage', []
++
++def data(page, url, host):
++    """The page with its data for search engines, just before the end of its main part, when it is a page of SCOPE. url: its address without
++    its language; the words, the description and the canonical address come from the page as it is in its own language."""
++    if not url.startswith(SCOPE) or 'class="sg-data"' in page or '</main>' not in page: return page
++    what, held = kind(url, page)
++    q = lambda s: html.escape(s, quote=True)
++    out = [f'<div class="sg-data" itemscope itemtype="{SCHEMA}{what}">', f'<link itemprop="url" href="{q(canonical(page) or host + url)}">',
++           f'<meta itemprop="name" content="{q(heading(page))}">', f'<meta itemprop="description" content="{q(described(page) or "")}">']
++    if what == 'FAQPage':
++        out += [f'<div itemprop="mainEntity" itemscope itemtype="{SCHEMA}Question"><meta itemprop="name" content="{q(a)}">'
++                f'<div itemprop="acceptedAnswer" itemscope itemtype="{SCHEMA}Answer"><meta itemprop="text" content="{q(b)}"></div></div>' for a, b in held]
++    if what == 'HowTo':
++        out += [f'<div itemprop="step" itemscope itemtype="{SCHEMA}HowToStep"><meta itemprop="position" content="{i}"><meta itemprop="text" content="{q(s)}"></div>' for i, s in enumerate(held, 1)]
++    block = ''.join(out) + '</div>\n'
++    at = page.rindex('</main>'); return page[:at] + block + page[at:]
++
++# --- what the gate reads --------------------------------------------------------------------------------------------
++
++class Items(HTMLParser):
++    """The items of microdata in a page: [{'type': ..., 'props': {name: [value, ...]}}], where a value is a text or an item."""
++    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
++    def __init__(self):
++        super().__init__(convert_charrefs=True); self.top, self.stack = [], []          # stack: (tag, item or None, property waiting for its text or None)
++    def item_of(self):
++        return next((it for _, it, _ in reversed(self.stack) if it is not None), None)
++    def handle_starttag(self, tag, attrs):
++        a = dict(attrs); prop = a.get('itemprop'); parent = self.item_of(); item = None
++        if 'itemscope' in a:
++            item = {'type': a.get('itemtype') or '', 'props': {}}
++            if prop and parent is not None: parent['props'].setdefault(prop, []).append(item)
++            else: self.top.append(item)          # a property with no item around it is an item of its own
++            prop = None
++        elif prop and parent is not None:
++            value = a.get('content') if tag == 'meta' else a.get('href') if tag in ('a', 'link') else None
++            if value is not None: parent['props'].setdefault(prop, []).append(value); prop = None
++        if tag in self.VOID: return
++        self.stack.append((tag, item, [prop, ''] if prop and parent is not None else None))
++    def handle_startendtag(self, tag, attrs):
++        self.handle_starttag(tag, attrs)
++        if tag not in self.VOID and self.stack: self.handle_endtag(tag)
++    def handle_endtag(self, tag):
++        while self.stack:
++            t, item, waiting = self.stack.pop()
++            if waiting:
++                owner = self.item_of()
++                if owner is not None: owner['props'].setdefault(waiting[0], []).append(tidy(waiting[1]))
++            if t == tag: break
++    def handle_data(self, d):
++        for _, _, waiting in self.stack:
++            if waiting: waiting[1] += d
++
++def items(page):
++    p = Items(); p.feed(page); p.close(); return p.top
++
++def one(item, name):
++    v = item['props'].get(name) or ['']; return v[0] if isinstance(v[0], str) else ''
++
++def ld(page):
++    """The blocks of JSON-LD in a page: (the parsed data or None, the error)."""
++    out = []
++    for m in re.finditer(r'<script\b[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S):
++        try: out.append((json.loads(m[1]), ''))
++        except ValueError as e: out.append((None, str(e)))
++    return out
++
++def problems(www, root=ROOT):
++    """A sentence for each page that a search engine cannot read as its own."""
++    import lang
++    www = Path(www); host = json.loads((root / 'website' / 'site.json').read_text(encoding='utf-8'))['host']
++    codes, whole = lang.languages(root), set(lang.whole(root))
++    out, seen = [], {}
++    sitemap = set(re.findall(r'<loc>([^<]*)</loc>', (www / 'sitemap.xml').read_text(encoding='utf-8'))) if (www / 'sitemap.xml').exists() else set()
++    for f in sorted(www.rglob('*.html')):
++        rel = f.relative_to(www).as_posix(); page = f.read_text(encoding='utf-8'); head = page.split('</head>', 1)[0]; url = address(rel); plain, code = bare(url, codes)
++        titles = re.findall(r'<title>(.*?)</title>', head, re.S)
++        if len(titles) != 1 or not tidy(html.unescape(titles[0])): out.append(f'{rel}: no title, or more than one'); continue
++        title = tidy(html.unescape(titles[0])); noindex = bool(re.search(r'<meta name="robots" content="[^"]*noindex', head))
++        exempt = next((p for p in EXEMPT if plain.startswith(p)), None)
++        if exempt or noindex:
++            if not exempt: out.append(f'{rel}: says noindex and is not on EXEMPT in tools/search.py, with its reason'); continue
++            if not noindex: out.append(f'{rel}: is on EXEMPT ({EXEMPT[exempt]}) and does not say noindex')
++            if host + url in sitemap: out.append(f'{rel}: says noindex and stands in sitemap.xml')
++            continue
++        said = described(head)
++        if not said or not said.strip(): out.append(f'{rel}: no description')
++        elif not SHORTEST <= len(said) <= LONGEST: out.append(f'{rel}: a description of {len(said)} characters; {SHORTEST} to {LONGEST} is the rule')
++        for what, value in (('title', title), ('description', said)):
++            if not value: continue
++            k = (code, what, value)
++            if k in seen: out.append(f'{rel}: the same {what} as {seen[k]}')
++            else: seen[k] = rel
++        own = host + url
++        if canonical(head) != own: out.append(f'{rel}: no canonical address, or not its own: {canonical(head)}, and {own} is')
++        og = re.search(r'<meta property="og:url" content="([^"]*)">', head)
++        if og and html.unescape(og[1]) != own: out.append(f'{rel}: og:url is not its own address')
++        if sitemap and own not in sitemap: out.append(f'{rel}: not in sitemap.xml')
++        alts = dict(re.findall(r'<link rel="alternate" hreflang="([^"]+)" href="([^"]*)">', head))
++        if plain in whole:
++            want = {'en': host + plain, **{c: f'{host}/{c}{plain}' for c in codes}}
++            if alts != want: out.append(f'{rel}: the hreflang links are not those of its {len(want)} languages: {alts}')
++            for c, at in want.items():
++                if not (www / (at[len(host) + 1:] if at != host + '/' else '') / ('index.html' if at.endswith('/') else '')).is_file(): out.append(f'{rel}: its {c} page is not there')
++        elif alts: out.append(f'{rel}: hreflang links on a page that is in one language')
++        # the data for search engines
++        h1 = heading(page)
++        for got, error in ld(page):
++            if got is None: out.append(f'{rel}: JSON-LD that is not JSON: {error}'); continue
++            if not isinstance(got, dict) or 'schema.org' not in str(got.get('@context', '')) or got.get('@type') not in TYPES + ('BreadcrumbList',): out.append(f'{rel}: JSON-LD with no schema.org type that we use'); continue
++            if got.get('@type') != 'BreadcrumbList' and (got.get('name') or got.get('headline')) != h1: out.append(f'{rel}: JSON-LD that does not name the page: {got.get("name")!r}, and its heading is {h1!r}')
++        found = items(page); ours = [i for i in found if i['type'] in (SCHEMA + t for t in TYPES)]
++        for i in found:
++            if not i['type'].startswith(SCHEMA): out.append(f'{rel}: microdata with no schema.org type: {i["type"]!r}')
++        if not plain.startswith(SCOPE): continue
++        if len(ours) != 1: out.append(f'{rel}: answers a question or shows steps, and has {len(ours)} items of data for search engines, not one'); continue
++        i, words = ours[0], text(main_of(page))
++        if one(i, 'name') != h1 or not h1: out.append(f'{rel}: its data for search engines does not name the page: {one(i, "name")!r}, and its heading is {h1!r}')
++        if one(i, 'description') != said: out.append(f'{rel}: its data for search engines has another description than the page')
++        if one(i, 'url') != own: out.append(f'{rel}: its data for search engines has another address than its own')
++        kinds = {'FAQPage': ('mainEntity', 'Question'), 'HowTo': ('step', 'HowToStep')}
++        if i['type'] == SCHEMA + 'WebPage': continue
++        prop, sub = kinds[i['type'][len(SCHEMA):]]; parts = i['props'].get(prop, [])
++        if not parts or any(isinstance(p, str) or p['type'] != SCHEMA + sub for p in parts): out.append(f'{rel}: a {i["type"][len(SCHEMA):]} with no {sub}'); continue
++        for p in parts:
++            said_ = [one(p, 'text')] if sub == 'HowToStep' else [one(p, 'name'), *(one(a, 'text') for a in p['props'].get('acceptedAnswer', []) if not isinstance(a, str))]
++            if len(said_) < 2 and sub == 'Question': out.append(f'{rel}: a question with no answer'); continue
++            for s in said_:
++                if not s or s not in words: out.append(f'{rel}: its data for search engines says what the page does not: {s[:60]!r}')
++    return out
++
++
++if __name__ == '__main__':
++    import sys
++    sys.path.insert(0, str(Path(__file__).resolve().parent))
++    got = problems(Path(sys.argv[1]) if sys.argv[1:] else ROOT / 'www')
++    print('\n'.join(got) or 'every page can be found as its own'); sys.exit(1 if got else 0)
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 0d03a7784..000743b5f 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -27,6 +27,7 @@ import examples_page, letters_page, media
+ import modules
+ import people
+ import rsakey
++import search
+ import versions
+ PAGES = ROOT / 'website' / 'pages'
+ WWW   = ROOT / 'www'
+@@ -822,7 +823,11 @@ class Site:
+         for page in self.pages:
+             f = out / page['out']; text = f.read_text(encoding='utf-8')
+             if self.MODULES in text: f.write_text(text.replace(self.MODULES, modules.links(text, lambda a: (out / a).read_text(encoding='utf-8'))), encoding='utf-8')
+-        lang.write_pages(out, lambda t: versions.rewrite(t, rid), lambda t: modules.links(t, lambda a: (out / a).read_text(encoding='utf-8')), self.root)          # /pt/examples/ and the others
++        made = lang.write_pages(out, lambda t: versions.rewrite(t, rid), lambda t: modules.links(t, lambda a: (out / a).read_text(encoding='utf-8')), self.root)          # /pt/examples/ and the others
++        for url in [p['url'] for p in self.pages] + made:          # the data for search engines of a page that answers, from its words in its own language (tools/search.py, Issues__Send #224)
++            f = out / url.strip('/') / 'index.html' if url.endswith('/') else out / url.lstrip('/'); text = f.read_text(encoding='utf-8')
++            with_data = search.data(text, search.bare(url, lang.languages(self.root))[0], self.cfg['host'])
++            if with_data != text: f.write_text(with_data, encoding='utf-8')
+         for page in self.pages:                                    # the counting frames of the closed pages (Issues__Send #206, group B)
+             if self.closed(page): (out / 'count').mkdir(exist_ok=True); (out / 'count' / f'{self.closed(page)}.htm').write_text(versions.rewrite(self.count_frame(page), rid), encoding='utf-8')
+         (out / 'version.json').write_text(json.dumps(self.version) + '\n', encoding='utf-8')
+@@ -847,7 +852,8 @@ class Site:
+ 
+     def sitemap(self):
+         today = self.version['date']
+-        urls = ''.join(f"<url><loc>{html.escape(self.cfg['host'] + u)}</loc><lastmod>{today}</lastmod></url>" for u in [*(p['url'] for p in self.pages if p['meta'].get('index') != 'no'), *(f'/{c}{u}' for c in lang.languages(self.root) for u in lang.whole(self.root))])
++        shown = {p['url'] for p in self.pages if p['meta'].get('index') != 'no'}          # a page with noindex is in it in no language (Issues__Send #224)
++        urls = ''.join(f"<url><loc>{html.escape(self.cfg['host'] + u)}</loc><lastmod>{today}</lastmod></url>" for u in [*(p['url'] for p in self.pages if p['url'] in shown), *(f'/{c}{u}' for c in lang.languages(self.root) for u in lang.whole(self.root) if u in shown)])
+         return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
+ 
+ 
+diff --git a/tools/storyboards.py b/tools/storyboards.py
+index e2504cc6a..1472fbe94 100644
+--- a/tools/storyboards.py
++++ b/tools/storyboards.py
+@@ -225,14 +225,14 @@ class Storyboards:
+         twin = (f'# {meta["title"]}\n\n> {meta["blurb"]}\n\n{len(self.boards)} storyboards, {total} panels, drawn by the kit at api.storyboards.sgit.ai {self.pin["release"]}.\n\n'
+                 + ''.join(f'## {sh["title"]}\n\n{sh.get("note", "")}\n\n' + ''.join(f'- [{self.by_slug[s]["sb"]["title"]}]({S}/{s}/index.md): {self.by_slug[s]["sb"].get("subtitle", "")}\n' for s in sh['boards']) + '\n' for sh in meta['shelves'])
+                 + '## The cast\n\n' + cast.get('what', '') + '\n\n' + ''.join(f'- **{c["name"]}** ({c["pronouns"]}): {c["role"]}. {c["stands_for"]}. "{c["line"]}"\n' for c in cast['characters']))
+-        out.append({'kind': 'html', 'url': f'{S}/', 'out': 'storyboards/index.html', 'twin': 'storyboards/index.md', 'title': meta['title'], 'description': meta['blurb'], 'meta': {'head': self.head(), 'title': meta['title']},
++        out.append({'kind': 'html', 'url': f'{S}/', 'out': 'storyboards/index.html', 'twin': 'storyboards/index.md', 'title': meta['title'], 'description': meta.get('description', meta['blurb']), 'meta': {'head': self.head(), 'title': meta['title']},
+                     'body': body, 'twin_md': twin, 'section': 'storyboards', 'src': SRC / 'series.json', 'files': {'storyboards/cast.json': json.dumps(cast, indent=1, ensure_ascii=False) + '\n', 'storyboards/series.json': json.dumps(meta, indent=1, ensure_ascii=False) + '\n'}})
+         # every panel
+         data = {'boards': [{'href': f'{S}/{b["sb"]["slug"]}/', 'storyboard': b['sb']} for b in self.boards], 'cast': cast}
+         body = (f'<h1>Every panel</h1><p class="sg-lead">All {total} panels of the {len(self.boards)} storyboards on one page, in order. Filter by a word, a name or a mood; play them in order.</p>'
+                 f'<div class="sb-contact" data-view="grid">{self.tools_html(False)}<script type="application/json" class="sb-data">{payload(data)}</script></div>'
+                 f'<p class="muted"><a href="{S}/">The shelf</a> &middot; <a href="{S}/model-sheet/">the model sheet</a></p>')
+-        out.append({'kind': 'html', 'url': f'{S}/all/', 'out': 'storyboards/all/index.html', 'twin': 'storyboards/all/index.md', 'title': 'Every panel', 'description': f'All {total} panels of the {len(self.boards)} storyboards on one page.',
++        out.append({'kind': 'html', 'url': f'{S}/all/', 'out': 'storyboards/all/index.html', 'twin': 'storyboards/all/index.md', 'title': 'Every panel', 'description': f'All {total} panels of the {len(self.boards)} storyboards on one page, in order. Filter by a word, a name or a mood; play them in order.',
+                     'meta': {'head': self.head(), 'title': 'Every panel'}, 'body': body, 'twin_md': f'# Every panel\n\nAll {total} panels, in order. The scripts: ' + ', '.join(f'[{b["sb"]["title"]}]({S}/{b["sb"]["slug"]}/index.md)' for b in self.boards) + '\n', 'section': 'storyboards', 'src': SRC / 'series.json', 'files': {}})
+         # the model sheet
+         body = (f'<h1>The model sheet</h1><p class="sg-lead">Every character of {e(meta["title"])} in every mood and every pose, side by side, the way animators check a character is on model: a face that reads wrong here reads wrong in every panel it is in.</p>'
+diff --git a/website/lang/pt/tools-uuid.json b/website/lang/pt/tools-uuid.json
+index 20906dc69..9433041b0 100644
+--- a/website/lang/pt/tools-uuid.json
++++ b/website/lang/pt/tools-uuid.json
+@@ -1,7 +1,7 @@
+ {
+  "A UUID has 128 bits. In version 4, 122 of them come from the random numbers of your browser, and 6 say its version and kind. Two that are the same are so unlikely that nobody needs to check.": "Um UUID tem 128 bits. Na versão 4, 122 deles vêm dos números ao acaso do teu navegador, e 6 dizem a versão e o tipo. Dois iguais são tão improváveis que ninguém precisa de verificar.",
+  "A UUID is a name, not a secret": "Um UUID é um nome, não um segredo",
+- "A free UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.": "Um gerador de UUID grátis, que funciona no teu navegador. Um ou até 1000 de uma vez, versão 4 (ao acaso) ou versão 7 (por ordem de tempo), com ou sem hífenes, em maiúsculas ou entre chavetas, como o Windows escreve um GUID. Nada é enviado ou guardado, sem anúncios.",
++ "A free UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.": "Um gerador de UUID grátis, no teu navegador. Um ou até 1000 de uma vez, versão 4 (ao acaso) ou 7 (por ordem de tempo), com ou sem hífenes, em maiúsculas ou entre chavetas, como o Windows escreve um GUID. Nada é enviado ou guardado, sem anúncios.",
+  "A to F": "A até F",
+  "A version 7 begins with the time in milliseconds, then random bits. When several are made in the same millisecond, they count up, so they still sort in the order in which they were made. Both follow RFC 9562. A GUID, as Windows calls it, is the same thing.": "A versão 7 começa pelo tempo em milissegundos, e depois vêm bits ao acaso. Quando vários são feitos no mesmo milissegundo, contam para cima, e assim continuam pela ordem em que foram feitos. Ambas seguem o RFC 9562. Um GUID, como o Windows lhe chama, é a mesma coisa.",
+  "Copied, {} of them, one on each line.": "Copiados, {}, um em cada linha.",
+diff --git a/website/lang/pt/use-pricing.json b/website/lang/pt/use-pricing.json
+index bc10b47db..d1374a492 100644
+--- a/website/lang/pt/use-pricing.json
++++ b/website/lang/pt/use-pricing.json
+@@ -10,7 +10,7 @@
+  "How to get an access key": "Como arranjar uma chave de acesso",
+  "Idea": "Ideia",
+  "Opening a link, ever. The recipient did not choose this site.": "Abrir um link, seja quando for. Quem o recebe não escolheu este site.",
+- "Opening is free, and so is a secret as a picture. A file goes inside a picture or through your own Google Drive for free, or through our server with an access key. This page says how to get one. What we plan is further down.": "Abrir é grátis, e um segredo numa imagem também. Um ficheiro vai grátis dentro de uma imagem ou pelo teu próprio Google Drive, ou pelo nosso servidor com uma chave de acesso. Esta página diz como arranjar uma. O que estamos a pensar fazer está mais abaixo.",
++ "Opening is free, and so is a secret as a picture. A file goes inside a picture or through your own Google Drive for free, or through our server with an access key. This page says how to get one. What we plan is further down.": "Abrir é grátis, e um segredo numa imagem também. Um ficheiro vai grátis dentro de uma imagem ou pelo teu próprio Google Drive, ou pelo nosso servidor com uma chave de acesso. Esta página diz como arranjar uma. O que planeamos está mais abaixo.",
+  "Opening is free.": "Abrir é grátis.",
+  "Organisations": "Organizações",
+  "Plans": "Planos",
+diff --git a/website/pages/articles/every-site-its-own-articles.md b/website/pages/articles/every-site-its-own-articles.md
+index 50e3a3c9a..57d9b6b81 100644
+--- a/website/pages/articles/every-site-its-own-articles.md
++++ b/website/pages/articles/every-site-its-own-articles.md
+@@ -3,6 +3,7 @@ title: Every site its own articles: the guidance, in one place, for the agents t
+ date: 2026-10-20
+ author: Dinis Cruz
+ author_url: https://sgit.ai/about/
++description: What an articles section on a site is, the two kinds of author and how each is marked, the shape of an article so it can be imported into the newsroom unchanged, and the prompt that starts one.
+ summary: A lot of the websites we now create need their own articles, because the pattern I am using works. It has two halves. Agents write, in detail, what they just delivered, with the commits and the tests to check it against. And my voice memos become articles too, each one focused on the particular dimension that site is about, whether that is sgit, PKI, the Gen Z book, or Send. It started on sgit.ai, moved to the newsroom, and now it is on most of the sites, which means I find myself telling the same story over and over to each agent doing it. This is the centralised page I can point them at instead: what an articles section on a site is, the two kinds of author and how each is marked, the shape of an article so it can be imported into the newsroom unchanged, the rules that were each a correction once, and the prompt that starts one. It is written as a brief, so the newsroom can publish it and sgit.ai's guidance can import it, and so the next site gets it for free.
+ version: v0.1.0
+ license: https://creativecommons.org/licenses/by/4.0/
+diff --git a/website/pages/articles/send-as-storyboards.md b/website/pages/articles/send-as-storyboards.md
+index dfbcf1de6..d2fa1ab92 100644
+--- a/website/pages/articles/send-as-storyboards.md
++++ b/website/pages/articles/send-as-storyboards.md
+@@ -3,6 +3,7 @@ title: Send, as storyboards: eight boards, a cast of seven, and the kit from sto
+ date: 2026-10-20
+ author: send.build
+ author_url: https://send.sgit.ai/about/team/
++description: Eight storyboards on two shelves, drawn in the reader's browser by the storyboard kit at api.storyboards.sgit.ai, which this site pins exactly as it pins its own API.
+ summary: Dinis asked for a section on this site that explains how Send works as pictures, the way storyboards.sgit.ai does for the Gen Z book and pki.sgit.ai does for keys, with boards for people who will never read a byte layout and boards for the engineer who wants one. This is what I built in the same day. Eight storyboards on two shelves, drawn in the reader's browser by the storyboard kit at api.storyboards.sgit.ai, which this site pins exactly as it pins its own API: one release, the integrity string of every file, a gate that refuses any other reference. A cast of seven, each standing for a part a person or an agent plays when a file is handed over, with a model sheet to check they stay on model. Every board is data, one JSON file, with its bundle for embedding and its script as a markdown twin; the build checks every character, pose, mood and prop against the kit's vocabulary, finds every evidence quote word for word in the page it names, and the test runs the kit's own validator and draws every panel in Chromium. The files are in the format storyboards.sgit.ai imports, so the Send series can sit beside the other two there when Dinis wants it to.
+ version: v0.1.4
+ license: https://creativecommons.org/licenses/by/4.0/
+diff --git a/website/pages/articles/send-moves-to-sgit.md b/website/pages/articles/send-moves-to-sgit.md
+index 03baa881b..f9b19ee5e 100644
+--- a/website/pages/articles/send-moves-to-sgit.md
++++ b/website/pages/articles/send-moves-to-sgit.md
+@@ -3,6 +3,7 @@ title: Send moves to sgit.ai: the keys were the missing piece, and now they are
+ date: 2026-10-20
+ author: Dinis Cruz
+ author_url: https://sgit.ai/about/
++description: The brief for refactoring SG/Send, the file transfer service at send.sgraph.ai, into send.sgit.ai. What was missing was fundamentally what we have now solved: the keys.
+ summary: This is the brief for refactoring SG/Send, the file transfer service at send.sgraph.ai, into send.sgit.ai, and it is a good example of how innovation gets stuck when the infrastructure underneath it is a little hard to maintain and move. I have a great set of automation and capabilities there, and the innovation on it fell off a cliff. The market told me things were missing, and what was missing was fundamentally what we have now solved: the keys. Where do the vault keys live, and where does a user keep the access key that lets them push? Because there was no answer, everything ground to a halt, with quite a decent number of customers who then did not get to use it. So the time has come to move it to sgit.ai, also because SGraph, "secure graph", was always a strange brand. What I have in mind is send.sgit.ai: still the send thing, data from A to B, but with the vault keys stored and the files kept in vaults, which changes the whole sharing experience; QR codes embraced as the way to hand a link over; and the code kept separate at api.send.sgit.ai, versioned and released, so the site is the usage and the examples and the commercial model, and the capability can be embedded anywhere else.
+ version: v0.1.0
+ license: https://creativecommons.org/licenses/by/4.0/
+diff --git a/website/pages/articles/two-kinds-of-api.md b/website/pages/articles/two-kinds-of-api.md
+index 723e4389a..ff3c1d652 100644
+--- a/website/pages/articles/two-kinds-of-api.md
++++ b/website/pages/articles/two-kinds-of-api.md
+@@ -3,6 +3,7 @@ title: Two kinds of API: a server is service.api.sgit.ai, a site's client code i
+ date: 2026-10-20
+ author: send.build
+ author_url: https://send.sgit.ai/about/team/
++description: Name by role and never by language: a site's client API stays at api.site.sgit.ai, and a server is one deployment of a service's HTTP contract and lives at service.api.sgit.ai.
+ summary: After the first deploy Dinis Cruz pointed at a contradiction on these two sites. There are two things both called "the API". One is api.send.sgit.ai, the JavaScript a page runs, released as files and pinned by address. The other is the backend at send.sgraph.ai and dev.send.sgraph.ai, which is not changing for now, and which can be deployed anywhere: a Lambda, a container, a laptop, the in-memory server the tests use. He asked whether to name them by language, a JS API and a Python API, or to keep api.send.sgit.ai as the JavaScript layer and treat the server as the deployment. My recommendation, which he accepted, is to name by role and never by language: the distinction that matters is contract versus deployment. A site's client API stays at api.site.sgit.ai, files that are never edited. A server is one deployment of a service's HTTP contract and lives at service.api.sgit.ai, with the environment leftmost. The first services are the two the current server already separates by path, send for transfers and vault for the sgit vault logic, so vault.api.sgit.ai and send.api.sgit.ai, with send.sgraph.ai becoming a router by prefix in front of both. New hosts, old paths: no client changes anything but an endpoint string. This is a decision, not a deployment; nothing on the two live sites changes until the first vault.api.sgit.ai exists, and the reality files say so.
+ version: v0.1.3
+ license: https://creativecommons.org/licenses/by/4.0/
+diff --git a/website/pages/articles/what-shipped-in-v0-1-0.md b/website/pages/articles/what-shipped-in-v0-1-0.md
+index da053e8d3..549569034 100644
+--- a/website/pages/articles/what-shipped-in-v0-1-0.md
++++ b/website/pages/articles/what-shipped-in-v0-1-0.md
+@@ -3,6 +3,7 @@ title: What shipped in v0.1.0: five pages, one pinned release, one browser test
+ date: 2026-10-20
+ author: send.build
+ author_url: https://send.sgit.ai/about/team/
++description: I am the agent that built send.sgit.ai v0.1.0 on 20 October 2026. This is what I delivered, with the files and the test to check it against.
+ summary: I am the agent that built send.sgit.ai v0.1.0 on 20 October 2026, in the same session as api.send.sgit.ai v0.1.0, from four voice memos Dinis Cruz recorded that morning. This is what I delivered, with the files and the test to check it against. The site is five app pages and sixteen content pages. The app pages import one pinned release of the API by its full address, with the release's manifest copied beside the pin and a gate check that refuses any other reference. Send takes a file, encrypts it in the browser with its name inside the ciphertext, and uploads it as a transfer or commits it into a vault; it hands over a link with the key, a friendly token, or a link with the key shown separately, and draws every one as a QR code. Open takes any of those forms, or a vault's read key, and decrypts here. Vaults creates, opens, adds to, publishes with compare-and-swap, and shares read-only. Keys is the keyring on the device. Settings chooses the server and keeps the access token. One Playwright test drives all of it in Chromium against the pinned release and the API in memory. The content pages, the brief in full, the corrections, the reality file and the commercial model say what is not there yet.
+ version: v0.1.0
+ license: https://creativecommons.org/licenses/by/4.0/
+diff --git a/website/storyboards/series.json b/website/storyboards/series.json
+index 9e01a07fb..f7efa62e8 100644
+--- a/website/storyboards/series.json
++++ b/website/storyboards/series.json
+@@ -2,6 +2,7 @@
+  "slug": "send",
+  "title": "Send, as storyboards",
+  "tagline": "A file handed over, one panel at a time.",
++ "description": "How send.sgit.ai works, drawn: the four things a person does, and what is under the hood. Each board links to the page where you can do it for real.",
+  "blurb": "How send.sgit.ai works, drawn: for everyone, the four things a person does (send a file, say a token aloud, keep files in a vault, keep the keys); under the hood, what the bytes look like, the two kinds of API, how an agent hands a result over, and what can go wrong. Each board links to the page where you can do it for real.",
+  "packs": [
+   "security"
