@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../README.md)<br>
 > **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
-> Pages: **work/cl-2.send.conductor/README.md** · [work/cl-3.send.conductor/words/README.md](../cl-3.send.conductor/words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../cl-3.send.conductor/words/notes-of-the-helper.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/picture-help/README.md](../cg-1.send.design/picture-help/README.md) · **work/cl-2.send.conductor/README.md** · [work/cl-3.send.conductor/words/README.md](../cl-3.send.conductor/words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../cl-3.send.conductor/words/notes-of-the-helper.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 29 December 2026. For [issue 749](https://github.com/SovereignWebsite/Issues__Send/issues/749), parts 5, 6 and 8. Two patches for `send-244-join` (b863947c7), in English and Portuguese. They go in alone or together, in any order, and beside use-page.patch of cl-4.send.conductor (part 4). A third one saves a join.
