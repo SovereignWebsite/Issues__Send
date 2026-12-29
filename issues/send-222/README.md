@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-222**<br>
 > **[Comment on issue #222](https://github.com/SovereignWebsite/Issues__Send/issues/222)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-222/)<br>
-> Pages: [work/cg-2.send.conductor/first-file.md](work/cg-2.send.conductor/first-file.md)
+> Pages: [work/cg-1.send.design/original-picture/README.md](work/cg-1.send.design/original-picture/README.md) · [work/cg-2.send.conductor/first-file.md](work/cg-2.send.conductor/first-file.md)
 <!-- /nav -->
 
 Part of [send-220](../send-220/).
