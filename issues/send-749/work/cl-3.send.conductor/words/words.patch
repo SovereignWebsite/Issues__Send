@@ -1,0 +1,119 @@
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index 80154f55e..edbf812ac 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -29,6 +29,13 @@ async function foot(f) {
+ }
+ /** The home page, when its code runs. */
+ async function open(options) { const v = await visitor(options); await v.page.goto(origin + '/'); await v.page.waitForSelector('#choose:not([hidden])', { timeout: WAIT }); return v }
++/** In sight where a person looks (#212): shown, not see-through, of a size, on the screen after a scroll, and what is at its middle is itself, not something that lies over it. */
++async function inSight(page, at) {
++    const e = page.locator(at).first(); await e.scrollIntoViewIfNeeded(); assert.ok(await e.isVisible(), at + ' is shown')
++    const seen = await e.evaluate(n => { const b = n.getBoundingClientRect(), top = document.elementFromPoint(b.left + Math.min(b.width / 2, 20), b.top + b.height / 2), dim = []; for (let x = n; x; x = x.parentElement) dim.push(+getComputedStyle(x).opacity)
++        return { shown: n.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }), big: b.width > 20 && b.height > 8, onScreen: b.top >= -1 && b.bottom <= innerHeight + 1 && b.left >= -1 && b.right <= innerWidth + 1, own: !!top && (n === top || n.contains(top) || top.contains(n)), clear: dim.every(o => o > 0.5) } })
++    assert.deepEqual(seen, { shown: true, big: true, onScreen: true, own: true, clear: true }, at)
++}
+ const answered = (page, at = '#got-picture') => page.waitForSelector(`${at} button`, { timeout: WAIT })      // #got-picture: the box "Did somebody send you something?"; #picture: the box that sends (#385)
+ const drop = (page, at, ...files) => page.evaluate(([at, files]) => {
+     const data = new DataTransfer(); for (const f of files) data.items.add(new File([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], f.name, { type: f.type }))
+@@ -182,6 +189,22 @@ describe('home: what you give to the home page, and where it sends you', { concu
+     test('the steps fill their row, three of them on the home page and four on the pages for groups', async () => {
+         const { page } = await visitor({ viewport: { width: 1280, height: 800 } }); for (const [p, n] of [['/', 3], ['/for/ai-agents/', 4]]) { await page.goto(origin + p); const [count, gap, rows] = await page.evaluate(() => { const l = document.querySelector('.h-steps'), all = [...l.children]; return [all.length, l.getBoundingClientRect().right - all.at(-1).getBoundingClientRect().right, new Set(all.map(x => x.getBoundingClientRect().top)).size] }); assert.deepEqual([count, rows], [n, 1], p); assert.ok(Math.abs(gap) < 2, `${p} ${gap}`) }
+     })
++    test('the box under the top is for a picture from Send, so who was only sent the link to Send is not pulled in: in sight, with its button; and the one answer about the reviews is in sight too (#212)', async () => {
++        for (const options of [{ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, { viewport: { width: 1280, height: 800 } }]) {
++            const { page, context } = await open(options); assert.equal(await page.innerText('#got b'), 'Somebody sent you a picture from Send?'); await inSight(page, '#got b')
++            assert.match(await page.innerText('#got p'), /^It opens what they sent you\. (Choose it here|Copy it in the chat, and paste it here)(, or drop it on this page)?\.$/); await inSight(page, '#got p')
++            const button = page.locator('#got').getByRole('link', { name: 'Open what I got' }); assert.equal(await button.getAttribute('href'), '/open/'); await inSight(page, '#got a'); await inSight(page, '#choose')
++            const faq = page.locator('#help details').filter({ has: page.locator('summary', { hasText: 'Can I use it for confidential files today?' }) }); assert.equal(await faq.count(), 1); await faq.locator('summary').click()
++            assert.match(await faq.locator('p').innerText(), /You decide what you send\.[^]*several security reviews by AI agents, with more than one model/); await inSight(page, '#help details[open] p'); await context.close()
++        }
++    })
++    for (const at of ['/', '/send/']) test(`${at}: under "Where the encrypted file is kept", send.sgraph.ai says in sight what it is, from the words of the site (#212)`, async () => {
++        const { page, context } = await visitor({ viewport: { width: 1280, height: 800 } }); await page.goto(origin + at); await page.waitForSelector('#vault-pick option', { state: 'attached', timeout: WAIT })
++        await page.setInputFiles('#file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('only words') }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]')
++        if (!await page.locator('#more').evaluate(d => d.open)) await page.click('#more > summary'); await inSight(page, '#where-box legend')
++        assert.equal(await page.innerText('#endpoint-label'), 'send.sgraph.ai'); assert.equal(await page.innerText('#endpoint-why'), 'It is the address of SG/Send, the service that this site grew from, and both use its server. Where this site comes from')
++        await inSight(page, '#endpoint-why'); assert.equal(await page.locator('#endpoint-why a').getAttribute('href'), '/learn/from-sgraph/'); await context.close()
++    })
+     test('Prices answers first: on the first screen of a phone, what is free and how to get an access key; the plans stand last, and only the Starter Pack has a price (issues 278, 82)', async () => {
+         const { page } = await visitor({ viewport: { width: 390, height: 844 } }); for (const width of [320, 390]) for (const letters of ['', 'letter-spacing: .045em', 'font-family: "DejaVu Sans"']) {
+             await page.setViewportSize({ width, height: 844 }); await page.goto(origin + '/use/pricing/'); await page.evaluate(css => { document.body.style.cssText = css }, letters)
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 4b92cbafb..c1e7023a2 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -70,7 +70,7 @@ let signer = null, awake = false          // signs a secret for a contact with a
+ let whoChosen = false             // a secret goes with six words, and a file with its link, until the person chooses (issue 385)
+ const who = whoCanOpen({ send, onChange: () => { draw(); over?.feed(true) }, onEdit: () => { if (what() === 'secret') draw(); over?.feed() } }), google = googleWay({ send, cfg, el, again: backWith, redraw: () => draw() }), more = $('#more')
+ 
+-$('#endpoint-label').textContent = new URL(cfg.endpoint).host
++$('#endpoint-label').textContent = new URL(cfg.endpoint).host; $('#endpoint-why')?.classList.toggle('hidden', new URL(cfg.endpoint).host !== 'send.sgraph.ai')          // why another address (#212): only for the server that the site says it of, /learn/from-sgraph/
+ 
+ // vaults this browser holds, for the "into a vault" option
+ const vaults = cfg.ring.list({ kind: send.KEYRING_KINDS.VAULT_KEY })
+diff --git a/website/lang/pt/home-page.json b/website/lang/pt/home-page.json
+index e94f26197..fd2ccf40a 100644
+--- a/website/lang/pt/home-page.json
++++ b/website/lang/pt/home-page.json
+@@ -28,6 +28,7 @@
+  "It becomes a picture that you can send in any chat.": "Transforma-se numa imagem que podes enviar em qualquer chat.",
+  "It is encrypted on your device before it leaves. We never get the key.": "É encriptado no teu aparelho antes de sair. Nunca recebemos a chave.",
+  "It opens on its own page, in your browser.": "Abre numa página própria, no teu navegador.",
++ "It opens what they sent you.": "Ela abre o que te enviaram.",
+  "Make a card with a message": "Fazer um cartão com uma mensagem",
+  "More examples, also with files": "Mais exemplos, também com ficheiros",
+  "No account and nothing to install, for you or for them. A browser is enough.": "Sem conta e sem nada para instalar, nem para ti nem para quem recebe. Basta um navegador.",
+@@ -53,6 +54,7 @@
+  "Share a password, encrypted": "Partilha uma palavra-passe, encriptada",
+  "Share it in a chat": "Partilha-a num chat",
+  "Six examples to open, each a made-up message in another drawing": "Seis exemplos para abrir, cada um com uma mensagem inventada noutro desenho",
++ "Somebody sent you a picture from Send?": "Alguém te enviou uma imagem do Send?",
+  "Stop it later, sometimes": "Parar mais tarde, às vezes",
+  "Swap keys once, and from then on only that person can open what you send.": "Trocam chaves uma vez, e a partir daí só essa pessoa consegue abrir o que envias.",
+  "The door code is 4071.": "O código da porta é 4071.",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 6dff9ea72..19bb3849d 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -26,6 +26,7 @@
+  "It can be downloaded": "Pode ser descarregado",
+  "It goes to the Drive of": "Vai para o Drive de",
+  "It is checked with the clock of their device only, so it is a help and not a guarantee.": "É confirmada só pelo relógio do aparelho dessa pessoa, por isso é uma ajuda e não uma garantia.",
++ "It is the address of SG/Send, the service that this site grew from, and both use its server.": "É o endereço do SG/Send, o serviço de onde este site nasceu, e os dois usam o servidor dele.",
+  "It works": "Funciona",
+  "Keep them": "Guardar",
+  "Keep them as a contact, with this name": "Guardar como contacto, com este nome",
+@@ -56,6 +57,7 @@
+  "What Send can see in your Drive:": "O que o Send consegue ver no teu Drive:",
+  "What do you send?": "O que queres enviar?",
+  "Where the encrypted file is kept": "Onde fica o ficheiro encriptado",
++ "Where this site comes from": "De onde vem este site",
+  "Which vault": "Que cofre",
+  "Who can open it?": "Quem a pode abrir?",
+  "Whoever has the picture": "Quem tiver a imagem",
+diff --git a/website/pages/index.html b/website/pages/index.html
+index 096a44c9e..6223400a0 100644
+--- a/website/pages/index.html
++++ b/website/pages/index.html
+@@ -18,7 +18,7 @@ api: yes
+ </div>
+ </div>
+ </div></section>
+-<div class="h-wrap"><div class="h-got" id="got"><div><b>Did somebody send you something?</b><p>A picture from Send? <span id="got-how">Choose it here</span><span class="h-wide">, or drop it on this page</span>.</p></div>
++<div class="h-wrap"><div class="h-got" id="got"><div><b>Somebody sent you a picture from Send?</b><p>It opens what they sent you. <span id="got-how">Choose it here</span><span class="h-wide">, or drop it on this page</span>.</p></div>
+ <div class="h-btns"><a class="h-btn h-btn--two" href="/open/">Open what I got</a><button class="h-btn h-btn--two" type="button" id="paste-got" hidden>Paste picture</button><button class="h-btn h-btn--two" type="button" id="choose" hidden>Choose a picture</button><input type="file" id="got-file" accept="image/*" aria-label="Choose a picture" tabindex="-1" hidden></div>
+ <div id="got-picture" class="h-answer" role="status"></div></div></div>
+ <div class="h-hand" role="img" aria-label="Two pictures that Send made. Each has a password encrypted in it. In front, a dark card with the planet Saturn: the small marks of its wide ring are the encrypted message. Behind it, a light card with a butterfly: the marks of its wings are the message. A bubble says the words that open them, as on a call: maple river candle orbit velvet stone.">
+diff --git a/website/parts/send.html b/website/parts/send.html
+index 8d614e6c1..21b71372a 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -102,6 +102,7 @@
+         <div id="vault-name-row"><label for="vault-name">Name for the new vault</label><input id="vault-name" type="text" placeholder="Project files"></div>
+       </div>
+       <p class="muted">The Send server is <span id="endpoint-label">set</span>. You can change it in <a href="/settings/">Settings</a>.</p>
++      <p id="endpoint-why" class="muted hidden">It is the address of SG/Send, the service that this site grew from, and both use its server. <a href="/learn/from-sgraph/" target="_blank" rel="noopener">Where this site comes from</a></p>
+     </div>
+   </details>
+ 
