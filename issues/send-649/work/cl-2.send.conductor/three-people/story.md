@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../../send-605/README.md) / [send-649: Swap keys and keep contacts, as easy as it can be: a design brief](../../../README.md)<br>
 > **[Comment on issue #649](https://github.com/SovereignWebsite/Issues__Send/issues/649)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-649/)<br>
-> Pages: [work/cl-2.send.conductor/three-people/README.md](README.md) · **work/cl-2.send.conductor/three-people/story.md**
+> Pages: [work/cl-2.send.conductor/three-people/README.md](README.md) · [work/cl-2.send.conductor/three-people/again.md](again.md) · **work/cl-2.send.conductor/three-people/story.md**
 <!-- /nav -->
 
 You play Nia, 22, a student. You are on your phone, and in a hurry. You have never seen this product. Stay that person all the time: friendly, a little impatient, not technical. You look at nothing but the screen.
