@@ -1,0 +1,224 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 7129273ff..a41fa49a0 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -48,7 +48,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+         await page.fill('#secret', PASSWORD); await oldLock(page); const words = await page.inputValue('#words'); assert.equal(words.split(' ').length, 6); if (off) await oldLock(page, false)
+         await ready(page); assert.ok((await page.inputValue('#message')).startsWith(cases[0].page.chat.message.split('\n')[0]), 'the page shows the message that the product writes')
+         if (off) assert.equal(await page.inputValue('#message'), cases[0].page.chat.message)
+-        const { body: png, name } = await takePicture(page); assert.equal(name, 'send-picture.png'); assert.equal(await page.evaluate(() => document.activeElement.textContent), off ? 'There are no words to say' : 'Now say these words to them'); assert.ok(await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight }), 'the next step is in sight')
++        const { body: png, name } = await takePicture(page); assert.equal(name, 'send-picture.png'); assert.equal(await page.evaluate(() => document.activeElement.textContent), off ? 'Now send it to them' : 'Now say these words to them'); assert.ok(await page.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight }), 'the next step is in sight')
+         if (off) assert.ok(await page.isVisible('#send-open')); else { assert.equal(await page.innerText('#say-words'), words); await page.click('#told'); await page.click('#again'); await on(page, 'make'); assert.notEqual(await page.inputValue('#words'), words) }
+         for (const to of ['/secret/', at('send-a-password')]) {
+             await go(b.page, to); if (to !== '/secret/') { await on(b.page, 'make'); await b.page.click('#have-picture') }
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index c4af417ec..5898b6b51 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -102,7 +102,7 @@ describe('home: what you give to the home page, and where it sends you', { concu
+             const at = s => page.locator(s).boundingBox(), [text, art, go] = [await at('#secret-text'), await at('#live-card'), await at('#go')], where = JSON.stringify({ text, art, go }); if (width > 900) assert.ok(art.x > text.x + text.width && art.y + art.height <= height, where); else assert.ok(art.y > text.y + text.height && go.y > art.y + art.height && go.y + go.height <= height, where)
+             assert.match(await page.getAttribute('#live-card', 'alt'), /Whoever has this can read it/, 'one picture with its key first (#522 e)'); assert.equal(await page.locator('input[name=who][value=passphrase]').count(), 0, 'no passphrase to send'); assert.match(await page.innerText('#goes'), /Anyone who gets this picture can read it, also after \d+ \w+ \d{4}, when our pages stop opening it\. Send it only where the right person alone will see it\./); assert.ok(await page.locator('#words-line').isHidden()); assert.deepEqual(await steps(), [], 'a draft does not count')
+             await page.fill('#secret-text', ''); await state('example'); assert.match(await page.getAttribute('#live-card', 'alt'), /^An example, with no message/); await page.click('#go'); assert.match(await page.innerText('#secret-says'), /Type or paste your secret first/); await page.fill('#secret-text', 'the last text'); await page.click('#go'); await page.waitForSelector('#result:not(.hidden)', { timeout: WAIT })
+-            assert.equal(await page.innerText('#picture-says'), 'Picture copied. Paste it in the chat.'); assert.equal(await page.innerText('#result h2'), 'There are no words to say'); assert.equal(await page.locator('#result .words').count(), 0); assert.deepEqual(await steps(), [['secret.made']]); await page.click('#save-picture'); await page.click('#copy-picture'); await page.waitForTimeout(200); assert.deepEqual(await steps(), [['secret.made']], 'once')
++            assert.equal(await page.innerText('#picture-says'), 'Picture copied. Paste it in the chat.'); assert.equal(await page.innerText('#result h2'), 'Now send it to them'); assert.equal(await page.locator('#result .words').count(), 0); assert.deepEqual(await steps(), [['secret.made']]); await page.click('#save-picture'); await page.click('#copy-picture'); await page.waitForTimeout(200); assert.deepEqual(await steps(), [['secret.made']], 'once')
+             const png = Buffer.from(await page.evaluate(async () => { const [i] = await navigator.clipboard.read(); return btoa(Array.from(new Uint8Array(await (await i.getType('image/png')).arrayBuffer()), c => String.fromCharCode(c)).join('')) }), 'base64'), o = await visitor(); await o.page.goto(origin + '/secret/'); await o.page.waitForSelector('#open:not([hidden])', { timeout: WAIT }); await o.page.setInputFiles('#file', { name: 'x.png', mimeType: 'image/png', buffer: png }); await o.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await o.page.textContent('#read-text'), 'the last text')
+             assert.ok(!(await page.content()).includes('the last text')); await page.click('#again'); assert.equal(await page.getAttribute('#send-form', 'data-stage'), 'start'); assert.ok(await page.isHidden('#live')); await v.context.close(); await o.context.close()
+         }
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index 1d667f1da..23b2ce055 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -328,6 +328,17 @@ test('a secret with a passphrase goes to /secret/ itself when our host answers,
+     await b.context.route('**/*', r => r.abort()); await page.setInputFiles('#open-picture', lake); await page.waitForSelector('#secret-frame.shown', { timeout: WAIT })
+     await page.frameLocator('#secret-frame').locator('#phrase').waitFor({ timeout: WAIT }); assert.ok(page.url().endsWith('/open/')); await b.context.close()
+ })
++test('online on a slow line: a picture that anybody may open waits for the page that shows it, says so, and is shown; nobody who is online is told to come back online', async () => {
++    for (const quiet of [0, 4500]) {          // given at once, and when the readers of a picture are there already and the frame is on its way
++        const v = await visitor(), { page } = v, said = []; await page.exposeFunction('heard', x => { said.push(x) })
++        await page.goto(origin + '/open/'); await page.waitForLoadState('networkidle')
++        await v.context.route('**/*', async r => { await new Promise(ok => setTimeout(ok, 2600)); await r.fallback().catch(() => {}) })          // each new answer comes after more than the 2 s that the page gives our host
++        await page.evaluate(() => { const p = document.querySelector('#progress'); new MutationObserver(() => window.heard(p.innerText)).observe(p, { childList: true, subtree: true, characterData: true }) }); await page.waitForTimeout(quiet)
++        await page.setInputFiles('#open-picture', await old('secret-open-alpine.jpg'))
++        await Promise.race([page.waitForURL('**/secret/', { timeout: 60000 }), page.waitForSelector('#secret-frame.shown', { timeout: 60000 })]); const there = page.url().endsWith('/secret/') ? page : page.frameLocator('#secret-frame')
++        await there.locator('#read-text').waitFor({ timeout: 60000 }); assert.equal(said.some(x => /once you are online|did not come/.test(x)), false, said.join(' | ')); assert.ok(said.some(x => /Your connection is slow/.test(x)), said.join(' | ')); await v.context.close()
++    }
++})
+ test('with no connection before the page has what it needs, it says so, and does not blame the picture', async () => {
+     const v = await visitor(), { page } = v; await page.goto(origin + '/open/'); await page.waitForLoadState('networkidle'); assert.equal(await page.locator('html[data-readers]').count(), 0, 'the readers are not here yet'); await v.context.setOffline(true)          // the page works; what reads a picture comes 3 s later
+     await page.setInputFiles('#open-picture', await old('secret-open-alpine.jpg'))
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 88ff879de..87633f52f 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -97,43 +97,39 @@ for (const ev of ['dragenter', 'pointerdown']) addEventListener(ev, () => { impo
+  *  security, 29 Dec). Not part of the first load: tools/budget.json gives /open/ a limit "after" of its own. The viewers and photo tools stay lazy. */
+ const SECRET_SIGNAL = 'send.sgit.ai/take-the-note'
+ const NO_CONNECTION = 'There is no connection, and this page has not got what it needs to read a picture yet. The picture is not at fault: open it again once you are online.'
+-function getReady() {
+-    if (navigator.connection?.saveData || document.documentElement.dataset.ready) return
+-    document.getElementById('secret-frame')?.remove()
++let getting = false
++function getReady(asked) {
++    if (navigator.connection?.saveData && !asked || document.documentElement.dataset.ready || getting || asked && document.getElementById('secret-frame')) return
++    getting = true; document.getElementById('secret-frame')?.remove()
+     Promise.all([import('./picture-file-look.js'), import('../secret/kinds/index.mjs'), import('../secret/picture.mjs'), import('../secret/carry.mjs'), import('../secret/pair.mjs'), import('../secret/pair-hold.mjs'), import('../secret/file-picture.mjs'), import('./file-key.js'), import('./viewers.js'), import('./photo-said.js'), import('../secret/photo-read.mjs'), import('../secret/photo-data.mjs')])          // asked about every file that opens; the viewers that viewers.js loads stay lazy
+         .then(([, K]) => K.allHere()).then(() => { document.documentElement.dataset.readers = '1'; return new Promise(ok => {
+             const f = h('iframe', { id: 'secret-frame', src: '/secret/', title: 'Our page for secrets', hidden: '' })
+             const until = Date.now() + 60000, look = () => { let page = null; try { page = f.contentDocument } catch { /* an error page */ }          // the page itself counts as ready when its code runs, for the page can come and its code not; never a page of the browser that says it could not load
+                 if (page?.documentElement.dataset.waits) { f.dataset.ready = '1'; ok() } else if (!page?.getElementById('read') || !page.getElementById('broken')?.hidden || Date.now() > until) f.remove(); else setTimeout(look, 100) }
+             f.addEventListener('load', look, { once: true })
+-            document.querySelector('main').append(f)
+-        }) }).then(() => { document.documentElement.dataset.ready = 'pictures'; $('#progress').after(h('p', { class: 'muted', id: 'offline-ready' }, "Ready: this page opens a picture with no connection too, unless it is for one person's key.")) }).catch(() => {})
++            document.querySelector('main').append(f); getting = false
++        }) }).then(() => { document.documentElement.dataset.ready = 'pictures'; $('#progress').after(h('p', { class: 'muted', id: 'offline-ready' }, "Ready: this page opens a picture with no connection too, unless it is for one person's key.")) }).catch(() => { getting = false })
+ }
+-;(window.requestIdleCallback ?? setTimeout)(() => setTimeout(getReady, 3000))
+-addEventListener('online', () => setTimeout(getReady, 1000))          // a cut that ends: what did not come then comes now (cl-1.send.dev-ops)
++;(window.requestIdleCallback ?? setTimeout)(() => setTimeout(() => getReady(), 3000))
++addEventListener('online', () => setTimeout(() => { getting = false; getReady() }, 1000))          // a cut that ends: what did not come then comes now (cl-1.send.dev-ops)
+ /** Where a secret that needs no key of this browser is shown: never on this page itself (Issues__Send #749, security 29 Dec). A secret that opens with nothing is
+  *  shown in the hidden frame of the page for secrets as soon as that is there, online too: one way, and no change of page that a weak connection can break.
+  *  A secret with a passphrase goes to /secret/ itself, so that the words are typed under a page that can talk to nobody; only when our host does not answer
+- *  within 2 s (a small picture of ours, which needs no other policy) does it take the frame. With neither, the note waits and the person is told to open it again. */
++ *  within 2 s does it take the frame. With neither, slowLine() waits for whichever comes first. */
+ async function toSecretPage(words, opens, fromExample) {
+-    const f = document.getElementById('secret-frame'), ready = !!f?.dataset.ready
+-    if (ready && opens === 'open') return inFrame(f, fromExample)
+-    if (navigator.onLine && await answers()) {
+-        status(el.prog, words)
+-        // Open is only a stop on the way from Examples. Back should return to the list.
+-        if (fromExample) location.replace('/secret/')
+-        else location.href = '/secret/'
+-        return
+-    }
+-    if (ready) return inFrame(f, fromExample)
+-    status(el.prog, 'Open this picture again once you are online: our page for secrets, which can talk to nobody, has not come yet.', 'error')
++    const mine = round, frame = () => document.querySelector('#secret-frame[data-ready]'); let host
++    if (navigator.onLine && (!frame() || opens !== 'open')) host = await answers() || frame() || await import('./picture-file-look.js').then(m => m.slowLine({ status, line: el.prog, answers, getReady, over: () => frame() || mine !== round })).catch(() => {})
++    if (mine !== round) return
++    if (host === true) { status(el.prog, words); if (fromExample) location.replace('/secret/'); else location.href = '/secret/' }
++    else if (frame()) inFrame(frame(), fromExample)
++    else if (host !== false) status(el.prog, 'Open this picture again once you are online: our page for secrets, which can talk to nobody, has not come yet.', 'error')
+ }
+ function inFrame(f, fromExample) {
+     // The frame shares this tab's Back list. Only the automatic example replaces its first step.
+     f.toggleAttribute('data-auto-example', !!fromExample)
+     el.box.replaceChildren(); status(el.prog, ''); given.hidden = true; given.width = given.height = 0; f.hidden = false; f.classList.add('shown'); f.contentWindow.postMessage(SECRET_SIGNAL, location.origin); f.scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true })
+ }
+-function answers() { return new Promise(ok => { const i = new Image(), t = setTimeout(() => ok(false), 2000); i.onload = () => { clearTimeout(t); ok(true) }; i.onerror = () => { clearTimeout(t); ok(false) }; i.src = `/assets/icon.svg?${Date.now()}` }) }          // a declaration, so that a note read before this line runs can use it; does our host answer now? navigator.onLine can say yes with no connection
++function answers(within = 2000) { return new Promise(ok => { const i = new Image(); setTimeout(ok, within, false); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = `/assets/icon.svg?${Date.now()}` }) }          // a declaration, so that a note read before this line runs can use it; does our host answer now? navigator.onLine can say yes with no connection
+ chosen.addEventListener('change', fromInput)
+ const field = e => !!e.target.closest?.('input:not([type=file]), textarea')
+ document.addEventListener('dragover', e => { if (mayHold(e.dataTransfer, field(e))) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; document.body.classList.add('o-dropping') } })
+diff --git a/website/assets/app/picture-file-look.js b/website/assets/app/picture-file-look.js
+index 89055452e..b0cfb1a0c 100644
+--- a/website/assets/app/picture-file-look.js
++++ b/website/assets/app/picture-file-look.js
+@@ -8,6 +8,9 @@
+  *
+  *   lost(file)     a smaller copy, or a photo that a chat made of one: the file in it is gone, and only the card on top is still there to be
+  *                  seen. It is asked when nothing was read in a picture, and only decides which sentence stands there: LOST
++ *   slowLine(...)  the page for secrets is not here yet, and our host took more than 2 s for an answer. A slow line and no line look the same, so it
++ *                  waits up to a minute for whichever comes first, our host (true) or the hidden frame of that page (over), and says so.
++ *                  false: it said that it took too long (#749)
+  * The key part goes into no address and no storage; the name inside the file is a stranger's text (open-file.js). */
+ const SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10], WIDE = [1000, 4096], MOST_BYTES = 12000000 * 4 + 1048576
+ 
+@@ -88,3 +91,15 @@ export async function inBox({ send, file, current, box: under, place, open, hold
+     show({ send, got, alone: true, card: { send, el: { box, prog }, head: (t, w) => { title.textContent = t; words.textContent = w; words.hidden = !w; return title }, current, pressed: true } }).catch(e => { if (current()) prog.textContent = e.message })
+     return true
+ }
++
++export async function slowLine({ status, line, answers, getReady, over }) {
++    const until = Date.now() + 60000; let host = false, asked = false
++    status(line, 'Your connection is slow. The page that shows this is on its way…'); line.classList.add('going'); getReady(true)
++    while (!host && !over() && navigator.onLine && Date.now() < until) {
++        if (!asked) { asked = true; answers(60000).then(yes => { host = yes; asked = false }) }          // one question at a time, and a refused one again after a second
++        await new Promise(ok => setTimeout(ok, 1000))
++    }
++    line.classList.remove('going'); if (host || over()) return host
++    if (!navigator.onLine) return          // open.js says what to do with no connection
++    status(line, 'This takes too long on your connection. The picture is not at fault: open it again in a while.', 'error'); return false
++}
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 80b93e494..d7092686b 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -519,7 +519,7 @@ async function makeSecret(how, gone) {
+     if (went?.ok) out()
+     status(el.prog, '')
+ 
+-    const says = h('p', { class: 'progress', role: 'status', id: 'picture-says' }), heading = h('h2', { tabindex: '-1' }, made.wrong ? 'Your secret is encrypted. Send it as text' : opens === 'passphrase' ? 'Now say these words to them' : opens === 'open' ? 'There are no words to say' : 'Now send it to them')
++    const says = h('p', { class: 'progress', role: 'status', id: 'picture-says' }), heading = h('h2', { tabindex: '-1' }, made.wrong ? 'Your secret is encrypted. Send it as text' : opens === 'passphrase' ? 'Now say these words to them' : 'Now send it to them')
+     if (kept) status(says, went?.ok ? { copy: 'Picture copied. Paste it in the chat.', share: 'Picture shared.', save: 'Picture saved. Send it in any chat.', drag: 'You dragged the picture out of this page.' }[gone.way] : gone.way === 'copy' ? 'Not copied. Press Copy once more, or save the picture.' : gone.way === 'share' ? 'The picture is ready now. Press Share once more.' : 'Not saved. Press Save once more.', went?.ok ? 'ok' : 'error')
+     const message = h('textarea', { id: 'message', rows: '5', readonly: true }), text = h('textarea', { id: 'locked-text', class: 'mono', rows: '4', readonly: true, translate: 'no', spellcheck: 'false' })
+     message.value = forFriend(`I sent you a secret as a ${made.wrong ? 'block of encrypted text. Copy all of it, and paste it here' : 'picture. Save the picture, then open it here'}: ${page}\n${MESSAGE[opens]}`); text.value = sealed
+diff --git a/website/lang/pt/open-file.json b/website/lang/pt/open-file.json
+index 4013a70c8..cd29557a8 100644
+--- a/website/lang/pt/open-file.json
++++ b/website/lang/pt/open-file.json
+@@ -88,6 +88,7 @@
+  "This link does not open again. Save the file now if you want to keep it.": "Este link não abre outra vez. Guarda já o ficheiro, se o quiseres.",
+  "This picture is the key of another file. Look for the one that belongs to this link.": "Esta imagem é a chave de outro ficheiro. Procura a que pertence a este link.",
+  "This picture opens a file, but only together with its link. The sender gave you the link another way. Paste it here. Or click it, and drop the picture there.": "Esta imagem abre um ficheiro, mas só junto com o seu link. Quem te enviou deu-te o link por outro caminho. Cola-o aqui. Ou abre o link, e larga lá a imagem.",
++ "This takes too long on your connection. The picture is not at fault: open it again in a while.": "Isto demora demasiado com a tua ligação. A culpa não é da imagem: abre-a outra vez daqui a pouco.",
+  "Unknown kind": "Tipo desconhecido",
+  "WAV sound": "Som WAV",
+  "Was it opened?": "Já foi aberto?",
+@@ -101,6 +102,7 @@
+  "Your card is back too. Letters written for it open again.": "O teu cartão também voltou. As cartas escritas para ele voltam a abrir.",
+  "Your card is back too: it is the card that one of your contacts has.": "O teu cartão também voltou: é o cartão que um dos teus contactos tem.",
+  "Your card is back too: it is the card that {} of your contacts have.": "O teu cartão também voltou: é o cartão que {} dos teus contactos têm.",
++ "Your connection is slow. The page that shows this is on its way…": "A tua ligação está lenta. A página que mostra isto vem a caminho…",
+  "Your key opened it, in this browser.": "A tua chave abriu-o, neste navegador.",
+  "Your name, for your card": "O teu nome, para o teu cartão",
+  "ZIP file": "Ficheiro ZIP",
+diff --git a/website/lang/pt/secret-share.json b/website/lang/pt/secret-share.json
+index d0998c2b6..b641fe28f 100644
+--- a/website/lang/pt/secret-share.json
++++ b/website/lang/pt/secret-share.json
+@@ -44,7 +44,6 @@
+  "The same words as for the picture that you just made. They open both.": "As mesmas palavras da imagem que acabaste de fazer. Abrem as duas.",
+  "There are no pictures: something went wrong. Go back, and try once more.": "Não há imagens: alguma coisa correu mal. Volta atrás, e tenta outra vez.",
+  "There are no pictures: this browser changes pictures, so they would not open. Try another browser.": "Não há imagens: este navegador altera as imagens, e assim não abririam. Tenta outro navegador.",
+- "There are no words to say": "Não há palavras para dizer",
+  "They cannot see a picture, or it is for an AI agent?": "A pessoa não consegue ver uma imagem, ou é para um agente de IA?",
+  "They need these words to open it. They do not open an earlier picture.": "A pessoa precisa destas palavras para a abrir. Não abrem uma imagem anterior.",
+  "This is too easy to guess. Someone with the picture can let a program try millions. Use the suggested words.": "É fácil demais de adivinhar. Quem tiver a imagem pode pôr um programa a tentar milhões de vezes. Usa as palavras sugeridas.",
+diff --git a/website/lang/pt/send-done.json b/website/lang/pt/send-done.json
+index 98b36164c..2a30262d5 100644
+--- a/website/lang/pt/send-done.json
++++ b/website/lang/pt/send-done.json
+@@ -39,7 +39,6 @@
+  "Nobody knows of it yet. The picture holds the address of the encrypted file and its key.": "Ainda ninguém sabe dele. A imagem leva o endereço do ficheiro encriptado e a chave.",
+  "Not copied. Press Copy once more, or save the picture.": "Não foi copiado. Carrega outra vez em Copiar, ou guarda a imagem.",
+  "Not saved. Press Save once more.": "Não foi guardado. Carrega outra vez em Guardar.",
+- "Now send it to them": "Agora envia-lho",
+  "Now share a link and a picture": "Agora partilha um link e uma imagem",
+  "Now share this picture": "Agora partilha esta imagem",
+  "One link with everything in it": "Um só link com tudo",
+diff --git a/website/lang/pt/shared-picture.json b/website/lang/pt/shared-picture.json
+index 753719e72..07bf73ebd 100644
+--- a/website/lang/pt/shared-picture.json
++++ b/website/lang/pt/shared-picture.json
+@@ -29,6 +29,7 @@
+  "It opens the file for whoever also has the link.": "Abre o ficheiro a quem tiver também o link.",
+  "It opens the picture of pair {}, and nothing else. Send it another way than the data.": "Abre a imagem do par {!}, e mais nada. Envia-a por outro caminho.",
+  "Not sure who sent you this? Call them first.": "Não sabes quem te enviou isto? Liga primeiro a essa pessoa.",
++ "Now send it to them": "Agora envia-lho",
+  "Open both pictures at send.sgit.ai/open/": "Abre as duas imagens em send.sgit.ai/open/",
+  "Open it the same day. It ends 24 hours after it was made. Beta.": "Abre-a no mesmo dia. Acaba 24 horas depois de ser feita. Beta.",
+  "Open this picture at send.sgit.ai": "Abre esta imagem em send.sgit.ai",
+diff --git a/website/parts/secret.html b/website/parts/secret.html
+index b1e5642b8..3cffe3701 100644
+--- a/website/parts/secret.html
++++ b/website/parts/secret.html
+@@ -122,7 +122,7 @@
+   <div class="scene one">
+   <div class="head">
+     <p class="of" id="took" role="status"></p>
+-    <h1 tabindex="-1" id="send-title">There are no words to say</h1>
++    <h1 tabindex="-1" id="send-title">Now send it to them</h1>
+   </div>
+   <div class="panel">
+     <p class="msg warn" id="send-open"><strong>This picture is the secret, with its key.</strong> Anyone who has it can read it.</p>
