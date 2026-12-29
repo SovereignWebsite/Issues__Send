@@ -8,6 +8,6 @@ From #212: after "Copiar esta mensagem" the visitor saw only the button change f
 - `who.js` writes the line itself; the unused import of `copy` goes. Nothing else changes.
 - Portuguese for both lines in `every-around.json` (`tools/lang.py missing pt` and `unused pt` give nothing). Note: `missing pt --code` does not see a sentence whose first word ends in a full stop ("Copied."), so the Portuguese was added by hand.
 
-Tests: test_lock's paste test now also checks that the line is in sight with those words (24/24). With the line removed, that test fails; with it, it passes. check.py gate passed, good.py ok.
+Tests: test_lock's paste test now also checks that the line is in sight with those words (24/24); test_lang 30/30. With the line removed, that test fails; with it, it passes. check.py gate passed, good.py ok.
 
 Cost: no helper; CI minutes: the weigh check only.
