@@ -54,3 +54,7 @@ Camera scanning, a real chat app's recompression, "Copy the picture", sending in
 ## Cost
 
 Helper runs 2 (111,031 and 102,053 tokens). CI minutes: the weigh check only.
+
+## Taken out, 29 Dec 2026
+
+`computer/04-host-saved.jpg` and `computer/05-host-message.jpg` are taken out: each showed the made-up passphrase of the run, readable. A secret, a passphrase or backup words is never shown in a frame meant for others; a filled bar goes over it before the shot is taken. The report still says what the two screens showed.

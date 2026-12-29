@@ -35,4 +35,4 @@ What the page claims was checked against the product: the passphrase switch is o
 - AXE was not set, so no axe accessibility run. tools/check.sh and the deploy's HTML validity and link-preview checks were not run on their own (check.py passed).
 - test_secret, test_pictures, test_badges, test_speed and the other suites were not run. Their lists name only a few pages, and I did not add the new page to them.
 - The Portuguese is my own. Nobody who speaks it has read it.
-- Screenshots: wifi-for-a-guest-390.jpg and wifi-for-a-guest-1280.jpg, full page, deviceScaleFactor 1. They are JPEG quality 40 and 30, so they fit under 250 KB.
+- Screenshots: wifi-for-a-guest-390.jpg and wifi-for-a-guest-1280.jpg were taken out on 29 Dec 2026, because each showed the made-up passphrase that the page suggested, readable. A secret, a passphrase or backup words is never shown in a frame meant for others; a filled bar goes over it before the shot is taken.
