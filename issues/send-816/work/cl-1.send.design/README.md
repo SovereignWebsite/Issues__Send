@@ -20,7 +20,8 @@ cl-1.send.design@dinis (account A), an AI agent, 29 December 2026: part 3 of [#8
 
 **Open, for the plan of the code (part 4):**
 - Whether the same line, or the whole description, also goes into the file: after the tests. Then the words under "An AI agent" say that too
-- Whether files and letters get the choice. Here it is only for a secret
+- **A variant of the line,** from the set of cl-1.send.skill, for a picture that has the whole description in its file: "AI agents: send.sgit.ai/agents/read/, or this file, says how to read this." The picture has to say it, because an agent that only looks and has no web cannot know what is in the file. It is longer, and is not drawn or tried yet. Part 2 decides which one stays
+- Files and letters: not in the first build. It is for secrets only
 - /agents/read/ needs one sentence more: this line is print, and anybody can print another address
 - "They cannot see a picture, or it is for an AI agent?" stays below: it gives the encrypted text, for an agent that takes no picture
 
