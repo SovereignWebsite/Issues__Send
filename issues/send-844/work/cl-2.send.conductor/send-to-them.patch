@@ -1,0 +1,159 @@
+diff --git a/tests/test_contacts.mjs b/tests/test_contacts.mjs
+index d89dd3821..6fc431190 100644
+--- a/tests/test_contacts.mjs
++++ b/tests/test_contacts.mjs
+@@ -127,9 +127,12 @@ describe('contacts', { concurrency: 3 }, () => {
+     })
+     test('a chosen contact closes the question; a message typed into the box for a key, or before Start again, is never lost; and from them to everybody there is a question that names them (Issues__Send #844)', async () => {
+         const v = await visitor(), { page } = v, TEXT = 'Hello Maren, the made-up code is 4071.'; await open(v); await added(page, maren.text, NAME)
+-        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#to-chosen:not(.hidden)', { timeout: WAIT })
+-        assert.equal(await page.innerText('#to-name'), NAME); for (const s of ['#their-key', '#their-picture-button', '#contact', '#ask-text']) assert.ok(await page.isHidden(s), `no box for a key while a contact is chosen: ${s}`)
+-        await page.click('#to-change'); await page.waitForSelector('#their-key', { state: 'visible' }); assert.ok(await page.isHidden('#to-chosen'))
++        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#for-change', { timeout: WAIT })
++        assert.match(await page.innerText('#to-notice'), new RegExp(`^For ${NAME}\\. Type a secret or choose a file\\. Only they can open it\\.`)); assert.equal(await page.innerText('#stage-title'), `Write to ${NAME}: a secret or a file`)
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'start-text', 'one can write at once'); assert.ok(await page.evaluate(() => { const b = document.querySelector('#start-text').getBoundingClientRect(); return scrollY === 0 && b.top > 0 && b.bottom < innerHeight }), 'the box to write in is on the first screen, and the page is at its top (fault 3)')
++        for (const s of ['#who-box', '#where-box', '#token-notice', '#go-row']) assert.ok(await page.isHidden(s), `nothing else is asked yet: ${s}`)
++        assert.equal(await page.textContent('#to-name'), NAME); for (const s of ['#their-key', '#their-picture-button', '#contact', '#ask-text']) assert.ok(await page.isHidden(s), `no box for a key while a contact is chosen: ${s}`)
++        await page.click('#for-change'); await page.waitForSelector('#their-key', { state: 'visible' }); assert.ok(await page.isHidden('#to-notice'), 'the line goes with the person'); assert.ok(await page.isHidden('#to-chosen'))
+         await unchoose(page); await page.fill('#their-key', TEXT); await page.waitForSelector('#move-message', { timeout: WAIT }); await page.click('#move-message')
+         assert.equal(await page.inputValue('#secret-text'), TEXT, 'the message typed into the box for a key goes to the message'); assert.equal(await page.inputValue('#their-key'), '')
+         await unchoose(page); await page.fill('#their-key', TEXT + ' Again.'); await page.selectOption('#contact', maren.print); await page.waitForSelector('#to-chosen:not(.hidden)', { timeout: WAIT })
+@@ -147,7 +150,7 @@ describe('contacts', { concurrency: 3 }, () => {
+     })
+     test('a private key in the box for a key is never moved to the message, also as JSON with spaces, when a contact is chosen at once (Issues__Send #844, security)', async () => {
+         const v = await visitor(), { page } = v; await open(v); await added(page, maren.text, NAME)
+-        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#to-chosen:not(.hidden)', { timeout: WAIT }); await page.click('#to-change')
++        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.click('#for-change', { timeout: WAIT })
+         const jwk = '{ "kty" : "RSA", "n" : "made up", "e" : "AQAB", "d" : "made up too" }', escaped = JSON.stringify(jwk)
+         for (const text of [jwk, escaped, maren.short + ' and some words']) {
+             await page.evaluate(([text, print]) => { const box = document.querySelector('#their-key'), pick = document.querySelector('#contact'); box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); pick.value = print; pick.dispatchEvent(new Event('change', { bubbles: true })) }, [text, maren.print])
+@@ -228,7 +231,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         await lockSecret(page, 'made up'); assert.match(await page.innerText('#result'), new RegExp(`not compared this key with them yet[\\s\\S]*Only the owner of the key ${maren.print} \\(${NAME}\\) can open it`))
+         await another(page); await unchoose(page); await page.fill('#their-key', second.text); await says(page, '#their-key-says', new RegExp(second.print)); assert.equal(await page.inputValue('#contact'), ''); await page.fill('#keep-name', NAME); await page.click('#keep-button'); await says(page, '#keep-says', /another key for Maren Tulipfield already[\s\S]*We did not keep it/)
+         await unchoose(page); await page.fill('#their-key', maren.pem); await says(page, '#their-key-says', new RegExp(`of ${NAME}`))                     // a pasted key of a contact is known
+-        await open(v); await page.click('button:text("We compared it")'); await says(page, '.person', /Yes, on/); await page.click('.person button:text("Send to them")'); await says(page, '#their-key-says', new RegExp(`of ${NAME}[\\s\\S]*You compared it with them`)); assert.equal(page.url(), origin + '/send/', 'nothing about them is in the address'); assert.ok(await page.isChecked('input[name=who][value=person]')); assert.ok(!(await page.innerText('#their-key-says')).includes('not compared'))
++        await open(v); await page.click('button:text("We compared it")'); await says(page, '.person', /Yes, on/); await page.click('.person button:text("Send to them")'); await page.waitForSelector('#for-change', { timeout: WAIT }); await page.locator('#more > summary').press('Enter'); await says(page, '#their-key-says', new RegExp(`of ${NAME}[\\s\\S]*You compared it with them`)); assert.equal(page.url(), origin + '/send/', 'nothing about them is in the address'); assert.ok(await page.isChecked('input[name=who][value=person]')); assert.ok(!(await page.innerText('#their-key-says')).includes('not compared'))
+         const link = await lockSecret(page, 'made up'); assert.ok(!(await page.innerText('#result')).includes('not compared')); assert.equal((await send.secret.open(send.secret.fromText(link), { privateKey: maren.privateKey })).text, 'made up')
+         await another(page); await unchoose(page); assert.deepEqual(await page.locator('#contact option').allInnerTexts(), ['Choose somebody', NAME]); await page.selectOption('#contact', ''); await asSecret(page); await page.fill('#secret-text', 'x'); await page.click('#go'); await says(page, '#their-key-says', /Give this page the picture with their public key first/)
+         await page.reload(); await page.waitForFunction(() => document.querySelector('#ask-text').value, null, { timeout: WAIT }); assert.ok(await page.isChecked('input[name=who][value=open]'), 'only once'); clean(v)
+@@ -237,7 +240,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         const v = await visitor({ token: true }), { page } = v; await open(v); await added(page, maren.text, NAME); await added(page, second.text, 'Otis Lanternby', true)
+         await saved(page, () => page.click('#export')); await page.click('button:text("Rename") >> nth=0'); await page.fill('.person input', 'Maren Quillfeather'); await page.keyboard.press('Enter'); await says(page, '#people', /Quillfeather/)
+         assert.equal(await page.evaluate(u => fetch(u).then(() => 'taken', () => 'refused'), origin + '/version.json'), 'refused'); assert.ok(v.faults.length && v.faults.every(f => /connect-src|default-src|Refused to connect|violates/.test(f))); v.faults.length = 0
+-        await page.click(card(maren.print) + ' button:text("Send to them")'); await says(page, '#their-key-says', /Quillfeather/)
++        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#for-change', { timeout: WAIT }); await page.locator('#more > summary').press('Enter'); await says(page, '#their-key-says', /Quillfeather/)
+         await page.setInputFiles('#file', { name: 'plan-for-maren.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await page.click('#go'); const file = await oldLink(page)
+         const secret = await lockSecret(page, 'made up') + await page.inputValue('#message') + await page.getAttribute('#secret-picture', 'aria-label')
+         assert.ok(v.sent.some(s => s.startsWith('POST ') || s.startsWith('PUT ')), 'the file did go to the server'); assert.ok(v.sent.length > 40)
+@@ -260,7 +263,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         await page.focus(at + ' button'); await page.keyboard.press('Enter'); await says(page, at, /In your contacts[\s\S]*Send something/); assert.equal(await page.locator(at + ' button').count(), 1); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Send something', 'the keyboard goes on from there'); assert.equal(v.sent.length, before, 'no request')
+         assert.deepEqual((await kept(page)).map(({ created, ...c }) => c), [{ fingerprint: conductor.fingerprint, publicText: conductor.key, name: conductor.name, from: 'send.sgit.ai, their key as published on GitHub', compared: null }])
+         assert.match(await page.innerText(card(conductor.fingerprint)), /From\s+send\.sgit\.ai, their key as published on GitHub, 20[\s\S]*You have not compared this key with them yet/)
+-        await page.keyboard.press('Enter'); await says(page, '#their-key-says', new RegExp(`${conductor.fingerprint} of ${conductor.name}[\\s\\S]*not compared`)); assert.equal(page.url(), origin + '/send/')
++        await page.keyboard.press('Enter'); await page.waitForSelector('#for-change', { timeout: WAIT }); await page.locator('#more > summary').press('Enter'); await says(page, '#their-key-says', new RegExp(`${conductor.fingerprint} of ${conductor.name}[\\s\\S]*not compared`)); assert.equal(page.url(), origin + '/send/')
+         const link = await lockSecret(page, 'made up'); assert.match(await page.innerText('#result'), new RegExp(`Only the owner of the key ${conductor.fingerprint} \\(${conductor.name}\\) can open it`))
+         await assert.rejects(send.secret.open(send.secret.fromText(link), { privateKey: maren.privateKey }), e => e.message.includes(`It needs the key ${conductor.fingerprint}`)); clean(v)
+     })
+@@ -340,7 +343,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         await page.click('#team-add'); await says(page, '#team-says', /Tick somebody first/); assert.deepEqual(await kept(page), [])
+         await page.focus(inFile(maren.print) + ' input'); await page.keyboard.press('Space'); await page.check(inFile(second.print) + ' input'); await page.focus('#team-add'); await page.keyboard.press('Enter'); await says(page, '#team-says', /Added 2.[\s\S]*They count as not compared/); assert.equal(await page.evaluate(() => document.activeElement.id), 'team-add')
+         assert.deepEqual((await kept(page)).map(c => [c.fingerprint, c.from, c.compared]).sort(), [maren, second].map(k => [k.print, 'the file of a team', null]).sort()); await says(page, inFile(maren.print), /In your contacts/); assert.equal(await page.locator('#team-list input').count(), 2); assert.equal(v.sent.length, before, 'no request')
+-        await page.click(card(maren.print) + ' button:text("Send to them")'); await says(page, '#their-key-says', /not compared this key with them yet/); assert.match(await lockSecret(page, 'made up'), /^s\./); clean(v)
++        await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#for-change', { timeout: WAIT }); await page.locator('#more > summary').press('Enter'); await says(page, '#their-key-says', /not compared this key with them yet/); assert.match(await lockSecret(page, 'made up'), /^s\./); clean(v)
+     })
+     test('a team from a file: a name that looks like one that is here is stopped, also when it is in the same file, and so is a name of this page', async () => {
+         const v = await visitor(), { page } = v, third = await key(), fourth = await key(); await open(v); await added(page, maren.text, 'Ana Lopez', true)
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 18a8ef247..d049e3289 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -134,8 +134,8 @@ describe('two browsers side by side: three messages, two drags', () => {
+     })
+     test('his whole way (Issues__Send #844): Ana chooses Ben, writes, turns to everybody and back, starts again, and the text that Ben opens is hers and only his', async () => {
+         const { page } = ana, TEXT = 'A made-up note for Ben: the door code is 4071.'
+-        await page.goto(origin + '/contacts/'); await page.click(`button[aria-label="Send to ${benName}"]`, { timeout: WAIT }); await page.waitForSelector('#to-chosen:not(.hidden)', { timeout: WAIT })
+-        assert.equal(await page.innerText('#to-name'), benName); for (const s of ['#their-key', '#their-picture-button']) assert.ok(await page.isHidden(s), s)
++        await page.goto(origin + '/contacts/'); await page.click(`button[aria-label="Send to ${benName}"]`, { timeout: WAIT }); await page.waitForSelector('#for-change', { timeout: WAIT })
++        assert.match(await page.innerText('#to-notice'), new RegExp(`^For ${benName}\\.`)); assert.equal(await page.textContent('#to-name'), benName); for (const s of ['#their-key', '#their-picture-button']) assert.ok(await page.isHidden(s), s)
+         await page.fill('#start-text', TEXT); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT })
+         await page.evaluate(() => { const r = document.querySelector('input[name=who][value=open]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) })
+         await page.waitForSelector('#for-whom:not(.hidden)', { timeout: WAIT }); assert.match(await page.innerText('#for-whom'), new RegExp(`This was for ${benName} only`)); assert.equal(await page.inputValue('#secret-text'), TEXT)
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index d55b58cd8..9ea7951ad 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -238,7 +238,7 @@ function draw() {
+     $('#live-share').classList.toggle('hidden', !secret || !canShare); $('#live-save').classList.toggle('hidden', !secret || !canCopy); if (secret) feed(true)
+     if (writing && who.now().person?.print !== writing.print) { writing = null; if (!el.form.dataset.sending && stageNow() !== 'open') $('#stage-title').textContent = TITLES[stageNow()] }          // another person, or another way: the title goes with them
+     const person = who.opens() === 'person'; if (!person) shut = false; else if (!shut) more.open = true      // somebody's key is chosen: it stays in sight, unless the swap chose them and says so above
+-    $('#send-form').dataset.empty = !secret && !files.length && !person ? 'yes' : 'no'; $('#send-form').dataset.what = secret ? 'secret' : 'file'      // first only the box: the rest comes with the file (issue 385)
++    $('#send-form').dataset.empty = !secret && !files.length && (!person || shut) ? 'yes' : 'no'; $('#send-form').dataset.what = secret ? 'secret' : 'file'      // first only the box: the rest comes with the file (issue 385)
+     const noKey = secret || drive || pic || free ? '' : !cfg.token ? 'To send a file you need an access key.' : canBeKey(cfg.token) ? '' : 'Your access key has a letter or a sign that cannot be right. Paste the whole key again.'
+     el.go.disabled = busy || !!maker || !!noKey || (!secret && (!files.length || wrong))
+     if (!secret && drive && !google.signedIn()) el.go.textContent = 'Sign in with Google and send'      // one press for both: the person said so with it (issue 385)
+@@ -340,16 +340,18 @@ function begin() {
+ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+ const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
+-const sendTo = async text => { begin(); startText.focus(); shut = true; more.open = false; const to = await who.choose(text); if (to?.known && to.label) { writing = { name: to.label, print: to.fingerprint }; $('#stage-title').textContent = titleOf(stageNow()) } return to }
++const sendTo = async (text, how = 'choose') => { begin(); startText.focus(); shut = true; more.open = false; const to = await who[how](text); if (to?.known && to.label) { writing = { name: to.label, print: to.fingerprint }; $('#stage-title').textContent = titleOf(stageNow()) } return to }
+ /** Their answer, dropped on the panel of the swap or chosen there: read in this browser as the box reads a picture, and only a key card or an answer goes on. Gives false for anything else. */
+ async function swapGiven(file) {
+     const found = isPicture(file) ? await glance(file) : null; if (found?.kind !== 'card' && found?.kind !== 'answer') return false
+     tally('secret.read'); swapOpen(m => m[found.kind === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: found.card, place: openCard, sendTo })); return true
+ }
+-/** A contact that /open/ chose after a swap: the line above the box says for whom, as on this page, until another person or another way is chosen. */
++/** A contact that /open/ chose after a swap, or "Send to them" on /contacts/: the line above the box says for whom, as on this page, until another person or another way is chosen.
++ *  What has to be seen before anything is typed (a test agent, a name that looks like another one) stays in sight, in More choices. */
+ function forContact(to) {
+     if (!to?.known) return; const line = $('#to-notice')
+-    line.replaceChildren(h('strong', {}, `For ${to.label}.`), ' Type a secret or choose a file. Only they can open it.')          // the name is the contact's own: h() makes text of it
++    if (testAgent(to.fingerprint) || $('#their-key-says .sg-warn, #their-key-says .sg-danger')) { shut = false; more.open = true }
++    line.replaceChildren(h('strong', {}, `For ${to.label}.`), testAgent(to.fingerprint) ? ' Type a secret or choose a file. Everybody can read it: made-up content only.' : ' Type a secret or choose a file. Only they can open it.', ' ', button('Change', () => { line.classList.add('hidden'); shut = false; more.open = true; $('#to-change').click() }, 'secondary', { id: 'for-change' }))          // the name is the contact's own: h() makes text of it
+     line.classList.remove('hidden')
+     const still = () => { if ($('#contact').value === to.fingerprint && $('input[name=who][value=person]').checked) return; line.classList.add('hidden'); el.form.removeEventListener('change', soon) }, soon = () => setTimeout(still, 50); el.form.addEventListener('change', soon)          // also when another contact is chosen: never a wrong name over the box
+ }
+@@ -704,7 +706,7 @@ async function arrive() {
+     try { wanted = sessionStorage.getItem('send.sgit.ai.contact'); sessionStorage.removeItem('send.sgit.ai.contact') } catch { /* no storage */ }     // from "Send to them" on /contacts/, and not in the address
+     note = takeNote()                   // only a note of the last minute
+     if (job.to) return who.choose(job.to)
+-    if (wanted) { if (await who.contact(wanted)) return $('#who-person').scrollIntoView({ block: 'center' }) }
++    if (wanted) { const to = await sendTo(wanted, 'contact'); if (to) return forContact(to) }          // the box first, and not the middle of More choices (Issues__Send #844)
+     const at = note ? { kind: 'recipient', to: note } : send.link.parseFragment(location.hash), notice = $('#to-notice'), tell = text => { notice.textContent = text; notice.classList.remove('hidden') }
+     if (at.kind === 'private-key') {
+         history.replaceState(null, '', location.pathname)
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index eaadd9bd8..d69c2c6e6 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -39,6 +39,7 @@
+  "Files": "Ficheiros",
+  "For one person. Only their key opens it.": "Para uma só pessoa. Só a chave dela a abre.",
+  "For the owner of this key.": "Para quem é dono desta chave.",
++ "For {}.": "Para {!}.",
+  "Form": "Forma",
+  "Free": "Grátis",
+  "Go to": "Vai a",
+diff --git a/website/lang/pt/send-who.json b/website/lang/pt/send-who.json
+index a2e22421d..fb73921a5 100644
+--- a/website/lang/pt/send-who.json
++++ b/website/lang/pt/send-who.json
+@@ -36,5 +36,6 @@
+  "You compared it with them.": "Já o comparaste com essa pessoa.",
+  "You have {} keys, and this browser does not know which one you swapped with {}. So it goes out without your signature. Swap keys with them again to sign it.": "Tens {} chaves, e este navegador não sabe qual trocaste com {!}. Por isso vai sem a tua assinatura. Troca outra vez de chaves com essa pessoa para assinar.",
+  "can open it.": "consegue abrir.",
++ "of {}": "de {!}",
+  "to change the key.": "para mudar a chave."
+ }
+diff --git a/website/lang/pt/sent.json b/website/lang/pt/sent.json
+index be8ee5f85..e5b98b6bc 100644
+--- a/website/lang/pt/sent.json
++++ b/website/lang/pt/sent.json
+@@ -12,7 +12,6 @@
+  "Choose to stop with others": "Escolher para parar com outros",
+  "Ended ({})": "Acabados ({})",
+  "Find a file": "Procurar um ficheiro",
+- "For {}.": "Para {!}.",
+  "Forget \"{}\", sent on {}, on this device?": "Esquecer \"{!}\", enviado em {}, neste aparelho?",
+  "Forget \"{}\", sent on {}, on this device? It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.": "Esquecer \"{!}\", enviado em {}, neste aparelho? Isto não para nada: quem tiver a imagem ainda consegue abrir o ficheiro. Depois disto já não o podes partilhar outra vez nem parar a partir daqui.",
+  "Forget it here": "Esquecer aqui",
