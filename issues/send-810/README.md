@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-451](../send-451/README.md) / **send-810**<br>
-> **[Comment on issue #810](https://github.com/SovereignWebsite/Issues__Send/issues/810)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-810/)
+> **[Comment on issue #810](https://github.com/SovereignWebsite/Issues__Send/issues/810)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-810/)<br>
+> Pages: [work/cg-1.send.design/photo-zip/README.md](work/cg-1.send.design/photo-zip/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-451](../send-451/) and [send-210](../send-210/). From the [synthetic study in [send-809](../send-809/)](https://github.com/SovereignWebsite/Issues__Send/pull/809). Related to [send-455](../send-455/), which covers the selection limit. This is about the order of the controls within that limit.

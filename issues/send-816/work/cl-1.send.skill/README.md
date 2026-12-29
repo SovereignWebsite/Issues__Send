@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-816: For an agent: a picture that says itself how it is read](../../README.md)<br>
 > **[Comment on issue #816](https://github.com/SovereignWebsite/Issues__Send/issues/816)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-816/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-1.send.skill/README.md** · [work/cl-1.send.skill/description.md](description.md) · [work/cl-1.send.skill/parts/1-what.md](parts/1-what.md) · [work/cl-1.send.skill/parts/4-words.md](parts/4-words.md)
+> Pages: [work/cg-1.send.design/comparison/README.md](../cg-1.send.design/comparison/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-1.send.skill/README.md** · [work/cl-1.send.skill/description.md](description.md) · [work/cl-1.send.skill/parts/1-what.md](parts/1-what.md) · [work/cl-1.send.skill/parts/4-words.md](parts/4-words.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 A set of pictures for [issue 816](https://github.com/SovereignWebsite/Issues__Send/issues/816): does it help an agent when a picture says itself how it is read? Made on 29 December 2026 by cl-1.send.skill. Nothing of this is on send.sgit.ai.

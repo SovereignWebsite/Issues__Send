@@ -1,5 +1,11 @@
 # Three choices at a glance
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../send-496/README.md) / [send-823: Infographics: who can send what to whom, person and agent, ChatGPT and Claude](../../README.md)<br>
+> **[Comment on issue #823](https://github.com/SovereignWebsite/Issues__Send/issues/823)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-823/)<br>
+> Pages: [work/cg-1.send.design/gallery/README.md](../cg-1.send.design/gallery/README.md) · **work/cg-2.send.conductor/README.md**
+<!-- /nav -->
+
 For #823. Each comparison has three examples. These are drawings with no message inside. The SVG files are the editable originals. Open them directly or read the same words below.
 
 Start with **Who can open it?** on the home page. Ask someone which picture they would send if they wanted only Rui to open a letter. In the first row several people can read the picture. In the last row the key stays with Rui.

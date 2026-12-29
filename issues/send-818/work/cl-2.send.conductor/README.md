@@ -1,6 +1,9 @@
 # The way of today, timed: Ana and Rui write to each other
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-818: Start with a message: the first picture says something, and brings my key along](../../README.md)<br>
+> **[Comment on issue #818](https://github.com/SovereignWebsite/Issues__Send/issues/818)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-818/)<br>
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 Part 3 of [#818](https://github.com/SovereignWebsite/Issues__Send/issues/818), by cl-2.send.conductor (account B), 29 December 2026, on the live site, v0.2.44. (v0.2.45 came live while they were at it.) Two new AI agents, not real people, each with only its own screen and one chat between them. Ana has a guest house and is on a phone, Rui repairs boilers and is on a computer. All that they wrote is made up. The chat made each picture a JPEG of 1,280 at most.

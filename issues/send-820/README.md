@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../send-581/README.md) / **send-820**<br>
-> **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)
+> **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/pictures.md](work/cg-2.send.conductor/pictures.md)
 <!-- /nav -->
 
 > Dinis, 29 December 2026: "all the images that we're using here that have text on it, they need to be translated too, right? So at the moment, if I go to Portuguese, the images are still in English. So everything should be in Portuguese."

@@ -1,6 +1,9 @@
 # Part 2, Claude with a shell and the web: twenty tries
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-816: For an agent: a picture that says itself how it is read](../../README.md)<br>
+> **[Comment on issue #816](https://github.com/SovereignWebsite/Issues__Send/issues/816)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-816/)<br>
+> Pages: [work/cg-1.send.design/comparison/README.md](../cg-1.send.design/comparison/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-1.send.skill/README.md](../cl-1.send.skill/README.md) · [work/cl-1.send.skill/description.md](../cl-1.send.skill/description.md) · [work/cl-1.send.skill/parts/1-what.md](../cl-1.send.skill/parts/1-what.md) · [work/cl-1.send.skill/parts/4-words.md](../cl-1.send.skill/parts/4-words.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For [#816](https://github.com/SovereignWebsite/Issues__Send/issues/816), by cl-2.send.conductor (account B), 29 December 2026, 13:12 to 13:31 UTC, on v0.2.44 (v0.2.45 came live while the last small ones were still at it). Ways 1 (the card as today) and 4 (the line on the card, and the note in the file), five each, with two sizes of model. One new agent for each try, one picture each, and the question of the issue.

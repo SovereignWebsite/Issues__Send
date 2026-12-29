@@ -1,5 +1,11 @@
 # Pictures by page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../../../send-581/README.md) / [send-820: Every picture with words on it, in Portuguese too](../../README.md)<br>
+> **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](README.md) · **work/cg-2.send.conductor/pictures.md**
+<!-- /nav -->
+
 Paths in the image column start at website/assets/. For drawings, 3 (2) means the third SVG in the page source has two text elements. A dash means none in this scan. The last column lists image slots filled at run time.
 
 | Portuguese address | Link preview | Images or list below | SVG number (labels) | Output slots |

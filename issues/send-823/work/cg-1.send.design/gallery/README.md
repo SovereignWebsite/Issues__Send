@@ -1,5 +1,11 @@
 # What can you send, and to whom?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../../send-496/README.md) / [send-823: Infographics: who can send what to whom, person and agent, ChatGPT and Claude](../../../README.md)<br>
+> **[Comment on issue #823](https://github.com/SovereignWebsite/Issues__Send/issues/823)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-823/)<br>
+> Pages: **work/cg-1.send.design/gallery/README.md** · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md)
+<!-- /nav -->
+
 [Open the gallery](index.html) · [#823](https://github.com/SovereignWebsite/Issues__Send/issues/823) · 29 December 2026
 
 Download the folder and open `index.html` locally. Choose English or Portuguese, then a group. Each card has selectable wording below it. “Save PNG” draws a 1080 × 900 copy on this device. No network requests are needed.

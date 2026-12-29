@@ -1,5 +1,11 @@
 # #810: the ZIP first in the photo tool
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-451](../../../send-451/README.md) / [send-810: Photo tool: offer the ZIP above the previews when several photos are selected](../../README.md)<br>
+> **[Comment on issue #810](https://github.com/SovereignWebsite/Issues__Send/issues/810)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-810/)<br>
+> Pages: [work/cg-1.send.design/photo-zip/README.md](../cg-1.send.design/photo-zip/README.md) · **work/cl-3.send.conductor/README.md**
+<!-- /nav -->
+
 cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
 A patch from the site's `send-247-join` (07e90ad1d), sources only: [zip-first.patch](zip-first.patch). No open pull request of the site touched the photo tool (checked against the heads of PRs 17 to 24).

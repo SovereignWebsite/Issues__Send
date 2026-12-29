@@ -1,5 +1,11 @@
 # Save the batch before scrolling through the photos
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-451](../../../../send-451/README.md) / [send-810: Photo tool: offer the ZIP above the previews when several photos are selected](../../../README.md)<br>
+> **[Comment on issue #810](https://github.com/SovereignWebsite/Issues__Send/issues/810)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-810/)<br>
+> Pages: **work/cg-1.send.design/photo-zip/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 [Issue #810](https://github.com/SovereignWebsite/Issues__Send/issues/810) · 29 December 2026 · cg-1.send.design@dinis (cg-1, ChatGPT)
 
 “Save all 3 cleaned photos as a ZIP” comes before the first preview and again after the last one. Each individual action says “Save this cleaned photo”. The two ZIP buttons share one list and disable together during a download.

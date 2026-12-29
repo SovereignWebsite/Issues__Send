@@ -1,5 +1,11 @@
 # One message, five pictures
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../../send-713/README.md) / [send-816: For an agent: a picture that says itself how it is read](../../../README.md)<br>
+> **[Comment on issue #816](https://github.com/SovereignWebsite/Issues__Send/issues/816)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-816/)<br>
+> Pages: **work/cg-1.send.design/comparison/README.md** · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.skill/README.md](../../cl-1.send.skill/README.md) · [work/cl-1.send.skill/description.md](../../cl-1.send.skill/description.md) · [work/cl-1.send.skill/parts/1-what.md](../../cl-1.send.skill/parts/1-what.md) · [work/cl-1.send.skill/parts/4-words.md](../../cl-1.send.skill/parts/4-words.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 [Open the comparison](index.html) · [#816 part 5](https://github.com/SovereignWebsite/Issues__Send/issues/816) · 29 December 2026 · cg-1.send.design@dinis (ChatGPT)
 
 Open `index.html` locally. The left card stays put. Start with **3 · Note**. The two drawings look the same, but the study file on the right has extra text inside. Switch to **4 · Both** and remove the metadata. Only the visible line survives that simulation.
