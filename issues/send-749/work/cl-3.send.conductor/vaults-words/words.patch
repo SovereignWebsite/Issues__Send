@@ -1,0 +1,173 @@
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 5c83ffdda..95d20baeb 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -185,6 +185,25 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         assert.ok(v.sent.every(r => !r.split(' ')[1].includes(api.token) && !r.split(' ')[1].includes(bad)), 'in no address')
+         assert.match(await setKey(page, ''), /You have no access key: you can open links, but not send files/); await offline(v); assert.match(await setKey(page, ''), /^Saved, but .* did not answer/)
+     })
++    test('a vault key whose vault is not there: plain words in sight, the code after them, small, and no words of the library (a usability round on /vaults/)', async () => {
++        const v = await visitor(), { page } = v, made = ['0f'.repeat(32), 'nosuchvault1'].join(':')          // a made-up read key: the shape of one, for a vault that nobody made
++        const words = 'We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again.'
++        await go(page, '/open/#' + made); await page.click('#get', { timeout: WAIT }); await told(page, '#progress', `${words} ENOVAULT`, 'key')
++        assert.ok(await page.isVisible('#progress'), 'in sight'); assert.equal(await page.innerText('#progress small.code'), 'ENOVAULT'); assert.doesNotMatch(await page.innerText('main'), /HEAD ref|Vault not found/)
++        const plain = await page.evaluate(async () => (await import('/assets/app/ui.js')).errorText(new Error('Vault not found: HEAD ref missing'))); assert.equal(plain, `${words} ENOVAULT`)
++        await v.context.close()
++    })
++    test('/vaults/ with no access key says so before Create, in sight, and Create with no key still says the sentence before its code (a usability round on /vaults/)', async () => {
++        const note = 'Making a vault needs an access key, and none is set in this browser. How to get one. You have one? Put it in Settings. Opening a read key needs none.'
++        const v = await visitor(), { page } = v; await go(page, '/vaults/'); await page.waitForSelector('#vault-list li')
++        assert.ok(await page.isVisible('#token-notice'), 'in sight'); assert.equal(plain(await page.innerText('#token-notice')).trim(), note)
++        assert.ok(await page.evaluate(() => { const n = document.querySelector('#token-notice'), c = document.querySelector('#create'); return n.closest('#create-form') === c.form && !!(n.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'in the form, before Create')
++        assert.deepEqual(await page.locator('#token-notice a').evaluateAll(a => a.map(x => x.getAttribute('href'))), ['/use/pricing/#get-a-key', '/settings/']); assert.equal(await page.getAttribute('#create', 'aria-describedby'), 'token-notice')
++        await page.fill('#new-name', 'Made up'); await page.click('#create'); await told(page, '#progress', 'The access key is missing or wrong. Put the right one in Settings. EAUTH', 'access-key')
++        assert.equal(await page.innerText('#progress small.code'), 'EAUTH'); assert.ok(!(await page.evaluate(() => document.querySelector('#progress').firstChild.textContent)).includes('EAUTH'), 'the code is not in the sentence')
++        const k = await visitor({ token: true }); await go(k.page, '/vaults/'); await k.page.waitForSelector('#vault-list li'); assert.ok(await k.page.isHidden('#token-notice'), 'with a key, nothing is said'); assert.equal(await k.page.getAttribute('#create', 'aria-describedby'), null)
++        await v.context.close(); await k.context.close()
++    })
+     test('Send says of a vault what is true, no page says "endpoint", and the sentence comes before its code (issue 293)', async () => {
+         const { page } = await visitor({ token: true }); await toSend(page); await page.setInputFiles('#file', [small, { ...small, name: 'two.txt' }]); await intoVault(page); assert.equal(await page.innerText('#goes'), 'It goes into a vault. That has no end date, and our pages cannot delete one yet.')
+         await go(page, '/vaults/'); assert.match(await page.innerText('main'), /has no end date. Our pages cannot delete one yet/); assert.equal(await page.getByRole('button', { name: /delete/i }).count(), 0)
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index f0e190f72..127b5cb48 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -61,11 +61,14 @@ const SENTENCE = {
+     EEDGE: 'We got no answer from the server, but from something in front of it. Try again in a minute.',
+     EFORBIDDEN: 'The server did not allow this.',
+     EHTTP: 'The server could not do this. Try again in a minute.',
++    ENOVAULT: 'We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again.',
+ }
+ /** No answer has another wording in each of three browsers, and the vault library passes it on as it is. */
+ const NO_ANSWER = /failed to fetch|networkerror|load failed/i
++/** A vault key or read key whose vault the server does not have: the vault library says only "Vault not found: HEAD ref missing", with no code. The plain words go first, its own words nowhere (a usability round on /vaults/). */
++const NO_VAULT = /^Vault not found\b/
+ /** The code of an error. A key that no header can carry never leaves the browser, so that is about the key and not about the connection. */
+-const codeOf = e => e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : '')
++const codeOf = e => e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
+ const sentenceOf = e => SENTENCE[codeOf(e)] || e?.message || String(e)
+ const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (codeOf(e) === 'EHTTP' && e.status ? ` ${e.status}` : '')
+ 
+@@ -73,7 +76,7 @@ const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (cod
+ export const errorText = e => WORDED.has(e?.code) ? e.message : [sentenceOf(e), codeAfter(e)].filter(Boolean).join(' ')
+ 
+ /** Where /learn/problems/ says more. The words on that page are the ones that people see here: change both together. */
+-const HELP = { EAUTH: 'access-key', EGONE: 'ended', ENOTFOUND: 'ended', EENDED: 'ended', EDECRYPT: 'key', EKEY: 'key', EDAMAGED: 'full-link', ENETWORK: 'connection', ETOOLARGE: 'too-large' }
++const HELP = { EAUTH: 'access-key', EGONE: 'ended', ENOTFOUND: 'ended', EENDED: 'ended', EDECRYPT: 'key', EKEY: 'key', EDAMAGED: 'full-link', ENETWORK: 'connection', ETOOLARGE: 'too-large', ENOVAULT: 'key' }
+ /** A link to one problem on that page, in a new tab, because what stands on this page would be lost. */
+ export const helpLink = where => h('a', { class: 'help', href: `/learn/problems/#${where}`, target: '_blank', rel: 'noopener' }, 'What you can do')
+ 
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index f265dbdeb..d07918f93 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -10,7 +10,7 @@ const muted = (...text) => h('span', { class: 'muted' }, ...text)
+ const send = await loadApi()
+ const cfg = settings(send)
+ const el = { list: $('#vault-list'), prog: $('#progress'), box: $('#vault-box'), create: $('#create-form'), token: $('#token-notice') }
+-if (!cfg.token) el.token.classList.remove('hidden')
++if (!cfg.token) { el.token.classList.remove('hidden'); $('#create').setAttribute('aria-describedby', 'token-notice') }          // said before Create, and read with it (a usability round: Create was pressed with no key, and only the error said why)
+ 
+ render()
+ 
+diff --git a/website/lang/pt/open-wrong.json b/website/lang/pt/open-wrong.json
+index bffaacb20..ab6779bc7 100644
+--- a/website/lang/pt/open-wrong.json
++++ b/website/lang/pt/open-wrong.json
+@@ -74,6 +74,7 @@
+  "Type the words that you wrote down when you made the backup.": "Escreve as palavras que anotaste quando fizeste a cópia.",
+  "Use the new one": "Usar a nova",
+  "We could not ask the server if this key works, so we did not keep it yet.": "Não conseguimos perguntar ao servidor se esta chave funciona, por isso ainda não a guardámos.",
++ "We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again.": "Não conseguimos abrir este cofre. A chave pode ter um erro, ou o cofre não está neste servidor. Pede a quem a enviou que verifique a chave e a envie outra vez.",
+  "We did not take this access key": "Não aceitámos esta chave de acesso",
+  "We got no answer from the server, but from something in front of it. Try again in a minute.": "Quem respondeu não foi o servidor, foi alguma coisa à frente dele. Tenta outra vez daqui a um minuto.",
+  "Whoever gave it to you can see how much was sent with it, and can end it at any time. What you send stays encrypted for them.": "Quem ta deu vê quanto foi enviado com ela, e pode terminá-la quando quiser. O que envias continua encriptado para essa pessoa.",
+diff --git a/website/lang/pt/problems-google.json b/website/lang/pt/problems-google.json
+index 4590fbd45..ca57734a5 100644
+--- a/website/lang/pt/problems-google.json
++++ b/website/lang/pt/problems-google.json
+@@ -7,10 +7,12 @@
+  "\"Google is getting too many requests at this moment. Wait a few minutes, then try again.\" That is all there is to do.": "\"O Google está a receber demasiados pedidos neste momento. Espera uns minutos e tenta outra vez.\" Não há mais nada a fazer.",
+  "\"This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.\"": "\"Este ficheiro não está lá, ou já não está partilhado. Quem te enviou pode tê-lo retirado. Pede-lhe que envie outra vez.\"",
+  "\"Too many people fetched this file, so Google has stopped giving it out for now. Try again tomorrow, or ask the sender to send it another way.\"": "\"Demasiadas pessoas foram buscar este ficheiro, por isso o Google deixou de o dar por agora. Tenta outra vez amanhã, ou pede a quem te enviou que o envie de outra maneira.\"",
++ "\"We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again. ENOVAULT\"": "\"Não conseguimos abrir este cofre. A chave pode ter um erro, ou o cofre não está neste servidor. Pede a quem a enviou que verifique a chave e a envie outra vez. ENOVAULT\"",
+  "\"Your Google Drive is full, so the file was not saved. Make some room there, then send it again.\"": "\"O teu Google Drive está cheio, por isso o ficheiro não foi guardado. Arranja espaço lá, e depois envia-o outra vez.\"",
+  "\"Your organisation does not let Send use its Google Drive. A personal account may work.\" Whoever looks after your work or school account decides that. Press \"Drive connected\", then \"Use another account\".": "\"A tua organização não deixa o Send usar o Google Drive dela. Uma conta pessoal pode funcionar.\" Quem decide isso é quem trata da tua conta do trabalho ou da escola. Carrega em \"Drive ligado\", e depois em \"Usar outra conta\".",
+  "\"Your sign-in with Google has ended. Sign in again.\" It lasts an hour.": "\"A tua sessão no Google acabou. Entra outra vez.\" Dura uma hora.",
+  "Does it not help?": "Não ajudou?",
++ "For a vault, ask the person who sent the key to check it and send it again: the whole key, with the part after the colon.": "Num cofre, pede a quem enviou a chave que a verifique e a envie outra vez: a chave inteira, com a parte depois dos dois pontos.",
+  "This is about a file in somebody's own Google Drive.": "Isto é sobre um ficheiro no Google Drive de alguém.",
+  "You open a file, and see": "Abres um ficheiro, e vês",
+  "You send or open, and see": "Envias ou abres, e vês",
+diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
+index face85c2c..b8499d639 100644
+--- a/website/lang/pt/vaults.json
++++ b/website/lang/pt/vaults.json
+@@ -1,6 +1,8 @@
+ {
+  ", in full.": ", por inteiro.",
++ ". Opening a read key needs none.": ". Abrir uma chave de leitura não precisa de nenhuma.",
+  ". Opening a read key needs nothing.": ". Abrir uma chave de leitura não precisa de nada.",
++ ". You have one?": ". Tens uma?",
+  "/ Vaults": "/ Cofres",
+  "A vault is a folder of files, encrypted here, versioned like git, that you can open again, add to, and share read-only. The vault key stays on this device; the read key is the one you hand out. Anyone with the read key can also": "Um cofre é uma pasta de ficheiros, encriptada aqui, com versões como no git, que podes voltar a abrir, aumentar, e partilhar só para leitura. A chave do cofre fica neste aparelho; a chave de leitura é a que dás. Quem tiver a chave de leitura também pode fazer",
+  "Add {}": "Juntar {!}",
+@@ -17,6 +19,7 @@
+  "Initial vault creation": "Cofre feito",
+  "Lifecycle": "Duração",
+  "Loading the library, deriving keys, writing the first commit…": "A carregar o código, a preparar as chaves, a escrever a primeira versão…",
++ "Making a vault needs an access key, and none is set in this browser.": "Fazer um cofre precisa de uma chave de acesso, e não há nenhuma neste navegador.",
+  "No vaults on this device yet. Create one below, or": "Ainda não há cofres neste aparelho. Faz um em baixo, ou",
+  "On this device": "Neste aparelho",
+  "Opening…": "A abrir…",
+@@ -28,7 +31,6 @@
+  "The reader gets": "Quem lê recebe",
+  "The vault key is in": "A chave do cofre está nas",
+  "The vaults this browser holds keys for. Create one, add files as commits, see the history, and share it read-only with a link and a QR code; clone it anywhere with sgit.": "Os cofres de que este navegador tem as chaves. Faz um, junta ficheiros em versões, vê o histórico, e partilha-o só para leitura com um link e um código QR; clona-o em qualquer lado com o sgit.",
+- "To create a vault, or to write to one, you need an access key:": "Para fazeres um cofre, ou para escreveres num, precisas de uma chave de acesso:",
+  "Transfer": "Envio",
+  "Vault {}": "Cofre {!}",
+  "What differs": "O que muda",
+@@ -50,7 +52,6 @@
+  "one file, uploaded once": "um ficheiro, enviado uma vez",
+  "open a read key": "abre uma chave de leitura",
+  "read key · {}": "chave de leitura · {}",
+- "set one in Settings": "põe uma nas Definições",
+  "the whole file, or nothing": "o ficheiro inteiro, ou nada",
+  "vault key · {}": "chave do cofre · {}",
+  "{} (read)": "{!} (leitura)",
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index 4defd31fb..2c72cef1f 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -146,11 +146,14 @@ On our page for files you see it after you press "Open it". The word in capital
+ - "This picture is the key of another file. Look for the one that belongs to this link."
+ - "This link has no key in it. Paste the key that you got apart from it. EKEY"
+ - "This key does not open the file. EDECRYPT"
++- "We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again. ENOVAULT"
+ 
+ **Why:** the sender gave you the link in one place, and the key in another: as a picture, or as text. Or the end of the link was lost, and the key was in it.
+ 
+ **What to do:** look in your other chats and in your e-mail for a picture that says "The key to a file". Save it, and drop it on the page of the link. Or look for 43 letters and digits, and copy all of them into the box under "I got the key as text". If there is neither, ask the sender.
+ 
++For a vault, ask the person who sent the key to check it and send it again: the whole key, with the part after the colon.
++
+ Without the key nobody can open the file. We do not have it.
+ 
+ ### It is for me, and this browser does not have my key {#other-key}
+diff --git a/website/pages/vaults/index.html b/website/pages/vaults/index.html
+index f865fe7d0..ca43956de 100644
+--- a/website/pages/vaults/index.html
++++ b/website/pages/vaults/index.html
+@@ -5,10 +5,10 @@ policy: [server, vault-files]
+ ---
+ <h1>Vaults</h1>
+ <p class="sg-lead">A vault is a folder of files, encrypted here, versioned like git, that you can open again, add to, and share read-only. The vault key stays on this device; the read key is the one you hand out. Anyone with the read key can also <code>sgit clone</code> it on a laptop.</p>
+-<div id="token-notice" class="sg-note hidden">To create a vault, or to write to one, you need an access key: <a href="/settings/">set one in Settings</a>. Opening a read key needs nothing.</div>
+ <h2>On this device</h2>
+ <ul id="vault-list" class="list"></ul>
+ <form id="create-form" class="sg-form">
++  <p id="token-notice" class="sg-note hidden">Making a vault needs an access key, and none is set in this browser. <a href="/use/pricing/#get-a-key">How to get one</a>. You have one? <a href="/settings/">Put it in Settings</a>. Opening a read key needs none.</p>
+   <label for="new-name">Create a vault</label>
+   <p class="row-actions"><input id="new-name" type="text" placeholder="Project files" class="short"> <button id="create" class="btn" type="submit" disabled>Create</button></p>
+ </form>
