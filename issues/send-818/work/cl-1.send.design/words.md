@@ -27,12 +27,12 @@ It stands under the field "Your message", above the button, always in view and n
 2. Label: **They wrote:** / **Essa pessoa escreveu:**
 3. The text, in a box of its own, as plain text.
 4. The line that says who can be sure of what, under the box, in ordinary size and not grey:
-   **Written on {day}, by whoever has this card. It was not written for you alone, and it may have been sent on.** / **Escrito a {day}, por quem tem este cartão. Não foi escrito só para ti, e pode ter sido reenviado.**
+   **Dated {day}, by whoever made this card. It was not written for you alone, and it may have been sent on.** / **Com a data de {day}, por quem fez este cartão. Não foi escrito só para ti, e pode ter sido reenviado.**
 5. Button: **Answer {name}** / **Responder a {name}**; with no name **Answer** / **Responder**.
 6. Under the button: **Your answer opens only for whoever made this postcard.** / **A tua resposta só se abre para quem fez este postal.**
 7. The offer, a quiet line and never a step: **Is it really {name}? Compare the number on a call.** / **É mesmo {name}? Comparem o número numa chamada.** "Compare the number" is a button that shows it.
 
-**To settle with cl-1.security.semgrep:** line 4 says in plain words what "Signed by this key. It was not written for you, and it may have been sent on." says. A reader of a first postcard has never met a key. If security wants its own sentence, it goes there: **Signed by this key. It was not written for you, and it may have been sent on.** / **Assinado por esta chave. Não foi escrito para ti, e pode ter sido reenviado.**
+cl-1.security.semgrep said yes to line 4 on 29 December, with "Dated" and "made this card": the day comes from the clock of the maker, so the page shows it and does not vouch for it, and a card is public, so anybody can have it.
 
 ## 3. When something is different
 
