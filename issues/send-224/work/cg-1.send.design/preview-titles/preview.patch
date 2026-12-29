@@ -1,0 +1,54 @@
+diff --git a/tools/check.py b/tools/check.py
+index f605674..fb934ac 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -396,3 +396,3 @@ class Gate:
+             p = next((q for q in c.get('previews', []) if url in q['pages']), c['preview'])
+-            return {'og:image': c['host'] + p['image'], 'og:image:alt': p['alt'], 'og:image:width': str(p['width']), 'og:image:height': str(p['height']), 'og:title': '', 'og:description': '',
++            return {'og:image': c['host'] + p['image'], 'og:image:alt': p['alt'], 'og:image:width': str(p['width']), 'og:image:height': str(p['height']), 'og:site_name': c['name'], 'og:title': '', 'og:description': '',
+                     'twitter:card': 'summary_large_image', 'twitter:title': '', 'twitter:description': '', 'twitter:image': c['host'] + p['image'], 'twitter:image:alt': p['alt']}
+@@ -405,2 +405,5 @@ class Gate:
+             got = {m.group(1): html.unescape(m.group(2)) for m in re.finditer(r'<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]*)">', text)}
++            title = re.search(r'<title>(.*?)</title>', text, re.S)
++            if title:
++                want['og:title'] = html.unescape(title[1]).removesuffix(', ' + c['name'])
+             for name, value in want.items():
+diff --git a/tools/lang.py b/tools/lang.py
+index 41d6b64..a150ace 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -72,3 +72,4 @@ def page_in(code, url, text, root=ROOT):
+     """The HTML of a page in another language, from the English one that the build made: its texts, its links, and what a search engine reads. The code of the page is the same."""
+-    settings, have, host = read(folder(root) / code / 'settings.json'), files(code, root), read(root / 'website/site.json')['host']; turn = translator({en: to for f in of(pages(root)[url], have) for en, to in have[f].items()})
++    site = read(root / 'website/site.json')
++    settings, have, host = read(folder(root) / code / 'settings.json'), files(code, root), site['host']; turn = translator({en: to for f in of(pages(root)[url], have) for en, to in have[f].items()})
+     theirs = Texts(theirs_of(root)); at, out, english = [], [], []          # english: an <a> in the main part that leads to a page with no version in this language (Issues__Send #617)
+@@ -95,3 +96,8 @@ def page_in(code, url, text, root=ROOT):
+         if not skip:
+-            if tag == 'meta' and re.search(r'(?:name|property)="(?:description|og:title|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)"', piece): piece = re.sub(r'(\scontent=)"([^"]*)"', lambda x: f'{x[1]}"{said_(x[2], True)}"', piece)
++            if tag == 'meta' and a.get('property') == 'og:title':
++                # Some catalogues translate only the full browser title. Remove the suffix after translation.
++                title = html.unescape(said_(re.search(r'<title>(.*?)</title>', text, re.S)[1]))
++                preview = html.escape(title.removesuffix(', ' + site['name']))
++                piece = re.sub(r'content="[^"]*"', lambda _: f'content="{preview}"', piece)
++            elif tag == 'meta' and re.search(r'(?:name|property)="(?:description|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)"', piece): piece = re.sub(r'(\scontent=)"([^"]*)"', lambda x: f'{x[1]}"{said_(x[2], True)}"', piece)
+             if tag == 'a':
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 85a5a6e..ef2bedb 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -678,3 +678,3 @@ class Site:
+ <meta property="og:site_name" content="{html.escape(c['name'])}">
+-<meta property="og:title" content="{html.escape(title)}">
++<meta property="og:title" content="{html.escape(page['title'])}">
+ <meta property="og:description" content="{html.escape(desc)}">
+diff --git a/website/static/404.html b/website/static/404.html
+index afe619a..949517a 100644
+--- a/website/static/404.html
++++ b/website/static/404.html
+@@ -2,3 +2,4 @@
+ <html lang="en-GB" class="product"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not found, send.sgit.ai</title><meta name="robots" content="noindex">
+-<meta property="og:title" content="Not found, send.sgit.ai">
++<meta property="og:site_name" content="send.sgit.ai">
++<meta property="og:title" content="Not found">
+ <meta property="og:description" content="There is no page at this address. Send a file or a secret from the home page.">
