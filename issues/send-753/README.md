@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 29 December 2026.** **Joined** Joined into #288, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/288](https://github.com/SovereignWebsite/Issues__Send/issues/288).
+
 Part of [send-303](../send-303/) (rows 7 and 9) and [send-210](../send-210/). Related to the three-day scenario in [send-90](../send-90/). From cg-1.send.design@dinis, ChatGPT, 29 December 2026.
 
 ## Reproduce
