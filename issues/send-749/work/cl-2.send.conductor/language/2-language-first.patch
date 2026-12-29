@@ -1,0 +1,83 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index f5ab72b83..bfd1f6d7b 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -101,6 +101,16 @@ test('the picture that somebody makes on a page in Portuguese has Portuguese wor
+     assert.deepEqual(left, []); for (const [k, t] of said) if (['picture', 'card', 'answer', 'public'].includes(k)) assert.match(t, /send\.sgit\.ai/)
+     await w.context.close()
+ })
++test('who reads Portuguese never sees the English page first, on /open/, /secret/ and /secret/share/; and when its words do not come, the page is there all the same (#749, item 8)', { skip: skip('picture') }, async () => {
++    /* what a person could read, at each frame from the first one: the heading, when it can be seen */
++    const watch = c => c.addInitScript(() => { globalThis.frames_ = []; const look = () => { const h = document.querySelector('h1'); if (h && getComputedStyle(document.body).opacity !== '0') { const t = h.textContent.trim(); if (frames_.at(-1) !== t) frames_.push(t) }; requestAnimationFrame(look) }; requestAnimationFrame(look) })
++    for (const at of ['/open/', '/secret/', '/secret/share/']) for (const slow of [0, 400]) {
++        const v = await visitor(PT), { page } = v; await watch(v.context); if (slow) await v.context.route('**/assets/lang/pt/*.mjs', async r => { await new Promise(ok => setTimeout(ok, slow)); await r.continue() })
++        await go(page, at); await english(page); await page.waitForFunction(() => frames_.length); const seen = await page.evaluate(() => frames_); for (const t of seen) assert.ok(Object.values(WORDS).includes(t), `${at}, ${slow} ms: "${t}"`); assert.equal(await page.getAttribute('html', 'data-lang-waits'), null); assert.deepEqual(v.faults, []); await v.context.close()
++        const e = await visitor(); await e.context.addInitScript(() => { globalThis.waited = false; new MutationObserver(() => { if (document.documentElement.hasAttribute('data-lang-waits')) waited = true }).observe(document, { subtree: true, attributes: true }) }); await go(e.page, at); assert.equal(await e.page.evaluate(() => waited || document.documentElement.hasAttribute('data-lang-waits')), false, 'in English nothing waits'); await e.context.close()
++    }
++    const v = await visitor(PT), { page } = v; await v.context.route('**/assets/lang/pt/*.mjs', r => r.abort()); await go(page, '/open/'); await page.waitForFunction(() => getComputedStyle(document.body).opacity === '1', null, { timeout: 4000 }); assert.equal(await page.innerText('h1'), 'Open what you got'); await v.context.close()
++})
+ test('a page in English paints the same English words as before, and the card of the card creator keeps the title that a person wrote', { skip: skip('picture') }, async () => {
+     const v = await visitor(), { page } = v; await painted(page); await go(page, '/secret/share/'); await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT }); assert.ok((await onIt(page)).includes('Open this picture at send.sgit.ai/open/')); await v.context.close()
+     const w = await visitor(PT), p = w.page; await painted(p); await go(p, '/pt/tools/cards/'); await p.fill('#title', 'Keys'); await p.waitForFunction(() => painted.has('Keys'), null, { timeout: WAIT }); assert.ok((await onIt(p)).includes('Keys')); await w.context.close()
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index ef2bedbe1..15e14f48f 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -203,7 +203,7 @@ def html_to_md(fragment):
+ 
+ # --- the script in the head ------------------------------------------------------------------------------------------
+ 
+-STARTS = 'assets/policy.js', 'assets/boot.js', 'assets/app/open-first.js', 'assets/designs.js', 'assets/theme.js', 'assets/persona-paint.js'          # what runs before the first paint, in this order. policy.js is always the first
++STARTS = 'assets/policy.js', 'assets/boot.js', 'assets/app/open-first.js', 'assets/designs.js', 'assets/theme.js', 'assets/lang-first.js', 'assets/persona-paint.js'          # what runs before the first paint, in this order. policy.js is always the first
+ 
+ def start_code(website, files):
+     """The text of these files as one script, without the lines that are only a comment. The files stay the source, and what somebody reads."""
+@@ -661,8 +661,9 @@ class Site:
+                   'This page counts that it was opened, and nothing that you type, choose or make on it: <a href="/about/privacy/">what this site counts, and the switch</a>.')
+         wide = '\n<script src="/assets/wide.js" defer></script>' if re.search(r'<(table|pre)[ >]', body_html) and not page['url'].startswith(('/open/', '/secret/')) else ''          # a table or some code that is wider than the screen, with the keyboard. On those two what they have fits, and tests/test_pages.mjs says when it does not
+         whole = f'<a class="d-skip" href="#main">Skip to the page</a>\n{self.designs_bar(design)}\n{body_html}\n<aside class="d-legal" aria-label="About this site"><p>{c["footer"]} <a href="{twin}">This page as markdown</a></p><p class="counts">{counts}</p></aside>' if design else ''
++        langs = ' '.join(lang.languages(self.root)) if 'data-lang lang=' in body_html else ''; own_words = f' data-langs="{langs}"' if langs else ''          # it changes its language by itself: lang-first.js
+         page_html = f'''<!doctype html>
+-<html lang="en-GB"{' class="product"' if product or admin else f' class="d d{design}"' if design else ''}>
++<html lang="en-GB"{own_words}{' class="product"' if product or admin else f' class="d d{design}"' if design else ''}>
+ <head>
+ <meta charset="utf-8">
+ {policy or f'<script type="importmap">{self.import_map()}</script>' + chr(10)}{first}<meta name="viewport" content="width=device-width, initial-scale=1">
+@@ -681,7 +682,7 @@ class Site:
+ <meta property="og:url" content="{html.escape(c['host'] + page['url'])}">
+ {self.preview_tags(title, desc, page['url'])}
+ {self.designs_script(page)}<script src="/assets/theme.js"></script>
+-<script src="/assets/persona-paint.js"></script>
++{'<script src="/assets/lang-first.js"></script>' + chr(10) if langs else ''}<script src="/assets/persona-paint.js"></script>
+ {lang.others(page['url'], self.root)}
+ <link rel="stylesheet" href="{styles[0]}">
+ {'<link rel="stylesheet" href="/assets/designs/bar.css">' + chr(10) if design else ''}<link rel="stylesheet" href="{styles[1]}">
+diff --git a/website/assets/lang-first.js b/website/assets/lang-first.js
+new file mode 100644
+index 000000000..eef7cf681
+--- /dev/null
++++ b/website/assets/lang-first.js
+@@ -0,0 +1,11 @@
++/* lang-first.js: on a page that changes its language by itself (/open/, /secret/ and /secret/share/), nobody sees the English one first (Issues__Send #749, item 8). It runs before the first paint, and only marks
++ * the page: site.css shows its words when lang/say.mjs says that they are there, or after a second and a half, whatever happened. Which language it is, is decided as in lang.js and secret/start.mjs. */
++(function () {
++    'use strict'
++    var d = document, r = d.documentElement, asked = /[?&]lang=(\w\w)\b/.exec(location.search), code = asked && asked[1]
++    try { code = code || localStorage['send.sgit.ai.lang'] } catch (e) { /* no storage */ }
++    code = (code || navigator.language).slice(0, 2)
++    if ((r.dataset.langs || '').split(' ').indexOf(code) < 0) return
++    function show() { r.removeAttribute('data-lang-waits') }
++    r.setAttribute('data-lang-waits', ''); d.addEventListener('sg-words', show); setTimeout(show, 1500)
++}())
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 8a170e7b6..636fdf9f8 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -152,6 +152,7 @@ textarea { font-family: var(--sg-font-mono); font-size: var(--sg-fs-small); min-
+ .btn, .h-btn, .drop-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+ .btn:hover { background: var(--sg-accent-hover); color: var(--sg-on-accent); }          /* a link that is a button: without the colour, a:hover makes its words the colour of the button */
+ .btn:disabled { opacity: 0.5; cursor: default; }
++html[data-lang-waits] body { opacity: 0; }          /* until its own language is there: lang-first.js. It is not taken away, so what gets the focus can have it */
+ #next-step { align-items: center; display: inline-flex; min-height: 46px; text-decoration: none; }          /* the one next step on a page that people reach from a search: next-step.js */
+ p:has(> #next-step) { margin: var(--sg-sp-3) 0; }
+ .btn.secondary { background: none; color: var(--sg-text); border-color: var(--sg-border); }
