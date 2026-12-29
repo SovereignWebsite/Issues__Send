@@ -1,0 +1,45 @@
+diff --git a/tests/test_briefing_page.mjs b/tests/test_briefing_page.mjs
+index 502e69cc0..3de5d61d7 100644
+--- a/tests/test_briefing_page.mjs
++++ b/tests/test_briefing_page.mjs
+@@ -31,6 +31,11 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
+         assert.equal(await f.evaluate(() => globalThis.EVIL), undefined); assert.equal(await f.evaluate(() => fetch('https://example.com/').then(() => 'out', () => 'shut')), 'shut')
+         assert.deepEqual(await f.evaluate(() => { const no = g => { try { g(); return 'open' } catch { return 'shut' } }; return [self.origin, no(() => localStorage.length), no(() => indexedDB.open('x')), no(() => parent.document.body), no(() => document.cookie)] }), ['null', 'shut', 'shut', 'shut', 'shut']); await v.context.close()
+     })
++    test('three documents and no question: it begins with the files, and names no version that is not there; with slides it begins with them, and with a question with the question', async () => {
++        const v = await visitor(), { page } = v, first = async form => { await go(page, '/open/'); const p = await slide(page); await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ format: 'debrief/1', from: 'Tomás', number: 7, at: D.at, headline: 'A trip', ...form }), 'plan.md': '# Plan', 'list.csv': 'a;b', 's/1.png': p })))); const f = await inside(page); return [await f.innerText('[role=tab][aria-selected=true]'), await f.innerText('.b-claims')] }
++        const [tab, claims] = await first({ slides: [] }); assert.equal(tab, 'All files'); assert.match(claims, /Number 7\. Made on/); assert.doesNotMatch(claims, /version/)
++        assert.equal((await first({ slides: [{ file: 's/1.png', title: 'One' }] }))[0], 'Slides'); assert.equal((await first({ needs: [{ title: 'Which day?', options: ['Friday'] }], slides: [{ file: 's/1.png', title: 'One' }] }))[0], 'Now'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('the frame is dark or light as the page around it, by the choice of the person', async () => {
+         const v = await visitor({ viewport: { width: 1280, height: 844 }, colorScheme: 'light' }), { page } = v; await go(page, '/open/'); await page.evaluate(() => { document.documentElement.dataset.theme = 'night' }); await page.setInputFiles('#open-picture', picture(await made(page))); const f = await inside(page); assert.equal(await f.evaluate(() => document.documentElement.dataset.theme), 'night'); await noFault(page, 'briefing-dark'); await v.context.close()
+     })
+diff --git a/website/assets/briefing/view.mjs b/website/assets/briefing/view.mjs
+index d05496f0d..5ea1ba602 100644
+--- a/website/assets/briefing/view.mjs
++++ b/website/assets/briefing/view.mjs
+@@ -35,9 +35,10 @@ export async function show(place, { says, cover, files }, { name, number, give =
+     place.replaceChildren(h('div', { class: 'b-head' }, type && h('img', { class: 'b-cover', src: url(cover, type), alt: 'The picture that you got' }), h('div', {},
+         h('h1', { tabindex: '-1' }, str(D?.headline, 160) || str(says.title, 90) ? own(str(D?.headline, 160) || str(says.title, 90)) : 'Files in a picture'),
+         h('p', { class: 'b-check', 'data-s': name ? 'live' : 'waits', id: 'b-who' }, name ? `Signed by ${name}: the key is in our own list. Nothing was changed.` : `Signed with a key that we do not know: ${number}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.`),
+-        h('p', { class: 'b-claims muted' }, h('span', {}, `It says that it is from ${str(D?.from ?? says.by, 60) || '?'}.`), ' ', D && h('span', {}, `Number ${str(D.number, 6)}, version ${str(D.version, 10)}.`), ' ', !Number.isNaN(+when) && h('span', {}, `Made on ${when.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`)),
++        h('p', { class: 'b-claims muted' }, h('span', {}, `It says that it is from ${str(D?.from ?? says.by, 60) || '?'}.`), ' ', str(D?.number, 6) && h('span', {}, str(D.version, 10) ? `Number ${str(D.number, 6)}, version ${str(D.version, 10)}.` : `Number ${str(D.number, 6)}.`), ' ', !Number.isNaN(+when) && h('span', {}, `Made on ${when.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`)),
+         D && h('p', { class: 'b-claims muted', translate: 'no' }, [str(D.status_says, 90), str(D.class_says, 90)].filter(Boolean).join(' ')))), tabs, ...panes, ...(N ? [N.bar] : []))
+-    pick(parts[0][0])
++    const has = id => parts.some(p => p[0] === id), asks = D && ['needs', 'blockers', 'work', 'next'].some(k => list(D[k]).length)          // several documents and no question: it begins with them, and not with "Nothing is needed from you"
++    pick(asks ? 'now' : has('slides') ? 'slides' : 'files')
+ }
+ 
+ function now(D, N) {
+diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
+index c727c0a69..8bb42af52 100644
+--- a/website/lang/pt/briefing.json
++++ b/website/lang/pt/briefing.json
+@@ -24,6 +24,7 @@
+  "Nothing is needed from you": "Não é preciso nada de ti",
+  "Now": "Agora",
+  "Number {}, version {}.": "Número {!}, versão {!}.",
++ "Number {}.": "Número {!}.",
+  "One file inside": "Um ficheiro lá dentro",
+  "Save it: {}": "Guardar: {!}",
+  "Send my answers": "Enviar as minhas respostas",
