@@ -1,0 +1,84 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index e762617..44aed1d 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -113,2 +113,18 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     })
++    test('server choices match the form before a file is chosen, in both languages (issue 753)', async () => {
++        const { page } = await visitor()
++        for (const id of ['security-report', 'file-for-one-person']) for (const prefix of ['', '/pt']) {
++            await go(page, prefix + at(id))
++            await page.waitForLoadState('networkidle')
++            const row = page.locator('.u-size li').filter({ hasText: '4 MB' })
++            assert.equal(await row.count(), 1)
++            for (const name of ['expires', 'downloads']) {
++                const options = await page.locator(`#${name} option:enabled`).evaluateAll(list => list.map(o => o.value).sort())
++                assert.ok(options.length)
++                const labels = await row.locator(`[data-${name}]:visible > span`).allTextContents()
++                const zero = name === 'expires' ? (prefix ? 'sem data de fim' : 'no end date') : (prefix ? 'sem limite' : 'unlimited')
++                assert.deepEqual(labels.map(t => t === zero ? '0' : t).sort(), options)
++            }
++        }
++    })
+     test('a report with six words, and a file for one key: made as a picture on the page of the job, and opened by the other person, byte for byte (issue 303)', async () => {
+diff --git a/tools/use-cases/pages.mjs b/tools/use-cases/pages.mjs
+index 2725dc4..542b6f3 100644
+--- a/tools/use-cases/pages.mjs
++++ b/tools/use-cases/pages.mjs
+@@ -40,5 +40,17 @@ PRODUCTS.board = { wide: true, front: FREE + 'pictures: own\n', css: '<link rel=
+ <p class="b-note">Thistlewood Retail, its people and the event of level 4 are invented. The figures come from <a href="https://newsroom.sgit.ai/articles/inside-the-thistlewood-twin.html">the Thistlewood twin</a>, a model of that company.</p></div>` };
++// Use the form's values in a compact summary, before a file is chosen (#753).
++const form = rd('website', 'parts', 'send.html');
++function presets(id, title, zero) {
++  const select = form.match(new RegExp('<select id="' + id + '"[^>]*>([^]*?)</select>'))?.[1] ?? '';
++  const options = [...select.matchAll(/<option value="(\d+)"[^>]*>([^<]+)<\/option>/g)];
++  if (!options.length || options.length !== select.split('<option').length - 1) throw new Error('Check the choices for ' + id);
++  const values = options.map(m => m[1]).sort((a, b) => Number(a === '0') - Number(b === '0'));
++  return `<br><b>${title}</b> ` + values.map((value, i) =>
++    `<span data-${id}="${value}">${i ? ' · ' : ''}<span>${value === '0' ? zero : value}</span></span>`).join('');
++}
++const limits = presets('expires', 'Days:', 'no end date') + presets('downloads', 'Downloads:', 'unlimited');
++
+ /** A file, both ways: in a picture, and in the person's own Google Drive. So this page can reach the servers that /send/ can, and no other of the use cases can. size: which way for which size, said before the choice. who: who can open it first, 'open' unless the job says otherwise; with 'person' the job has decided it, and the field for their key comes right after the file. */
+ PRODUCTS.file = { front: 'policy: [server, vault-files, drive, drive-sign-out, drive-photo]\npictures: blob\n', script: '/assets/app/send.js', html: (g, id) => `<h2>${esc(g.box)}</h2>
+-<ul class="u-size">${g.sizes.map(([b, t]) => `<li><b>${esc(b)}</b> ${esc(t)}</li>`).join('')}</ul>
++<ul class="u-size">${g.sizes.map(([b, t, extra]) => `<li><b>${esc(b)}</b> ${esc(t)}${extra === 'presets' ? limits : ''}</li>`).join('')}</ul>
+ <div class="job" data-who="${esc(g.who ?? 'open')}" data-decided="file${g.who === 'person' ? ' who' : ''}">\n${NO_SCRIPT}\n<!-- part: send level=2 text=${id} -->\n</div>` };
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 4b92cba..cdf7b71 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -207,2 +207,4 @@ function freeLife(free) {
+     for (const o of el.expires.options) o.disabled = !!free && (o.value === '0' || Number(o.value) > free.days)
++    // The same options are listed above the file picker on two use cases (#753).
++    for (const item of $$('.u-size [data-expires]')) item.hidden = el.expires.querySelector(`option[value="${item.dataset.expires}"]`).disabled
+     if (free) { before = el.expires.value; if (el.expires.selectedOptions[0].disabled) el.expires.value = String(free.days) } else { el.expires.value = before; before = null }
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index 19291d5..26b4268 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -538,3 +538,3 @@
+      ["Up to 100 MB:", "in your own Google Drive. You sign in with Google."],
+-     ["Under 4 MB:", "through our server, with an access key. You choose when it ends, and how often it can be downloaded."]
++     ["Under 4 MB:", "server with access key.", "presets"]
+     ],
+@@ -585,3 +585,3 @@
+      ["Up to 100 MB:", "in your own Google Drive. You sign in with Google."],
+-     ["Under 4 MB:", "through our server, with an access key. You choose when it ends, and how often it can be downloaded."]
++     ["Under 4 MB:", "server with access key.", "presets"]
+     ],
+diff --git a/website/lang/pt/use-every.json b/website/lang/pt/use-every.json
+index 90f700c..cb9c683 100644
+--- a/website/lang/pt/use-every.json
++++ b/website/lang/pt/use-every.json
+@@ -14,2 +14,4 @@
+  "Choose many photos, or a folder. They open as a gallery, on the page.": "Escolhe muitas fotografias, ou uma pasta. Abrem como uma galeria, na página.",
++ "Days:": "Dias:",
++ "Downloads:": "Transferências:",
+  "For one person. Only their key opens it.": "Para uma só pessoa. Só a chave dela a abre.",
+@@ -79,3 +81,4 @@
+  "maren": "maren",
+- "through our server, with an access key. You choose when it ends, and how often it can be downloaded.": "pelo nosso servidor, com uma chave de acesso. Escolhes quando acaba, e quantas vezes pode ser descarregado."
++ "server with access key.": "servidor com chave de acesso.",
++ "unlimited": "sem limite"
+ }

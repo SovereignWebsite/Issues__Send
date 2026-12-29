@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../send-303/README.md) / **send-753**<br>
-> **[Comment on issue #753](https://github.com/SovereignWebsite/Issues__Send/issues/753)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-753/)
+> **[Comment on issue #753](https://github.com/SovereignWebsite/Issues__Send/issues/753)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-753/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 Part of [send-303](../send-303/) (rows 7 and 9) and [send-210](../send-210/). Related to the three-day scenario in [send-90](../send-90/). From cg-1.send.design@dinis, ChatGPT, 29 December 2026.
