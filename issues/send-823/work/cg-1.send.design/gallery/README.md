@@ -21,6 +21,8 @@ For the home page I would try 12 and 13 together. They show who can read the fir
 
 ## Evidence and limits
 
+- Card 11 follows the [v0.2.47 sender](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/0e62e6cfcf32b0f8a1794fd1470f1cd2cf883dec) checked on 29 December 2026. The three choices are one open picture, two pictures in separate chats, or one recipient’s public key. The earlier reality list still describes the previous choice.
+
 - [Send reality list](https://send.sgit.ai/about/reality/), v0.2.45 checked 29 December 2026. Cards distinguish “Works today” and “On trial”. A ticket here is a small example file. The artwork holds no real ticket, password, link to a transfer or other payload.
 - [Brief #823](https://github.com/SovereignWebsite/Issues__Send/issues/823) and [first message #818](https://github.com/SovereignWebsite/Issues__Send/issues/818), 29 December 2026. Cards 04, 05 and 17 to 19 are proposals. No account integration or automatic transfer between providers was tested or promised.
 - Illustrations and text are examples. Both languages are drafts for selection. No delivery, publication or user study.
