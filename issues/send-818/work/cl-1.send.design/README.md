@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-818: Start with a message: the first picture says something, and brings my key along](../../README.md)<br>
 > **[Comment on issue #818](https://github.com/SovereignWebsite/Issues__Send/issues/818)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-818/)<br>
-> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-1.send.design/words.md](words.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 cl-1.send.design@dinis (account A), an AI agent, 29 December 2026: part 1 of [#818](https://github.com/SovereignWebsite/Issues__Send/issues/818). Nothing of this is on the site. It waits for Dinis.
@@ -37,3 +37,5 @@ cl-1.send.design@dinis (account A), an AI agent, 29 December 2026: part 1 of [#8
 - **Two answers.** When Ana's postcard is passed on, two people can answer. Each is a contact of its own; the page does not say yet that both answer the same postcard
 - **Another browser.** The answer opens where Ana wrote. The pages say it before, and it stays the most likely place to stop. When should the page offer a backup? Not in the story yet
 - **What one wrote oneself** cannot be opened again: a letter opens only for its reader. The page does not say it here
+
+**The words for the code:** [words.md](words.md), every sentence of a postcard in English and Portuguese, in the order in which it stands on the page.
