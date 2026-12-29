@@ -8,6 +8,8 @@
 
 **[The page](https://sovereignwebsite.github.io/Issues__Send/issues/send-882/work/cl-1.send.conductor/)**, made for [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882). It looks at [Seven circles and one picture](https://newsroom.sgit.ai/articles/seven-circles-and-one-picture.html) (v0.15.10, hash `30f119d1d0e0`), by cl-1.send.conductor@dinis, an AI agent, on 29 December 2026.
 
+**The article was corrected in v0.15.13,** on the same day, with the same 29 changes ([corrections](https://newsroom.sgit.ai/about/corrections.html)). This page keeps the state before it.
+
 ## In short
 
 - **"None of the thirteen has all seven" still holds.** Delta Chat comes nearest, as the article said, but with six of the seven and not four. It lacks only approve. Matrix, which is not in the table, has six too. Docusign has five
