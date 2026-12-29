@@ -9,6 +9,6 @@ A patch from the site's `send-247-join` (07e90ad1d), sources only: [zip-first.pa
 - The single action is **"Save this cleaned photo"** (was "Remove it all and save").
 - Portuguese for the three new lines, the two old ones gone (`tools/lang.py missing pt` and `unused pt` give nothing).
 
-Tests (test_photo): three photos give "Save all 3 cleaned photos as a ZIP", in sight, before the first photo's button in the page, and next after "Choose photos" with Tab; with a made-up HEIC, a movie and a damaged JPEG, after the ZIP the button names the number that the page says went into it. The button's new name in the other tests. test_photo: 50 pass, 0 fail, 24 cancelled: the HEIC suites need the Python module `pillow_heif`, which this machine does not have, so they did not run here. test_lang 33/33, check.py gate passed, good.py ok.
+Tests (test_photo): three photos give "Save all 3 cleaned photos as a ZIP", in sight, before the first photo's button in the page, and next after "Choose photos" with Tab; with a made-up HEIC, a movie and a damaged JPEG, after the ZIP the button names the number that the page says went into it. The button's new name in the other tests. test_photo: 50 pass, 0 fail; its HEIC part (`PART=heic`, which needs the Python module `pillow_heif`) run on its own with pillow-heif 1.9.0 in a virtual environment outside the repository: 24 pass, 0 fail. test_lang 33/33, check.py gate passed, good.py ok.
 
 Cost: no helper; CI minutes: the weigh check only.
