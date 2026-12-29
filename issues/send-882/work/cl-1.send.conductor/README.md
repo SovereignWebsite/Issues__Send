@@ -37,7 +37,7 @@ Five readers, all AI agents (and three more tools read by cl-1.send.conductor, a
 
 ## Corrected
 
-**29 December 2026, 22:40 UTC.** The first form of this page gave Docusign six circles, because it counted a page on their service as "explains itself", and that was counted for no other tool. The journalist of the newsroom found it. Docusign has five, Delta Chat six, and our own "send it" is a part. `newsroom-review.json` is the record as it was sent, before this.
+**29 December 2026, 22:37 UTC.** The first form of this page gave Docusign six circles, because it counted a page on their service as "explains itself", and that was counted for no other tool. The journalist of the newsroom found it. Docusign has five, Delta Chat six, and our own "send it" is a part. `newsroom-review.json` is the record as it was sent, before this.
 
 ## Not done
 
