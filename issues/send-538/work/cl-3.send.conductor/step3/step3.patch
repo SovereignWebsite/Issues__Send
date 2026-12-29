@@ -1,0 +1,260 @@
+diff --git a/README.md b/README.md
+index c64bf2724..ada2f08a0 100644
+--- a/README.md
++++ b/README.md
+@@ -98,6 +98,7 @@ node --test tests/test_bounty.mjs      # the bug bounty page, who found what, an
+ node --test tests/test_google.mjs      # a file through the sender's Google Drive, against a pretend Google; the same AXE
+ node --test tests/test_file.mjs        # a file, seen before, while and after it is sent, Cancel, and handed over as a picture or as a link and a picture; PART=look, going, ways, open, strangers or looks, and AXE
+ node --test tests/test_policy.mjs      # what the policy of the app pages refuses, on the pages exactly as they are published
++node --test tests/test_says.mjs        # what is inside says what it is (#538): says.mjs reads and writes a kind, and the template SAYS shows as a plain secret on the pages of today; no browser
+ node --test tests/test_says.mjs        # what is inside says what it is (assets/secret/says.mjs, Issues__Send #538): every refusal of a kind, in Node, no browser
+ node tools/agents.mjs                  # draw the pictures of the test agents again, after a change of assets/secret/papers.mjs
+ node tools/home-pictures.mjs           # draw the pictures of the home page again, after a change of a drawing; then the preview
+diff --git a/tests/test_says.mjs b/tests/test_says.mjs
+index df1eb31ea..f2bad5449 100644
+--- a/tests/test_says.mjs
++++ b/tests/test_says.mjs
+@@ -1,5 +1,7 @@
+ /* test_says.mjs: what is inside says what it is (Issues__Send #538), assets/secret/says.mjs, in Node with no browser. Each refusal with a text made for it,
+  * a good vault key, an unknown kind, a newer version, markup in a name, too large, and that nothing comes back that the table does not list.
++ * The writer, writeSays: every good example written and read back gives the same fields, and what the reader refuses the writer refuses with the same word.
++ * The template SAYS: sealed and opened with the pinned Send API, a page of today shows it as a plain secret, and offers nothing for it.
+  * Every credential here is made up and opens nothing: its secret says so in words.
+  *
+  *   node --test tests/test_says.mjs
+@@ -16,7 +18,9 @@ import { pathToFileURL } from 'node:url'
+ const ROOT = path.resolve(import.meta.dirname, '..'), pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
+ const API = `/api/${pin.release}/`, COPY = pathToFileURL(path.join(ROOT, 'website/static/api', pin.release) + '/').href
+ registerHooks({ resolve: (spec, context, next) => next(spec.startsWith(API) ? COPY + spec.slice(API.length) : spec, context) })
+-const { readSays, KINDS, WHY, SAYS_BYTES } = await import(path.join(ROOT, 'website/assets/secret/says.mjs'))
++const { readSays, writeSays, SaysError, KINDS, WHY, SAYS_BYTES } = await import(path.join(ROOT, 'website/assets/secret/says.mjs'))
++const { SAYS, TEMPLATES, CARD, shownAs } = await import(path.join(ROOT, 'website/assets/secret/templates.mjs'))
++const { seal, open } = await import(API + 'send/send-secret.js')
+ 
+ const CREDENTIAL = 'sgit_private_vault_' + 'made-up-not-a-real-key' + ':' + 'fakevault01'      // in parts, so that no line looks like a real one
+ const READ = 'a'.repeat(64) + ':' + 'fakevault02'                                                 // a bare read key: 64 hex digits, all the same
+@@ -147,3 +151,138 @@ test('the table has one kind, and its rules are frozen', () => {
+     assert.deepEqual(Object.keys(KINDS), ['sgit.vault-key/1'])
+     assert.ok(Object.isFrozen(KINDS) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields.name))
+ })
++
++// ---------- the writer ----------
++const written = (schema, fields, why) => assert.throws(() => writeSays(schema, fields), e => e instanceof SaysError && e.why === why, `${String(schema)} ${why}`)
++const V = 'sgit.vault-key/1'
++/** Good fields, each written and read back. */
++const GOOD = [
++    { credential: CREDENTIAL },
++    { credential: CREDENTIAL, name: 'The Ferncombe drafts' },
++    { name: 'Name first, written second', credential: CREDENTIAL },
++    { credential: READ },
++    { credential: CREDENTIAL, name: 'n'.repeat(40) },
++    { credential: CREDENTIAL, name: 'Caf\u00e9' },
++    { credential: CREDENTIAL, name: '<img src=x onerror=alert(1)>' },
++    { credential: CREDENTIAL, name: 'a "quote" and a \\ backslash' },
++    { credential: CREDENTIAL, name: 'credential' },
++]
++/** What the reader refuses, as schema and fields: the writer has to refuse each one with the same word. */
++const BAD = [
++    [V, { credential: CREDENTIAL, colour: 'blue' }, WHY.unknownField],
++    [V, { credential: CREDENTIAL, label: 'Open now', href: 'https://example.invalid/' }, WHY.unknownField],
++    [V, JSON.parse(`{"credential":${say(CREDENTIAL)},"__proto__":{"name":"x"}}`), WHY.unknownField],
++    [V, { credential: CREDENTIAL, constructor: 'x' }, WHY.unknownField],
++    [V, {}, WHY.missingField],
++    [V, { name: 'No key' }, WHY.missingField],
++    ...[42, true, null, ['x'], { a: 1 }].flatMap(v => [[V, { credential: CREDENTIAL, name: v }, WHY.wrongType], [V, { credential: v }, WHY.wrongType]]),
++    [V, { credential: CREDENTIAL, name: 'n'.repeat(41) }, WHY.tooLong],
++    [V, { credential: 'sgit_private_vault_' + 'x'.repeat(300) + ':fakevault01' }, WHY.tooLong],
++    [V, { credential: CREDENTIAL, name: '\u00e9'.repeat(33) }, WHY.badValue],
++    ...['', 'no colon here', ':fakevault01', 'made-up:UPPER', ' ' + CREDENTIAL, CREDENTIAL + ' '].map(c => [V, { credential: c }, WHY.badValue]),
++    [V, { credential: CREDENTIAL, name: '\u00e9'.repeat(800) }, WHY.tooLarge],
++    ...['\u0000', '\u0007', '\t', '\n', '\u0085', '\u00ad', '\u200b', '\u200e', '\u2028', '\u202e', '\u2066', '\ufeff'].map(c => [V, { credential: CREDENTIAL, name: `A${c}B` }, WHY.character]),
++    [V, { credential: CREDENTIAL, name: 'Cafe\u0301' }, WHY.notNfc],
++    ['sgit.login/1', { site: 'https://example.invalid/', user: 'made-up', password: 'not-a-real-one' }, WHY.unknown],
++    ['sgit.vault-key/2', { credential: CREDENTIAL }, WHY.newer],
++    ...['sgit.vault-key', 'sgit.vault-key/01', 'SGIT.vault-key/1', 'sgit.vault-key/v1', '', 1, null, ['sgit.vault-key/1']].map(s => [s, { credential: CREDENTIAL }, WHY.noSchema]),
++]
++
++test('every good example, written and read back, gives the same fields, and the text is as JSON.stringify writes it', () => {
++    for (const fields of GOOD) {
++        const text = writeSays(V, fields), r = readSays(text)
++        assert.equal(typeof text, 'string')
++        assert.equal(r.known, true, text)
++        assert.deepEqual({ ...r.fields }, fields, text)
++        assert.ok(text.startsWith('{"schema":"sgit.vault-key/1",'), text)
++        assert.equal(JSON.stringify(JSON.parse(text)), text)
++        assert.equal(writeSays(V, { ...r.fields }), text, 'read and written again: the same text')
++    }
++})
++
++test('the writer puts the fields in the order of the table, whatever order they come in', () => {
++    const one = writeSays(V, { name: 'A', credential: CREDENTIAL }), two = writeSays(V, { credential: CREDENTIAL, name: 'A' })
++    assert.equal(one, two)
++    assert.equal(one, say({ schema: V, credential: CREDENTIAL, name: 'A' }))
++})
++
++test('what the reader refuses, the writer refuses too, with the same word', () => {
++    for (const [schema, fields, why] of BAD) {
++        refused(say({ schema, ...fields }), why)              // the reader, on the text that a careless writer would make
++        written(schema, fields, why)
++    }
++})
++
++test('the writer refuses what JSON would leave out or cannot write, and fields that are not one object', () => {
++    for (const v of [undefined, () => 'x', Symbol('x')]) { written(V, { credential: CREDENTIAL, name: v }, WHY.wrongType); written(V, { credential: v }, WHY.wrongType) }
++    written(V, { credential: CREDENTIAL, name: 10n }, WHY.wrongType)
++    for (const schema of [V, 'sgit.vault-key/2']) written(schema, { schema: V, credential: CREDENTIAL }, WHY.unknownField)          // the schema is never a field, though the reader would see only one
++    for (const f of [null, undefined, 'credential', 42, [CREDENTIAL]]) written(V, f, WHY.notJson)
++    assert.equal(writeSays(V, Object.assign(Object.create({ name: 'from the prototype' }), { credential: CREDENTIAL })), say({ schema: V, credential: CREDENTIAL }), 'only its own fields are taken')
++})
++
++test('the writer does not mend a value: it refuses, and says nothing of the value', () => {
++    try { writeSays(V, { credential: CREDENTIAL, name: 'Cafe\u0301' }); assert.fail('written') } catch (e) {
++        assert.ok(e instanceof SaysError); assert.equal(e.why, WHY.notNfc)
++        assert.ok(!e.message.includes(CREDENTIAL) && !e.message.includes('Cafe'), e.message)
++    }
++    try { writeSays(V, { credential: 'made-up:' + 'x'.repeat(25) }) } catch (e) { assert.ok(!e.message.includes('made-up'), e.message) }
++})
++
++test('the writer changes nothing that it is given, and every field of the table can be written', () => {
++    const fields = Object.freeze({ credential: CREDENTIAL, name: 'Frozen' })
++    writeSays(V, fields)
++    for (const [schema, row] of Object.entries(KINDS)) for (const k of Object.keys(row.fields)) assert.ok(GOOD.some(g => Object.hasOwn(g, k)) && schema === V, `${schema} ${k} has a good example`)
++})
++
++// ---------- the template, on the pages of today ----------
++test('the template SAYS is a template name that the Send API seals, and is not one of the choices for a secret', async () => {
++    assert.match(SAYS.id, /^[a-z0-9-]{1,32}$/)
++    assert.ok(Object.isFrozen(SAYS))
++    assert.ok(!TEMPLATES.some(t => t.id === SAYS.id), 'not on the form of /secret/: nothing offers it yet')
++    assert.notEqual(CARD.id, SAYS.id)
++    assert.equal(SAYS.title, TEMPLATES[0].title, 'the picture says what a plain secret says, and nothing about the kind')
++    assert.ok(!/-[a-hj-km-np-z2-9]{4}$/.test(SAYS.id), 'not read as the mark of a pair')
++    assert.ok((SAYS.id + '-abcd').length <= 32, 'with the mark of a pair it is still a template name')
++})
++
++test('a vault key sealed with the template SAYS opens with the pinned Send API, and /secret/ of today shows it as a plain secret', async () => {
++    const text = writeSays(V, { credential: CREDENTIAL, name: 'The Ferncombe drafts' })
++    for (const how of [{ opens: 'open' }, { opens: 'passphrase', passphrase: 'maple otter lemon ridge cobalt wind' }]) {
++        const got = await open(await seal({ text, template: SAYS.id, ...how, endsAt: null }), how)
++        assert.equal(got.template, SAYS.id)
++        assert.equal(got.text, text, 'the text comes out as it went in')
++        assert.deepEqual({ ...readSays(got.text).fields }, { credential: CREDENTIAL, name: 'The Ferncombe drafts' })
++        assert.equal(shownAs(got.template), TEMPLATES[0], 'drawn as the plain template: its label, no steps, and the text itself')
++        assert.deepEqual(shownAs(got.template).steps, [])
++    }
++    assert.equal(shownAs(SAYS.id + '-abcd'), TEMPLATES[0], 'from a pair as well')
++    assert.equal(shownAs('gmail'), TEMPLATES[1], 'a template that it knows is still its own')
++    assert.equal(shownAs('card'), CARD)
++})
++
++test('no page of today treats the template SAYS in a way of its own: /secret/ and /open/ name other templates only', async () => {
++    const named = new Set()
++    for (const file of ['website/assets/secret/secret.mjs', 'website/assets/app/open.js']) {
++        const code = await readFile(path.join(ROOT, file), 'utf8')
++        for (const m of code.matchAll(/template\s*[!=]==\s*'([a-z0-9-]*)'/g)) named.add(m[1])
++        for (const m of code.matchAll(/\[((?:\s*'[a-z0-9-]+'\s*,?)+)\]\.includes\(got\??\.template\)/g)) for (const n of m[1].matchAll(/'([a-z0-9-]+)'/g)) named.add(n[1])
++        assert.ok(code.includes('shownAs') || !file.endsWith('secret.mjs'), '/secret/ draws with shownAs')
++    }
++    for (const n of ['signed', 'file', 'access-key']) assert.ok(named.has(n), `the scan finds ${n}`)
++    assert.ok(!named.has(SAYS.id), [...named].join(' '))
++    for (const dir of ['website/assets', 'website/pages']) for (const f of await files(path.join(ROOT, dir))) {
++        if (f.endsWith(path.join('secret', 'templates.mjs'))) continue
++        assert.ok(!/\bSAYS\b[^\n]*\bfrom\s+['"][^'"]*templates\.mjs['"]|import\s*\{[^}]*\bSAYS\b/.test(await readFile(f, 'utf8')), `${path.relative(ROOT, f)} takes SAYS: that is step 4`)
++    }
++})
++
++async function files(dir) {
++    const { readdir } = await import('node:fs/promises')
++    const out = []
++    for (const e of await readdir(dir, { withFileTypes: true })) {
++        const p = path.join(dir, e.name)
++        if (e.isDirectory()) { if (e.name !== 'vendor') out.push(...await files(p)) } else if (/\.(mjs|js|md|html)$/.test(e.name)) out.push(p)
++    }
++    return out
++}
+diff --git a/website/assets/secret/says.mjs b/website/assets/secret/says.mjs
+index 5c8d32562..aebf82364 100644
+--- a/website/assets/secret/says.mjs
++++ b/website/assets/secret/says.mjs
+@@ -16,6 +16,12 @@
+  * readSays(text) gives one of:
+  *   { known: true, schema, kind, version, fields }   fields holds only the fields of KINDS for that kind, and only those that were there
+  *   { known: false, why }                             why is one of WHY. The page shows the text as plain text, and offers nothing else
++ *
++ * writeSays(schema, fields) gives the one text that readSays reads back as those fields: `schema` first, then the fields in the order of KINDS, as
++ * JSON.stringify writes them. It changes nothing that it is given, so a text that is not in form NFC is refused, not mended: the page that takes it from a
++ * person makes it NFC first. What readSays would refuse it refuses too, with a SaysError whose `why` is the same word of WHY.
++ *
++ * In a secret, such a text goes with the template SAYS of templates.mjs, so that a page that knows the kinds can tell it from a secret that a person wrote.
+  */
+ import { parseVaultCredential } from '/api/v0.1.3/send/send-link.js'
+ import { nameOk } from './name-rule.mjs'
+@@ -127,3 +133,28 @@ export function readSays(text) {
+     }
+     return Object.freeze({ known: true, schema: `${row.kind}/${row.version}`, kind: row.kind, version: row.version, fields: Object.freeze(fields) })
+ }
++
++/** What writeSays throws: why is one of WHY, and the message holds nothing that it was given. */
++export class SaysError extends Error {
++    constructor(why) { super(`It cannot be written as a kind: ${why}.`); this.name = 'SaysError'; this.why = why }
++}
++
++/** Writes one text for readSays. schema: "name/version", a key of KINDS. fields: a plain object with the fields of that kind, each a string.
++ *  The values are taken once. The text is made, then read back with readSays: what that refuses is refused here, so the writer can never be kinder than the reader. */
++export function writeSays(schema, fields) {
++    if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) throw new SaysError(WHY.notJson)
++    const given = Object.entries(fields), row = typeof schema === 'string' ? KINDS[schema] : undefined
++    if (Object.hasOwn(fields, 'schema')) throw new SaysError(WHY.unknownField)          // the schema is the first argument, and never a field: it would be written twice
++    if (given.some(([, v]) => ['undefined', 'function', 'symbol'].includes(typeof v))) throw new SaysError(WHY.wrongType)          // JSON.stringify would leave them out, and say nothing
++    const known = row ? Object.keys(row.fields) : []
++    const order = [...known.flatMap(k => given.filter(([g]) => g === k)), ...given.filter(([g]) => !known.includes(g))]          // the fields of the kind in its order; any other is kept, for readSays to refuse
++    const out = Object.create(null)                    // no prototype: a key such as __proto__ is a plain key here, and readSays refuses it
++    out.schema = schema
++    for (const [k, v] of order) out[k] = v
++    let text
++    try { text = JSON.stringify(out) } catch { throw new SaysError(WHY.wrongType) }        // a value that JSON cannot write, such as a BigInt
++    const back = readSays(text)
++    if (!back.known) throw new SaysError(back.why)
++    if (Object.keys(back.fields).length !== given.length || given.some(([k, v]) => back.fields[k] !== v)) throw new SaysError(WHY.badValue)          // never: kept so that a change to readSays cannot make the two part
++    return text
++}
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 8bc702773..a55b97357 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -12,7 +12,7 @@
+  * Text from a secret is put on the page only with textContent; the policy (tools/sitekit.py) refuses innerHTML.
+  */
+ import { open, inspect, tidy, fromText, toText, randomWords, findSecret } from './api.mjs'
+-import { TEMPLATES, CARD } from './templates.mjs'
++import { TEMPLATES, CARD, shownAs } from './templates.mjs'
+ import { KINDS, readPicture, getSoon } from './kinds/index.mjs'
+ import { loadPicture } from './picture.mjs'
+ import { keepCard, makePair, problem as why, size, LIMIT, PAGE, NAMES } from './live.mjs'
+@@ -497,7 +497,7 @@ async function openIt(event) {
+     drawSecret(got, true, noun)
+ }
+ function drawSecret({ template: id, endsAt }, locked, noun) {
+-    const t = [CARD, ...TEMPLATES].find(x => x.id === String(id ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '')) ?? TEMPLATES[0]          // a secret from a pair ends its template in the mark (#522 c)
++    const t = shownAs(id)          // a name that it does not know, such as SAYS (#538) on this page, is a plain secret
+     say('read-label', t.opened); reveal(true)
+     $('steps').replaceChildren(...t.steps.map(parts => {
+         const li = document.createElement('li')
+diff --git a/website/assets/secret/templates.mjs b/website/assets/secret/templates.mjs
+index e1c709f74..18af4b107 100644
+--- a/website/assets/secret/templates.mjs
++++ b/website/assets/secret/templates.mjs
+@@ -3,6 +3,13 @@
+  *   name on the button, field the label of the box, hint for the sender, opened the label above the secret, steps for the recipient: parts, each a text or { href, text } */
+ /** A card from /tools/cards/ (issue 525). It is a greeting, and not one of the choices for a secret. */
+ export const CARD = { id: 'card', title: 'A message for you', opened: 'A message for you', steps: [], keep: '' }          // its next step is the one button under it (#606)
++/** A secret whose text is one kind of says.mjs (Issues__Send #538): one JSON object that starts with its `schema`. It is not one of the choices for a secret,
++ *  and no page offers it yet. A page that does not know it shows the text as a plain secret, as it does for any template that it does not know.
++ *  Its title is that of a plain secret, so the picture says nothing about what is inside. */
++export const SAYS = Object.freeze({ id: 'says', title: 'A secret for you' })
++/** How /secret/ shows a secret that opened with this template name: its own entry, or the plain one for a name that it does not know.
++ *  A secret from a pair ends its template in the mark (#522 c), which is taken off first. */
++export const shownAs = id => [CARD, ...TEMPLATES].find(x => x.id === String(id ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '')) ?? TEMPLATES[0]          // TEMPLATES stays last in this file: a test adds a template at its end
+ export const TEMPLATES = [
+     { id: '', name: 'Plain', field: 'Your secret', hint: '', title: 'A secret for you', opened: 'Plain secret', steps: [] },
+     {

@@ -1,4 +1,4 @@
-# 660, part 1: the key page, version 1.1.1 of the format
+# 660, part 1: the key page, version 1.1.2 of the format
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
@@ -8,10 +8,11 @@
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On paper. No code for the site** (security, point 10).
 
+- **What changed in 1.1.2:** cl-8.send.conductor attacked 1.1.1 and found four more holes ([#731](https://github.com/SovereignWebsite/Issues__Send/pull/731), `../cl-8.send.conductor/attack-v111/`). Security answered my choice about dropping ends, and asked for two times instead of one and for one meaning of "until". cl-1.send.conductor asked for **the order of the checks in `decide()` as one short list**, so that a change cannot put one check before another by accident. It is below, and in the code as `DECIDE_ORDER`. The section "Version 1.1.2" lists the rest.
 - **What changed in 1.1.1:** cl-8.send.conductor attacked 1.1 and found four more holes ([#719](https://github.com/SovereignWebsite/Issues__Send/pull/719), `../cl-8.send.conductor/attack-v11/`). Security named one more corner, the number of a first page, and answered two questions of cl-1.send.conductor. All of that is here, and the section "Version 1.1.1" lists it. **One rule changes:** an ended key may now leave the page, and a short list of ends keeps it. The reader remembers the ends it has seen.
 - **What changed in 1.1:** cl-8.send.conductor read version 1 as an attacker and found eight holes, A to H ([#699](https://github.com/SovereignWebsite/Issues__Send/pull/699), `../cl-8.send.conductor/attack-v1/`). cl-1.security.semgrep agreed that all eight are real, and named the fix for each on #660. All eight are closed here. Each attack is now a test that expects its own refusal (`Attacks`). Security's later correction about who can stop a page is in too. The section "The eight holes of version 1" lists them.
 - **What changed in version 1, since 679:** this is the one format that cl-1.security.semgrep asked for on [#660](https://github.com/SovereignWebsite/Issues__Send/issues/660) after it read 679 (mine) and 680 ([cl-8.send.conductor](../cl-8.send.conductor/README.md)). It keeps the bytes of 679 and takes from 680 what security named. Each of its ten points is in the table at the end, with where it is answered.
-- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **103 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699** and the **five of #719** turned round, and the rules of 1.1.1. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
+- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **114 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699**, the **five of #719** and the **four of #731** turned round, and the rules of 1.1.1 and 1.1.2. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
 - Ana, Rui and Mal are made-up people. Every key is made new at each run.
 - I worked from the issue, the comments and the repository. I could not open Dinis's article from this session.
 
@@ -19,7 +20,7 @@ By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On pape
 
 Ana's key page is a small signed file in one place of hers, at first in her Google Drive. **The place and the page id come only with a card that Rui compared with Ana.** From then on Rui's device looks at that place on its own schedule, and keeps the page until it is out of date. The page lists each of Ana's key cards: what each is for, from when to when, and which have ended. **A key is judged by when Rui received the thing, never by a date written inside it.** **A page counts only when a key that Rui already knows signed it.** A copied key cannot write to Ana's place. Someone who is only in Ana's Drive cannot sign a page that Rui takes, so they cannot add a key or end one. They can delete the page or break it, and then it does not answer. The page says so, both to Rui and to Ana.
 
-## The format, version 1.1.1
+## The format, version 1.1.2
 
 Big-endian, as key card v2. It is signed first, then encrypted for one reader with the encryption that exists. A page for everybody is not encrypted. "For whom" is inside the signature, so one reader cannot seal the page again for another (security, point 7). The bytes have one exact form, so there is no question of how JSON is written (point 8).
 
@@ -89,29 +90,24 @@ At most 8,000 bytes. With two keys and one signature it is 452 bytes. With 16 ke
 
 `decide()` takes **when this device received the thing, by its own clock** (security, point 2; R9 of 680). No date written inside the thing is ever read: a thief writes an earlier one. There is no score. **Anything with the sign for money is money** (E), also when it is marked everyday as well.
 
-| In this order | A picture, a file, a letter | New bank details, a payment |
-|---|---|---|
-| A use that this version does not know (1.1.1) | Stop | Stop |
-| No page looked at yet, or it does not answer | Go, and say so | Stop: "check with them another way" |
-| The key left the page after it ended (the reader remembers it, or the list of ends names it) | as for an ended key, below | Stop |
-| The key is not on the page | Go, and say: "It may not be them." | Stop |
-| Received before the key's "since", or after its "until" | Stop | Stop |
-| The key ended, and this was received after the end | Stop: "Ask them for their new one" | Stop |
-| The key ended, and this was received before the end | Go, and say: "The key has ended since" | Stop |
-| This device's clock looks wrong | Go, and say so. An ended key still stops | Stop |
-| The key is only for money (1.1.1) | Stop: "This key is only for money." | Go on to the next rows |
-| The clock was put right with the button, and no page made since (1.1.1) | Go | Stop |
-| The page moved and was not compared again | Go | Stop |
-| The page is out of date | Go, and say so | Stop |
-| The key is not for money | Go | Stop |
-| A key not compared yet | Go, and say "not compared yet" (and "added by a key that you checked with them", when a key Rui compared signed the page that added it) | Stop. Money needs a newly compared card, never a page (C) |
-| The same compared key, on a fresh page | Go: "The same key as last time, and on this person's key page today" | Go, only with the money use |
+**The order of the checks** (1.1.2). The first that answers ends it. A change must keep this order, here and in `DECIDE_ORDER` in the code:
+
+1. A use that this version does not know: stop.
+2. No page looked at yet, or it does not answer: go and say so, or stop for money.
+3. Find the key: on the page, remembered as ended, named in the list of ends (stop), or not there at all (go and say "It may not be them", or stop for money).
+4. **The uses of the key, before everything else about it:** a key only for money stops a picture ("This key is only for money."), and a key not for money stops money. This holds for keys on the page, ended keys and remembered keys alike.
+5. Its dates: received before "since", or at or after "until": stop. A key is valid while the time is earlier than "until", here and for signing.
+6. Its end: received at or after the end, or the clock looks wrong, or money: stop. Received before the end: go, and say "The key has ended since".
+7. The clock looks wrong: go and say so, or stop for money.
+8. Money: the clock was put right with the button and no page made since, the page moved and was not compared again, the page is out of date, or the key was not compared: stop. Otherwise go. Money needs a newly compared card, never a page (C).
+9. Everyday: the page is out of date (go, and say so); the key was not compared (go, and say "not compared yet", with "added by a key that you checked with them" only when the key that signed the page that added it was **compared**); or the same compared key on a fresh page (go).
 
 ## The reader's clock (security, point 9)
 
 The clock of the reader's own device is now trusted. **A clock set back can let an ended key through,** because what Rui receives now looks as if it came before the end. Two things limit that:
-- The reader keeps the latest "made" of any page it took, and when it last looked (G). **The last look only ever goes up**, and a refused page sets nothing (1.1.1).
-- **A clock that was once far ahead** leaves the last look in the future, so every look after it seems to be a clock set back. The way out is a button: *"This device's clock is right now."* It sets the last look to now, and money to that contact waits for a page made after that moment. An old page put back cannot be one. Everyday things go on with the usual words. The button says that it only helps if the clock is right now, and that the person's next page lifts the stop (`put_clock_right()`). When its clock is more than five minutes behind either, the clock looks wrong. Then every ended key stops, even for a picture, and money stops (Flagged, and Attacks G).
+- **Two times** (1.1.2, security). `last_try` is the reader's own clock at every look, taken or refused, and it only goes up: `max(last_try, now)`. It never comes from a page, so a refused page cannot move it. `last_page` is when the last page that was taken was fetched; it is for "the last time we looked", not for the clock.
+- The reader keeps the latest "made" of any page it took as well (G). When its clock is more than five minutes behind that or behind `last_try`, the clock looks wrong. Then every ended key stops, even for a picture, and money stops. Twenty days of refused looks followed by a clock set back read as a wrong clock (V112, test 1).
+- **A clock that was once far ahead** leaves `last_try` in the future, so every look after it seems to be a clock set back. The way out is a button: *"This device's clock is right now."* It sets `last_try` to now, the one way down for it, and money to that contact waits for a page made after that moment. An old page put back cannot be one. Everyday things go on with the usual words. The button says that it only helps if the clock is right now, and that the person's next page lifts the stop (`put_clock_right()`).
 - What a page cannot see is a clock that is wrong from the start. The sentence that says so stands in the words of part 2.
 
 ## Somebody who only wants to stop it (security, point 6)
@@ -177,10 +173,11 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 
 ## What I checked
 
-- `python3 -m unittest test_keypage.py`: 103 tests pass.
+- `python3 -m unittest test_keypage.py`: 114 tests pass.
 - Version 1: I removed seven of the rules, one at a time: the chain, the end judged by the time of receipt, the "since" date, a compared card at the start, the hash of every key, five minutes ahead, and money after a move. Each time, at least one test failed.
 - Version 1.1: I did the same with the nine new rules: a known signer, the bound on the number, fewer uses, shorter dates, only keys in use sign, the low form, the one order, money as any thing with its sign, and the last look. Each time, at least one test failed.
 - Version 1.1.1: I removed each of the 15 new rules, one at a time. Two were not caught at first: an ended key that has no line in the list of ends, and a signer past its "until" that vouches for a new key. I added tests 3c and 3d. Now every one of the 15 makes a test fail.
+- Version 1.1.2: I removed each of the nine new rules, one at a time: `last_try` in the clock, `last_try` only going up, the button setting it, the uses first for money and for everyday, only a compared card vouching, "until" at its second, and both halves of the owner's rule for lines. Each made a test fail.
 - Turning the attacks round showed that a test of mine was built wrong: the second page named the wrong page before it. The rule was right, and the test is fixed.
 
 ## Version 1.1.1
@@ -199,17 +196,36 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 
 **A copied key fills the 200 ends** (security's case). Mal has Ana's phone key, copied, and her Drive.
 
-- **Made-up ends, of keys that no reader saw:** one page fills the list, at once. Rui takes it. But a reader keeps only the lines of keys it saw. So Ana's next page, signed by her laptop key, drops the made-up lines and ends the phone key. Rui takes that page too (test 8). This is a choice of mine, for security to read: "never dropped" holds for every end that a reader saw, and not for lines that name keys it never saw.
+- **Made-up ends, of keys that no reader saw:** one page fills the list, at once. Rui takes it. But a reader keeps only the lines of keys it saw. So Ana's next page, signed by her laptop key, drops the made-up lines and ends the phone key. Rui takes that page too (test 8). Security read this choice: right for the reader, but Ana's device cannot know which keys another reader saw. So in 1.1.2 Ana's device follows the rule of the next section.
 - **Ends of keys that Rui saw:** those lines stay. Beside Ana's two keys there is room for 14 more in use. So Mal needs 16 pages: one that adds 14 keys, then 15 that each end 14 and add 14 more. Rui must take each one at a look of his own. That is 16 looks, at least 48 hours, and about 96 as usual (test 8b). Then Ana cannot end the phone key: there is no room for its line. She moves her page, loudly, as now.
 - **Meanwhile:** Ana's own Send sees the first page that she did not make within one look, at most nine hours. One page of hers then ends the phone key, and Mal can write no more. So the whole attack works only if none of Ana's devices looks at her page for two days, for example when they are all switched off.
 
 `../cl-8.send.conductor/attack-v11/test_attacks_v11.py` passes only while each hole is open. Against 1.1.1, all five of its tests fail. So do the eight of `attack-v1`.
+
+## Version 1.1.2
+
+| | What was asked | 1.1.2 | Test, in `V112` |
+|---|---|---|---|
+| 1 | Refused looks do not count, so a clock set back after them lets money from an ended key through (#731, 1) | two times: `last_try` at every look, and `last_page` | 1 |
+| 2 | A key for money only opens a picture while the clock looks wrong (#731, 2) | the uses come first | 2 |
+| 3 | An ended key for money only opens a picture received before its end (#731, 3) | the uses come first, for remembered keys too | 3, 3b, 3c |
+| 4 | A card that only came "together" vouches, and Rui reads "checked" (#731, 4) | only a compared card vouches | 4, 4b |
+| 5 | "Until" means two seconds in two places | valid while the time is earlier than "until", everywhere (`until_passed()`) | 5, 5b |
+| 6 | The button must set `last_try` too | it does: the one way down | 6 |
+| 7 | Dropping an end (security on my choice of 1.1.1) | see below | 7 |
+| 8 | The order of the checks in `decide()` | one short list, above and in `DECIDE_ORDER` | every test of `decide()` |
+
+**Dropping an end.** An end may be dropped only for a key that **never stood on the page in full**. The made-up ends of a copied key are just that. Ana's device keeps the id of every key that ever stood in full on her page, on any page it saw, hers or Mal's, and never drops their lines (`Owner`). The reader's rule stays: a missing line is refused only for a key that this reader saw. Test 7: Rui saw key K in full, then missed the page where Mal ended it with 150 made-up lines. Ana's next page keeps K's line and drops the rest, and Rui takes the end of K from it. The same reader refuses a page that drops K's line.
+
+**Two tests changed meaning, and I changed them.** "A clock set back cannot let an ended key through" asked for money from an everyday key and expected the words about the clock. With the uses first, that key now stops on its uses. So the key is now for money too, and the test still expects the clock. The check in `V111` that a refused page changes nothing now looks at `last_page` and the page kept, since `last_try` moves at every look on purpose.
+
+`../cl-8.send.conductor/attack-v111/test_attacks_v111.py` passes only while each hole is open. Against 1.1.2, all four of its tests fail. So do the five of `attack-v11` and the eight of `attack-v1`.
 
 ## Not checked, and still open
 
 - The place on the card (the card format), as said above.
 - Real keys that encrypt: in the tests they are made-up bytes, because a reader only ever hashes them.
 - **Decided since version 1:** the place travels in a field of its own, inside the signature, in key card version 3 (security, on #660). Whoever takes part 4 writes that field with cl-1.security.semgrep.
-- **Part 3 follows 1.1** (#702). Nothing in 1.1.1 changes its stories.
+- **Part 3 follows 1.1** (#702). Nothing in 1.1.1 or 1.1.2 changes its stories.
 - The format still says version 1 in its first byte and its label. All of this is on paper, and no page of version 1 exists anywhere, so I did not count up.
 - cl-8.send.conductor can try again.
