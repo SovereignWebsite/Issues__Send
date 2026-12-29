@@ -1,0 +1,21 @@
+/* check.mjs: node check.mjs <path to axe.min.js>. Opens both drawings from this folder: widths, axe, keyboard, 500 files, and what each promise does. */
+import { createRequire } from 'node:module'; import path from 'node:path'; import { pathToFileURL } from 'node:url'
+const { chromium } = createRequire(import.meta.url)('playwright'), at = pathToFileURL(path.join(import.meta.dirname, 'index.html')).href, axe = process.argv[2], b = await chromium.launch(); let n = 0; const bad = []
+const ok = (w, yes) => { n++; if (!yes) bad.push(w) }, open = async (q, w = 1280, hh = 860) => { const p = await b.newPage({ viewport: { width: w, height: hh } }); p.on('pageerror', e => bad.push(`${q}: ${e.message}`)); await p.goto(`${at}?${q}`); return p }
+const steps = { start: null, file: p => p.locator('[data-open]').first().click(), 'by time': async p => { const v = p.locator('[data-view=days]'); if (await v.count()) await v.first().click() }, pictures: async p => { const v = p.locator('[data-view=grid]'); if (await v.count()) await v.first().click() }, project: async p => { const v = p.locator('[data-project]'); if (await v.count()) await v.first().click() }, person: async p => { const v = p.locator('[data-person]'); if (await v.count()) await v.first().click() } }
+for (const d of ['A', 'B']) for (const files of [1, 20, 500]) for (const w of [320, 1280]) for (const theme of ['night', 'day']) for (const [name, go] of Object.entries(steps)) {
+    if (theme === 'day' && files !== 20) continue
+    const p = await open(`d=${d}&n=${files}&theme=${theme}`, w); if (go) await go(p); const where = `${d}, ${files} files, ${w}, ${theme}, ${name}`
+    ok(`${where}: wider than the screen`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    if (axe && files !== 500) { await p.addScriptTag({ path: axe }); const r = await p.evaluate(() => axe.run('#app', { runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] })); for (const v of r.violations) bad.push(`${where}: ${v.id} ${v.nodes[0].target}`); n++ }
+    await p.close()
+}
+for (const d of ['A', 'B']) {
+    let p = await open(`d=${d}&n=500`); const ms = await p.evaluate(() => { const t = performance.now(); draw(); document.body.offsetHeight; return performance.now() - t }); ok(`${d}: 500 files took ${Math.round(ms)} ms`, ms < 200); console.log(`${d}: 500 files drawn in ${Math.round(ms)} ms`)
+    await p.locator('#find').focus(); await p.keyboard.type('lena scan'); ok(`${d}: two words that do not stand together`, await p.locator('[data-open]').count() === 1); await p.keyboard.press('Control+A'); await p.keyboard.type('scan0007'); await p.locator('[data-open]').first().focus(); await p.keyboard.press('Enter'); ok(`${d}: Enter opens the file`, await p.locator('[data-page=file]').count() === 1)
+    await p.getByLabel('Project of this file').selectOption('board|December'); ok(`${d}: in the project`, await p.evaluate(() => all().find(f => f.name === 'scan0007.pdf').project) === 'board'); await p.goBack(); await p.waitForTimeout(50); ok(`${d}: Back goes to the list, with what was looked for`, await p.inputValue('#find') === 'scan0007'); await p.close()
+    p = await open(`d=${d}&n=500`); await p.locator('#find').fill('boxes'); await p.locator('[data-open]').first().click(); await p.getByRole('button', { name: 'Stop it for everybody' }).click(); await p.getByRole('button', { name: 'Yes, stop it' }).click(); const after = await p.locator('[data-page=file]').innerText()
+    ok(`${d}: after a stop the page says so everywhere`, /Nobody any more/.test(after) && /Nowhere any more/.test(after) && !/until|Ends in/.test(after)); await p.getByRole('button', { name: 'Rui Prado' }).last().click(); ok(`${d}: from a file that was found, to the person`, await p.inputValue('#find').catch(() => '') === '' && /Rui Prado/.test(await p.locator('h1').innerText())); await p.close()
+    p = await open(`d=${d}&persona=no`); const text = await p.locator('#app').innerText(); ok(`${d}: no name without the persona`, !/pier|Rui|House move/i.test(text) && /Send, encrypted file/.test(text)); await p.close()
+}
+await b.close(); console.log(bad.length ? [...new Set(bad)].join('\n') : `${n} checks, none wrong`); process.exit(bad.length ? 1 : 0)
