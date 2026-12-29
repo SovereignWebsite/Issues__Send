@@ -14,7 +14,7 @@
 - **28 marks of the table change.** 22 give another tool a circle that the article left empty, three more make an open circle full (Docusign for agents, passwd.page and Volta Notes for send it), one goes down (Proton Drive for open: the server is not), and two are ours
 - **Our own row loses two full circles:** keys and agents are on trial, on our own list
 - **Four sentences about us do not hold:** "one picture, all seven", "three of them are on trial" (more are), a sent picture that says who it is from (a normal one is not signed), and "our Sovereign Websites don't track at all"
-- **Three reviewers found the same one by themselves:** "If we stop tomorrow, a picture that you have still has everything in it" is true only when the file is inside the picture
+- **Seven reviewers found the same one, each by itself:** "If we stop tomorrow, a picture that you have still has everything in it" is true only when the file is inside the picture
 
 ## What is here
 
