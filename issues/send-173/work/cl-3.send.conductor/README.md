@@ -36,6 +36,8 @@ Local probes: tampering with every part of the label and the salt with a correct
 
 ## B. The five questions of #177
 
+**Is a passphrase of six words strong enough when somebody can try for ever.** The facts are in A4. Whether they are enough is for the three reviews of this issue and Dinis to decide together.
+
 **Is it fine that the length shows.** *Acceptable.* The seal protects the content, and the length gives no help in guessing the passphrase. It tells an onlooker roughly what kind of thing it is (a PIN against a long password). Filling up to a few fixed sizes inside the seal would hide it, at some cost in room; letters already do this.
 
 **Does it matter that nothing proves who sent it.** *Said clearly, and the checks that exist hold.* The cards and the pages say "Not sure who sent you this? Call them first" and "We cannot say who the sender is." The design's own note that AES-GCM does not commit to its key (one text could open to two secrets with two passphrases) does not matter while a picture goes to one person and is not used as proof. Where something is signed, the checks hold:
