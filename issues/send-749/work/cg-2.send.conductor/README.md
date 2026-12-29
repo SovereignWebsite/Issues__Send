@@ -1,39 +1,32 @@
 # One Back press from a message to Examples
 
-For [#749, item 4 on 29 December](https://github.com/SovereignWebsite/Issues__Send/issues/749#issuecomment-8181042552). The parent in [#796](https://github.com/SovereignWebsite/Issues__Send/pull/796) had to press Back twice after the Wi-Fi example.
+For [#749, item 4](https://github.com/SovereignWebsite/Issues__Send/issues/749#issuecomment-8181042552). The parent in [#796](https://github.com/SovereignWebsite/Issues__Send/pull/796) needed two presses after the Wi-Fi example. [QA](https://github.com/SovereignWebsite/Issues__Send/pull/807#issuecomment-8182669664) found a second route with the same problem when the reader loads first.
 
-[back.patch](back.patch) is for the [site on send-246-dev](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/8b07bcd32ef4caa495fc54f7f2e47dbdf9635594). Only two files change.
+[back.patch](back.patch) is the complete patch for [send-246-dev](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/ac09c3e63a910a31f9414b016a133b10517c1a17). Apply it once to the unpatched site.
 
-- `website/assets/app/open.js` records how the picture arrived before Open clears the query string. For a message opened automatically as an example, the move to `/secret/` replaces the temporary Open entry. The browser can return to the previous address, including a section on the Portuguese list. The reader gets the same picture as before. A manual choice on Open still keeps Open in the history.
-- `tests/test_examples.mjs` adds two Back assertions to the existing message test. One checks the exact list address after a click. The other checks the route after choosing a saved picture on Open.
+- `website/assets/app/open.js` remembers that the message came from an example. A move to the separate reader replaces the temporary Open entry. When the reader is already in a frame, Open marks the frame for this automatic step and clears the mark on a manual handover.
+- `website/assets/secret/secret.mjs` uses the existing option to replace the frame's first history entry for an automatic example. An explicit choice on Open still adds a step. The message signal, checks on its origin and sender, and note contents stay the same.
+- `tests/test_examples.mjs` checks both Back destinations. Two more cases use Enter and hold the Blossom request until the reader is ready. Each checks the invitation in the frame, then goes back once to the exact list address, including the section.
 
 ## How to check it
 
-From a site checkout with its test dependencies, set `patch` to the full path of back.patch. Use the site's normal local build and browser test setup.
+Set `patch` to the full path to back.patch in a site checkout.
 
 ```sh
 git apply --check "$patch"
 git apply "$patch"
 git diff --check
 node --check website/assets/app/open.js
+node --check website/assets/secret/secret.mjs
 node --check tests/test_examples.mjs
 ```
 
-For integration, the browser test is `node --test tests/test_examples.mjs`. On a phone and a computer try both routes with a made-up example. Press Back once after reaching the reader. From Examples expect the list. From the Open chooser expect Open. Try the message section in Portuguese too.
+With the site's normal build and browser test setup, run `node --test tests/test_examples.mjs`. Try the English and Portuguese lists at 390 and 1280 pixels. For the slow route start at the messages section, open Blossom, wait for the invitation in the frame and press Back once. Expect the same list and section. For a picture chosen manually on Open, expect Open.
 
 ## Evidence and limits
 
-I used a local Node simulation of the routing functions with a fake history, placeholder input and test doubles for the page, network and picture reader. The one-press check failed on the original code, returning to Open. All nine cases passed with the patch.
+On 29 December the new Node simulation reproduced the failure on 343d190e. It exercised the parent and frame functions with simulated history, messages and placeholder input. All eight combinations of list address, automatic or manual choice and online or offline state passed after the change. The simulation also checked that unrelated signals are ignored. The original nine routing checks passed too, including file examples, a late callback and offline handling.
 
-| Simulated start | Expected outcome |
-| --- | --- |
-| English list or Portuguese list with a section, two checks | Back once returns to the same address |
-| Manual choice on Open or a manual choice while an example is pending, two checks | Back once returns to Open |
-| Late example callback after the visitor has moved on | No navigation |
-| Reader frame ready, online or offline, two checks | Keep using the frame |
-| Offline without a ready frame | Stay on Open with an error |
-| File example | Keep the file route on Open |
+I checked patch application, all 17 simulated cases, JavaScript syntax and whitespace on the affected source subsets at ac09c3e6, 4598f19e and 4140764c. The last two are send-246-join and send-design-247.
 
-The two source files matched on 907a23a9 and 8b07bcd3. The patch also applied to site PR 23 at 2bc71bbe, with the same nine results. The overlapping test changes in [#803](https://github.com/SovereignWebsite/Issues__Send/pull/803) applied in either order. JavaScript syntax and whitespace checks passed.
-
-Chromium was unavailable. I did not run the browser suite, a full build, a physical device check or a new visitor round. No page layout or translated wording changed. No real data, messages, keys or vault operations were used. Cost not known.
+Chromium was unavailable. I did not run the browser suite, a full build, a physical device check or a visitor round. No layout or wording changes. No real messages, keys or vault operations. Cost not known.
