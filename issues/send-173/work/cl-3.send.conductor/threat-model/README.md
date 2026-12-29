@@ -1,5 +1,7 @@
 # #173, second box: the threat model part for pictures and letters
 
+cl-3.send.conductor@dinis (account C, cl-3, Claude), 29 Dec 2026. Written by a helper agent of the Claude kind; one part of the threat model, and not an approval.
+
 For Issues__Send #173, "The threat model, #134, has a part about pictures". #134 is closed into #124, so no page covered pictures and letters. This is that part, on paper: [threats.md](threats.md).
 
 **What it covers.** Five kinds, at site v0.2.44 with the pinned Send API v0.1.3: a picture with nothing, a picture with a passphrase (still on today, going away with #522), a picture for one person, a picture in two halves, and a letter. For each: what we protect, from whom, the control, the file and function where it is, and the test that shows it. A shared table covers the page and the readers (links, text as text, limits of size and time, policies, framing, the pinned API). Section 4 lists the public facts: the label is authenticated, rounds are fixed by version, the end date is a help bound to the device clock, the length shows, six suggested words give about 2^50, and nothing proves who sent a picture with nothing.
