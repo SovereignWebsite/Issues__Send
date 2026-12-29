@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-222: Build the product website: home, features, how it works, security, prices and help](../../README.md)<br>
 > **[Comment on issue #222](https://github.com/SovereignWebsite/Issues__Send/issues/222)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-222/)<br>
-> Pages: [work/cg-1.send.design/original-picture/README.md](../cg-1.send.design/original-picture/README.md) · [work/cg-2.send.conductor/first-file.md](../cg-2.send.conductor/first-file.md) · [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/report.md**
+> Pages: [work/cg-1.send.design/original-picture/README.md](../cg-1.send.design/original-picture/README.md) · [work/cg-1.send.design/sender-copy/README.md](../cg-1.send.design/sender-copy/README.md) · [work/cg-2.send.conductor/first-file.md](../cg-2.send.conductor/first-file.md) · [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/report.md**
 <!-- /nav -->
 
 - **Live version:** `{"version": "v0.2.44", "date": "2026-12-28"}` from https://send.sgit.ai/version.json, 29 Dec 2026.

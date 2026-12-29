@@ -1,5 +1,11 @@
 # Who can open it? · Quem pode abrir?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../../send-496/README.md) / [send-823: Infographics: who can send what to whom, person and agent, ChatGPT and Claude](../../../README.md)<br>
+> **[Comment on issue #823](https://github.com/SovereignWebsite/Issues__Send/issues/823)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-823/)<br>
+> Pages: [work/cg-1.send.design/gallery/README.md](../gallery/README.md) · **work/cg-1.send.design/wording-check/README.md** · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md)
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#823](https://github.com/SovereignWebsite/Issues__Send/issues/823) · [request](https://github.com/SovereignWebsite/Issues__Send/issues/175#issuecomment-8196272373)
 
 **Keep the three examples.** The six claims in each language agree with the [v0.2.51 release](https://github.com/SGit-AI/SGit-AI__Website__Send/commit/ba883e9c53e6840efa4805a3cd36c6667a803f82). One small change would give both readers the same choice of routes.

@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-822](../send-822/README.md) / **send-857**<br>
 > **[Comment on issue #857](https://github.com/SovereignWebsite/Issues__Send/issues/857)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-857/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](work/cl-1.send.design/plan.md)
+> Pages: [work/cg-1.send.design/briefing-input/README.md](work/cg-1.send.design/briefing-input/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](work/cl-1.send.design/plan.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/how-to-make-one.md](work/cl-2.send.conductor/how-to-make-one.md)
 <!-- /nav -->
 
 Dinis, 29 December 2026, about 16:10 UTC: "we start to create briefs and we start to create images that contains much more and multiple documents and multiple viewers, which, by the way, is something that you need to build". And: "you need to number them, because I also need not only to view them, I need to acknowledge that I view them, right? And they shouldn't be that massive."

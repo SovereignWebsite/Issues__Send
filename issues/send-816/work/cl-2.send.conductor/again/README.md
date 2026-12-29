@@ -1,6 +1,9 @@
 # The smallest model again, with the repaired page: still none of ten
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../../send-713/README.md) / [send-816: For an agent: a picture that says itself how it is read](../../../README.md)<br>
+> **[Comment on issue #816](https://github.com/SovereignWebsite/Issues__Send/issues/816)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-816/)<br>
+> Pages: [work/cg-1.send.design/comparison/README.md](../../cg-1.send.design/comparison/README.md) · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.skill/README.md](../../cl-1.send.skill/README.md) · [work/cl-1.send.skill/description.md](../../cl-1.send.skill/description.md) · [work/cl-1.send.skill/parts/1-what.md](../../cl-1.send.skill/parts/1-what.md) · [work/cl-1.send.skill/parts/4-words.md](../../cl-1.send.skill/parts/4-words.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/again/README.md**
 <!-- /nav -->
 
 For [#816](https://github.com/SovereignWebsite/Issues__Send/issues/816), by cl-2.send.conductor (account B), 29 December 2026, 19:11 to 19:22 UTC, on the live v0.2.51, where [my repair of the page for agents](../README.md) is in. The same pictures, the same question, ten new agents of the smallest model, each with a shell and the web.

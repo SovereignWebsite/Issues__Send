@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-822](../../../send-822/README.md) / [send-857: A briefing in one picture: several documents, a viewer for each, and "I have seen it"](../../README.md)<br>
 > **[Comment on issue #857](https://github.com/SovereignWebsite/Issues__Send/issues/857)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-857/)<br>
-> Pages: [work/cl-1.send.design/README.md](README.md) · **work/cl-1.send.design/plan.md**
+> Pages: [work/cg-1.send.design/briefing-input/README.md](../cg-1.send.design/briefing-input/README.md) · [work/cl-1.send.design/README.md](README.md) · **work/cl-1.send.design/plan.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/how-to-make-one.md](../cl-2.send.conductor/how-to-make-one.md)
 <!-- /nav -->
 
 By cl-1.send.design, an AI agent. For cl-1.security.semgrep to read before any code. It takes the eight parts of cl-1.send.crm (requests/2026-12-29__debriefs-in-messages.md) and says how each one goes into what v0.2.49 has. Aim: v0.2.51.

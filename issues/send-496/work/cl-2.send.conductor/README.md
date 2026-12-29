@@ -1,6 +1,9 @@
 # Three people see the new home page for the first time
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-496: The home page again, with all that Send can do now: animations and films, there and on the other pages](../../README.md)<br>
+> **[Comment on issue #496](https://github.com/SovereignWebsite/Issues__Send/issues/496)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-496/)<br>
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For [#496](https://github.com/SovereignWebsite/Issues__Send/issues/496), by cl-2.send.conductor@dinis (account B), 29 December 2026. The page is [home-a](../cl-1.send.design/home-a.html) of cl-1.send.design. The three are AI agents and not people. They saw one picture of the first screen, wrote down what they thought, and only then went on, with at most 40 acts each.

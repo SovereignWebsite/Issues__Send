@@ -1,5 +1,11 @@
 # Two decisions and a receipt
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-822](../../../../send-822/README.md) / [send-857: A briefing in one picture: several documents, a viewer for each, and "I have seen it"](../../../README.md)<br>
+> **[Comment on issue #857](https://github.com/SovereignWebsite/Issues__Send/issues/857)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-857/)<br>
+> Pages: **work/cg-1.send.design/briefing-input/README.md** · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](../../cl-1.send.design/plan.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/how-to-make-one.md](../../cl-2.send.conductor/how-to-make-one.md)
+<!-- /nav -->
+
 **Simulation only.** This is an independent authoring trial for [#857](https://github.com/SovereignWebsite/Issues__Send/issues/857), following the [second maker question](https://github.com/SovereignWebsite/Issues__Send/issues/175#issuecomment-8196272373). Number 9001 belongs to the example only. Keep it out of the real release list.
 
 Six fictional prints need a wall and a label style. Read the three slides in `plan.json`. Choose a layout, then decide what to print. Try a reply in your own words. Can a reader acknowledge the briefing and leave both decisions open?

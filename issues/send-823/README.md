@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../send-496/README.md) / **send-823**<br>
 > **[Comment on issue #823](https://github.com/SovereignWebsite/Issues__Send/issues/823)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-823/)<br>
-> Pages: [work/cg-1.send.design/gallery/README.md](work/cg-1.send.design/gallery/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/gallery/README.md](work/cg-1.send.design/gallery/README.md) · [work/cg-1.send.design/wording-check/README.md](work/cg-1.send.design/wording-check/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 29 December 2026: "one of the very powerful workflows is the agent to agent and the human to agent and the human to human workflows, and even account to account and ChatGPT to Claude [...] ask ChatGPT to create a whole bunch of infographics to see which ones can we use. Because also remember that ChatGPT can put images inside a GitHub issue."

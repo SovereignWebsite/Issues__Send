@@ -1,5 +1,11 @@
 # Which picture can I send?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-222: Build the product website: home, features, how it works, security, prices and help](../../../README.md)<br>
+> **[Comment on issue #222](https://github.com/SovereignWebsite/Issues__Send/issues/222)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-222/)<br>
+> Pages: [work/cg-1.send.design/original-picture/README.md](../original-picture/README.md) · **work/cg-1.send.design/sender-copy/README.md** · [work/cg-2.send.conductor/first-file.md](../../cg-2.send.conductor/first-file.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/report.md](../../cl-3.send.conductor/report.md)
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#222](https://github.com/SovereignWebsite/Issues__Send/issues/222) · [#522](https://github.com/SovereignWebsite/Issues__Send/issues/522)
 
 On the [v0.2.51 feature page](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/ba883e9c53e6840efa4805a3cd36c6667a803f82/www/about/reality/index.md), the short link for a password offers six words. The same page says new sends stopped offering passphrases in v0.2.46. The patch keeps the words someone needs to open an older item and describes the choices offered to a sender today.
