@@ -1,0 +1,298 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index aecda2f90..c9b8472a4 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -118,6 +118,11 @@ test('no word of a translation stands in code, in a page or in a test, and each
+         await v.context.close()
+     }
+ })
++test('what a first visitor found in Portuguese does not come back (Issues__Send #291): the sentences that the code shows are in the list, and the words that were put right stay so', { skip: skip('list') }, () => {
++    for (const en of ['Type or paste a password', 'a new vault']) assert.ok(WORDS[en] && WORDS[en] !== en, `"${en}" stands in English on /pt/send/ and on the use cases`)
++    const all = Object.values(WORDS).join('\n')
++    for (const fault of ['Como vai', 'Copia-a no chat', 'deram a deles', 'Junta-os aos']) assert.ok(!all.includes(fault), fault)
++})
+ test('the tool for a translator: a new sentence is found, with its file, and put there, sorted; a changed one is named; and what is wrong stops the build', { skip: skip('list') }, async () => {
+     const at = await mkdtemp(path.join(os.tmpdir(), 'lang-'))
+     try {
+@@ -150,6 +155,17 @@ test('a page with an address of its own: whole without JavaScript too, its links
+         await go(e.page, at); await oneLine(e.page, at, name); await e.context.close()
+     }
+ })
++test('a link that the code of a Portuguese page makes leads to the Portuguese page, also in a browser in English, and so does the message that asks a friend for a key (Issues__Send #291)', { skip: skip('way') }, async () => {
++    const EN = { ...PT, locale: 'en-GB' }, ready = page => page.waitForFunction(() => document.documentElement.lang === 'pt-PT' && globalThis.sgWords, null, { timeout: WAIT }).then(() => page.waitForTimeout(400))
++    const v = await visitor(EN), { page } = v; await go(page, '/pt/use-cases/for-one-person/'); await ready(page)
++    const asks = await page.inputValue('#ask-text'); assert.ok(asks.includes(`${origin}/pt/keys/`) && !asks.includes(`${origin}/keys/`), asks)
++    assert.equal(await page.getAttribute('#secret-text', 'placeholder'), pt('Type or paste a password'))
++    await go(page, '/pt/send/'); await page.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }); await ready(page); assert.equal((await page.textContent('#vault-pick option[value=new]')).trim(), pt('a new vault'))
++    await go(page, '/pt/keys/'); await ready(page); await page.click('#make-key'); await page.waitForSelector('#get-theirs a', { timeout: WAIT }); assert.equal(await page.getAttribute('#get-theirs a', 'href'), '/pt/contacts/')
++    await go(page, '/open/?lang=pt'); await ready(page); assert.equal(await page.getAttribute('#next-back a', 'href'), '/pt/send/'); assert.equal(await page.locator('a[href="/send/"], a[href="/keys/"], a[href="/contacts/"], a[href="/settings/"]').count(), 0, 'every link of ours on /open/ in Portuguese')
++    assert.deepEqual(v.faults, []); await v.context.close()
++    const e = await visitor({ locale: 'en-GB' }); await go(e.page, '/keys/'); await e.page.click('#make-key'); await e.page.waitForSelector('#get-theirs a', { timeout: WAIT }); assert.equal(await e.page.getAttribute('#get-theirs a', 'href'), '/contacts/', 'in English it is as it was'); await e.context.close()
++})
+ test('who has a browser in Portuguese is led to the Portuguese page, everybody else stays, and a choice is kept', { skip: skip('way') }, async () => {
+     const at = PAGES.whole[0], v = await visitor(PT), { page } = v, where = () => page.evaluate(() => location.pathname); await go(page, at + '?via=x#made-up'); await page.waitForURL('**/pt' + at + '?via=x#made-up', { timeout: WAIT })          // with the part after the #: on other pages it holds a key
+     await page.locator('footer [data-other]').click(); await page.waitForLoadState('networkidle'); assert.equal(await where(), at); await go(page, at); await page.waitForLoadState('networkidle'); assert.equal(await where(), at, 'English was chosen'); await page.locator('footer [data-other]').click(); await page.waitForURL('**/pt' + at + '**', { timeout: WAIT }); await go(page, at); await page.waitForURL('**/pt' + at, { timeout: WAIT })
+diff --git a/tests/test_lang_links.mjs b/tests/test_lang_links.mjs
+index de541c533..1bbbf8f33 100644
+--- a/tests/test_lang_links.mjs
++++ b/tests/test_lang_links.mjs
+@@ -25,6 +25,18 @@ test('in the main part of every Portuguese page: each link to an English-only pa
+         }
+     }
+ })
++test('in the foot of every Portuguese page too: each link to an English-only page of ours has the hint, and no other link has it (Issues__Send #291, a first visitor)', () => {
++    const foot = t => t.slice(t.indexOf('<footer'), t.indexOf('</footer>')); let marked = 0
++    for (const url of pages.whole) {
++        const t = foot(page('pt' + url)); assert.ok(t.length > 0, url)
++        for (const m of t.matchAll(/<a\s[^>]*href="(\/[^"?#]*)[^"]*"[^>]*>[\s\S]*?<\/a>( <span class="en-only">\(em inglês\)<\/span>)?/g)) {
++            const [, to, hint] = m, english = to.endsWith('/') && !pages.whole.includes(to) && !(to in pages.pages)
++            if (to.startsWith('/pt/') || !to.endsWith('/')) continue
++            assert.equal(!!hint, english, `${url}: ${m[0].slice(0, 120)}`); if (english) { assert.match(m[0], /hreflang="en"/); marked++ }
++        }
++    }
++    assert.ok(marked > 0, 'the foot has links to pages in English: about, articles, versions, privacy, policy')
++})
+ test('the menu of the site is left as it is', () => {
+     const t = page('pt/learn/security'), head = t.slice(0, t.indexOf('<main'))
+     assert.doesNotMatch(head, /<\/a> <span class="en-only">\(em inglês\)<\/span>/)
+diff --git a/tools/lang.py b/tools/lang.py
+index 4eca746fd..41d6b6482 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -36,12 +36,12 @@ def links(root=ROOT):
+ def write(out, root=ROOT):
+     """assets/lang/<language>/<page>.mjs, and card.mjs for the card creator. A module, because /secret/ may ask no server for anything, not even for its own words."""
+     made, value = '/* Made by tools/lang.py from website/lang/{}/. Do not edit. */\n', lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
+-    cards = []
++    cards, links = [], {'whole': whole(root), 'pages': [u for u in pages(root) if u not in whole(root)]}          # for the links that the code of a page makes: say.mjs does what link() of page_in does
+     for c in languages(root):
+         at, have, settings = out / 'assets' / 'lang' / c, files(c, root), read(folder(root) / c / 'settings.json'); at.mkdir(parents=True, exist_ok=True)
+         for url, names in pages(root).items():
+             words = {en: to for f in of(names, have) for en, to in have[f].items()}
+-            (at / f'{slug(url)}.mjs').write_text(made.format(c) + f"import {{ speak }} from '../say.mjs'\nspeak({value(settings)}, {value(words)})\n", encoding='utf-8')
++            (at / f'{slug(url)}.mjs').write_text(made.format(c) + f"import {{ speak }} from '../say.mjs'\nspeak({value(settings)}, {value(words)}, {value(links)})\n", encoding='utf-8')
+         card = folder(root) / c / 'card.json'
+         if card.exists(): (at / 'card.mjs').write_text(made.format(c) + f'export default {value({**read(card), "english": settings["english"]})}\n', encoding='utf-8'); cards.append([c, settings['name']])
+     (out / 'assets' / 'lang' / 'cards.mjs').write_text(f'/* Made by tools/lang.py: the languages that a card can have, besides English. */\nexport const CARDS = {value(cards)}\n', encoding='utf-8')
+@@ -96,7 +96,7 @@ def page_in(code, url, text, root=ROOT):
+             if tag == 'meta' and re.search(r'(?:name|property)="(?:description|og:title|og:description|og:image:alt|twitter:title|twitter:description|twitter:image:alt)"', piece): piece = re.sub(r'(\scontent=)"([^"]*)"', lambda x: f'{x[1]}"{said_(x[2], True)}"', piece)
+             if tag == 'a':
+                 href = re.search(r'\shref="(/[^"?#]*)', piece)
+-                if href and href[1].endswith('/') and href[1] not in whole(root) and href[1] not in pages(root) and any(t == 'main' for t, _ in at) and settings.get('english_only'):
++                if href and href[1].endswith('/') and href[1] not in whole(root) and href[1] not in pages(root) and any(t in ('main', 'footer') for t, _ in at) and settings.get('english_only'):
+                     piece = piece[:-1] + ' hreflang="en">' if 'hreflang=' not in piece else piece; english.append(len(at))          # its words stay; after it, the hint (#617)
+                 piece = re.sub(r'(\shref=)"(/[^"]*)"', link, piece)
+         if tag == 'html': piece = re.sub(r'lang="[^"]*"', f'lang="{settings["code"]}"', piece)
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 3b361b01a..7aceced0f 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -3,7 +3,7 @@
+  * The private key is made so that it can be copied out only for the backup, in this page's memory. What is kept (keystore.js)
+  * is the same key in a form that no page can take out again, outside an identity; in one, it can leave as a file (#605). The backup is locked with a passphrase before it is saved as a
+  * file. The private half and the words are never in storage as text, in an address, in a request or in a log. */
+-import { h, saveAs, copy, errorText, status, sure, forFriend } from './ui.js'
++import { h, saveAs, copy, errorText, status, sure, forFriend, ourPage } from './ui.js'
+ import { myKeys, leaves } from './keystore.js'
+ import { restoreForm } from './unlock.js'
+ import { compareLine } from './who.js'
+@@ -31,7 +31,7 @@ export async function firstKey(send) {
+     return myKeys.put({ fingerprint, privateKey, publicText: await send.keys.publicKeyText(publicKey), created: new Date().toISOString(), backup: false })
+ }
+ export async function myKey({ send, box, counted = () => {}, saved = () => {}, job = {}, given = null, identity = false, tabOnly = false, name = '' }) {          // identity: in an identity, no words and no backup step (#605)          // given: the backup of a key from /tools/key-pair/ (issue 415)
+-    const page = job.page ?? '/send/', address = location.origin + page
++    const page = job.page ?? '/send/', address = () => location.origin + ourPage(page)          // in the language of this page, when the message is made
+     let making = null                                                       // { pair, print, words }, only between making a key and its backup
+     const progress = h('p', { id: 'key-says', class: 'progress', role: 'status' })
+     const failed = e => status(progress, errorText(e), 'error')
+@@ -79,7 +79,7 @@ export async function myKey({ send, box, counted = () => {}, saved = () => {}, j
+         const named = identity && !job.message
+         const copyKey = button('secondary', 'Copy the key as text', () => copy(k.publicText, copyKey), { id: 'copy-key' })
+         const message = job.message && h('textarea', { id: 'ask-message', rows: 7, readonly: true, 'aria-label': 'The message to send' }), copyAll = button('', 'Copy the message', () => copy(message.value, copyAll), { id: 'copy-ask' })
+-        if (message) message.value = forFriend(`${job.message}\nSave this picture: it is my public key. Then choose it on this page:\n${address}`)
++        if (message) message.value = forFriend(`${job.message}\nSave this picture: it is my public key. Then choose it on this page:\n${address()}`)
+         return h('div', { class: 'card my-key', 'data-key': k.fingerprint },
+             named ? [h('h3', {}, 'Give this to people'), h('p', {}, 'It is your key, with your name on it. With it they can send you something that only you can open. It is not secret.'), withName()]
+                 : [h('h3', {}, message ? '1. Send them your public key' : 'Your public key'),
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index 4beca557f..f0e190f72 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -119,6 +119,8 @@ export function askFirst(at, done) { still(); asks.add({ at, done }); addEventLi
+ export const button = (text, onclick, kind = 'secondary', more = {}) => h('button', { class: kind ? `btn ${kind}` : 'btn', type: 'button', onclick, ...more }, text)
+ /** A line that is ready for somebody to send to a friend, in the language of the page: each line of it by itself (assets/lang/say.mjs). In English when the page is, or when the list does not have it. */
+ export const forFriend = text => text.split('\n').map(x => globalThis.sgWords?.(x) ?? x).join('\n')
++/** A page of ours in the language of this one: '/keys/' is '/pt/keys/' on a page in Portuguese, as tools/lang.py makes the links of a page (assets/lang/say.mjs). As it is in English. */
++export const ourPage = path => globalThis.sgPage?.(path) ?? path
+ /** A question of the browser itself, in the language of the page. It is not a part of the page, so say.mjs does not see it. */
+ export const sure = text => confirm(forFriend(text))
+ export const copyButton = (text, label, kind = 'secondary', more = {}) => { const b = button(label, () => copy(text, b), kind, more); return b }
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index 4e390f503..071d4ae57 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -1,6 +1,6 @@
+ /* who.js: "Who can open it?" on /send/, and on /keys/access-card/ without the first way. Whoever has the link or the picture, whoever also knows a passphrase, or one person with their key.
+  * read() gives what lock.js needs. The passphrase and the pasted key stay in this page: nothing here stores or sends them. */
+-import { $, $$, h, askFirst, button, copy, fileDrop, forFriend } from './ui.js'
++import { $, $$, h, askFirst, button, copy, fileDrop, forFriend, ourPage } from './ui.js'
+ import { recipientFrom } from './lock.js'
+ import { easy } from '../secret/given.mjs'
+ import { inPicture, isPicture } from './picture.js'
+@@ -148,7 +148,7 @@ export function whoCanOpen({ send, onChange, onEdit = () => {} }) {          //
+     }
+     box.addEventListener('input', () => { waiting = take() })
+     const message = $('#ask-text')
+-    const ask = () => { message.value = forFriend(ASK(`${location.origin}/keys/`)) }; ask(); document.addEventListener('sg-words', ask)          // the words of another language can come after this
++    const ask = () => { message.value = forFriend(ASK(`${location.origin}${ourPage('/keys/')}`)) }; ask(); document.addEventListener('sg-words', ask)          // the words of another language can come after this
+     $('#ask-copy').addEventListener('click', e => copy(message.value, e.currentTarget))
+ 
+     return {
+diff --git a/website/assets/lang/say.mjs b/website/assets/lang/say.mjs
+index e57f48d08..be86d77e2 100644
+--- a/website/assets/lang/say.mjs
++++ b/website/assets/lang/say.mjs
+@@ -1,13 +1,14 @@
+ /* say.mjs: puts the words of a page into another language (Issues__Send #554). It looks at what the page shows, also later, and changes the sentences that a list knows. The code of the pages
+  * stays as it is, and knows nothing of it. A sentence that the list does not have stays in English: tests/test_lang.mjs says which.
+  *
+- * What a sender wrote is never touched: THEIRS. Only texts and four attributes are changed, and never as HTML, so a list can put no element into a page. */
++ * What a sender wrote is never touched: THEIRS. Only texts and four attributes are changed, and never as HTML, so a list can put no element into a page. The fifth, href, is changed only
++ * from a path of ours to the same page in this language (ours()), never from what a list says (Issues__Send #291). */
+ const THEIRS = '#read-text, #secret-text, #words, #phrase, #pasted, #manual, #secret, #message, #block, #say-words, #ended-on, textarea, pre, code, script, style, [translate=no], #file-text, #file-markdown, #file-table table, #got strong, #zip-files strong, #zip-name, .zip-words, .zip-card-name, .zip-card-place, .zip-tile'
+ const NAMES = ['aria-label', 'placeholder', 'title', 'alt'], tidy = s => s.replace(/\s+/g, ' ').trim()
+ 
+ /** words: { 'English sentence': 'the other one' }. {} stands for what changes, for example a name or a number: 'Saved as {}.' A part of it can be a sentence of the list itself, but not where the
+- * other language has {!}: a name that the sender gave. part: what else to do with a part, for example with a date. */
+-export function say(code, words, part = x => x) {
++ * other language has {!}: a name that the sender gave. part: what else to do with a part, for example with a date. links: { whole, pages } of website/lang/pages.json, for the links of ours that the code makes (ours()). */
++export function say(code, words, part = x => x, links = {}) {
+     const exact = new Map(), patterns = []
+     for (const [en, to] of Object.entries(words)) if (en.includes('{}')) patterns.push([new RegExp('^' + en.split('{}').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), to, en.length, (en.match(/[A-Za-z]{2,}/g) ?? []).length < 2]); else exact.set(en, to)
+     /* loose: '{} of {}' is for '3 of 17', and not for half a sentence that happens to have an "of" in it */
+@@ -30,20 +31,36 @@ export function say(code, words, part = x => x) {
+         if (n.nodeType === 3) return put(n)
+         if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return
+         for (const a of NAMES) if (n.hasAttribute(a)) name(n, a)
++        if (n.tagName === 'A') link(n)
+         for (const c of n.childNodes) walk(c)
+     }
+-    const short = code.slice(0, 2); document.documentElement.lang = code; document.title = turn(document.title) ?? document.title; walk(document.body)
+-    new MutationObserver(list => { for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(walk); else if (m.type === 'characterData') put(m.target); else name(m.target, m.attributeName) })
+-        .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: NAMES })
++    const short = code.slice(0, 2), page = ours(short, location.pathname.startsWith(`/${short}/`) ? links : { whole: links.whole })          // a page that changes by itself got its language from the address or the browser, which the next one reads too; /secret/ and its doors stay as they are
++    /** A link of ours that the code made, or that a page in English has, goes to the page in this language: what tools/lang.py does to the links in the HTML of a page. Never one of a sender, or one to another language. */
++    function link(a) { const v = a.getAttribute('href'), now = v && page(v); if (now && now !== v && !theirs(a) && !a.matches('[hreflang], [data-lang], [data-other]')) a.setAttribute('href', now) }
++    document.documentElement.lang = code; document.title = turn(document.title) ?? document.title; walk(document.body)
++    new MutationObserver(list => { for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(walk); else if (m.type === 'characterData') put(m.target); else if (m.attributeName === 'href') link(m.target); else name(m.target, m.attributeName) })
++        .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: [...NAMES, 'href'] })
+     for (const a of document.querySelectorAll(`[data-lang][lang="${short}"]`)) { a.textContent = 'English'; a.lang = 'en'; a.href = '?lang=en' }
+-    globalThis.sgWords = turn; document.dispatchEvent(new Event('sg-words'))          // for a line that is ready to send to a friend: forFriend() of ui.js
++    globalThis.sgWords = turn; globalThis.sgPage = page; document.dispatchEvent(new Event('sg-words'))          // for a line that is ready to send to a friend: forFriend() of ui.js
+     return turn
+ }
+ 
++/** '/keys/' as a page in this language has it: '/pt/keys/' for a page with an address of its own in it, '/open/?lang=pt' for one that changes by itself, and as it is for any other.
++ * The same rule as link() in tools/lang.py. Only a path of ours, with one / at its start. */
++export function ours(short, { whole = [], pages = [] } = {}) {
++    return href => {
++        const m = /^(\/(?!\/)[^?#]*)(\?[^#]*)?(#.*)?$/.exec(href); if (!m) return href
++        const [, path, query = '', hash = ''] = m
++        if (whole.includes(path)) return `/${short}${path}${query}${hash}`
++        if (pages.includes(path) && !/[?&]lang=/.test(query)) return `${path}${query ? query + '&' : '?'}lang=${short}${hash}`
++        return href
++    }
++}
++
+ /** A date inside a sentence: 'Saturday 2 January 2027, 19:30' is 'sábado, 2 de janeiro de 2027, 19:30'. s: the settings of a language, website/lang/<language>/settings.json. */
+ export function dates({ days, months, date }) {
+     const form = new RegExp(`(?:(${Object.keys(days).join('|')}) )?\\b(\\d{1,2}) (${Object.keys(months).join('|')})\\b(?: (\\d{4}))?(?: at (?=\\d))?`, 'g')
+     return s => s.replace(form, (all, d, n, m, y) => `${d ? date.day.replace('{}', () => days[d]) : ''}${date.month.replace('{1}', n).replace('{2}', () => months[m])}${y ? date.year.replace('{}', y) : ''}${/ at $/.test(all) ? date.at : ''}`)
+ }
+ /** What each module of tools/lang.py calls: this language, when the page is there. */
+-export function speak(settings, words) { const go = () => say(settings.code, words, dates(settings)); if (document.body && document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go) }
++export function speak(settings, words, links) { const go = () => say(settings.code, words, dates(settings), links); if (document.body && document.readyState !== 'loading') go(); else addEventListener('DOMContentLoaded', go) }
+diff --git a/website/assets/tools/hand-on.mjs b/website/assets/tools/hand-on.mjs
+index 8ee38a999..b1ec9edb0 100644
+--- a/website/assets/tools/hand-on.mjs
++++ b/website/assets/tools/hand-on.mjs
+@@ -9,7 +9,7 @@
+  *
+  * What goes on to another page goes as the note of this tab (../secret/pass-on.mjs and ../for.js): one tab, one minute, read once, never in an address.
+  * Nothing here sends anything: the pages of the tools refuse every connection (their policy), and tests/test_tools.mjs proves it. */
+-import { h, saveAs, askFirst } from '../app/ui.js'
++import { h, saveAs, askFirst, ourPage } from '../app/ui.js'
+ import { keepCard } from '../secret/live.mjs'
+ import { ROOM } from '../secret/carry.mjs'
+ import { randomWords } from '../secret/api.mjs'
+@@ -137,7 +137,7 @@ async function keyOf(file) {
+ /** false: this browser keeps no notes, and nothing was left. */
+ export function toKeys(sealed) {
+     if (!leaveNote(sealed, 'backup')) return false
+-    location.href = '/keys/'; return true
++    location.href = ourPage('/keys/'); return true
+ }
+ 
+ const pem = der => `-----BEGIN PUBLIC KEY-----\n${btoa(String.fromCharCode(...der)).replace(/.{64}/g, '$&\n').trim()}\n-----END PUBLIC KEY-----`
+diff --git a/website/lang/pt/keys-mine.json b/website/lang/pt/keys-mine.json
+index 42c755223..3864ca690 100644
+--- a/website/lang/pt/keys-mine.json
++++ b/website/lang/pt/keys-mine.json
+@@ -3,13 +3,13 @@
+  "1. Write these words down,": "1. Escreve estas palavras num papel,",
+  "2. Save the backup file,": "2. Guarda o ficheiro da cópia de segurança,",
+  "2. Send this message with it": "2. Envia esta mensagem com ela",
+- "Add them to your contacts": "Junta-os aos teus contactos",
++ "Add them to your contacts": "Junta-a aos teus contactos",
+  "An older key": "Uma chave mais antiga",
+  "Bring another key back from a backup": "Trazer outra chave de volta de uma cópia de segurança",
+  "Copy the key as text": "Copiar a chave em texto",
+  "Delete the key {} from this browser?": "Apagar a chave {!} deste navegador?",
+  "Delete this key": "Apagar esta chave",
+- "Did they give you theirs?": "Já te deram a deles?",
++ "Did they give you theirs?": "Já te deram a chave deles?",
+  "Did you swap keys with them? Then compare the number beside their name in": "Trocaram chaves? Então comparem o número ao lado do nome dessa pessoa nos",
+  "Give this picture to people, or to an AI. With it they can send you something that only you can open. It can only encrypt, so it is not secret.": "Dá esta imagem a pessoas, ou a uma IA. Com ela podem enviar-te uma coisa que só tu consegues abrir. Só serve para encriptar, por isso não é segredo.",
+  "Give this to people": "Dá isto às pessoas",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 6dff9ea72..dd9db9495 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -16,7 +16,7 @@
+  "Encrypted in your browser, before it leaves your device.": "Encriptado no teu navegador, antes de sair do teu aparelho.",
+  "For one file of up to 100 MB. Anyone with its address can fetch the encrypted file, and only the key opens it. It stays there until you remove it: this way has no end date and no limit on downloads.": "Para um ficheiro até 100 MB. Quem tiver o endereço pode ir buscar o ficheiro encriptado, e só a chave o abre. Fica lá até o tirares: desta maneira não há data de fim nem limite de vezes.",
+  "Google treats Send and some other sites of ours as one app: each of them can see the files that the others made in your Drive. Send changes and deletes only the files that it made.": "Para o Google, o Send e alguns outros sites nossos são uma só aplicação: cada um consegue ver os ficheiros que os outros fizeram no teu Drive. O Send só muda e apaga os ficheiros que ele próprio fez.",
+- "How it goes": "Como vai",
++ "How it goes": "Como enviar",
+  "How to get a key": "Como obter uma chave",
+  "I have a key": "Tenho uma chave",
+  "In a vault, which keeps every version. You can add files later. Several files go in one by one, and not as a zip": "Num cofre, que guarda todas as versões. Podes juntar ficheiros mais tarde. Vários ficheiros entram um a um, e não como zip",
+@@ -51,6 +51,7 @@
+  "Through Send": "Pelo Send",
+  "To send a file you need an access key.": "Para enviar um ficheiro precisas de uma chave de acesso.",
+  "Two pictures, for two different chats": "Duas imagens, para duas conversas diferentes",
++ "Type or paste a password": "Escreve ou cola uma palavra-passe",
+  "Use your own Google Drive": "Usar o teu próprio Google Drive",
+  "What Send can see": "O que o Send consegue ver",
+  "What Send can see in your Drive:": "O que o Send consegue ver no teu Drive:",
+@@ -62,6 +63,7 @@
+  "Whoever has the picture and a passphrase": "Quem tiver a imagem e as palavras secretas",
+  "You have no contacts yet. There are": "Ainda não tens contactos. Há",
+  "Your browser encrypts the file, then saves it in your Google Drive. Google holds the encrypted file. We never have it.": "O teu navegador encripta o ficheiro, e depois guarda-o no teu Google Drive. O Google fica com o ficheiro encriptado. Nós nunca o temos.",
++ "a new vault": "um cofre novo",
+  "agents that you can add now": "agentes que podes juntar já",
+  "as often as they like": "as vezes que quiserem",
+  "coming": "em breve",
+diff --git a/website/lang/pt/send-ways.json b/website/lang/pt/send-ways.json
+index 7de84fc0d..1b57449fa 100644
+--- a/website/lang/pt/send-ways.json
++++ b/website/lang/pt/send-ways.json
+@@ -13,7 +13,7 @@
+  "Choose another picture": "Escolher outra imagem",
+  "Choose better words for the passphrase": "Escolhe melhores palavras secretas",
+  "Choose the person first": "Escolhe primeiro a pessoa",
+- "Copy it in the chat, and paste it here": "Copia-a no chat, e cola-a aqui",
++ "Copy it in the chat, and paste it here": "Copia-a do chat e cola-a aqui",
+  "Did somebody send you this picture?": "Alguém te enviou esta imagem?",
+  "Encrypt something for them": "Encriptar alguma coisa para essa pessoa",
+  "For {}, a test agent.": "Para {!}, um agente de teste.",
