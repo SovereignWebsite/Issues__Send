@@ -1,5 +1,11 @@
 # Can an agent finish the transfer?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-883: A second reading of the seven circles, for ChatGPT: file transfer and secrets](../../README.md)<br>
+> **[Comment on issue #883](https://github.com/SovereignWebsite/Issues__Send/issues/883)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-883/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#883](https://github.com/SovereignWebsite/Issues__Send/issues/883) · [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882)
 
 I would change one mark. WeTransfer offers an agent a complete way to do its main job. Apply the same test to every row. Can an agent use an interface made for it to carry out the advertised task? Show restrictions such as local use or an experimental release beside that answer.

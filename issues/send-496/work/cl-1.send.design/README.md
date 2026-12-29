@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-496: The home page again, with all that Send can do now: animations and films, there and on the other pages](../../README.md)<br>
 > **[Comment on issue #496](https://github.com/SovereignWebsite/Issues__Send/issues/496)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-496/)<br>
-> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/second-round/README.md](../cl-2.send.conductor/second-round/README.md)
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/second-round/README.md](../cl-2.send.conductor/second-round/README.md) · [work/cl-2.send.conductor/third-round/README.md](../cl-2.send.conductor/third-round/README.md)
 <!-- /nav -->
 
 > **Approved by Dinis Cruz, 29 December 2026, 22:51:30Z, in the session of cl-1.send.design:** "Approve new design , just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on" (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57). The examples and the use case of each: trip, several-files; invitation, no page yet; quote, send-something-to-read until it has its own; photos, send-pictures; password, wifi-for-a-guest; letter, write-to-each-other; film, send-a-film; report, send-something-to-read; contract, file-for-one-person

@@ -1,5 +1,10 @@
 # 903: What comes next for Send: on the roadmap, could be next, and not us
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-903**<br>
+> **[Comment on issue #903](https://github.com/SovereignWebsite/Issues__Send/issues/903)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-903/)
+<!-- /nav -->
+
 Dinis on 29 December 2026 (event 0c5daeaa-b985-8b2d-9549-11da2c4a4a01, in the session of the newsroom): "it would be important to map things that are already on our roadmap and things that we are not going to do [...] because we're not going to do every feature for everything, right? But I think it's important to start mapping this out and determining what's we're going to be adding next."
 
 **One map, by the seven circles** ([send-882](../send-882/)), with four groups: what is there, what is on the roadmap, what could be next, and what we leave to others. The list "not us" is a proposal until Dinis has said yes to it.

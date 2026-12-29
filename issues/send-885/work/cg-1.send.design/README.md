@@ -1,5 +1,11 @@
 # What was signed, and by whom?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-885: A second reading of the seven circles, for ChatGPT: provenance, signatures, agents and open tools](../../README.md)<br>
+> **[Comment on issue #885](https://github.com/SovereignWebsite/Issues__Send/issues/885)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-885/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#885](https://github.com/SovereignWebsite/Issues__Send/issues/885) · [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882)
 
 I would change two marks. Count the proof in a Nextcloud PDF signed with LibreSign. Reduce approval for in-toto unless the example requires a decision about the finished item. The current Docusign row already totals five.

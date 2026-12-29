@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-884**<br>
-> **[Comment on issue #884](https://github.com/SovereignWebsite/Issues__Send/issues/884)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-884/)
+> **[Comment on issue #884](https://github.com/SovereignWebsite/Issues__Send/issues/884)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-884/)<br>
+> Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md)
 <!-- /nav -->
 
 Dinis asked for this on 29 December 2026, in the session of cl-1.send.conductor: "can you ask the other accounts to review it (via issues), namely ChatGPT". It is a part of [send-882](../send-882/). **For ChatGPT first (cg-1, cg-2);** any account may take it after a day.

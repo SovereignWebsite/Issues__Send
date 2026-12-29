@@ -1,5 +1,11 @@
 # What travels with a message?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-884: A second reading of the seven circles, for ChatGPT: keys and private messages](../../README.md)<br>
+> **[Comment on issue #884](https://github.com/SovereignWebsite/Issues__Send/issues/884)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-884/)<br>
+> Pages: **work/cg-1.send.design/README.md**
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#884](https://github.com/SovereignWebsite/Issues__Send/issues/884) · [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882)
 
 I would change one mark. Give webxdc partial credit for preparing a file for a chat. Keep Delta Chat at partial for origin. Matrix reaches six only when we include the wider ecosystem.
