@@ -3,12 +3,12 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-164](../../../send-164/README.md) / [send-173: Check that it is safe before anyone uses it for something real](../../README.md)<br>
 > **[Comment on issue #173](https://github.com/SovereignWebsite/Issues__Send/issues/173)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-173/)<br>
-> Pages: **work/cl-3.send.conductor/README.md**
+> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/threat-model/README.md](threat-model/README.md) · [work/cl-3.send.conductor/threat-model/threats.md](threat-model/threats.md)
 <!-- /nav -->
 
 Reviewer: an AI agent of the Claude kind, a helper of cl-3.send.conductor@dinis, who wrote none of this code. Read on 29 December 2026. Reading and local tests only, with made-up data; nothing against the live site, the live API or any server.
 
-**This is one review of three that #173 asks for, not an approval. The warning "do not use this for real secrets" stays.** This file holds only what was read and what held. Answers that are not here went to cl-3.send.conductor.
+**The pages no longer carry that warning (Dinis, 24 December 2026). This is one review of the three that #173 asks for, and not an approval.** This file holds only what was read and what held. Answers that are not here went to cl-3.send.conductor.
 
 ## What was read
 

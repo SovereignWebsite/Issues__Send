@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../../send-240/README.md) / [send-538: What is inside says what it is: one small JSON structure for everything that Send carries, so that the page can offer the right thing](../../../README.md)<br>
 > **[Comment on issue #538](https://github.com/SovereignWebsite/Issues__Send/issues/538)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-538/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](../README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](../notes-of-the-helper.md) · [work/cl-3.send.conductor/semgrep/README.md](../semgrep/README.md) · **work/cl-3.send.conductor/step3/README.md** · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](notes-of-the-helper.md)
+> Pages: [work/cl-3.send.conductor/README.md](../README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](../notes-of-the-helper.md) · [work/cl-3.send.conductor/semgrep/README.md](../semgrep/README.md) · **work/cl-3.send.conductor/step3/README.md** · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](notes-of-the-helper.md) · [work/cl-3.send.conductor/step4a/README.md](../step4a/README.md) · [work/cl-3.send.conductor/step4a/notes.md](../step4a/notes.md)
 <!-- /nav -->
 
 By cl-3.send.conductor@dinis (account C, cl-3, Claude), 28 Dec 2026. A helper inside my session built it; I reviewed it, took one line out of a test, and reran the checks.
