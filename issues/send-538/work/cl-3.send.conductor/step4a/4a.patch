@@ -395,10 +395,10 @@ index 000000000..4a561ea11
 +})
 diff --git a/tests/test_vault_key.mjs b/tests/test_vault_key.mjs
 new file mode 100644
-index 000000000..d7a27b09f
+index 000000000..619be22b4
 --- /dev/null
 +++ b/tests/test_vault_key.mjs
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,216 @@
 +#!/usr/bin/env node
 +/* test_vault_key.mjs: a vault key in a secret (Issues__Send #538 step 4a, #536). A secret with the template SAYS whose text is a vault key, sgit.vault-key/1 with
 + * key, server, name and note, opens on /open/ (in the frame of the page for secrets) and on /secret/ as a card: what it is, its name, server and note as text,
@@ -559,6 +559,60 @@ index 000000000..d7a27b09f
 +    assert.equal(await textOf(f, '#vault-key-title'), pt(LINES.title)); assert.equal(await textOf(f, '#vault-key-anyone'), pt(LINES.picture)); assert.equal(await textOf(f, '#vault-key-note'), note)
 +    await f.click('#vault-key-show'); assert.equal(await textOf(f, '#vault-key-show'), pt(LINES.cover)); assert.equal(await textOf(f, '#vault-key-text'), KEY)
 +    await f.click('#vault-key-show'); await look(f, 'vault key, in Portuguese, 390 px')
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++const MINE_WORDS = 'harbour violet pencil meadow copper drift'
++let mine
++before(async () => {
++    const { publicKey, privateKey } = await send.keys.makeKeyPair()
++    mine = { publicKey, backup: Buffer.from(await send.keys.backupKey({ privateKey, passphrase: MINE_WORDS })) }
++}, { timeout: WAIT })
++/** A secret sealed for one person, opened on /open/ in a browser where that person's key is brought back from its backup. */
++async function forMe(v, text) {
++    const sealedForMe = await seal({ text, template: 'says', opens: 'person', to: mine.publicKey, endsAt: new Date(Date.now() + DAY) })
++    await toOpen(v.page); await give(v.page, 'paste', toText(sealedForMe))
++    await v.page.waitForSelector('#no-key', { timeout: WAIT })
++    await v.page.setInputFiles('#backup-file', { name: 'backup.txt', mimeType: 'text/plain', buffer: mine.backup })
++    await v.page.fill('#backup-phrase', MINE_WORDS); await v.page.click('.ask button[type=submit]')
++    await v.page.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    return v.page
++}
++
++test('a vault key for one person, opened on /open/ with this browser\'s key: the card, the key out of sight until Show the key, no line about others, and Close it', async () => {
++    const v = await visitor(), name = 'The Ferncombe drafts', note = 'For you alone'
++    const page = await forMe(v, vaultText({ name, note }))
++    assert.equal(new URL(page.url()).pathname, '/open/')
++    assert.equal(await textOf(page, '#vault-key-title'), LINES.title); assert.ok(await inSight(page, '#vault-key-title'))
++    assert.equal(await textOf(page, '#vault-key-can'), LINES.change); assert.ok(await inSight(page, '#vault-key-can'))
++    for (const [at, want] of [['#vault-key-name', name], ['#vault-key-server', SERVER], ['#vault-key-note', note]]) { assert.equal(await textOf(page, at), want, at); assert.ok(await inSight(page, at), at) }
++    assert.equal(await page.locator('#vault-key-anyone').count(), 0, 'no line about others')
++    assert.ok(!(await page.innerText('body')).includes('Anybody who has'), 'no line about whoever has the picture')
++    assert.ok(!(await inSight(page, '#vault-key-text')), 'the key is out of sight at first'); assert.equal(await textOf(page, '#vault-key-text'), '')
++    assert.ok(!(await page.innerText('body')).includes(SECRET)); assert.ok(!(await page.content()).includes(SECRET))
++    assert.equal(await textOf(page, '#vault-key-show'), LINES.show); assert.ok(await inSight(page, '#close-secret'))
++    await look(page, 'vault key for one person, opened on /open/')
++    await page.click('#vault-key-show')
++    assert.ok(await inSight(page, '#vault-key-text'), 'Show the key: in sight'); assert.equal(await textOf(page, '#vault-key-text'), KEY); assert.equal(await textOf(page, '#vault-key-show'), LINES.cover)
++    assert.ok(!page.url().includes(SECRET), 'not in the address'); assert.ok(!(await page.title()).includes(SECRET), 'not in the title')
++    assert.ok(!(await kept(page.mainFrame())).includes(SECRET), 'nothing is stored')
++    assert.deepEqual(v.sent.filter(r => r.includes(SECRET)), [], 'no request has it')
++    await look(page, 'vault key for one person, shown')
++    await page.click('#close-secret')
++    await page.waitForFunction(() => !document.querySelector('#vault-key'), null, { timeout: WAIT })
++    assert.match(await page.innerText('body'), /Closed\. This page kept nothing\./)
++    assert.ok(!(await page.content()).includes(SECRET), 'gone from the page')
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('a vault key for one person: Copy the key copies it, and the key stays out of sight', async () => {
++    const v = await visitor({ clipboard: true }), page = await forMe(v, vaultText())
++    await page.click('#vault-key-copy')
++    await page.waitForFunction(w => document.querySelector('#vault-key-status').textContent === w, LINES.copied, { timeout: WAIT }); assert.ok(await inSight(page, '#vault-key-status'))
++    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), KEY)
++    assert.ok(!(await inSight(page, '#vault-key-text')), 'copied without being shown'); assert.ok(!(await page.innerText('body')).includes(SECRET))
++    assert.equal(await page.locator('#vault-key-anyone').count(), 0)
++    assert.ok(!(await kept(page.mainFrame())).includes(SECRET)); assert.deepEqual(v.sent.filter(r => r.includes(SECRET)), [])
 +    assert.deepEqual(v.faults, []); await v.context.close()
 +})
 diff --git a/website/assets/app/open.js b/website/assets/app/open.js

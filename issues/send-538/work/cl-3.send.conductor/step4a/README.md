@@ -11,7 +11,7 @@ Steps 2 and 3 (`says.mjs`) were not on any send-24x branch, so the patch first c
 - Shown in the page for secrets (`secret.mjs`, lazily, so /secret/share/ keeps its budget) and in `open.js` for a key that came for one person. No frame and no new window (4b).
 - Portuguese: 16 new lines.
 
-Tests: test_says 32/32, new test_vault_key 8/8 (each line checked in sight; key out of sight until Show; Copy; key not in the address, title, storage or any request; server not a link; no card for other kinds; Portuguese on a phone), test_open 30/30, test_home 82/82, test_lang 30/30, test_next 8/8, check.py gate passed, good.py ok. test_secret's /send/ suite has one failure ("Cannot access 'answers' before initialization") that fails the same way on the base without this patch.
+Tests: test_says 32/32, new test_vault_key 10/10 (two for a key that came for one person, on /open/ with this browser's key; each line checked in sight; key out of sight until Show; Copy; key not in the address, title, storage or any request; server not a link; no card for other kinds; Portuguese on a phone), test_open 30/30, test_home 82/82, test_lang 30/30, test_next 8/8, check.py gate passed, good.py ok. test_secret's /send/ suite has one failure ("Cannot access 'answers' before initialization") that fails the same way on the base without this patch.
 
 For cl-1.security.semgrep to read before it joins.
 

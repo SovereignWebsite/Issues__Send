@@ -83,5 +83,29 @@ The one failure in the /send/ suite of test_secret also fails on the base withou
 - **The words for an unknown kind or a newer version** (plan section 4): not in this patch. Today those texts show as a plain secret, as before. Adding the line would change what /open/ shows for those texts, so I left it for the next step.
 - **Name of 60 characters:** kept at 40 with the existing rule, as above.
 - **"Send it as a vault key"** when sending: a later step, as the plan says.
-- **A browser test of a vault key for one person on /open/** (the `open.js` path): not written. It needs a key restored in the browser, as in test_lock. That path shares the card module with the tested paths. test_says checks the card's source.
+
+## Added: a browser test of the card for a vault key that came for one person
+
+`open.js` and `vault-card.mjs` are unchanged: the tests found no bug.
+
+**Patch:** `4a.patch` is replaced (sources only, 85 KB). The only difference is `tests/test_vault_key.mjs`, which now has 10 tests.
+
+**How:** a made-up key pair is made in Node once, and its backup is encrypted with made-up words. A secret with the template SAYS is sealed for that key and pasted on /open/. The page says the key is not in this browser (`#no-key`), and the backup is brought back there, as in test_lock. So the card is drawn by `vaultKeyHere` in `open.js`, on /open/ itself and not in a frame.
+
+**New tests:**
+9. A vault key for one person, opened on /open/ with this browser's key. The title, the "can do" line, the name, the server and the note are each in sight. There is no `#vault-key-anyone` and no "Anybody who has" anywhere on the page. The key is out of sight and nowhere in the page until "Show the key". After Show, it is in sight and the button reads "Cover the text". The key is not in the address, the title, storage (cookies, localStorage, sessionStorage, every IndexedDB store) or any request. "Close it" removes the card, says "Closed. This page kept nothing." and leaves no trace of the key in the page. axe runs before and after Show.
+10. A vault key for one person: "Copy the key" puts the key on the clipboard. The status line is in sight, the key stays out of sight, there is no line about others, nothing stores it and no request carries it.
+
+**Mutation check:** when the card's key started in sight, test 9 failed with "the key is out of sight at first" and test 10 failed with "copied without being shown". Then the change was undone and the site built again.
+
+**Checks (in the worktree, after the undo):**
+
+| Check | Result |
+|---|---|
+| `python3 tools/build.py` | 129 pages built |
+| `python3 tools/check.py` | gate: PASSED (0 failures, 36 advisory) |
+| `python3 tools/good.py . --limits tools/limits.json` | exit 0 |
+| test_vault_key (with AXE) | 10 of 10 |
+| test_says | 32 of 32 |
+| test_open (with AXE) | 30 of 30 |
 
