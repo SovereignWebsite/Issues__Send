@@ -1,4 +1,4 @@
-"""A key page, version 1.1.2: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
+"""A key page, version 1.1.2 (with READ_ORDER): write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
 
 This is the format of README.md written as code, so that the made-up pages in test_keypage.py can prove that each rule
 refuses what it should. It is not code for the site (security, point 10). It needs Python 3 and `cryptography`.
@@ -338,6 +338,22 @@ def next_look(contact, now, rnd=random.random):
     if contact.page is not None:
         due = min(due, contact.page.fresh_until)
     return max(due, now)
+
+
+# The order of the checks in read(), written once (1.1.2, security). A change must keep this order, and the list in README.md.
+READ_ORDER = (
+    "0. no compared card for this person: nothing to read",
+    "1. the format (parse): size, version, flags, lengths, dates, uses, ends, labels, keys listed once",
+    "2. the signatures (parse): signers on the page and in use, once each, in one order, low s, each one good",
+    "3. the place: where it was fetched from, and the place of the compared card",
+    "4. the page id",
+    "5. for whom: me, or everybody",
+    "6. the number: not lower, not the same with another page, at most 1,000,000 on a first page, a jump of at most 1,000",
+    "7. the chain: previous names the page seen before, when the number is one higher",
+    "8. a key that the reader knows, in use, signed it (A, H)",
+    "9. nothing taken back: keys, ends, uses and dates, or an end in the list of ends",
+    "10. the cards: a key with a card matches it",
+)
 
 
 def read(data, fetched_from, my_card_id, contact, now):

@@ -901,5 +901,37 @@ class V112(unittest.TestCase):
         self.assertIn("not in the list of ends", str(e.exception))
 
 
+class ReadOrder(unittest.TestCase):
+    """READ_ORDER: when a page fails two checks, the sentence is the one of the earlier check."""
+
+    def test_the_number_comes_before_a_known_signer(self):
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry(), ana.phone.entry(label="phone")], [ana.laptop]))
+        take(ana, c, ana.page([ana.laptop.entry(), ana.phone.entry(label="phone")], [ana.laptop]))
+        mal = Card()                                           # an older number, and signed by a key Rui does not know
+        with self.assertRaises(kp.Refused) as e:
+            take(ana, c, ana.page([ana.laptop.entry(), ana.phone.entry(label="phone"), mal.entry()], [mal], sequence=1))
+        self.assertIn("older than one you have already seen", str(e.exception))
+
+    def test_the_chain_comes_before_a_known_signer(self):
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry()], [ana.laptop]))
+        mal = Card()
+        with self.assertRaises(kp.Refused) as e:
+            take(ana, c, ana.page([ana.laptop.entry(), mal.entry()], [mal], previous=os.urandom(32)))
+        self.assertIn("does not follow", str(e.exception))
+
+    def test_a_known_signer_comes_before_nothing_taken_back(self):
+        ana = Ana(); c = rui_knows(ana)
+        take(ana, c, ana.page([ana.laptop.entry(), ana.phone.entry(label="phone")], [ana.laptop]))
+        mal = Card()                                           # drops the phone key, and is signed by Mal alone
+        with self.assertRaises(kp.Refused) as e:
+            take(ana, c, ana.page([ana.laptop.entry(), mal.entry()], [mal]))
+        self.assertIn("not signed by a key that you know", str(e.exception))
+
+    def test_the_list_in_the_code_has_ten_checks_after_the_first(self):
+        self.assertEqual([x.split(".")[0] for x in kp.READ_ORDER], [str(i) for i in range(11)])
+
+
 if __name__ == "__main__":
     unittest.main()
