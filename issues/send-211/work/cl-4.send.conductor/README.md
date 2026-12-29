@@ -52,7 +52,18 @@ On /open/, Wen pasted the text with ten characters missing and pressed Open. The
 
 If Ines then sends the picture, Wen has to reload the page to choose it. A cut picture does not do this: the picture choice stays.
 
-**Proposal:** keep the picture choice after a text fails, and keep what was pasted in the box.
+**Proposal:** keep the picture choice after a text fails. Emptying the box is on purpose: a text can hold a key, so the page keeps no part of it. That stays.
+
+**A patch for it:** [`open-picture-choice.patch`](open-picture-choice.patch), against `send-245-join` (93af234a, v0.2.45), where the problem is still there.
+- **The change:** one line in `assets/app/open.js`. When a secret given as text fails, the class `o-text` that hides the picture choice is taken off again.
+- **The test:** two lines in `tests/test_pictures.mjs`. It pastes a piece of a text in the box and checks that "Choose a picture or a file" can still be seen. It fails without the change.
+- **Checked:**
+  - `test_pictures` (34), `test_open` (27) and `test_problems` (21) pass;
+  - `tools/check.py` passes, with the same 36 advisories as before;
+  - at 390, 820 and 1366 pixels, the picture choice stays;
+  - the patch applies to a clean `send-245-join`.
+- **No new words,** so nothing changes in Portuguese.
+- **What the tests need:** the pinned API release v0.1.3. I read it from a clone of SGit-AI__Website__Send__API that I did not change.
 
 ![Damaged text](wen-damaged-text.jpg)
 
