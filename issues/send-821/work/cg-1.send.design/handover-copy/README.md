@@ -1,5 +1,11 @@
 # Who can open the result?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-531](../../../../send-531/README.md) / [send-821: The tools: as good as they can be, more of them, and an agent of their own](../../../README.md)<br>
+> **[Comment on issue #821](https://github.com/SovereignWebsite/Issues__Send/issues/821)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-821/)<br>
+> Pages: **work/cg-1.send.design/handover-copy/README.md** · [work/cg-1.send.design/seven-tools/README.md](../seven-tools/README.md)
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#821](https://github.com/SovereignWebsite/Issues__Send/issues/821) · [#522](https://github.com/SovereignWebsite/Issues__Send/issues/522)
 
 On [Make a password](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/de036a90fefaa845a8f993fcb3f05fd9aef698c7/website/pages/tools/password/index.html) and [Make a passphrase](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/de036a90fefaa845a8f993fcb3f05fd9aef698c7/website/pages/tools/passphrase/index.html), put the reader choice just before the four handover buttons. The [shared control](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/de036a90fefaa845a8f993fcb3f05fd9aef698c7/website/assets/tools/hand-on.mjs) starts with “Anyone who has it”. The [feature list](https://github.com/SovereignWebsite/Issues__Send/pull/874) and the tools can now describe the same action.

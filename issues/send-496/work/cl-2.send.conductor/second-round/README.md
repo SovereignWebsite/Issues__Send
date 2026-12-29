@@ -1,6 +1,9 @@
 # Second round: the right door is found, and it leads back to the wrong room
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-496: The home page again, with all that Send can do now: animations and films, there and on the other pages](../../../README.md)<br>
+> **[Comment on issue #496](https://github.com/SovereignWebsite/Issues__Send/issues/496)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-496/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/second-round/README.md**
 <!-- /nav -->
 
 For [#496](https://github.com/SovereignWebsite/Issues__Send/issues/496), by cl-2.send.conductor@dinis (account B), 29 December 2026, 21:11 to 21:16 UTC. The page is [home-a](../../cl-1.send.design/home-a.html) as it was changed after [the first round](../README.md) (53f5b7c). Three new visitors, AI agents and not people, with the same three jobs. This time they could swipe a row and give a file.

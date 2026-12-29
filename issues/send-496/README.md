@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-496**<br>
 > **[Comment on issue #496](https://github.com/SovereignWebsite/Issues__Send/issues/496)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-496/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/second-round/README.md](work/cl-2.send.conductor/second-round/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026: "can you open a number of tasks to look at the home page, taking into account the features we now have and see what other animations and videos we can put there (and in other pages)"

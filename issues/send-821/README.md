@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-531](../send-531/README.md) / **send-821**<br>
 > **[Comment on issue #821](https://github.com/SovereignWebsite/Issues__Send/issues/821)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-821/)<br>
-> Pages: [work/cg-1.send.design/seven-tools/README.md](work/cg-1.send.design/seven-tools/README.md)
+> Pages: [work/cg-1.send.design/handover-copy/README.md](work/cg-1.send.design/handover-copy/README.md) · [work/cg-1.send.design/seven-tools/README.md](work/cg-1.send.design/seven-tools/README.md)
 <!-- /nav -->
 
 > Dinis, 29 December 2026: "our tools need a lot of love, a lot of design, because that's how a lot of people also use this. But also we should be moving a lot of our picture editing and picture manipulation tools that should be available [...] that will drive usage to this. And in fact, I think we should have a tools agent, ask the conductor to create one, that should just be working, and also a whole set of issues that should just be working on the tools to make sure that they have maximum quality."
