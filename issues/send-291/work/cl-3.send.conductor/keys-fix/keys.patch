@@ -1,0 +1,253 @@
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 85230baae..cdf81ae1a 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -349,3 +349,71 @@ describe('small things from agent to agent, round 1 (#542)', () => {
+         }
+     })
+ })
++
++describe('Alex on a computer, Bea on a phone: the answer dropped where step 1 says, and the writer for Bea after it (a first-time visitor, 29 Dec)', () => {
++    let alex, bea, card, answer, secret
++    const BEA_SECRET = 'Made-up locker 12, code 3390.'
++    /** A plain white picture, drawn in the page: no picture of ours. */
++    const white = async page => Buffer.from(await page.evaluate(async () => { const c = new OffscreenCanvas(64, 64), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 64, 64); const b = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); return btoa(String.fromCharCode(...b)) }), 'base64')
++    /** A drop of one file on the element, as a browser makes it: dragenter, dragover, drop, with the file in a DataTransfer. Gives whether the page took the drop (default prevented). */
++    const drop = (page, selector, name, buffer) => page.evaluate(async ([selector, name, b64]) => {
++        const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type: 'image/png' })); const at = document.querySelector(selector); let took = false
++        for (const type of ['dragenter', 'dragover', 'drop']) { const e = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }); at.dispatchEvent(e); if (type === 'drop') took = e.defaultPrevented }
++        return took
++    }, [selector, name, buffer.toString('base64')])
++    const askedForAnswer = async page => { await toSendPage(page); await page.click('#swap-keys'); await named(page, 'Alex'); await page.waitForSelector('#swap-picture img', { timeout: WAIT }) }
++    const toSendPage = async page => { await page.goto(origin + '/send/'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }) }
++    before(async () => {
++        [alex, bea] = await Promise.all([visitor({ viewport: { width: 1280, height: 800 } }), visitor({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })])
++        await askedForAnswer(alex.page); card = await saved(alex.page, '#save-card')
++        await home(bea.page); await give(bea.page, 'my-key-card.png', card); await bea.page.waitForSelector('#swap-my-name', { timeout: WAIT }); await bea.page.fill('#swap-my-name', 'Bea'); await bea.page.click('#swap-answer'); await bea.page.waitForSelector('#save-answer', { timeout: WAIT })
++        answer = await saved(bea.page, '#save-answer')
++    })
++    after(async () => { await alex?.context.close(); await bea?.context.close() })
++    test('step 1 has a button that chooses their answer, and step 2 can be pressed', async () => {
++        const { page } = alex; await askedForAnswer(page)
++        assert.ok(await page.isVisible('#swap-choose-answer')); assert.equal(await page.innerText('#swap-choose-answer'), 'Choose their answer'); assert.equal(await page.innerText('#swap-step-answer'), '2 Their answer')
++        const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: WAIT }), page.click('#swap-step-answer')]); assert.equal(await chooser.element().getAttribute('id'), 'swap-answer-file')
++        await checkAxe(page, 'step 1 with the chooser')
++    })
++    test('their answer dropped on the panel is read there: Bea, not compared yet, and one press keeps her', async () => {
++        const { page } = alex; await askedForAnswer(page)
++        assert.ok(await drop(page, '#open-card', 'my-answer.png', answer), 'the panel takes the drop'); await page.waitForSelector('#swap-keep', { timeout: WAIT })
++        assert.equal(await page.innerText('#swap-title'), 'Calls themselves Bea, not compared yet'); assert.equal(await page.innerText('#swap-keep'), 'Keep Bea and write to them')
++        await askedForAnswer(page); assert.ok(await drop(page, '#swap-picture', 'my-answer.png', answer), 'anywhere on the panel'); await page.waitForSelector('#swap-keep', { timeout: WAIT })
++    })
++    test('their answer chosen with the button is read the same way; a picture that is not theirs is said', async () => {
++        const { page } = alex; await askedForAnswer(page)
++        await page.setInputFiles('#swap-answer-file', { name: 'white.png', mimeType: 'image/png', buffer: await white(page) }); await page.waitForFunction(() => /This is not the answer to your key/.test(document.querySelector('#swap-answer-says')?.textContent ?? ''), null, { timeout: WAIT })
++        assert.ok(await page.isVisible('#swap-choose-answer'), 'and the panel stays, for the right one')
++        await page.setInputFiles('#swap-answer-file', { name: 'my-answer.png', mimeType: 'image/png', buffer: answer }); await page.waitForSelector('#swap-keep', { timeout: WAIT })
++        assert.equal(await page.innerText('#swap-title'), 'Calls themselves Bea, not compared yet')
++    })
++    test('"Keep Bea and write to them": the writer says "Write to Bea", Bea is the one person chosen, and the secret opens only for Bea', async () => {
++        const { page } = alex; await home(page); await give(page, 'my-answer.png', answer); await page.click('#swap-keep', { timeout: WAIT })          // given to the box, so that this step stands alone
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea: a secret or a file', null, { timeout: WAIT })
++        assert.ok(await page.isChecked('input[name=who][value=person]'), 'one person, with their key'); assert.equal(await page.inputValue('#contact'), await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).find(c => c.name === 'Bea')?.fingerprint), 'and that person is Bea')
++        assert.match(await page.innerText('#to-notice'), /^For Bea\./)
++        await page.fill('#start-text', BEA_SECRET); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT }); assert.equal(await page.innerText('#stage-title'), 'Write to Bea: a secret or a file', 'while she stays chosen')
++        await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); secret = await saved(page, '#live-save')
++        await home(bea.page); await give(bea.page, 'send-secret.png', secret); await bea.page.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await bea.page.innerText('#secret-text'), BEA_SECRET)
++        const carl = await visitor(); await home(carl.page); await give(carl.page, 'send-secret.png', secret); await carl.page.waitForFunction(() => /encrypted for one person, and their key is not in this browser/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); await carl.context.close()
++    })
++    test('the answer read on /open/: "Keep Bea and write to them" goes to the writer, which says "Write to Bea"', async () => {
++        const { page } = alex; await page.goto(origin + '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: 'my-answer.png', mimeType: 'image/png', buffer: answer })
++        await page.click('#swap-keep', { timeout: WAIT }); await page.waitForURL('**/send/', { timeout: WAIT })
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea: a secret or a file', null, { timeout: WAIT })
++        assert.ok(await page.isChecked('input[name=who][value=person]')); assert.match(await page.innerText('#to-notice'), /^For Bea\. Type a secret or choose a file\. Only they can open it\./)
++        await page.evaluate(() => { const r = document.querySelector('input[name=who][value=passphrase]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) })
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent !== 'Write to Bea: a secret or a file', null, { timeout: WAIT }); await page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // another way: the title and the line go with her
++        assert.deepEqual(alex.faults, []); assert.deepEqual(bea.faults, [])
++    })
++})
++describe('with no contacts (a first-time visitor, 29 Dec)', () => {
++    const toSendPage = async page => { await page.goto(origin + '/send/'); await page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }) }
++    test('with no contacts, the page that sends is as before: a secret goes with a passphrase, under its usual title', async () => {
++        const v = await visitor(), { page } = v; await toSendPage(page); await page.fill('#start-text', 'A made-up note.'); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT })
++        assert.equal(await page.innerText('#stage-title'), 'Share a secret'); assert.ok(await page.isChecked('input[name=who][value=passphrase]')); assert.equal(await page.evaluate(() => document.querySelector('#more').open), false); assert.ok(await page.isHidden('#to-notice'))
++        assert.deepEqual(v.faults, []); await v.context.close()
++    })
++})
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 4b92cbafb..7602262d4 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -55,12 +55,14 @@ const what = () => $('input[name=what]:checked').value
+ const startText = $('#start-text'), openCard = $('#open-card'), pasteButton = $('#paste-button'), pasteSays = $('#paste-says'), startAgain = $('#start-again')
+ let shut = false          // the swap chose the person, and the line above the box says so: More choices stays closed
+ const TITLES = { start: 'Start here', file: 'Send a file', secret: 'Share a secret', open: 'Open what you got' }
++let writing = null          // a contact chosen by the swap, or by a note from /open/: { name, print }. The title says "Write to …" while they are chosen (a visitor saw no sign of them)
++const titleOf = to => writing && to !== 'open' ? `Write to ${writing.name}: a secret or a file` : TITLES[to]          // text, never HTML: the name is the contact's own
+ /** start: only the box. file, secret: that journey and nothing of the others. open: what was given is ours, and opens elsewhere. */
+ function toStage(to) {
+     if (!el.form.dataset) return
+     if (!job.what) if (to === 'secret' || to === 'file') $('#more').before($('#go-row')); else $('#more').after($('#go-row'))          // what is sent and the main button near each other (issues 406 and 426)
+     if (to === 'secret' && !job.what) wakeUp()
+-    el.form.dataset.stage = to; $('#stage-title').textContent = TITLES[to]; startAgain.classList.toggle('hidden', to === 'start')
++    el.form.dataset.stage = to; $('#stage-title').textContent = titleOf(to); startAgain.classList.toggle('hidden', to === 'start')
+     document.dispatchEvent(new CustomEvent('send-stage', { detail: to }))
+ }
+ const stageNow = () => el.form.dataset.stage
+@@ -227,6 +229,7 @@ function draw() {
+     el.many.className = `${wrong ? 'error' : 'muted'}${tell ? '' : ' hidden'}`
+     el.go.textContent = secret ? canCopy ? 'Copy the picture' : 'Save the picture' : pic ? 'Make the picture' : 'Encrypt and send'
+     $('#live-share').classList.toggle('hidden', !secret || !canShare); $('#live-save').classList.toggle('hidden', !secret || !canCopy); if (secret) feed(true)
++    if (writing && who.now().person?.print !== writing.print) { writing = null; if (!el.form.dataset.sending && stageNow() !== 'open') $('#stage-title').textContent = TITLES[stageNow()] }          // another person, or another way: the title goes with them
+     const person = who.opens() === 'person'; if (!person) shut = false; else if (!shut) more.open = true      // somebody's key is chosen: it stays in sight, unless the swap chose them and says so above
+     $('#send-form').dataset.empty = !secret && !files.length && !person ? 'yes' : 'no'; $('#send-form').dataset.what = secret ? 'secret' : 'file'      // first only the box: the rest comes with the file (issue 385)
+     const noKey = secret || drive || pic || free ? '' : !cfg.token ? 'To send a file you need an access key.' : canBeKey(cfg.token) ? '' : 'Your access key has a letter or a sign that cannot be right. Paste the whole key again.'
+@@ -290,7 +293,7 @@ pasteButton.addEventListener('click', async e => {
+ })
+ /** Start again: everything goes, and only the box is there. */
+ function begin() {
+-    counted = false; whoBack(); maker?.abort(); maker = null; bundle = null; latest++; several.className = 'several hidden'; several.replaceChildren(); live?.clear(); if (waking) liveBox.classList.remove('hidden')
++    counted = false; writing = null; whoBack(); maker?.abort(); maker = null; bundle = null; latest++; several.className = 'several hidden'; several.replaceChildren(); live?.clear(); if (waking) liveBox.classList.remove('hidden')
+     newBadges(); bundle = null; list([]); el.input.value = ''; viaChosen = false; el.picture.replaceChildren(); openCard.replaceChildren(); openCard.classList.add('hidden'); status(pasteSays, '')
+     el.secret.value = ''; startText.value = ''; count(); access.classList.add('hidden'); access.replaceChildren(); el.result.classList.add('hidden'); el.result.replaceChildren(); el.form.classList.remove('hidden'); status(el.prog, '')
+     const r = $(`input[name=what][value=${job.what || 'file'}]`); r.checked = true; r.dispatchEvent(new Event('change')); toStage(job.what === 'secret' ? 'secret' : 'start'); fill(); draw()      // a page for one job starts where it started
+@@ -298,7 +301,17 @@ function begin() {
+ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+ const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
+-const sendTo = text => { begin(); startText.focus(); shut = true; more.open = false; return who.choose(text) }
++const sendTo = async text => { begin(); startText.focus(); shut = true; more.open = false; const to = await who.choose(text); if (to?.known && to.label) { writing = { name: to.label, print: to.fingerprint }; $('#stage-title').textContent = titleOf(stageNow()) } return to }
++/** Their answer, dropped on the panel of the swap or chosen there: read in this browser as the box reads a picture, and only a key card or an answer goes on. Gives false for anything else. */
++async function swapGiven(file) {
++    const found = isPicture(file) ? await glance(file) : null; if (found?.kind !== 'card' && found?.kind !== 'answer') return false
++    tally('secret.read'); swapOpen(m => m[found.kind === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: found.card, place: openCard, sendTo })); return true
++}
++/** A contact that /open/ chose after a swap: the line above the box says for whom, as on this page, until another way to open it is chosen. */
++function forContact(to) {
++    if (!to?.known) return; const line = $('#to-notice'); const mark = document.createElement('strong'); mark.textContent = `For ${to.label}.`; line.replaceChildren(mark, ' Type a secret or choose a file. Only they can open it.')          // the name is the contact's own: text only; line.classList.remove('hidden')
++    const still = () => { if (!$('input[name=who][value=person]').checked) { line.classList.add('hidden'); el.form.removeEventListener('change', still) } }; el.form.addEventListener('change', still)
++}
+ /** "Encrypt something for them", with the picture of a public key: the box is empty and ready for words or a file, and a line above it says for whom, until another way to open it is chosen (#543). */
+ async function forThem(key) {
+     const to = await sendTo(key), agent = to && testAgent(to.fingerprint), line = $('#to-notice'); if (!to) return
+@@ -318,9 +331,8 @@ async function tryExample(id) {
+ }
+ for (const b of $$('#examples button')) { const id = b.dataset.try; b.addEventListener('click', () => tryExample(id)); if (window.sendEarly?.claim?.(b.dataset.early)) tryExample(id) }
+ 
+-$('#swap-keys').addEventListener('click', () => swapOpen(m => m.showCard({ send, box: openCard })))
+-if (window.sendEarly?.claim?.('swap')) swapOpen(m => m.showCard({ send, box: openCard }))          // pressed before this code was here: not lost (#573)
+-const handed = passed(['card', 'answer', 'to']); if (handed?.noun === 'to') sendTo(handed.sealed); else if (handed) swapOpen(m => m[handed.noun === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: Uint8Array.from(atob(handed.sealed), c => c.charCodeAt(0)), place: openCard, sendTo }))          // a key card, or its answer, that /open/ was given (pass-on.mjs)
++$('#swap-keys').addEventListener('click', () => swapOpen(m => m.showCard({ send, box: openCard, given: swapGiven })))
++if (window.sendEarly?.claim?.('swap')) swapOpen(m => m.showCard({ send, box: openCard, given: swapGiven }))          // pressed before this code was here: not lost (#573)
+ /** A contact with a key card gets a secret signed by this browser's key that signs: signed.js. */
+ let signedFor = '', finding = null          // finding: the signer is looked up, and no picture is made until it is known, so that none goes out unsigned by mistake
+ function signFor() { const print = who.now().person?.print ?? ''; if (!awake || print === signedFor) return;          // not before the picture wakes: nothing of it loads with the page
+@@ -434,7 +446,7 @@ function watch() {
+         bytes(n, all, lost) { if (stop.signal.aborted) return; el.prog.setAttribute('aria-live', lost ? 'polite' : 'off'); say(lost ? lost === 'google' ? 'Google has a problem. Trying again.' : 'The connection was lost. Carrying on from where it stopped.' : n >= all ? 'Almost there' : `Sending, ${megabytes(n, all)}`, all ? n / all : 0) },
+         made(f) { if (!stop.signal.aborted) say(`Making the picture, ${Math.floor(f * 100)}%`, f) },
+         last() { cancel.disabled = true },
+-        end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = TITLES.file },
++        end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = titleOf('file') },
+     }
+ }
+ /** The page after a file was sent. Without its code, on a connection that broke just now, the link from before is there, because the file is sent already. */
+@@ -628,6 +640,7 @@ fill()
+ if (job.who) who.start(job.who)
+ draw()
+ arrive()
++const handed = passed(['card', 'answer', 'to']); if (handed?.noun === 'to') sendTo(handed.sealed).then(forContact); else if (handed) swapOpen(m => m[handed.noun === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: Uint8Array.from(atob(handed.sealed), c => c.charCodeAt(0)), place: openCard, sendTo }))          // a key card, or its answer, that /open/ was given (pass-on.mjs). Here at the end: begin() needs all of this code first (it stopped the page after a swap on /open/)
+ if (el.input.files.length) takeAny([...el.input.files])   // chosen before this code was here, on a slow connection
+ if (what() === 'secret') toStage('secret')                  // a page for one job may have chosen it already
+ else if (startText.value.trim()) { if (document.activeElement === startText) whenReady(); else fromStart(startText.value) }  // typed before this code was here, and perhaps not ready yet
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 7044695ac..beb1c8237 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -124,7 +124,7 @@ function askName(box) {
+ }
+ 
+ /** 1. Your key as a picture. box: where it goes. The first time, the name comes first. */
+-export async function showCard({ send, box }) {
++export async function showCard({ send, box, given = null }) {          // given(file): the page reads their answer, as the box that sends does, and gives true when it was a card or an answer
+     await styled()          // the look of the box after a file, ../send-file.css
+     const [had] = await myKeys.list().catch(() => [])
+     const who = fits(accountNow()?.name ?? '') || null
+@@ -136,7 +136,7 @@ export async function showCard({ send, box }) {
+     const name = nameField('swap-name', k.name), side = h('div', { class: 'swap-place' })
+     async function draw() {
+         const mineNow = ++round, made = await makePicture({ which: 'drawKeyCard', bytes: kc.toStrip(kc.CARD, fromB64(k.card)), name: k.name, compare: read.compare, filename: 'my-key-card.png', image: true })
+-        if (mineNow === round) side.replaceChildren(beside(made, { share: 'share-card', copy: 'copy-card', save: 'save-card' }, says, nameBox, messageBox, stays(), k.until ? h('p', { class: 'sg-note', id: 'swap-once-until' }, `This key is for one exchange. It can no longer be used after ${new Date(k.until).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}.`) : '', backup))
++        if (mineNow === round) side.replaceChildren(beside(made, { share: 'share-card', copy: 'copy-card', save: 'save-card' }, says, answerBox, nameBox, messageBox, stays(), k.until ? h('p', { class: 'sg-note', id: 'swap-once-until' }, `This key is for one exchange. It can no longer be used after ${new Date(k.until).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}.`) : '', backup))
+     }
+     let soon = 0
+     name.addEventListener('input', () => { clearTimeout(soon); soon = setTimeout(async () => {
+@@ -145,11 +145,32 @@ export async function showCard({ send, box }) {
+     }, 400) })
+     const google = document.querySelector('#google-name')?.textContent?.trim(), offer = google && google !== k.name && button(`Use ${google}`, () => { name.value = google; name.dispatchEvent(new Event('input')) }, 'secondary', { id: 'swap-google-name' })
+     const message = 'Here is my key. Open the picture at send.sgit.ai, and send me yours.'
+-    const nameBox = who ? idLine() : nameBoxOf(name, offer ? row(offer) : '')
++    const nameBox = who ? idLine() : nameBoxOf(name, offer ? row(offer) : ''), answerBox = given ? theirAnswer(box, given) : ''
+     const messageBox = h('div', { class: 'swap-message' }, h('p', {}, forFriend(message)), row(copyButton(forFriend(message), 'Copy the message', 'secondary', { id: 'copy-swap-message' })))
+     status(says, '')
+     screen(box, { step: 1, role: 'asker', title: 'Your key, as a picture', intro: 'Send it to them. When their answer comes, drop it here.' }, side)
+     await draw()
++    const two = box.querySelector('.swap-steps li:nth-child(2)')          // step 2 can be pressed too: it chooses their answer
++    if (two && given) two.replaceChildren(h('button', { type: 'button', id: 'swap-step-answer', onclick: () => box.querySelector('#swap-answer-file')?.click() }, two.textContent))
++}
++/** Step 2 where step 1 says "drop it here": their answer, dropped on this panel or chosen with its button. A visitor dropped it here, and nothing happened.
++ *  The drop is taken here, before the page's own handlers, only while this panel asks for the answer. */
++const takers = new WeakMap()
++function theirAnswer(box, given) {
++    const says = h('p', { class: 'progress', role: 'status', id: 'swap-answer-says' })
++    const take = async files => {
++        if (files.length !== 1) return status(says, 'That was more than one file. Choose the one picture that they sent back.', 'error')
++        status(says, 'Reading the picture, in this browser…')
++        if (!await given(files[0]).catch(() => false)) status(says, 'This is not the answer to your key. Choose the picture that they sent back to you.', 'error')
++    }
++    const input = h('input', { type: 'file', id: 'swap-answer-file', accept: 'image/png,image/jpeg,image/webp,image/gif', 'aria-label': 'Choose their answer', tabindex: '-1', hidden: '', onchange: () => { const files = [...input.files]; input.value = ''; if (files.length) take(files) } })
++    if (!takers.has(box)) {
++        const asks = () => !!box.querySelector('#swap-answer-file'), withFiles = e => [...e.dataTransfer?.types ?? []].includes('Files')
++        for (const ev of ['dragenter', 'dragover']) box.addEventListener(ev, e => { if (asks() && withFiles(e)) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy' } })
++        box.addEventListener('drop', e => { if (!asks() || !withFiles(e)) return; e.preventDefault(); e.stopPropagation(); const files = [...e.dataTransfer.files]; if (files.length) takers.get(box)(files) })
++    }
++    takers.set(box, take)
++    return h('div', { class: 'swap-answer', id: 'swap-answer-box' }, row(button('Choose their answer', () => input.click(), 'secondary', { id: 'swap-choose-answer' })), input, says)
+ }
+ 
+ const hexOf = id => [...id].map(x => x.toString(16).padStart(2, '0')).join('')
+diff --git a/website/lang/pt/open-swap.json b/website/lang/pt/open-swap.json
+index 72998021b..2b296dae5 100644
+--- a/website/lang/pt/open-swap.json
++++ b/website/lang/pt/open-swap.json
+@@ -8,6 +8,7 @@
+  "At most one is {}: compare the number with them before you trust either.": "No máximo um é {!}: compara o número com essa pessoa antes de confiares em qualquer um.",
+  "Calls themselves {}, not compared yet": "Diz chamar-se {!}, ainda por comparar",
+  "Change what I call them": "Mudar o nome que lhe dou",
++ "Choose their answer": "Escolher a resposta",
+  "Compare the number with them before you use it.": "Compara o número com essa pessoa antes de o usares.",
+  "First choose above whether this card takes the place of the one that you have.": "Primeiro escolhe, em cima, se este cartão fica no lugar do que já tens.",
+  "Got it. It opens as soon as this page is ready…": "Já cá está. Abre logo que a página esteja pronta…",
+@@ -33,6 +34,7 @@
+  "Sending something important? Check on a call that it's really their key.": "Vais enviar algo importante? Confirma numa chamada que a chave é mesmo dessa pessoa.",
+  "So it says in your contacts now.": "É o que dizem agora os teus contactos.",
+  "Somebody sent you their key": "Alguém te enviou a sua chave",
++ "That was more than one file. Choose the one picture that they sent back.": "Isso era mais do que um ficheiro. Escolhe só a imagem que te enviaram de volta.",
+  "The answer to your key": "A resposta à tua chave",
+  "The name on this card has letters that a page cannot show safely.": "O nome neste cartão tem letras que uma página não pode mostrar em segurança.",
+  "The number to compare": "O número para comparar",
+@@ -52,6 +54,7 @@
+  "This card was changed after it was made: its signature does not fit. Do not use it.": "Este cartão foi alterado depois de feito: a assinatura não bate certo. Não o uses.",
+  "This card was made by a newer page than this one. Load the page again.": "Este cartão foi feito por uma página mais nova do que esta. Carrega a página outra vez.",
+  "This file holds only the part that signs. Keep your older backup and its words too: that one brings your key back.": "Este ficheiro só tem a parte que assina. Guarda também a tua cópia de segurança mais antiga e as palavras dela: é essa que traz a tua chave de volta.",
++ "This is not the answer to your key. Choose the picture that they sent back to you.": "Isto não é a resposta à tua chave. Escolhe a imagem que te enviaram de volta.",
+  "This is your own key.": "Esta é a tua própria chave.",
+  "This key stays inside this app.": "Esta chave fica dentro desta aplicação.",
+  "To compare:": "Para comparar:",
+@@ -62,6 +65,7 @@
+  "Where you are": "Onde estás",
+  "Whoever has the file and the words can open what is sent to you, and sign in your name.": "Quem tiver o ficheiro e as palavras consegue abrir o que te enviam, e assinar em teu nome.",
+  "Write these words down, and keep them apart from the file:": "Escreve estas palavras num papel, e guarda-as longe do ficheiro:",
++ "Write to {}: a secret or a file": "Escrever a {!}: um segredo ou um ficheiro",
+  "You have a contact called {} with another key.": "Tens um contacto chamado {!} com outra chave.",
+  "You have them already.": "Já tens esta pessoa.",
+  "You have {} from before, with no key that signs. This card brings one.": "Já tinhas {!}, sem chave de assinar. Este cartão traz uma.",
