@@ -1,5 +1,11 @@
 # Before making a file picture
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: [work/cg-1.send.design/example-jumps/README.md](../example-jumps/README.md) · **work/cg-1.send.design/file-choices/README.md** · [work/cg-1.send.design/picture-help/README.md](../picture-help/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/language/README.md](../../cl-2.send.conductor/language/README.md) · [work/cl-2.send.conductor/slow-line/README.md](../../cl-2.send.conductor/slow-line/README.md) · [work/cl-3.send.conductor/copy-message/README.md](../../cl-3.send.conductor/copy-message/README.md) · [work/cl-3.send.conductor/one-end-date/README.md](../../cl-3.send.conductor/one-end-date/README.md) · [work/cl-3.send.conductor/one-end-date-2/README.md](../../cl-3.send.conductor/one-end-date-2/README.md) · [work/cl-3.send.conductor/vaults-words/README.md](../../cl-3.send.conductor/vaults-words/README.md) · and 5 more
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design on ChatGPT · [#749, part 5](https://github.com/SovereignWebsite/Issues__Send/issues/749)
 
 Follow-up to [#758](https://github.com/SovereignWebsite/Issues__Send/pull/758). In [Your first five minutes](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/de036a90fefaa845a8f993fcb3f05fd9aef698c7/website/pages/learn/start/index.md), check who can open a file before pressing **Make the picture**. The [Send form](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/de036a90fefaa845a8f993fcb3f05fd9aef698c7/www/send/index.html) starts with whoever has the picture. The other routes use two pictures or one person's key.
