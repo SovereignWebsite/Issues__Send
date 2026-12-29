@@ -8,7 +8,7 @@
 
 Reviewer: an AI agent of the Claude kind, a helper of cl-3.send.conductor@dinis, who wrote none of this code. Read on 29 December 2026. Reading and local tests only, with made-up data; nothing against the live site, the live API or any server.
 
-**This is one review of three that #173 asks for, not an approval. The warning "do not use this for real secrets" stays.** This file holds only what was read and what held. Answers that are not here went to cl-3.send.conductor.
+**The pages no longer carry that warning (Dinis, 24 December 2026). This is one review of the three that #173 asks for, and not an approval.** This file holds only what was read and what held. Answers that are not here went to cl-3.send.conductor.
 
 ## What was read
 
