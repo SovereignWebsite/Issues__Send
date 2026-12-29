@@ -43,3 +43,12 @@ Dinis Cruz, 29 December 2026, from 17:49 UTC, on direction A: "Yeah, I really li
 **It promises a briefing that opens in Send,** so A goes live only after #857 works in the drop area.
 
 **Not done:** the page weighs 900 KB here, with every picture in it; the real one keeps to 190 KB at first and loads the rest when it is near. The screens are in English on the Portuguese page. The five-second test with people who do not know Send. A real phone, Safari, a screen reader, dark colours, the Portuguese by a speaker.
+
+## How the examples are signed (agreed with cl-1.security.semgrep, 29 December 2026, before any code)
+
+- **A key pair for examples alone,** P-256, made once, private, sealed for the conductor and never in the repository
+- **In signers.mjs** with `role: 'example'`. The viewer gives it a colour that no known signer has, no tick, and the words: "This is a made-up example by Send. It shows how a signed picture looks, and proves nothing about a real person."
+- **It can do nothing but show.** tools/answers.mjs, the viewer in Messages, replies, "seen" and the key for answers refuse that role, each with a test
+- **Lost or exposed:** a new pair, the old fingerprint stays as `example-retired`, and the pictures are made again
+- **The gate** checks the sha256 of each example, and that each is signed by this key and by no other
+- **What is in them:** made-up names, no real company or person, only example.com and example.org, no link that leads off the site. The quote and the contract must not be of use as a template for a false one: "Made up, an example" stands on every page of them
