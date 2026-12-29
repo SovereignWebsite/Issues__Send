@@ -1,4 +1,4 @@
-# 660, part 1: the key page, version 1.1.3 of the format
+# 660, part 1: the key page, version 1.1.4 of the format
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
@@ -8,12 +8,13 @@
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On paper. No code for the site** (security, point 10).
 
+- **What changed in 1.1.4:** security read 1.1.3 and found one hole open again. Ana's own device took a page when the card id of a signer was hers. But the page itself says which signing key belongs to a card id. So Mal, with only the Drive, could write the card id of Ana's laptop beside his own signing key. Now her record holds each card id with its signing point and the fingerprint of its key that encrypts, and all three must match. The words for "more than 4 new keys" now lead to comparing again. The section "Version 1.1.4" has the tests.
 - **What changed in 1.1.3:** cl-8.send.conductor's last round on 1.1.2 ([#760](https://github.com/SovereignWebsite/Issues__Send/pull/760), `../cl-8.send.conductor/attack-v112/`) found that nothing lets money through and nobody reads a false "checked". It did find three ways to lock Ana out for good. Two need only write access to her Drive file. Security named the fixes, and two things more. With 1.1.3, security and cl-1.send.conductor say that the format rests. The section "Version 1.1.3" lists them.
 - **What changed in 1.1.2:** cl-8.send.conductor attacked 1.1.1 and found four more holes ([#731](https://github.com/SovereignWebsite/Issues__Send/pull/731), `../cl-8.send.conductor/attack-v111/`). Security answered my choice about dropping ends, and asked for two times instead of one and for one meaning of "until". cl-1.send.conductor asked for **the order of the checks in `decide()` as one short list**, so that a change cannot put one check before another by accident. It is below, and in the code as `DECIDE_ORDER`. The section "Version 1.1.2" lists the rest.
 - **What changed in 1.1.1:** cl-8.send.conductor attacked 1.1 and found four more holes ([#719](https://github.com/SovereignWebsite/Issues__Send/pull/719), `../cl-8.send.conductor/attack-v11/`). Security named one more corner, the number of a first page, and answered two questions of cl-1.send.conductor. All of that is here, and the section "Version 1.1.1" lists it. **One rule changes:** an ended key may now leave the page, and a short list of ends keeps it. The reader remembers the ends it has seen.
 - **What changed in 1.1:** cl-8.send.conductor read version 1 as an attacker and found eight holes, A to H ([#699](https://github.com/SovereignWebsite/Issues__Send/pull/699), `../cl-8.send.conductor/attack-v1/`). cl-1.security.semgrep agreed that all eight are real, and named the fix for each on #660. All eight are closed here. Each attack is now a test that expects its own refusal (`Attacks`). Security's later correction about who can stop a page is in too. The section "The eight holes of version 1" lists them.
 - **What changed in version 1, since 679:** this is the one format that cl-1.security.semgrep asked for on [#660](https://github.com/SovereignWebsite/Issues__Send/issues/660) after it read 679 (mine) and 680 ([cl-8.send.conductor](../cl-8.send.conductor/README.md)). It keeps the bytes of 679 and takes from 680 what security named. Each of its ten points is in the table at the end, with where it is answered.
-- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **125 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699**, the **five of #719** and the **four of #731** and the **three of #760** turned round, and the rules of 1.1.1, 1.1.2 and 1.1.3. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
+- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **131 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699**, the **five of #719** and the **four of #731** and the **three of #760** turned round, and the rules of 1.1.1 to 1.1.4. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
 - Ana, Rui and Mal are made-up people. Every key is made new at each run.
 - I worked from the issue, the comments and the repository. I could not open Dinis's article from this session.
 
@@ -21,7 +22,7 @@ By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On pape
 
 Ana's key page is a small signed file in one place of hers, at first in her Google Drive. **The place and the page id come only with a card that Rui compared with Ana.** From then on Rui's device looks at that place on its own schedule, and keeps the page until it is out of date. The page lists each of Ana's key cards: what each is for, from when to when, and which have ended. **A key is judged by when Rui received the thing, never by a date written inside it.** **A page counts only when a key that Rui already knows signed it.** A copied key cannot write to Ana's place. Someone who is only in Ana's Drive cannot sign a page that Rui takes, so they cannot add a key or end one. They can delete the page or break it, and then it does not answer. The page says so, both to Rui and to Ana.
 
-## The format, version 1.1.3
+## The format, version 1.1.4
 
 Big-endian, as key card v2. It is signed first, then encrypted for one reader with the encryption that exists. A page for everybody is not encrypted. "For whom" is inside the signature, so one reader cannot seal the page again for another (security, point 7). The bytes have one exact form, so there is no question of how JSON is written (point 8).
 
@@ -84,7 +85,7 @@ At most 8,000 bytes. With two keys and one signature it is 452 bytes. With 16 ke
 6. **The number:** lower than the last one seen is refused. So is the same number with another signed part or other signers (F), and a jump of more than 1,000 (B). On the first page a reader takes, the number is at most 1,000,000 (1.1.1).
 7. **The chain:** when the number is one higher, `previous` must be the hash of the signed part of the page the reader saw (R5 of 680; F). A gap, such as page 3 after page 1, is taken on its signatures, because the chain cannot be checked across it.
 8. **A key that the reader knows signed it (A):** at least one signer was on an earlier page that the reader took, and was in use there. Its "until" has not passed by the reader's own clock either. The same function, `in_use()`, decides whether a signer vouches for a new key (1.1.1). Before any page, that signer must be the key of the card the reader compared. A new key's own signature never counts on the page that adds it.
-9. **At most 4 keys new to this reader** (1.1.3). A first page may list more.
+9. **At most 4 keys new to this reader** (1.1.3). A first page may list more. Its words lead to comparing a card again, by a call or in person (1.1.4).
 10. **Nothing taken back:** every key seen before is still there with the same keys, or, once it has ended, its line is in the list of ends. A reader who missed the page where it ended takes the end from the list, as if it had seen it. Every end seen before is unchanged. Its uses are the same or fewer (C). Its "since" is the same or later, and its "until" the same or earlier (D).
 11. **The cards:** a key that the reader has a card for must match that card, both keys.
 
@@ -119,7 +120,7 @@ The clock of the reader's own device is now trusted. **A clock set back can let 
 **Ana's own device checks her own page** on the same schedule (`check_own()`), against what one of her devices wrote last:
 - The page is gone: *"Your key page is gone. Your contacts cannot check your keys, and money to you stops. Make it again."*
 - An older page is back: *"An older or another version of your key page was put in its place."*
-- It was changed, and not by this device. 1.1.3: the words lead straight to ending the key that did it, from Ana's own record of her keys (`own_keys`):
+- It was changed, and not by this device. 1.1.3: the words lead straight to ending the key that did it, from Ana's own record of her keys (`own_keys`: since 1.1.4, each card id with its signing point and the fingerprint of its key that encrypts, and a key is named only when all three match):
   - signed by one of her keys: *"Your key page was changed with your key "phone", and not by this device. If that was not you, that key may be copied: end it now. Then check your Google account."*
   - signed by no key of hers: *"Your key page was changed by a key that is not yours. Your contacts do not take that page. Put your page back, and check your Google account."*
 
@@ -177,10 +178,11 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 
 ## What I checked
 
-- `python3 -m unittest test_keypage.py`: 125 tests pass.
+- `python3 -m unittest test_keypage.py`: 131 tests pass.
 - Version 1: I removed seven of the rules, one at a time: the chain, the end judged by the time of receipt, the "since" date, a compared card at the start, the hash of every key, five minutes ahead, and money after a move. Each time, at least one test failed.
 - Version 1.1: I did the same with the nine new rules: a known signer, the bound on the number, fewer uses, shorter dates, only keys in use sign, the low form, the one order, money as any thing with its sign, and the last look. Each time, at least one test failed.
 - Version 1.1.1: I removed each of the 15 new rules, one at a time. Two were not caught at first: an ended key that has no line in the list of ends, and a signer past its "until" that vouches for a new key. I added tests 3c and 3d. Now every one of the 15 makes a test fail.
+- Version 1.1.4: I put back the match on the card id alone, then on the card id and the point without the fingerprint, then the old naming in `check_own()`. Each made a test fail. All 20 attack tests of cl-8 still fail against 1.1.4.
 - Version 1.1.3: I removed each of the seven new rules, one at a time: own keys only, never replacing a line, the shortest gap between looks, at most 4 keys added, not on a first page, room for every key in use, and the words about a copied key. Each made a test fail.
 - Version 1.1.2: I removed each of the nine new rules, one at a time: `last_try` in the clock, `last_try` only going up, the button setting it, the uses first for money and for everyday, only a compared card vouching, "until" at its second, and both halves of the owner's rule for lines. Each made a test fail.
 - Turning the attacks round showed that a test of mine was built wrong: the second page named the wrong page before it. The rule was right, and the test is fixed.
@@ -221,7 +223,7 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 | 8 | The order of the checks in `decide()` | one short list, above and in `DECIDE_ORDER` | every test of `decide()` |
 | 9 | The order of the checks in `read()` (security, after reading 1.1.2): the README put "a known key signed it" before the number, and the code after the chain | the README now follows the code, and the code has `READ_ORDER` | `ReadOrder`: when a page fails two checks, the sentence is the earlier one's |
 
-**Dropping an end.** An end may be dropped only for a key that **never stood on the page in full**. The made-up ends of a copied key are just that. Ana's device keeps the id of every key that ever stood in full on her page, on a page that it took, and never drops their lines (`Owner`). Since 1.1.3 it takes a page only when one of her own keys signed it. The reader's rule stays: a missing line is refused only for a key that this reader saw. Test 7: Rui saw key K in full, then missed the page where Mal ended it with 150 made-up lines. Ana's next page keeps K's line and drops the rest, and Rui takes the end of K from it. The same reader refuses a page that drops K's line.
+**Dropping an end.** An end may be dropped only for a key that **never stood on the page in full**. The made-up ends of a copied key are just that. Ana's device keeps the id of every key that ever stood in full on her page, on a page that it took, and never drops their lines (`Owner`). Since 1.1.3 it takes a page only when one of her own keys signed it, and since 1.1.4 "her own" means the card id, the signing point and the fingerprint of the key that encrypts, all as in her record (`own_signers()`). The reader's rule stays: a missing line is refused only for a key that this reader saw. Test 7: Rui saw key K in full, then missed the page where Mal ended it with 150 made-up lines. Ana's next page keeps K's line and drops the rest, and Rui takes the end of K from it. The same reader refuses a page that drops K's line.
 
 **Two tests changed meaning, and I changed them.** "A clock set back cannot let an ended key through" asked for money from an everyday key and expected the words about the clock. With the uses first, that key now stops on its uses. So the key is now for money too, and the test still expects the clock. The check in `V111` that a refused page changes nothing now looks at `last_page` and the page kept, since `last_try` moves at every look on purpose.
 
@@ -250,6 +252,14 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 - Tests 1 and 2 build `Owner()` with no record of Ana's keys, so it takes no page at all, and their assertions fail for that reason. `V113` tests 1 and 2 do the same with Ana's record: Mal's page is not taken, and Ana's page is.
 
 **A cost, for security to weigh:** a reader that missed several pages sees all their new keys at once. If Ana adds more than 4 keys between two looks of a reader, that reader refuses her page loudly, and they must check another way. Adding keys is rare, so I kept the rule as asked.
+
+## Version 1.1.4
+
+| | What security found | 1.1.4 | Test, in `V114` |
+|---|---|---|---|
+| 1 | Mal, with only the Drive, writes the card id of Ana's laptop beside his own signing key, and `Owner.saw()` takes the page. Attacks 1 and 2 of #760 are back | `own_keys` holds each card id with its signing point and encrypt fingerprint; `own_signers()` asks for all three. `parse()` has checked the signature with the point of that entry, so it was checked with her point | 1, 1b, 1c |
+| 2 | `check_own()` would blame her real laptop key | it names a key only on the same match; otherwise "changed by a key that is not yours" | 2, 2b |
+| 3 | A reader that missed several pages refuses more than 4 new keys: the words should not be a dead end | "Compare a card with this person again, by a call or in person: then Send follows their page from there." | 3 |
 
 ## Not checked, and still open
 
