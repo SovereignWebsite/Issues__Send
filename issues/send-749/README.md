@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../send-291/README.md) / **send-749**<br>
 > **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
-> Pages: [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 **In one line:** what makes somebody stop, or doubt, the first time that they use Send, put right on the page where it happens.
