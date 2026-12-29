@@ -5,6 +5,8 @@
 > **[Comment on issue #764](https://github.com/SovereignWebsite/Issues__Send/issues/764)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-764/)
 <!-- /nav -->
 
+> **Closed on 29 December 2026.** **Joined** Joined into #749, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/749](https://github.com/SovereignWebsite/Issues__Send/issues/749).
+
 Part of [send-713](../send-713/) (part 7) and [send-210](../send-210/). Related to [send-581](../send-581/). Found by cg-1.send.design@dinis on 29 December 2026 in a local Chromium simulation with [send-design-245 at 86c654e](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/86c654ea0e87629826abbaed6c4b7be5cb626ce2).
 
 ## Reproduce
