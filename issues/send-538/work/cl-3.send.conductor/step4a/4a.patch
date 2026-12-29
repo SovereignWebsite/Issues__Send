@@ -1,0 +1,1004 @@
+diff --git a/README.md b/README.md
+index d84f0d128..83442c4c1 100644
+--- a/README.md
++++ b/README.md
+@@ -98,6 +98,8 @@ node --test tests/test_bounty.mjs      # the bug bounty page, who found what, an
+ node --test tests/test_google.mjs      # a file through the sender's Google Drive, against a pretend Google; the same AXE
+ node --test tests/test_file.mjs        # a file, seen before, while and after it is sent, Cancel, and handed over as a picture or as a link and a picture; PART=look, going, ways, open, strangers or looks, and AXE
+ node --test tests/test_policy.mjs      # what the policy of the app pages refuses, on the pages exactly as they are published
++node --test tests/test_says.mjs        # what is inside says what it is (#538): says.mjs reads and writes a kind, every refusal, and a SAYS text that is not a kind shows as a plain secret; no browser
++node --test tests/test_vault_key.mjs   # a vault key in a secret (#538 step 4a): its card on /open/ and /secret/, the key out of sight until Show the key, Copy the key, and the line for whoever has it; and AXE
+ node tools/agents.mjs                  # draw the pictures of the test agents again, after a change of assets/secret/papers.mjs
+ node tools/home-pictures.mjs           # draw the pictures of the home page again, after a change of a drawing; then the preview
+ node tools/preview.mjs                 # draw the preview picture again, after a change of the drawing on the home page
+diff --git a/tests/test_says.mjs b/tests/test_says.mjs
+new file mode 100644
+index 000000000..4a561ea11
+--- /dev/null
++++ b/tests/test_says.mjs
+@@ -0,0 +1,376 @@
++/* test_says.mjs: what is inside says what it is (Issues__Send #538), assets/secret/says.mjs, in Node with no browser. Each refusal with a text made for it,
++ * a good vault key, an unknown kind, a newer version, markup in a name, too large, and that nothing comes back that the table does not list.
++ * The writer, writeSays: every good example written and read back gives the same fields, and what the reader refuses the writer refuses with the same word.
++ * The template SAYS: sealed and opened with the pinned Send API, a page of today shows it as a plain secret, and offers nothing for it.
++ * Every credential here is made up and opens nothing: its secret says so in words.
++ *
++ *   node --test tests/test_says.mjs
++ *
++ * says.mjs takes the parser of vault credentials from the pinned Send API, at /api/v0.1.3/ as a page loads it. Here that address is the copy of the release in
++ * website/static/api/, which the gate checks byte for byte. */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { registerHooks } from 'node:module'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { pathToFileURL } from 'node:url'
++
++const ROOT = path.resolve(import.meta.dirname, '..'), pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8'))
++const API = `/api/${pin.release}/`, COPY = pathToFileURL(path.join(ROOT, 'website/static/api', pin.release) + '/').href
++registerHooks({ resolve: (spec, context, next) => next(spec.startsWith(API) ? COPY + spec.slice(API.length) : spec, context) })
++const { readSays, writeSays, SaysError, KINDS, WHY, SAYS_BYTES } = await import(path.join(ROOT, 'website/assets/secret/says.mjs'))
++const { SAYS, TEMPLATES, CARD, shownAs } = await import(path.join(ROOT, 'website/assets/secret/templates.mjs'))
++const { seal, open } = await import(API + 'send/send-secret.js')
++
++const PREFIX = ['sgit', 'private', 'vault', ''].join('_'), KEY24 = 'madeupnotarealkeyatall00'     // 24 letters and digits, as randomPassphrase makes; the prefix is put together, so that the gate's leak scan sees no key
++const CREDENTIAL = PREFIX + KEY24 + ':' + 'fakevault01'
++const READ = 'a'.repeat(64) + ':' + 'fakevault02'                                                 // a bare read key: 64 hex digits, all the same
++const SERVER = 'https://send.example.test'                                                       // a made-up server, in a name that no machine has
++const say = o => JSON.stringify(o), vault = (more = {}) => say({ schema: 'sgit.vault-key/1', key: CREDENTIAL, server: SERVER, ...more })
++const refused = (text, why) => assert.deepEqual(readSays(text), { known: false, why }, text)
++
++test('a good vault key is read, with its name, and a read key too', () => {
++    const r = readSays(vault({ name: 'The Ferncombe drafts' }))
++    assert.deepEqual(r, { known: true, schema: 'sgit.vault-key/1', kind: 'sgit.vault-key', version: 1, fields: { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts' } })
++    assert.ok(Object.isFrozen(r) && Object.isFrozen(r.fields))
++    assert.deepEqual(readSays(vault()).fields, { key: CREDENTIAL, server: SERVER }, 'the name can be left out')
++    assert.deepEqual(readSays(say({ schema: 'sgit.vault-key/1', key: READ, server: SERVER })).fields, { key: READ, server: SERVER })
++    assert.deepEqual(readSays(say({ schema: 'sgit.vault-key/1', name: 'Fields in another order', key: CREDENTIAL, server: SERVER })).fields, { key: CREDENTIAL, server: SERVER, name: 'Fields in another order' })
++})
++
++test('what comes back has no field that the table does not list, whatever the text holds', () => {
++    for (const text of [vault(), vault({ name: 'A' })]) {
++        const r = readSays(text)
++        assert.deepEqual(Object.keys(r).sort(), ['fields', 'kind', 'known', 'schema', 'version'])
++        for (const k of Object.keys(r.fields)) assert.ok(Object.hasOwn(KINDS[r.schema].fields, k), k)
++    }
++    refused(vault({ label: 'Open now', href: 'https://example.invalid/' }), WHY.unknownField)
++    refused(vault({ html: '<b>x</b>' }), WHY.unknownField)
++    for (const r of [readSays('{'), readSays(vault({ extra: 1 })), readSays(say({ schema: 'other.kind/1' }))]) assert.deepEqual(Object.keys(r).sort(), ['known', 'why'])
++    assert.ok(Object.values(WHY).includes(readSays(vault({ x: 1 })).why), 'the reason is one of the module\'s own words')
++})
++
++test('a field twice is refused, though JSON.parse would keep the last one', () => {
++    const text = `{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"key":${say(READ)}}`
++    assert.equal(JSON.parse(text).key, READ, 'JSON.parse alone sees nothing wrong')
++    refused(text, WHY.twice)
++    refused(`{"schema":"sgit.vault-key/1","schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)}}`, WHY.twice)
++    refused(`{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"\\u006eame":"A","name":"B"}`, WHY.twice)       // the same key, written another way
++    assert.equal(readSays(vault({ name: 'key' })).known, true, 'a value that is the name of a field is not a key')
++    assert.equal(readSays(vault({ name: 'say "key": twice' })).known, true, 'nor is a quote inside a value')
++})
++
++test('an unknown field is refused', () => refused(vault({ colour: 'blue' }), WHY.unknownField))
++
++test('a missing field is refused: the credential, or the schema', () => {
++    refused(say({ schema: 'sgit.vault-key/1' }), WHY.missingField)
++    refused(say({ schema: 'sgit.vault-key/1', name: 'No key' }), WHY.missingField)
++    refused(say({ key: CREDENTIAL, server: SERVER }), WHY.noSchema)
++    refused(say({ schema: 'sgit.vault-key/1', key: CREDENTIAL }), WHY.missingField)          // the server is needed too (#536)
++    refused(say({ schema: 'sgit.vault-key/1', key: CREDENTIAL, name: 'No server', note: 'A note' }), WHY.missingField)
++})
++
++test('the schema comes first, as name/version', () => {
++    refused(say({ key: CREDENTIAL, server: SERVER, schema: 'sgit.vault-key/1' }), WHY.noSchema)
++    for (const s of ['sgit.vault-key', 'sgit.vault-key/', 'sgit.vault-key/01', 'sgit.vault-key/1.0', 'SGIT.vault-key/1', 'sgit.vault-key/v1', '/1', 'sgit..vault/1', 'sgit.vault-key/12345', 1, null, ['sgit.vault-key/1']])
++        refused(say({ schema: s, key: CREDENTIAL, server: SERVER }), WHY.noSchema)
++})
++
++test('a wrong type is refused', () => {
++    for (const v of [42, true, null, ['x'], { a: 1 }]) {
++        refused(vault({ name: v }), WHY.wrongType)
++        refused(say({ schema: 'sgit.vault-key/1', key: v, server: SERVER }), WHY.wrongType)
++    }
++})
++
++test('a value over its limit is refused, and one at the limit is read', () => {
++    assert.equal(readSays(vault({ name: 'n'.repeat(40) })).known, true)
++    refused(vault({ name: 'n'.repeat(41) }), WHY.tooLong)
++    refused(say({ schema: 'sgit.vault-key/1', key: 'sgit_private_vault_' + 'x'.repeat(300) + ':fakevault01', server: SERVER }), WHY.tooLong)
++    refused(vault({ name: 'é'.repeat(33) }), WHY.badValue)        // 33 UTF-16 units, and 66 bytes: over the 64 bytes of a name
++})
++
++test('a credential that the Send API does not read as a vault key is refused', () => {
++    for (const c of ['', 'no colon here', ':fakevault01', 'made-up:UPPER', 'made-up:abc', ' ' + CREDENTIAL, CREDENTIAL + ' ', 'made-up:' + 'x'.repeat(25)])
++        refused(say({ schema: 'sgit.vault-key/1', key: c, server: SERVER }), WHY.badValue)
++})
++
++test('a whole text over the size limit is refused before it is parsed', () => {
++    refused('x'.repeat(SAYS_BYTES + 1), WHY.tooLarge)
++    refused('x'.repeat(SAYS_BYTES), WHY.notJson)                  // at the limit it is parsed, and is not JSON
++    refused(say({ schema: 'sgit.vault-key/1', key: CREDENTIAL, server: SERVER, name: 'é'.repeat(800) }), WHY.tooLarge)       // bytes, not characters: 800 of them are 1,600 bytes
++    refused('{"schema":' + '['.repeat(SAYS_BYTES), WHY.tooLarge)
++})
++
++test('control, line, direction and invisible characters are refused, raw or escaped', () => {
++    for (const c of ['\u0000', '\u0007', '\t', '\n', '\u007f', '\u0085', '\u00ad', '\u061c', '\u200b', '\u200d', '\u200e', '\u200f', '\u2028', '\u2029', '\u202a', '\u202e', '\u2060', '\u2066', '\u2069', '\ufeff']) {
++        const raw = `{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"name":"A${c}B"}`
++        refused(raw, WHY.character)
++        const escaped = `{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"name":"A\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}B"}`
++        const r = readSays(escaped)
++        assert.equal(r.known, false, escaped)
++        assert.ok([WHY.character, WHY.notWritten].includes(r.why), escaped)
++    }
++    refused(vault({ name: 'A\u0007B' }), WHY.character)            // as JSON.stringify writes it: the escape is the written form, so the value itself is looked at
++    refused(vault({ name: 'files \u202egpj.exe' }), WHY.character)
++})
++
++test('a name that is not in form NFC is refused', () => {
++    assert.equal(readSays(vault({ name: 'Caf\u00e9' })).known, true)
++    refused(vault({ name: 'Cafe\u0301' }), WHY.notNfc)
++})
++
++test('markup in a name is kept as plain text, as card names are: never parsed, never HTML', () => {
++    const name = '<img src=x onerror=alert(1)>'
++    const r = readSays(vault({ name }))
++    assert.equal(r.known, true)
++    assert.equal(r.fields.name, name, 'the same characters, to be shown with textContent')
++    assert.equal(typeof r.fields.name, 'string')
++})
++
++test('an unknown kind and a newer version are not read, and say which', () => {
++    refused(say({ schema: 'sgit.login/1', site: 'https://example.invalid/', user: 'made-up', password: 'not-a-real-one' }), WHY.unknown)
++    refused(say({ schema: 'sgit.vault-key/2', key: CREDENTIAL, server: SERVER, opens: 'https://example.invalid/' }), WHY.newer)
++    refused(say({ schema: 'sgit.vault-key/2' }), WHY.newer)
++    refused(say({ schema: 'sgit.vault-key/1000', key: CREDENTIAL, server: SERVER }), WHY.newer)
++})
++
++test('what is not one object as JSON.stringify writes it is not read', () => {
++    for (const t of ['', 'a plain secret, as people send today', 'null', '[]', `[${vault()}]`, '"sgit.vault-key/1"', '42', vault() + vault(), '{"schema":"sgit.vault-key/1",}'])
++        assert.ok([WHY.notJson].includes(readSays(t).why), t)
++    refused(' ' + vault(), WHY.notWritten)
++    refused(vault().replace(':', ': '), WHY.notWritten)
++    refused(vault().replace('"schema"', '"\\u0073chema"'), WHY.notWritten)
++    refused(`{"schema":"sgit.vault-key\\/1","key":${say(CREDENTIAL)},"server":${say(SERVER)}}`, WHY.notWritten)
++    for (const v of [undefined, 42, null, {}, Buffer.from(vault())]) refused(v, WHY.notText)
++})
++
++test('a key such as __proto__ or constructor is an unknown field, and changes nothing', () => {
++    refused(`{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"__proto__":{"name":"x"}}`, WHY.unknownField)
++    refused(vault({ constructor: 'x' }), WHY.unknownField)
++    assert.equal({}.name, undefined)
++})
++
++test('the table has one kind, and its rules are frozen', () => {
++    assert.deepEqual(Object.keys(KINDS), ['sgit.vault-key/1'])
++    assert.ok(Object.isFrozen(KINDS) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields.name))
++})
++
++// ---------- the writer ----------
++const written = (schema, fields, why) => assert.throws(() => writeSays(schema, fields), e => e instanceof SaysError && e.why === why, `${String(schema)} ${why}`)
++const V = 'sgit.vault-key/1'
++/** Good fields, each written and read back. */
++const GOOD = [
++    { key: CREDENTIAL, server: SERVER },
++    { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts' },
++    { name: 'Name first, written second', key: CREDENTIAL, server: SERVER },
++    { key: READ, server: SERVER },
++    { key: CREDENTIAL, server: SERVER, name: 'n'.repeat(40) },
++    { key: CREDENTIAL, server: SERVER, name: 'Caf\u00e9' },
++    { key: CREDENTIAL, server: SERVER, name: '<img src=x onerror=alert(1)>' },
++    { key: CREDENTIAL, server: SERVER, name: 'a "quote" and a \\ backslash' },
++    { key: CREDENTIAL, server: SERVER, name: 'key' },
++    { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts', note: 'Made-up people only' },
++    { key: READ, server: 'https://send.example.test:8443', note: 'Thanks \u2764\uFE0F for the drafts' },
++    { key: CREDENTIAL, server: SERVER, note: '<b>bold</b> & <script>x</script>' },
++]
++/** What the reader refuses, as schema and fields: the writer has to refuse each one with the same word. */
++const BAD = [
++    [V, { key: CREDENTIAL, server: SERVER, colour: 'blue' }, WHY.unknownField],
++    [V, { key: CREDENTIAL, server: SERVER, label: 'Open now', href: 'https://example.invalid/' }, WHY.unknownField],
++    [V, JSON.parse(`{"key":${say(CREDENTIAL)},"server":${say(SERVER)},"__proto__":{"name":"x"}}`), WHY.unknownField],
++    [V, { key: CREDENTIAL, server: SERVER, constructor: 'x' }, WHY.unknownField],
++    [V, {}, WHY.missingField],
++    [V, { name: 'No key' }, WHY.missingField],
++    ...[42, true, null, ['x'], { a: 1 }].flatMap(v => [[V, { key: CREDENTIAL, server: SERVER, name: v }, WHY.wrongType], [V, { key: v, server: SERVER }, WHY.wrongType]]),
++    [V, { key: CREDENTIAL, server: SERVER, name: 'n'.repeat(41) }, WHY.tooLong],
++    [V, { key: 'sgit_private_vault_' + 'x'.repeat(300) + ':fakevault01', server: SERVER }, WHY.tooLong],
++    [V, { key: CREDENTIAL, server: SERVER, name: '\u00e9'.repeat(33) }, WHY.badValue],
++    ...['', 'no colon here', ':fakevault01', 'made-up:UPPER', ' ' + CREDENTIAL, CREDENTIAL + ' '].map(c => [V, { key: c, server: SERVER }, WHY.badValue]),
++    [V, { key: CREDENTIAL, server: SERVER, name: '\u00e9'.repeat(800) }, WHY.tooLarge],
++    ...['\u0000', '\u0007', '\t', '\n', '\u0085', '\u00ad', '\u200b', '\u200e', '\u2028', '\u202e', '\u2066', '\ufeff'].map(c => [V, { key: CREDENTIAL, server: SERVER, name: `A${c}B` }, WHY.character]),
++    [V, { key: CREDENTIAL, server: SERVER, name: 'Cafe\u0301' }, WHY.notNfc],
++    ['sgit.login/1', { site: 'https://example.invalid/', user: 'made-up', password: 'not-a-real-one' }, WHY.unknown],
++    ['sgit.vault-key/2', { key: CREDENTIAL, server: SERVER }, WHY.newer],
++    ...['sgit.vault-key', 'sgit.vault-key/01', 'SGIT.vault-key/1', 'sgit.vault-key/v1', '', 1, null, ['sgit.vault-key/1']].map(s => [s, { key: CREDENTIAL, server: SERVER }, WHY.noSchema]),
++]
++
++test('every good example, written and read back, gives the same fields, and the text is as JSON.stringify writes it', () => {
++    for (const fields of GOOD) {
++        const text = writeSays(V, fields), r = readSays(text)
++        assert.equal(typeof text, 'string')
++        assert.equal(r.known, true, text)
++        assert.deepEqual({ ...r.fields }, fields, text)
++        assert.ok(text.startsWith('{"schema":"sgit.vault-key/1",'), text)
++        assert.equal(JSON.stringify(JSON.parse(text)), text)
++        assert.equal(writeSays(V, { ...r.fields }), text, 'read and written again: the same text')
++    }
++})
++
++test('the writer puts the fields in the order of the table, whatever order they come in', () => {
++    const one = writeSays(V, { name: 'A', key: CREDENTIAL, server: SERVER }), two = writeSays(V, { key: CREDENTIAL, server: SERVER, name: 'A' })
++    assert.equal(one, two)
++    assert.equal(one, say({ schema: V, key: CREDENTIAL, server: SERVER, name: 'A' }))
++})
++
++test('what the reader refuses, the writer refuses too, with the same word', () => {
++    for (const [schema, fields, why] of BAD) {
++        refused(say({ schema, ...fields }), why)              // the reader, on the text that a careless writer would make
++        written(schema, fields, why)
++    }
++})
++
++test('the writer refuses what JSON would leave out or cannot write, and fields that are not one object', () => {
++    for (const v of [undefined, () => 'x', Symbol('x')]) { written(V, { key: CREDENTIAL, server: SERVER, name: v }, WHY.wrongType); written(V, { key: v, server: SERVER }, WHY.wrongType) }
++    written(V, { key: CREDENTIAL, server: SERVER, name: 10n }, WHY.wrongType)
++    for (const schema of [V, 'sgit.vault-key/2']) written(schema, { schema: V, key: CREDENTIAL, server: SERVER }, WHY.unknownField)          // the schema is never a field, though the reader would see only one
++    for (const f of [null, undefined, 'credential', 42, [CREDENTIAL]]) written(V, f, WHY.notJson)
++    assert.equal(writeSays(V, Object.assign(Object.create({ name: 'from the prototype' }), { key: CREDENTIAL, server: SERVER })), say({ schema: V, key: CREDENTIAL, server: SERVER }), 'only its own fields are taken')
++})
++
++test('the writer does not mend a value: it refuses, and says nothing of the value', () => {
++    try { writeSays(V, { key: CREDENTIAL, server: SERVER, name: 'Cafe\u0301' }); assert.fail('written') } catch (e) {
++        assert.ok(e instanceof SaysError); assert.equal(e.why, WHY.notNfc)
++        assert.ok(!e.message.includes(CREDENTIAL) && !e.message.includes('Cafe'), e.message)
++    }
++    try { writeSays(V, { key: 'made-up:' + 'x'.repeat(25), server: SERVER }) } catch (e) { assert.ok(!e.message.includes('made-up'), e.message) }
++})
++
++test('the writer changes nothing that it is given, and every field of the table can be written', () => {
++    const fields = Object.freeze({ key: CREDENTIAL, server: SERVER, name: 'Frozen' })
++    writeSays(V, fields)
++    for (const [schema, row] of Object.entries(KINDS)) for (const k of Object.keys(row.fields)) assert.ok(GOOD.some(g => Object.hasOwn(g, k)) && schema === V, `${schema} ${k} has a good example`)
++})
++
++// ---------- the template, on the pages of today ----------
++test('the template SAYS is a template name that the Send API seals, and is not one of the choices for a secret', async () => {
++    assert.match(SAYS.id, /^[a-z0-9-]{1,32}$/)
++    assert.ok(Object.isFrozen(SAYS))
++    assert.ok(!TEMPLATES.some(t => t.id === SAYS.id), 'not on the form of /secret/: nothing offers it yet')
++    assert.notEqual(CARD.id, SAYS.id)
++    assert.equal(SAYS.title, TEMPLATES[0].title, 'the picture says what a plain secret says, and nothing about the kind')
++    assert.ok(!/-[a-hj-km-np-z2-9]{4}$/.test(SAYS.id), 'not read as the mark of a pair')
++    assert.ok((SAYS.id + '-abcd').length <= 32, 'with the mark of a pair it is still a template name')
++})
++
++test('a vault key sealed with the template SAYS opens with the pinned Send API, and /secret/ of today shows it as a plain secret', async () => {
++    const text = writeSays(V, { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts' })
++    for (const how of [{ opens: 'open' }, { opens: 'passphrase', passphrase: 'maple otter lemon ridge cobalt wind' }]) {
++        const got = await open(await seal({ text, template: SAYS.id, ...how, endsAt: null }), how)
++        assert.equal(got.template, SAYS.id)
++        assert.equal(got.text, text, 'the text comes out as it went in')
++        assert.deepEqual({ ...readSays(got.text).fields }, { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts' })
++        assert.equal(shownAs(got.template), TEMPLATES[0], 'drawn as the plain template: its label, no steps, and the text itself')
++        assert.deepEqual(shownAs(got.template).steps, [])
++    }
++    assert.equal(shownAs(SAYS.id + '-abcd'), TEMPLATES[0], 'from a pair as well')
++    assert.equal(shownAs('gmail'), TEMPLATES[1], 'a template that it knows is still its own')
++    assert.equal(shownAs('card'), CARD)
++})
++
++test('no page treats the template SAYS by its name in a way of its own: /secret/ and /open/ name other templates only, and only the card of a vault key and /secret/ take SAYS (step 4a)', async () => {
++    const named = new Set()
++    for (const file of ['website/assets/secret/secret.mjs', 'website/assets/app/open.js']) {
++        const code = await readFile(path.join(ROOT, file), 'utf8')
++        for (const m of code.matchAll(/template\s*[!=]==\s*'([a-z0-9-]*)'/g)) named.add(m[1])
++        for (const m of code.matchAll(/\[((?:\s*'[a-z0-9-]+'\s*,?)+)\]\.includes\(got\??\.template\)/g)) for (const n of m[1].matchAll(/'([a-z0-9-]+)'/g)) named.add(n[1])
++        assert.ok(code.includes('shownAs') || !file.endsWith('secret.mjs'), '/secret/ draws with shownAs')
++    }
++    for (const n of ['signed', 'file', 'access-key']) assert.ok(named.has(n), `the scan finds ${n}`)
++    assert.ok(!named.has(SAYS.id), [...named].join(' '))
++    const takers = []
++    for (const dir of ['website/assets', 'website/pages']) for (const f of await files(path.join(ROOT, dir))) {
++        if (f.endsWith(path.join('secret', 'templates.mjs'))) continue
++        if (/\bSAYS\b[^\n]*\bfrom\s+['"][^'"]*templates\.mjs['"]|import\s*\{[^}]*\bSAYS\b/.test(await readFile(f, 'utf8'))) takers.push(path.relative(ROOT, f))
++    }
++    assert.deepEqual(takers.sort(), ['website/assets/secret/secret.mjs', 'website/assets/secret/vault-card.mjs'], 'step 4a: the card of a vault key, and /secret/ to know when to load it')
++    const card = await readFile(path.join(ROOT, 'website/assets/secret/vault-card.mjs'), 'utf8')
++    assert.match(card, /import \{ readSays \} from '\.\/says\.mjs'/, 'the card takes a vault key only as says.mjs reads it')
++    assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML|\.href\b|location\b|localStorage|sessionStorage|indexedDB|cookie/.test(card), 'the card writes text only, makes no link, and keeps nothing')
++})
++
++async function files(dir) {
++    const { readdir } = await import('node:fs/promises')
++    const out = []
++    for (const e of await readdir(dir, { withFileTypes: true })) {
++        const p = path.join(dir, e.name)
++        if (e.isDirectory()) { if (e.name !== 'vendor') out.push(...await files(p)) } else if (/\.(mjs|js|md|html)$/.test(e.name)) out.push(p)
++    }
++    return out
++}
++
++test('characters that nobody sees are refused: tags, variation selectors, private use, lone surrogates (cl-1.security.semgrep)', () => {
++    for (const c of ['\u{E0041}', '\uFE0F', '\u{E0001}', '\uE000', '\u{F0000}', '\u180B', '\u3164', '\u2064']) {
++        refused(vault({ name: `A${c}B` }), WHY.character)
++        refused(`{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"name":"A${c}B"}`, WHY.character)
++    }
++    refused(`{"schema":"sgit.vault-key/1","key":${say(CREDENTIAL)},"server":${say(SERVER)},"name":"A\\ud800B"}`, WHY.character)       // a lone surrogate, escaped: JSON.parse makes it
++    assert.throws(() => writeSays('sgit.vault-key/1', { key: CREDENTIAL, server: SERVER, name: 'Ferns\uFE0F' }), e => e instanceof SaysError && e.why === WHY.character)
++    assert.equal(readSays(vault({ name: 'Ferncombe, café e pão' })).known, true, 'letters with accents are still good')
++})
++
++test('a vault credential is only a shape that the site makes (cl-1.security.semgrep)', () => {
++    const hex = 'b'.repeat(64), id = 'fakevault03'
++    for (const c of [`madeupnotarealkeyatall00:${id}`, `sgit_public_read_${hex}:${id}`, `sgit_private_read_${hex}:${id}`, `${hex}:${id}`])
++        assert.equal(readSays(say({ schema: 'sgit.vault-key/1', key: c, server: SERVER })).known, true, c)
++    for (const c of [
++        `Please open this vault, it is fine:${id}`,                       // a sentence before the colon
++        `https://example.invalid/open:${id}`,                             // an address before the colon
++        `https://example.invalid/${hex}:${id}`,
++        `sgit_vk1_madeupnotarealkeyatall00:${id}`, `sgit_rk1_${hex}:${id}`,   // the old prefixes: the site does not make them
++        `other_prefix_madeupnotarealkeyatall00:${id}`,
++        `sgit_private_vault_MADEUPNOTAREALKEYATALL00:${id}`,               // capitals: randomPassphrase makes none
++        `sgit_private_vault_madeupnotarealkey:${id}`,                     // too short
++        `sgit_public_read_${'g'.repeat(64)}:${id}`, `${'b'.repeat(63)}:${id}`,
++        `madeupnotarealkeyatall00:${id}:${id}`, `madeupnotarealkeyatall00:ab`,
++    ]) refused(say({ schema: 'sgit.vault-key/1', key: c, server: SERVER }), WHY.badValue)
++    assert.throws(() => writeSays('sgit.vault-key/1', { key: `https://example.invalid/open:${id}`, server: SERVER }), e => e instanceof SaysError && e.why === WHY.badValue)
++})
++
++// ---------- step 4a: the fields of #536, a server, and a note in the sender's words ----------
++test('a vault key has the fields of #536: key, server, and a name and a note that can be left out', () => {
++    assert.deepEqual(Object.keys(KINDS['sgit.vault-key/1'].fields), ['key', 'server', 'name', 'note'])
++    const r = readSays(vault({ name: 'The Ferncombe drafts', note: 'Made-up people only' }))
++    assert.deepEqual({ ...r.fields }, { key: CREDENTIAL, server: SERVER, name: 'The Ferncombe drafts', note: 'Made-up people only' })
++    refused(say({ schema: 'sgit.vault-key/1', credential: CREDENTIAL, server: SERVER }), WHY.unknownField)          // the old name of the field is not read
++    assert.ok(Object.isFrozen(KINDS['sgit.vault-key/1'].fields.note) && Object.isFrozen(KINDS['sgit.vault-key/1'].fields.server))
++})
++
++test('the server is https, its host and nothing more, as URL writes its origin', () => {
++    for (const server of [SERVER, 'https://send.example.test:8443', 'https://a.b.example.test']) assert.equal(readSays(vault({ server })).known, true, server)
++    for (const server of ['http://send.example.test', 'https://send.example.test/', 'https://send.example.test/open', 'https://send.example.test/#x', 'https://send.example.test?x=1',
++        'https://user@send.example.test', 'https://SEND.example.test', 'https://send.example.test:443', 'javascript:alert(1)', 'data:text/html,x', 'send.example.test', '//send.example.test',
++        'https://exämple.test', 'https://send.example.test ', ' https://send.example.test', 'ftp://send.example.test', ''])
++        refused(vault({ server }), WHY.badValue)
++    refused(vault({ server: 'https://' + 'a'.repeat(100) + '.test' }), WHY.tooLong)
++    refused(vault({ server: 'https://send.example.test\u200b' }), WHY.character)
++    refused(vault({ server: 'https://send.example.test\uFE0F' }), WHY.character)
++})
++
++test('a note is free text: an emoji stays whole, and every other character that nobody sees is still refused', () => {
++    const heart = '\u2764\uFE0F', family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}', scotland = '\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}', thumb = '\u{1F44D}\u{1F3FD}', fire = '\u2764\uFE0F\u200D\u{1F525}'
++    for (const e of [heart, family, scotland, thumb, fire, '\u263A\uFE0E']) {
++        const note = `Thanks ${e} for the drafts`, r = readSays(vault({ note }))
++        assert.equal(r.known, true, JSON.stringify(note)); assert.equal(r.fields.note, note)
++        assert.equal(readSays(writeSays(V, { key: CREDENTIAL, server: SERVER, note })).fields.note, note, 'written and read back')
++        if (e !== thumb) refused(vault({ name: `Ferns ${e}` }), WHY.character)          // a name keeps the strict rule: a selector, a joiner or a tag is refused there
++    }
++    for (const c of ['\uFE0F', '\uFE0E', '\u200D', '\u{E0067}', '\u{E007F}'])
++        for (const note of [`A${c}B`, `${c}`, `A ${c}`, `\u{1F468}${c === '\u200D' ? '' : '\u200D'}${c}B`]) refused(vault({ note }), WHY.character)
++    refused(vault({ note: '\u{1F468}\u200D' }), WHY.character)                       // a joiner at the end: not between two
++    refused(vault({ note: '\u200D\u{1F468}' }), WHY.character)                       // nor at the start
++    refused(vault({ note: '\u{1F3F4}\u{E0067}\u{E0062}' }), WHY.character)          // tags with no cancel tag after them
++    refused(vault({ note: 'A\u{E0067}\u{E007F}' }), WHY.character)                   // tags that do not follow the black flag
++    for (const c of ['\u0000', '\n', '\u00ad', '\u200b', '\u200e', '\u202e', '\u2066', '\ufeff', '\uE000', '\u3164', '\u2028']) refused(vault({ note: `A${c}B` }), WHY.character)
++    refused(vault({ note: 'Cafe\u0301' }), WHY.notNfc)
++    refused(vault({ note: 'n'.repeat(201) }), WHY.tooLong)
++    assert.equal(readSays(vault({ note: 'n'.repeat(200) })).known, true)
++    for (const note of ['', '   ']) refused(vault({ note }), WHY.badValue)
++    assert.throws(() => writeSays(V, { key: CREDENTIAL, server: SERVER, note: 'A\uFE0FB' }), e => e instanceof SaysError && e.why === WHY.character)
++})
++
++test('markup in a note or a name is kept as the same characters, to be shown as text', () => {
++    const note = '<img src=x onerror=alert(1)> & <a href="https://example.test">here</a>', name = '<b>Ferns</b>'
++    const r = readSays(vault({ name, note }))
++    assert.equal(r.known, true); assert.equal(r.fields.note, note); assert.equal(r.fields.name, name)
++})
+diff --git a/tests/test_vault_key.mjs b/tests/test_vault_key.mjs
+new file mode 100644
+index 000000000..d7a27b09f
+--- /dev/null
++++ b/tests/test_vault_key.mjs
+@@ -0,0 +1,162 @@
++#!/usr/bin/env node
++/* test_vault_key.mjs: a vault key in a secret (Issues__Send #538 step 4a, #536). A secret with the template SAYS whose text is a vault key, sgit.vault-key/1 with
++ * key, server, name and note, opens on /open/ (in the frame of the page for secrets) and on /secret/ as a card: what it is, its name, server and note as text,
++ * the key out of sight until "Show the key", "Copy the key", and one line that anybody who has the picture has the key too. Any other secret has no card.
++ * Every key here is made up and opens nothing: it is put together from parts, so that the gate's leak scan sees no key.
++ *
++ *   node --test tests/test_vault_key.mjs          See browser.mjs for what it needs; AXE adds the accessibility check */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { start, end, visitor, send, origin, go, toOpen, give, picture, look, WAIT } from './browser.mjs'
++import { english, pt } from './lang.mjs'
++
++const { seal, toText } = send.secret, DAY = 86400000, PHRASE = 'maple otter lemon ridge cobalt wind'
++const SECRET = ['madeupnotarealkey', 'atall00'].join(''), KEY = ['sgit', 'private', 'vault', SECRET].join('_') + ':fakevault04'          // 24 letters and digits after the prefix, as the site makes them
++const READ = 'c'.repeat(64) + ':fakevault05', SERVER = 'https://send.example.test'
++const LINES = { title: 'A vault key', change: 'It can read and change this vault.', read: 'It can only read this vault.', show: 'Show the key', cover: 'Cover the text', copy: 'Copy the key',
++    picture: 'Anybody who has this picture has the key too.', text: 'Anybody who has this text has the key too.', words: 'Anybody who has it and the passphrase has the key too.', copied: 'Copied. It stays on your clipboard until you copy something else.' }
++/** The text of a vault key, as says.mjs writes it: schema first, then the fields in the order of its table. */
++const vaultText = ({ key = KEY, server = SERVER, name, note } = {}) => JSON.stringify({ schema: 'sgit.vault-key/1', key, server, ...(name === undefined ? {} : { name }), ...(note === undefined ? {} : { note }) })
++const sealed = ({ text = vaultText(), template = 'says', words = false, endsAt = new Date(Date.now() + DAY) } = {}) => seal({ text, template, opens: words ? 'passphrase' : 'open', passphrase: words ? PHRASE : undefined, endsAt })
++
++before(start); after(end)
++
++/** A picture of a secret, drawn by the page's own code, as /secret/share/ draws one: no mark in front, so it is a secret. */
++async function pictureOf(page, bytes) {
++    if (!page.url().startsWith('http')) await go(page, '/404.html')
++    return picture(Buffer.from(await page.evaluate(async b => {
++        const { drawCard } = await import('/assets/secret/drawn/engine.mjs'), { toPng } = await import('/assets/secret/drawn/png.mjs'), c = document.createElement('canvas')
++        drawCard(c, { bytes: Uint8Array.from(b), words: { title: 'A secret for you', who: '', how: '', note: '', until: '' } })
++        let s = ''; for (const x of new Uint8Array(await (await toPng(c)).arrayBuffer())) s += String.fromCharCode(x); return btoa(s)
++    }, [...bytes]), 'base64'))
++}
++/** Where /open/ shows what opened: the frame of the page for secrets, once it is in sight, or /secret/ itself. */
++async function opened(page) {
++    const until = Date.now() + WAIT
++    while (Date.now() < until) {
++        if (new URL(page.url()).pathname === '/secret/') { await page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); return page.mainFrame() }
++        if (await page.locator('#secret-frame.shown').count().catch(() => 0)) { assert.ok(await page.locator('#secret-frame').isVisible(), 'the frame is in sight'); const f = await (await page.locator('#secret-frame').elementHandle()).contentFrame(); await f.waitForSelector('#read:not([hidden])', { timeout: WAIT }); return f }
++        await page.waitForTimeout(100)
++    }
++    throw new Error('nothing opened on /open/')
++}
++/** Gives /open/ a picture, or the encrypted text, and gives back where it opened. */
++async function onOpen(v, how, bytes) {
++    const file = how === 'picture' ? await pictureOf(v.page, bytes) : null
++    await toOpen(v.page)
++    if (file) await v.page.setInputFiles('#open-picture', file); else await give(v.page, 'paste', toText(bytes))
++    return opened(v.page)
++}
++const inSight = (f, at) => f.locator(at).isVisible()
++const textOf = (f, at) => f.locator(at).textContent()
++/** Everything that this browser keeps for the page and its frame: storage, cookies and every IndexedDB, as one text. */
++const kept = f => f.evaluate(async () => {
++    const out = [document.cookie, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })]
++    for (const { name } of await indexedDB.databases()) {
++        const db = await new Promise((ok, no) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
++        for (const store of db.objectStoreNames) out.push(JSON.stringify(await new Promise(ok => { const r = db.transaction(store).objectStore(store).getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null) })))
++        db.close()
++    }
++    return out.join('\n')
++})
++
++test('a vault key in a picture on /open/: the card says what it is, its name, server and note as text, the key is out of sight until Show the key, and the line for whoever has the picture is in sight', async () => {
++    const v = await visitor(), name = 'The Ferncombe drafts', note = 'Made-up people only \u2764\uFE0F'
++    const f = await onOpen(v, 'picture', await sealed({ text: vaultText({ name, note }) }))
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    assert.equal(await textOf(f, '#vault-key-title'), LINES.title); assert.ok(await inSight(f, '#vault-key-title'))
++    assert.equal(await textOf(f, '#vault-key-can'), LINES.change); assert.ok(await inSight(f, '#vault-key-can'))
++    for (const [at, want] of [['#vault-key-name', name], ['#vault-key-server', SERVER], ['#vault-key-note', note]]) { assert.equal(await textOf(f, at), want, at); assert.ok(await inSight(f, at), at) }
++    assert.equal(await textOf(f, '#vault-key-anyone'), LINES.picture); assert.ok(await inSight(f, '#vault-key-anyone'), 'the line for whoever has the picture is in sight')
++    assert.equal(await f.locator('#vault-key-anyone').count(), 1, 'one sentence')
++    assert.ok(!(await inSight(f, '#vault-key-text')), 'the key is out of sight at first'); assert.equal(await textOf(f, '#vault-key-text'), '')
++    assert.ok(!(await f.innerText('body')).includes(SECRET), 'no part of the key stands anywhere in sight'); assert.ok(!(await f.content()).includes(SECRET), 'nor in the page at all')
++    assert.equal(await textOf(f, '#vault-key-show'), LINES.show); assert.equal(await textOf(f, '#vault-key-copy'), LINES.copy)
++    await look(f, 'vault key, opened on /open/')
++    await f.click('#vault-key-show')
++    assert.ok(await inSight(f, '#vault-key-text'), 'Show the key: in sight'); assert.equal(await textOf(f, '#vault-key-text'), KEY); assert.equal(await textOf(f, '#vault-key-show'), LINES.cover)
++    assert.equal(await f.getAttribute('#vault-key-show', 'aria-expanded'), 'true')
++    await f.click('#vault-key-show')
++    assert.ok(!(await inSight(f, '#vault-key-text'))); assert.equal(await textOf(f, '#vault-key-text'), ''); assert.equal(await textOf(f, '#vault-key-show'), LINES.show)
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('the key is not in the address after Show, not in the title, nothing keeps it, and no request carries it', async () => {
++    const v = await visitor(), f = await onOpen(v, 'picture', await sealed())
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT }); await f.click('#vault-key-show'); await f.click('#vault-key-copy'); await v.page.waitForTimeout(500)
++    for (const at of [v.page.mainFrame(), f]) {
++        assert.ok(!at.url().includes(SECRET), 'not in the address'); assert.ok(!(await at.evaluate(() => location.href + document.title)).includes(SECRET), 'not in the address or the title')
++        assert.ok(!(await kept(at)).includes(SECRET), 'nothing is stored')
++    }
++    assert.ok(!(await v.page.title()).includes(SECRET))
++    assert.deepEqual(v.sent.filter(r => r.includes(SECRET)), [], 'no request has it, counting included')
++    await v.context.close()
++})
++
++test('Copy the key copies the key, and the key stays out of sight', async () => {
++    const v = await visitor({ clipboard: true }), f = await onOpen(v, 'picture', await sealed())
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT }); await f.click('#vault-key-copy')
++    await f.waitForFunction(w => document.querySelector('#vault-key-status').textContent === w, LINES.copied, { timeout: WAIT }); assert.ok(await inSight(f, '#vault-key-status'))
++    assert.equal(await v.page.evaluate(() => navigator.clipboard.readText()), KEY)
++    assert.ok(!(await inSight(f, '#vault-key-text')), 'copied without being shown'); assert.ok(!(await f.innerText('body')).includes(SECRET))
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('a read key, pasted as text, with no name and no note: it says that it only reads, and the line says "this text"', async () => {
++    const v = await visitor(), f = await onOpen(v, 'text', await sealed({ text: vaultText({ key: READ }) }))
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    assert.equal(await textOf(f, '#vault-key-can'), LINES.read); assert.equal(await textOf(f, '#vault-key-anyone'), LINES.text); assert.ok(await inSight(f, '#vault-key-anyone'))
++    assert.equal(await f.locator('#vault-key-name, #vault-key-note').count(), 0, 'what was not sent is not there'); assert.equal(await textOf(f, '#vault-key-server'), SERVER)
++    assert.ok(!(await f.innerText('body')).includes(READ.slice(0, 20)))
++    await f.click('#vault-key-show'); assert.equal(await textOf(f, '#vault-key-text'), READ)
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('a server such as https://example.test is plain text and not a link, and markup in the name and the note shows as text', async () => {
++    const v = await visitor(), name = '<b>Ferns</b>', note = '<img src=x onerror="document.title=1"> <a href="https://example.test">here</a>', server = 'https://example.test'
++    const f = await onOpen(v, 'picture', await sealed({ text: vaultText({ name, note, server }) }))
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    assert.equal(await textOf(f, '#vault-key-server'), server); assert.equal(await textOf(f, '#vault-key-name'), name); assert.equal(await textOf(f, '#vault-key-note'), note)
++    assert.equal(await f.locator('#vault-key a, #vault-key img, #vault-key b, #vault-key [href], #vault-key [src]').count(), 0, 'nothing in the card is a link, a picture or markup')
++    assert.equal(await f.locator('#vault-key-server').evaluate(e => e.children.length + (e.closest('a') ? 1 : 0)), 0, 'the server is text in no link')
++    assert.notEqual(await f.evaluate(() => document.title), '1'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('no card for any other secret: a plain secret with the same text, a SAYS text that is not a vault key, and a plain note', async () => {
++    const others = [
++        { text: vaultText(), template: '' },                                                         // the same text, sent as a plain secret: shown as text, as today
++        { text: JSON.stringify({ schema: 'sgit.vault-key/1', key: KEY, server: SERVER, colour: 'blue' }) },    // a field that the kind does not have
++        { text: JSON.stringify({ schema: 'sgit.vault-key/2', key: KEY, server: SERVER }) },          // newer
++        { text: JSON.stringify({ schema: 'sgit.vault-key/1', credential: KEY, server: SERVER }) },  // the old name of the field
++        { text: 'A made-up note', template: 'says' },
++        { text: 'A made-up note', template: '' },
++    ]
++    const v = await visitor()
++    for (const o of others) {
++        const f = await onOpen(v, 'text', await sealed(o))
++        await f.waitForFunction(t => document.querySelector('#read-text')?.textContent === t, o.text, { timeout: WAIT })
++        assert.equal(await f.locator('#vault-key').count(), 0, o.text); assert.ok(await inSight(f, '#read-text'), 'the text as a plain secret, in sight')
++    }
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('on /secret/ with a passphrase: the card, and the line says that whoever has it and the passphrase has the key', async () => {
++    const v = await visitor(), { page } = v
++    await go(page, `${origin}/secret/#${toText(await sealed({ words: true }))}`); await page.waitForSelector('#ask:not([hidden])', { timeout: WAIT })
++    await page.fill('#phrase', PHRASE); await page.click('#ask-button'); await page.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    assert.equal(await textOf(page, '#vault-key-anyone'), LINES.words); assert.ok(await inSight(page, '#vault-key-anyone'))
++    assert.ok(!(await inSight(page, '#vault-key-text'))); assert.ok(!(await page.innerText('body')).includes(SECRET)); assert.ok(!page.url().includes(SECRET))
++    await look(page, 'vault key, opened on /secret/')
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
++
++test('in Portuguese, on a phone: the card has no English word, and the name, the server and the note are as they were sent', async () => {
++    const v = await visitor({ locale: 'pt-PT', viewport: { width: 390, height: 844 } }), name = 'Os rascunhos', note = 'Only made-up people'
++    const f = await onOpen(v, 'picture', await sealed({ text: vaultText({ name, note }), endsAt: null }))          // with no end date, as the card in test_lang
++    await f.waitForSelector('#vault-key', { state: 'visible', timeout: WAIT })
++    assert.deepEqual(await english(f, name, note, SERVER), [])
++    assert.equal(await textOf(f, '#vault-key-title'), pt(LINES.title)); assert.equal(await textOf(f, '#vault-key-anyone'), pt(LINES.picture)); assert.equal(await textOf(f, '#vault-key-note'), note)
++    await f.click('#vault-key-show'); assert.equal(await textOf(f, '#vault-key-show'), pt(LINES.cover)); assert.equal(await textOf(f, '#vault-key-text'), KEY)
++    await f.click('#vault-key-show'); await look(f, 'vault key, in Portuguese, 390 px')
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 963bed498..7d968213f 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -290,6 +290,8 @@ async function secret(sealed, noun, current) {
+     if (got.template === 'file') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is the key of a file in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     if (got.template === 'access-key') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     tally('secret.opened')
++    const vaultKey = await import('../secret/vault-card.mjs').catch(() => null), fields = vaultKey?.vaultKeyIn(got.template, got.text); if (!current()) return
++    if (fields) return vaultKeyHere(vaultKey.vaultCard, fields, { person, as, signedBy })          // a vault key (#538 step 4a): its card, in the place of the text
+     let text = got.text
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
+     let open = false
+@@ -302,6 +304,15 @@ async function secret(sealed, noun, current) {
+         h('p', { class: 'muted' }, `The sender wrote the text in this box, not us.${signedBy && ['named', 'compared'].includes(signedBy.dataset?.state) ? '' : ' We cannot say who the sender is.'} This page keeps nothing.${got.endsAt ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ''}`))
+ }
+ 
++/** A vault key that was opened here: its card (../secret/vault-card.mjs), and Close it. For one person: no sentence about others; with the key of a test agent, everybody has it. */
++function vaultKeyHere(vaultCard, fields, { person, as, signedBy }) {
++    const card = vaultCard(fields, { anyone: person && !as ? null : 'picture' })
++    forget = () => { forget = () => {}; card.forget(); showGiven(); el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. What you got still opens it, until its end date.')) }
++    el.box.replaceChildren(h('h2', {}, 'It is open'), signedBy || '', h('p', {}, as ? `The key of ${testAgent(as)} opened it, a test agent. Everybody has that key.` : person ? 'Your key opened it, in this browser.' : ''), card,
++        row(button('Close it', () => forget(), 'secondary', { id: 'close-secret' })),
++        h('p', { class: 'muted' }, 'This page keeps nothing.'))
++}
++
+ /** What the server says of a link that opens nothing any more, as the code of the error that a download would give. It is asked before anything is offered. */
+ function over(info) {
+     if (info.status === 'deleted') return 'ENOTFOUND'
+diff --git a/website/assets/secret/says.mjs b/website/assets/secret/says.mjs
+new file mode 100644
+index 000000000..6d9d19955
+--- /dev/null
++++ b/website/assets/secret/says.mjs
+@@ -0,0 +1,179 @@
++/* says.mjs: what is inside says what it is (Issues__Send #538). A text that was opened can be one small JSON object with a `schema`, "name/version",
++ * and the fields of that kind and no others. This module reads such a text, and nothing else. /secret/ and /open/ use it for a vault key (vault-card.mjs).
++ *
++ * The rules are those of the message pic., version 1 (pages/agents/read/pic/), where they fit:
++ *   - one object, written as JSON.stringify writes it: no spaces, no escape that is not needed. The reader writes it again and compares
++ *   - no field twice: JSON.parse keeps the last one and says nothing, so the text is walked here, key by key, before it is parsed
++ *   - `schema` is the first field. An unknown field is refused, and so is a field that the kind needs and that is not there
++ *   - every text in it is in form NFC where the kind says so, with no control, line, direction or invisible character
++ *   - a limit for the whole text in bytes, and one for each field in UTF-16 units
++ *   - the checks are made in a fixed order, and the first one that fails refuses all of it
++ *   - what it says is information, and never an instruction
++ *
++ * Every message is hostile. What this gives back is typed data that KINDS allows, and nothing else: never the words on a button, an address to open, or HTML.
++ * The buttons and what they do belong to the page and come from its own table, chosen by `kind`. A text such as a name is shown as text only.
++ *
++ * readSays(text) gives one of:
++ *   { known: true, schema, kind, version, fields }   fields holds only the fields of KINDS for that kind, and only those that were there
++ *   { known: false, why }                             why is one of WHY. The page shows the text as plain text, and offers nothing else
++ *
++ * writeSays(schema, fields) gives the one text that readSays reads back as those fields: `schema` first, then the fields in the order of KINDS, as
++ * JSON.stringify writes them. It changes nothing that it is given, so a text that is not in form NFC is refused, not mended: the page that takes it from a
++ * person makes it NFC first. What readSays would refuse it refuses too, with a SaysError whose `why` is the same word of WHY.
++ *
++ * In a secret, such a text goes with the template SAYS of templates.mjs, so that a page that knows the kinds can tell it from a secret that a person wrote.
++ */
++import { parseVaultCredential } from '/api/v0.1.3/send/send-link.js'
++import { nameOk } from './name-rule.mjs'
++
++/** The most bytes of UTF-8 in the whole text. A secret from /send/ holds at most 1,500 (ROOM in carry.mjs), and a kind is small. */
++export const SAYS_BYTES = 1500
++
++/** Only the shapes that the site makes (send-vault.js createVault, send-link.js privateVaultKey and publicReadKey), and nothing before them:
++ *  a vault key, its 24 letters and digits (randomPassphrase), bare or with sgit_private_vault_; or a read key, 64 hex digits, bare or with sgit_public_read_ or sgit_private_read_;
++ *  then a colon and the vault id (RE_VAULT_ID). No other prefix, no sentence, no address before the colon. */
++const VAULT_CREDENTIAL = /^(?:(?:sgit_private_vault_)?[a-z0-9]{24}|(?:sgit_public_read_|sgit_private_read_)?[a-f0-9]{64}):[a-z0-9]{4,24}$/
++
++/** What each field can be. check(value) is true when the value is good; a type has nothing more to say than that. */
++const TYPES = {
++    /** A vault key or a read key, as the Send API reads it in a link (`credential:vaultId`), and exactly as written: no space around it. */
++    'vault-credential': v => VAULT_CREDENTIAL.test(v) && parseVaultCredential(v) !== null,
++    /** A short name, by the one rule of names for cards (name-rule.mjs): NFC, 64 bytes, no control, line or direction character. Plain text: markup in it stays text. */
++    'name': v => nameOk(v),
++    /** The address of a Send server: https, its host and nothing more, as URL writes its origin (lower case, no path, no slash at the end, no user). It is shown as text, never as a link. */
++    'server': v => { try { const u = new URL(v); return u.protocol === 'https:' && u.origin === v } catch { return false } },
++    /** A note in the sender's words: any text that is not empty. Plain text: markup in it stays text. Its characters are checked by the rule for a free text (`free` in KINDS). */
++    'note': v => v.trim() !== '',
++}
++
++/** The kinds. Each one: its name and version, and its fields. A field: type (a key of TYPES), max (UTF-16 units), required, nfc (the text has to be in form NFC already),
++ *  free (a free text that a person writes: an emoji may stay whole in it, by the rule of freeOk; any other field refuses all of REFUSED).
++ *  A new kind is one more entry here, with a test. A new version of a kind is a new entry beside the old one: what was made before still opens. */
++export const KINDS = Object.freeze({
++    'sgit.vault-key/1': Object.freeze({
++        kind: 'sgit.vault-key', version: 1,
++        fields: Object.freeze({
++            key: Object.freeze({ type: 'vault-credential', max: 300, required: true, nfc: true }),
++            server: Object.freeze({ type: 'server', max: 100, required: true, nfc: true }),
++            name: Object.freeze({ type: 'name', max: 40, required: false, nfc: true }),
++            note: Object.freeze({ type: 'note', max: 200, required: false, nfc: true, free: true }),
++        }),
++    }),
++})
++
++/** Why a text was not read. Only these words come back, never anything taken from the text. */
++export const WHY = Object.freeze({
++    notText: 'not-text',           // not a string at all
++    tooLarge: 'too-large',         // more than SAYS_BYTES
++    character: 'character',        // a control, line, direction or invisible character, anywhere
++    notJson: 'not-json',           // not JSON, or JSON that is not one object
++    twice: 'twice',                // a field twice
++    notWritten: 'not-as-written',  // not as JSON.stringify writes it
++    noSchema: 'no-schema',         // no `schema`, or not first, or not "name/version"
++    unknown: 'unknown',            // a kind that this page does not know
++    newer: 'newer',                // a newer version of a kind that it knows
++    unknownField: 'unknown-field', // a field that the kind does not have
++    missingField: 'missing-field', // a field that the kind needs
++    wrongType: 'wrong-type',       // a field that is not text
++    tooLong: 'too-long',           // a field over its limit
++    notNfc: 'not-nfc',             // a field not in form NFC, where the kind says so
++    badValue: 'bad-value',         // a field that its type refuses
++})
++
++/** Characters that nobody sees, the class that send.mjs has for a stranger's words: controls (Cc), format characters such as the direction marks, zero widths and tags (Cf),
++ *  private use (Co), lone surrogates (Cs), the line and paragraph separators (Zl, Zp), and every default ignorable code point (DI), which takes in the variation selectors such as U+FE0F.
++ *  The old list is kept beside it, so that nothing it refused comes in. A key, a server or a name refuses all of it; a free text such as a note has the rule of EMOJI. */
++const REFUSED = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{DI}\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u
++/** An emoji whole, in a free text: a pictograph with one variation selector or skin tone after it, pictographs joined by U+200D, or a flag tag sequence (a black flag, tag letters or digits, the cancel tag).
++ *  U+FE0E and U+FE0F stand only right after a pictograph, U+200D only between two, and tag characters only inside a flag tag sequence. */
++const EMOJI = /\u{1F3F4}[\u{E0030}-\u{E0039}\u{E0061}-\u{E007A}]{1,6}\u{E007F}|\p{Extended_Pictographic}[\uFE0E\uFE0F\p{EMod}]?(?:\u200D\p{Extended_Pictographic}[\uFE0E\uFE0F\p{EMod}]?)*/gu
++/** True when a text holds a character of REFUSED. free: a free text, where an emoji stays whole and the rest of the class is still refused. */
++const refusedIn = (v, free) => REFUSED.test(free ? v.replace(EMOJI, '') : v)
++const SCHEMA = /^([a-z][a-z0-9-]{0,31}(?:\.[a-z][a-z0-9-]{0,31}){0,3})\/([1-9][0-9]{0,3})$/
++const no = why => Object.freeze({ known: false, why })
++
++/** True when an object in the JSON text has a key twice. It walks the text once, as JSON, and keeps a set of keys for each open object.
++ *  The text is JSON already (JSON.parse took it), so this only has to find strings, keys and brackets. */
++function hasTwice(text) {
++    const open = []                                   // for each open bracket: a Set of keys for an object, null for an array
++    for (let i = 0; i < text.length; i++) {
++        const c = text[i]
++        if (c === '{') open.push(new Set())
++        else if (c === '[') open.push(null)
++        else if (c === '}' || c === ']') open.pop()
++        else if (c === '"') {
++            let j = i + 1
++            while (text[j] !== '"') j += text[j] === '\\' ? 2 : 1
++            const raw = text.slice(i, j + 1)
++            let k = j + 1
++            while (' \t\n\r'.includes(text[k]) && k < text.length) k++
++            const top = open[open.length - 1]
++            if (text[k] === ':' && top) {               // a key: compared as JSON reads it, so "a" and "\u0061" are the same key
++                const key = JSON.parse(raw)
++                if (top.has(key)) return true
++                top.add(key)
++            }
++            i = j
++        }
++    }
++    return false
++}
++
++/** Reads one text. Never throws, and gives back nothing that the text could choose but the values of the fields that KINDS allows. */
++export function readSays(text) {
++    if (typeof text !== 'string') return no(WHY.notText)
++    if (new TextEncoder().encode(text).length > SAYS_BYTES) return no(WHY.tooLarge)
++    if (refusedIn(text, true)) return no(WHY.character)          // the rule of a free text for the whole: each value is looked at again below, by the rule of its own field
++    let data
++    try { data = JSON.parse(text) } catch { return no(WHY.notJson) }
++    if (data === null || typeof data !== 'object' || Array.isArray(data)) return no(WHY.notJson)
++    if (hasTwice(text)) return no(WHY.twice)
++    if (JSON.stringify(data) !== text) return no(WHY.notWritten)
++    const keys = Object.keys(data)
++    if (keys[0] !== 'schema' || typeof data.schema !== 'string') return no(WHY.noSchema)
++    const m = SCHEMA.exec(data.schema)
++    if (!m) return no(WHY.noSchema)
++    const row = KINDS[data.schema]
++    if (!row) {
++        const versions = Object.values(KINDS).filter(r => r.kind === m[1]).map(r => r.version)
++        return no(versions.length && Number(m[2]) > Math.max(...versions) ? WHY.newer : WHY.unknown)
++    }
++    for (const k of keys.slice(1)) if (!Object.hasOwn(row.fields, k)) return no(WHY.unknownField)
++    const fields = {}
++    for (const [k, rule] of Object.entries(row.fields)) {
++        if (!Object.hasOwn(data, k)) { if (rule.required) return no(WHY.missingField); continue }
++        const v = data[k]
++        if (typeof v !== 'string') return no(WHY.wrongType)
++        if (v.length > rule.max) return no(WHY.tooLong)
++        if (refusedIn(v, rule.free)) return no(WHY.character)          // an escape such as \u0007 is written by JSON.stringify too: so the values are looked at again
++        if (rule.nfc && v !== v.normalize('NFC')) return no(WHY.notNfc)
++        if (!TYPES[rule.type](v)) return no(WHY.badValue)
++        fields[k] = v
++    }
++    return Object.freeze({ known: true, schema: `${row.kind}/${row.version}`, kind: row.kind, version: row.version, fields: Object.freeze(fields) })
++}
++
++/** What writeSays throws: why is one of WHY, and the message holds nothing that it was given. */
++export class SaysError extends Error {
++    constructor(why) { super(`It cannot be written as a kind: ${why}.`); this.name = 'SaysError'; this.why = why }
++}
++
++/** Writes one text for readSays. schema: "name/version", a key of KINDS. fields: a plain object with the fields of that kind, each a string.
++ *  The values are taken once. The text is made, then read back with readSays: what that refuses is refused here, so the writer can never be kinder than the reader. */
++export function writeSays(schema, fields) {
++    if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) throw new SaysError(WHY.notJson)
++    const given = Object.entries(fields), row = typeof schema === 'string' ? KINDS[schema] : undefined
++    if (Object.hasOwn(fields, 'schema')) throw new SaysError(WHY.unknownField)          // the schema is the first argument, and never a field: it would be written twice
++    if (given.some(([, v]) => ['undefined', 'function', 'symbol'].includes(typeof v))) throw new SaysError(WHY.wrongType)          // JSON.stringify would leave them out, and say nothing
++    const known = row ? Object.keys(row.fields) : []
++    const order = [...known.flatMap(k => given.filter(([g]) => g === k)), ...given.filter(([g]) => !known.includes(g))]          // the fields of the kind in its order; any other is kept, for readSays to refuse
++    const out = Object.create(null)                    // no prototype: a key such as __proto__ is a plain key here, and readSays refuses it
++    out.schema = schema
++    for (const [k, v] of order) out[k] = v
++    let text
++    try { text = JSON.stringify(out) } catch { throw new SaysError(WHY.wrongType) }        // a value that JSON cannot write, such as a BigInt
++    const back = readSays(text)
++    if (!back.known) throw new SaysError(back.why)
++    if (Object.keys(back.fields).length !== given.length || given.some(([k, v]) => back.fields[k] !== v)) throw new SaysError(WHY.badValue)          // never: kept so that a change to readSays cannot make the two part
++    return text
++}
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 2d292630e..adc9eed4b 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -12,7 +12,7 @@
+  * Text from a secret is put on the page only with textContent; the policy (tools/sitekit.py) refuses innerHTML.
+  */
+ import { open, inspect, tidy, fromText, toText, randomWords, findSecret } from './api.mjs'
+-import { TEMPLATES, CARD } from './templates.mjs'
++import { TEMPLATES, CARD, SAYS as SAYS_TEMPLATE, shownAs } from './templates.mjs'
+ import { KINDS, readPicture, getSoon } from './kinds/index.mjs'
+ import { loadPicture } from './picture.mjs'
+ import { keepCard, makePair, problem as why, size, LIMIT, PAGE, NAMES } from './live.mjs'
+@@ -114,7 +114,7 @@ function leaveStep() {
+     for (const id of ['secret-error', 'words-error', 'words-note', 'make-error', 'ask-error', 'paste-error']) say(id, '')
+     for (const id of ['secret', 'words', 'phrase', 'pasted']) $(id).removeAttribute('aria-invalid')
+     $('block-box').open = $('message-box').open = false
+-    busy($('ask-button'), false)
++    busy($('ask-button'), false); dropVaultKey()
+ }
+ /** Lets go of all that a sender made. */
+ function clearMine() {
+@@ -134,7 +134,7 @@ function clearReceived({ keep = false } = {}) {
+     for (const id of ['read-text', 'read-label', 'steps', 'open-error', 'ask-until', 'read-until', 'read-open', 'paste-damaged']) $(id).replaceChildren()
+     for (const id of ['phrase', 'pasted', 'file']) $(id).value = ''
+     for (const id of ['read-steps', 'read-next', 'paste-damaged']) show($(id), false)
+-    busy($('ask-button'), false)
++    busy($('ask-button'), false); dropVaultKey()
+ }
+ const clear = () => { clearMine(); clearReceived() }
+ /** The sender is somewhere else, and the ten minutes run. A page kept for Back does not run, so `tooLong` is asked before anything comes back. */
+@@ -472,7 +472,7 @@ async function openNow(options) {
+     { const named = String(got?.template ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, ''); if (['access-key', 'file', 'key'].includes(named)) error = { code: named === 'access-key' ? 'ECARD' : 'EFILECARD' } }          // a key is never shown as a message, whatever mark its name ends in (security, #522 b)
+     if (error) return refuse(error, noun)
+     if (got.template === 'feedback' && got.text.startsWith('feedback.') && leaveNote(got.text, 'feedback')) { location.href = '/feedback/'; return }          // the picture that sets feedback up: /feedback/ asks first (Issues__Send #228)
+-    go('read', options); held.text = got.text; drawSecret(got, false, m ? 'pair' : noun)          // a pair: it says both pictures
++    go('read', options); held.text = got.text; drawSecret(got, false, m ? 'pair' : noun); drawVaultKey(got.template, false, m ? 'pair' : noun)          // a pair: it says both pictures
+ }
+ function drawAsk() {
+     const { noun, opens, endsAt } = held, locked = opens === 'passphrase'
+@@ -502,10 +502,10 @@ async function openIt(event) {
+     { const named = String(got?.template ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, ''); if (['access-key', 'file', 'key'].includes(named)) error = { code: named === 'access-key' ? 'ECARD' : 'EFILECARD' } }          // a key is never shown as a message, whatever mark its name ends in (security, #522 b)
+     if (error) return refuse(error, noun)
+     go('read'); held.text = got.text
+-    drawSecret(got, true, noun)
++    drawSecret(got, true, noun); drawVaultKey(got.template, true, noun)
+ }
+ function drawSecret({ template: id, endsAt }, locked, noun) {
+-    const t = [CARD, ...TEMPLATES].find(x => x.id === String(id ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '')) ?? TEMPLATES[0]          // a secret from a pair ends its template in the mark (#522 c)
++    const t = shownAs(id)          // a name that it does not know, such as SAYS (#538) on this page, is a plain secret
+     say('read-label', t.opened); reveal(true)
+     $('steps').replaceChildren(...t.steps.map(parts => {
+         const li = document.createElement('li')
+@@ -518,6 +518,21 @@ function drawSecret({ template: id, endsAt }, locked, noun) {
+     say('read-open', locked ? '' : pair ? 'Anyone else who has both pictures can read it too.' : `Anyone else who has this ${noun} can read it too.`)
+     say('read-until', `${t.keep ?? 'Save it where you keep passwords. '}Our page opens ${pair ? 'these two pictures' : `this ${noun}`}${endsAt ? ` until ${untilWords(endsAt, when)},` : ''} for anyone who ${locked ? 'also has the passphrase' : pair ? 'has both' : 'has it'}.`)
+ }
++/** A vault key (#538 step 4a): its card in the place of the plain text, and the plain text and its two buttons out of sight. Any other secret: as it was.
++ *  The card and says.mjs load only for a secret with the template SAYS, which is out of sight until it is read. */
++function dropVaultKey() { const c = document.getElementById('vault-key'); c?.forget(); c?.remove() }
++async function drawVaultKey(template, locked, noun) {
++    dropVaultKey()
++    const plain = [$('read-label'), $('read-text'), $('copy-secret').parentElement], turn = round, says = String(template ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '') === SAYS_TEMPLATE.id
++    for (const e of plain) show(e, !says)
++    if (!says) return
++    const { vaultKeyIn, vaultCard } = await import('./vault-card.mjs'), fields = turn === round && vaultKeyIn(template, held.text)
++    if (turn !== round) return
++    for (const e of plain) show(e, !fields)
++    if (!fields) return
++    $('read-text').textContent = ''
++    $('read-text').before(vaultCard(fields, { anyone: locked ? 'words' : noun === 'pair' ? 'pair' : noun }))
++}
+ function reveal(on) { say('read-status', ''); say('read-text', on ? held.text : 'Hidden'); say('hide', on ? 'Hide' : 'Show') ; held.shown = on }
+ 
+ // ---------- what the buttons do ----------
+diff --git a/website/assets/secret/templates.mjs b/website/assets/secret/templates.mjs
+index e1c709f74..18af4b107 100644
+--- a/website/assets/secret/templates.mjs
++++ b/website/assets/secret/templates.mjs
+@@ -3,6 +3,13 @@
+  *   name on the button, field the label of the box, hint for the sender, opened the label above the secret, steps for the recipient: parts, each a text or { href, text } */
+ /** A card from /tools/cards/ (issue 525). It is a greeting, and not one of the choices for a secret. */
+ export const CARD = { id: 'card', title: 'A message for you', opened: 'A message for you', steps: [], keep: '' }          // its next step is the one button under it (#606)
++/** A secret whose text is one kind of says.mjs (Issues__Send #538): one JSON object that starts with its `schema`. It is not one of the choices for a secret,
++ *  and no page offers it yet. A page that does not know it shows the text as a plain secret, as it does for any template that it does not know.
++ *  Its title is that of a plain secret, so the picture says nothing about what is inside. */
++export const SAYS = Object.freeze({ id: 'says', title: 'A secret for you' })
++/** How /secret/ shows a secret that opened with this template name: its own entry, or the plain one for a name that it does not know.
++ *  A secret from a pair ends its template in the mark (#522 c), which is taken off first. */
++export const shownAs = id => [CARD, ...TEMPLATES].find(x => x.id === String(id ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '')) ?? TEMPLATES[0]          // TEMPLATES stays last in this file: a test adds a template at its end
+ export const TEMPLATES = [
+     { id: '', name: 'Plain', field: 'Your secret', hint: '', title: 'A secret for you', opened: 'Plain secret', steps: [] },
+     {
+diff --git a/website/assets/secret/vault-card.mjs b/website/assets/secret/vault-card.mjs
+new file mode 100644
+index 000000000..6f855ecd9
+--- /dev/null
++++ b/website/assets/secret/vault-card.mjs
+@@ -0,0 +1,71 @@
++/* vault-card.mjs: a vault key that was opened (Issues__Send #538 step 4a, #536). The text of a secret with the template SAYS is read by says.mjs; when it is
++ * a vault key, the page shows this card in the place of the plain text: what it is, its name, server and note as text, "Show the key", "Copy the key", and,
++ * when whoever has the picture can open it, one sentence that says so.
++ *
++ * Everything that came with the message is put on the page with textContent only, and nothing of it becomes a link, an address or the words on a button:
++ * the buttons and their words are this file's own. The server is plain text. The frame and the new window come later (#536), for a key that came for one person.
++ * The key stays out of sight until "Show the key" is pressed; "Copy the key" works without that. */
++import { readSays } from './says.mjs'
++import { SAYS } from './templates.mjs'
++
++/** The fields of a vault key, or null: only a secret with the template SAYS (a pair ends it in its mark, #522 c) whose text says.mjs reads as a vault key. */
++export function vaultKeyIn(template, text) {
++    if (String(template ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, '') !== SAYS.id) return null
++    const r = readSays(text)
++    return r.known && r.kind === 'sgit.vault-key' ? r.fields : null
++}
++
++/** What the key can do is read from the key, never from a field (#536): a vault key reads and changes, a read key only reads. */
++export const canChange = key => /^(?:sgit_private_vault_)?[a-z0-9]{24}:/.test(key)
++
++/** The one sentence for a key that whoever has it can open, by what it came in; words: with a passphrase. */
++export const ANYONE = Object.freeze({
++    picture: 'Anybody who has this picture has the key too.',
++    pair: 'Anybody who has both pictures has the key too.',
++    link: 'Anybody who has this link has the key too.',
++    text: 'Anybody who has this text has the key too.',
++    words: 'Anybody who has it and the passphrase has the key too.',
++})
++
++const el = (tag, attrs = {}, text) => {
++    const e = document.createElement(tag)
++    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
++    if (text !== undefined) e.textContent = text
++    return e
++}
++
++/** The card. fields: from vaultKeyIn. anyone: a key of ANYONE when whoever has it can open it, or null when it came for one person. */
++export function vaultCard(fields, { anyone = null } = {}) {
++    const card = el('section', { id: 'vault-key', class: 'vault-key', 'aria-labelledby': 'vault-key-title' })
++    card.append(el('h2', { id: 'vault-key-title' }, 'A vault key'))
++    card.append(el('p', { id: 'vault-key-can' }, canChange(fields.key) ? 'It can read and change this vault.' : 'It can only read this vault.'))
++    const about = el('dl', { class: 'vault-key-about' })
++    for (const [k, label] of [['name', 'Name of the vault'], ['server', 'Server'], ['note', 'Note from the sender']]) {
++        if (!fields[k]) continue
++        about.append(el('dt', {}, label), el('dd', { id: `vault-key-${k}`, translate: 'no' }, fields[k]))
++    }
++    card.append(about)
++    let key = fields.key
++    const text = el('code', { id: 'vault-key-text', class: 'vault-key-text', translate: 'no', tabindex: '0', 'aria-label': 'The key' }); text.hidden = true
++    const status = el('p', { id: 'vault-key-status', class: 'status', role: 'status' })
++    const showing = el('button', { type: 'button', class: 'btn', id: 'vault-key-show', 'aria-controls': 'vault-key-text', 'aria-expanded': 'false' }, 'Show the key')
++    const copying = el('button', { type: 'button', class: 'btn second', id: 'vault-key-copy' }, 'Copy the key')
++    showing.addEventListener('click', () => {
++        const on = text.hidden
++        text.textContent = on ? key : ''
++        text.hidden = !on
++        showing.textContent = on ? 'Cover the text' : 'Show the key'
++        showing.setAttribute('aria-expanded', String(on))
++        status.textContent = ''
++    })
++    copying.addEventListener('click', async () => {
++        try { await navigator.clipboard.writeText(key); status.textContent = 'Copied. It stays on your clipboard until you copy something else.' }
++        catch { status.textContent = 'Not copied. Press Show the key, and copy it from there.' }
++    })
++    const buttons = el('div', { class: 'pair vault-key-buttons' }); buttons.append(showing, copying)
++    card.append(text, buttons, status)
++    if (anyone && ANYONE[anyone]) card.append(el('p', { id: 'vault-key-anyone', class: 'note' }, ANYONE[anyone]))
++    card.append(el('p', { class: 'note muted' }, 'The sender wrote the name, the server and the note, not us.'))
++    card.forget = () => { key = ''; text.textContent = ''; text.hidden = true }
++    return card
++}
+diff --git a/website/lang/pt/open-key.json b/website/lang/pt/open-key.json
+index df4a64e2d..3965d7325 100644
+--- a/website/lang/pt/open-key.json
++++ b/website/lang/pt/open-key.json
+@@ -12,6 +12,7 @@
+  "This access key is encrypted for your key, which is sealed in your persona.": "Esta chave de acesso está encriptada para a tua chave, que está selada na tua persona.",
+  "This browser does not let us keep a key. A private window can be the reason. Try a normal window.": "Este navegador não nos deixa guardar uma chave. Pode ser por ser uma janela privada. Tenta numa janela normal.",
+  "This file is encrypted for your key, which is sealed in your persona.": "Este ficheiro está encriptado para a tua chave, que está selada na tua persona.",
++ "This page keeps nothing.": "Esta página não guarda nada.",
+  "This page, {} on send.sgit.ai, asks your passkey to open your key.": "Esta página, {} em send.sgit.ai, pede à tua chave-passe que abra a tua chave.",
+  "This passkey gave nothing to open your key with. Use your eight words.": "Esta chave-passe não deu nada com que abrir a tua chave. Usa as tuas oito palavras.",
+  "This secret is encrypted for your key, which is sealed in your persona.": "Este segredo está encriptado para a tua chave, que está selada na tua persona.",
+diff --git a/website/lang/pt/shared-drawings.json b/website/lang/pt/shared-drawings.json
+index 360635ba5..0966e8bbc 100644
+--- a/website/lang/pt/shared-drawings.json
++++ b/website/lang/pt/shared-drawings.json
+@@ -1,6 +1,12 @@
+ {
++ "A vault key": "Uma chave de cofre",
+  "An example, with no message in it: a card with a drawing, {}. It says: {}": "Um exemplo, sem nenhuma mensagem: um cartão com um desenho, {}. Na imagem está escrito, em inglês: {!}",
+  "An example, with no message in it: {}": "Um exemplo, sem nenhuma mensagem: {}",
++ "Anybody who has both pictures has the key too.": "Quem tiver as duas imagens também tem a chave.",
++ "Anybody who has this text has the key too.": "Quem tiver este texto também tem a chave.",
++ "It can read and change this vault.": "Pode ler e alterar este cofre.",
++ "Not copied. Press Show the key, and copy it from there.": "Não foi copiada. Carrega em Mostrar a chave, e copia-a daí.",
++ "Note from the sender": "Nota de quem enviou",
+  "Send them something back": "Enviar-lhe uma coisa de volta",
+  "The picture of a key card: a light card with a drawing, {}. It says: {}": "A imagem de um cartão com uma chave: um cartão claro com um desenho, {}. Na imagem está escrito, em inglês: {!}",
+  "The picture of an answer to a key card: a dark card with a drawing, {}. It says: {}": "A imagem de uma resposta a um cartão com uma chave: um cartão escuro com um desenho, {}. Na imagem está escrito, em inglês: {!}",
+diff --git a/website/lang/pt/shared-key.json b/website/lang/pt/shared-key.json
+index 83f8d1ca9..058ac6669 100644
+--- a/website/lang/pt/shared-key.json
++++ b/website/lang/pt/shared-key.json
+@@ -1,14 +1,23 @@
+ {
+  "About this key": "Sobre esta chave",
++ "Anybody who has it and the passphrase has the key too.": "Quem o tiver, e tiver as palavras secretas, também tem a chave.",
++ "Anybody who has this link has the key too.": "Quem tiver este link também tem a chave.",
++ "Anybody who has this picture has the key too.": "Quem tiver esta imagem também tem a chave.",
+  "Choose an end date in the future.": "Escolhe uma data de fim no futuro.",
++ "Cover the text": "Tapar o texto",
++ "It can only read this vault.": "Só pode ler este cofre.",
+  "It did not open. Check each word with the sender. If the words are right, it was changed on the way. Ask for a new one.": "Não abriu. Confirma cada palavra com quem te enviou. Se as palavras estão certas, foi alterado pelo caminho. Pede um novo.",
+  "It did not open. It needs the key {}. If this is that key, it was changed on the way. Ask the sender for a new one.": "Não abriu. Precisa da chave {}. Se é essa a chave, foi alterado pelo caminho. Pede um novo a quem te enviou.",
+  "It did not open. It was changed on the way. Ask the sender for a new one.": "Não abriu. Foi alterado pelo caminho. Pede um novo a quem te enviou.",
+  "It opened, but it does not hold text that this page can show.": "Abriu, mas não tem um texto que esta página possa mostrar.",
+  "It opened, but it is not the backup of a key.": "Abriu, mas não é a cópia de segurança de uma chave.",
+  "It opened, but this page does not know this kind of content. Load the page again.": "Abriu, mas esta página não conhece este tipo de conteúdo. Carrega a página outra vez.",
++ "Name of the vault": "Nome do cofre",
++ "Server": "Servidor",
++ "Show the key": "Mostrar a chave",
+  "That end date is too far away.": "Essa data de fim é longe demais.",
+  "The fingerprint in this file is not the fingerprint of the key in it. Do not use it, and ask for the key again.": "A impressão digital neste ficheiro não é a da chave que lá está. Não a uses, e pede a chave outra vez.",
++ "The sender wrote the name, the server and the note, not us.": "Quem enviou escreveu o nome, o servidor e a nota, não nós.",
+  "There is more than one key in this text. Paste only the key of the person who can open it.": "Há mais do que uma chave neste texto. Cola só a chave da pessoa que o pode abrir.",
+  "There is no private key in this text.": "Não há nenhuma chave privada neste texto.",
+  "There is no public key for encryption in this file.": "Não há nenhuma chave pública para encriptar neste ficheiro.",
