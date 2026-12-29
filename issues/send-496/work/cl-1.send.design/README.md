@@ -6,18 +6,21 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
-## Direction A, with examples to flip through
+## The home page: the three directions in one
 
-Dinis Cruz, 29 December 2026, 17:49 UTC, on direction A: "Yeah, I really like that", with a wish for several examples that one flips through by hand, another one at each load, a count at the top, the button below, and small pictures at the right to press. `home-a.html` is that page to click, by an AI agent:
+Dinis Cruz, 29 December 2026, from 17:49 UTC, on direction A: "Yeah, I really like that", with examples to flip through by hand; then a mix of the three, with the drop of a file as a section of its own and the whole page taking a drop; then "I really like your new design variation", with better pictures. `home-a.html` is that page to click, by an AI agent:
 
-- **Eight examples in eight looks:** a trip, a quote, an invitation, photos, a film, a contract, a briefing, a password. "Example 2 of 8" at the top
-- **Nothing moves by itself.** Back and on with two buttons, the arrow keys, a swipe, or a small picture. Each load begins with another one, and never the same twice in a row
-- **"Open this picture" stands below it,** and it opens in the same place, with its slides
-- **Under it:** "What do you want to send?", six ways in, from direction B
+1. **"Send a picture. Everything is inside it."** Ten examples in ten looks, "Example 1 of 10" at the top, small pictures at the right, "Open this picture" below. It opens in the same place. Nothing moves by itself: two buttons, the arrow keys, a swipe or a small picture. Each load begins with another one, never the same twice in a row
+2. **"What do you want to send?"** The same ten by name: what you send, and what they see
+3. **"Or drop it here, now."** The box that sends. A file can be dropped anywhere on the page
+4. **"Choose how it looks."** Seven drawings of Send
+5. The three steps, who can open it, first the key, the tools, and free to start
 
-**Looked at:** 1280, 1024, 390 and 320 pixels in Chromium. The examples are drawings and not yet real pictures of Send; what is in them is in English also on the Portuguese page.
+**The pictures:** the scenes of Port Marrow from the examples of Send, drawn by code (tools/examples/scenes.mjs of the site), so they are sharp at every size and cost nothing. The greeting, the password and the letter are real pictures from Send.
 
-**To build:** each example becomes a real picture that opens in the viewer of #857, so the page goes live after it. The first one loads with the page, and the others when they are near, to keep to 190 KB.
+**Looked at:** 1280, 1024, 390 and 320 pixels in Chromium, no sideways scroll. **Not done:** dark colours, Safari, a real phone, a screen reader. What is inside the examples is in English also on the Portuguese page.
+
+**To build:** the trip, the quote, the invitation, the report and the contract become real pictures that open in the viewer of #857, so the page goes live after it. The first example loads with the page, and the others when they are near, to keep to 190 KB.
 
 ## Three directions for the home page
 
