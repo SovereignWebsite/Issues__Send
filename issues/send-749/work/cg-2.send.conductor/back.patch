@@ -1,0 +1,125 @@
+diff --git a/tests/test_examples.mjs b/tests/test_examples.mjs
+index debfe18..a565b98 100644
+--- a/tests/test_examples.mjs
++++ b/tests/test_examples.mjs
+@@ -55,4 +55,34 @@ test('what is dragged from the page is the picture, and not the link around it',
+ })
++for (const [url, locale, width] of [['/examples/#messages', 'en-GB', 390], ['/pt/examples/#messages', 'pt-PT', 1280]]) {
++    test('one Back from an example when the reader frame is ready first, ' + locale, async () => {
++        const { page, context } = await one({ locale, viewport: { width, height: 844 } })
++        let release
++        const hold = new Promise(resolve => { release = resolve })
++        try {
++            await go(page, url)
++            await page.waitForLoadState('networkidle')
++            const listURL = page.url()
++            await page.route('**/assets/examples/blossom.webp', async route => {
++                if (new URL(page.url()).pathname === '/open/') await hold
++                await route.continue()
++            })
++            await Promise.all([
++                page.locator('#x-blossom .x-art').press('Enter'),
++                page.waitForSelector('html[data-ready="pictures"]', { timeout: WAIT }).then(() => release())
++            ])
++            const read = page.frameLocator('#secret-frame').locator('#read-text')
++            await read.waitFor({ state: 'visible', timeout: WAIT })
++            assert.equal(await read.textContent(), MESSAGES.find(m => m.id === 'blossom').secret)
++            await page.evaluate(() => history.back())
++            await page.waitForURL(listURL, { timeout: WAIT })
++            assert.equal(page.url(), listURL)
++        } finally { release(); await context.close() }
++    })
++}
+ for (const m of MESSAGES) test(`a message, ${m.id}: pressed, dragged and saved, it is read`, async () => {
+-    const v = await one(), { page } = v; await list(v); await page.locator(`#x-${m.id} .x-art`).click(); await read(page, m.secret)
++    const v = await one(), { page } = v; await list(v)
++    const listURL = page.url()
++    await page.locator(`#x-${m.id} .x-art`).click(); await read(page, m.secret)
++    await page.goBack({ timeout: WAIT })
++    assert.equal(page.url(), listURL, 'one Back returns to Examples')
+     for (const at of ['/open/', '/secret/']) { await go(page, at); await page.waitForLoadState('networkidle'); await drop(page, `/assets/examples/${m.id}.webp`); await read(page, m.secret) }
+@@ -60,2 +90,4 @@ for (const m of MESSAGES) test(`a message, ${m.id}: pressed, dragged and saved,
+     await go(page, '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: got.name, mimeType: 'image/webp', buffer: got.body }); await read(page, m.secret)
++    await page.goBack({ timeout: WAIT })
++    assert.equal(new URL(page.url()).pathname, '/open/', 'Back keeps Open when the visitor chose a picture there')
+     assert.deepEqual(v.sent.filter(s => s.includes(api.base)), [], 'no server has a part in it'); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 3ed78db..e7a2136 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -117,10 +117,20 @@ addEventListener('online', () => setTimeout(getReady, 1000))          // a cut t
+  *  within 2 s (a small picture of ours, which needs no other policy) does it take the frame. With neither, the note waits and the person is told to open it again. */
+-async function toSecretPage(words, opens) {
++async function toSecretPage(words, opens, fromExample) {
+     const f = document.getElementById('secret-frame'), ready = !!f?.dataset.ready
+-    if (ready && opens === 'open') return inFrame(f)
+-    if (navigator.onLine && await answers()) { status(el.prog, words); location.href = '/secret/'; return }
+-    if (ready) return inFrame(f)
++    if (ready && opens === 'open') return inFrame(f, fromExample)
++    if (navigator.onLine && await answers()) {
++        status(el.prog, words)
++        // Open is only a stop on the way from Examples. Back should return to the list.
++        if (fromExample) location.replace('/secret/')
++        else location.href = '/secret/'
++        return
++    }
++    if (ready) return inFrame(f, fromExample)
+     status(el.prog, 'Open this picture again once you are online: our page for secrets, which can talk to nobody, has not come yet.', 'error')
+ }
+-function inFrame(f) { el.box.replaceChildren(); status(el.prog, ''); f.hidden = false; f.classList.add('shown'); f.contentWindow.postMessage(SECRET_SIGNAL, location.origin); f.scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true }) }          // what was opened in sight, as on /secret/ after a change of page
++function inFrame(f, fromExample) {
++    // The frame shares this tab's Back list. Only the automatic example replaces its first step.
++    f.toggleAttribute('data-auto-example', !!fromExample)
++    el.box.replaceChildren(); status(el.prog, ''); f.hidden = false; f.classList.add('shown'); f.contentWindow.postMessage(SECRET_SIGNAL, location.origin); f.scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true })
++}
+ function answers() { return new Promise(ok => { const i = new Image(), t = setTimeout(() => ok(false), 2000); i.onload = () => { clearTimeout(t); ok(true) }; i.onerror = () => { clearTimeout(t); ok(false) }; i.src = `/assets/icon.svg?${Date.now()}` }) }          // a declaration, so that a note read before this line runs can use it; does our host answer now? navigator.onLine can say yes with no connection
+@@ -144,3 +154,3 @@ pastePicture.addEventListener('click', () => { const mine = ++round; import('./c
+ if (chosen.files.length) fromInput()                      // chosen before this code was here
+-else if (/^\?ex/.test(location.search)) { const mine = round; import('./example.js').then(m => m.example({ send, endpoint: cfg.endpoint, line: el.prog, open: f => mine === round && picture(f) })) }
++else if (/^\?ex/.test(location.search)) { const mine = round; import('./example.js').then(m => m.example({ send, endpoint: cfg.endpoint, line: el.prog, open: f => mine === round && picture(f, { fromExample: true }) })) }
+ else if (form.dataset.pressed) { status(el.prog, ''); form.requestSubmit() }
+@@ -148,3 +158,3 @@ delete form.dataset.pressed
+
+-async function picture(files) {
++async function picture(files, { fromExample = false } = {}) {
+     const want = wanted, tell = (text, help) => { el.prog.classList.remove('going'); status(el.prog, text, 'error'); if (help) el.prog.append(' ', helpLink(help)) }
+@@ -177,3 +187,3 @@ async function picture(files) {
+     if (found.kind !== 'secret') { const [text, go] = about(found); return ask(el.box, text, [go]) }
+-    run(send.secret.toText(found.bytes), 'picture')
++    run(send.secret.toText(found.bytes), fromExample ? 'example' : 'picture')
+ }
+@@ -247,3 +257,3 @@ async function run(from = location.hash, noun = from === location.hash ? 'link'
+     half = null; el.form.classList.remove('o-half'); if (alone) wanted = address
+-    if (noun !== 'picture' && noun !== 'file') showGiven()
++    if (noun !== 'picture' && noun !== 'example' && noun !== 'file') showGiven()
+     about1(!!google || LINKS.includes(parsed.kind) || (parsed.kind === 'secret' && noun === 'link'))
+@@ -277,3 +287,4 @@ async function run(from = location.hash, noun = from === location.hash ? 'link'
+ /** A secret: shown at once, because whoever gave the picture wants to read it (Dinis, 24 December 2026). Hide takes it off the screen, and nothing of it is kept. One that needs no key goes on to the page that can talk to nobody. */
+-async function secret(sealed, noun, current) {
++async function secret(sealed, source, current) {
++    const noun = source === 'example' ? 'picture' : source          // the reader still gets a picture
+     const place = h('div', { id: 'unlock' }), { opens, ended } = send.secret.inspect(send.secret.fromText(sealed)), person = opens === 'person'
+@@ -281,3 +292,3 @@ async function secret(sealed, noun, current) {
+         history.replaceState(null, '', location.pathname)       // an old link is not in the history either
+-        return toSecretPage('It opens on our page for secrets, which can talk to nobody. Going there…', opens)
++        return toSecretPage('It opens on our page for secrets, which can talk to nobody. Going there…', opens, source === 'example')
+     }
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 665e20f..80e0c89 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -447,3 +447,3 @@ function refuse(e, noun) {
+  *  noun: what it came from, when /open/ passed it on as text. */
+-function receive(input, noun = typeof input !== 'string' ? 'picture' : /#\s*s\./.test(input) ? 'link' : 'text') {
++function receive(input, noun = typeof input !== 'string' ? 'picture' : /#\s*s\./.test(input) ? 'link' : 'text', options) {
+     let sealed, label
+@@ -461,3 +461,3 @@ function receive(input, noun = typeof input !== 'string' ? 'picture' : /#\s*s\./
+     held = { sealed, noun, opens: label.opens, endsAt: label.endsAt }
+-    if (label.opens === 'open') return openNow()
++    if (label.opens === 'open') return openNow(options)
+     go('ask')
+@@ -605,3 +605,3 @@ else {
+         if (e.origin !== location.origin || e.source !== window.parent || e.data !== SIGNAL) return
+-        const n = takeNote([...FROM, AGAIN]); if (n?.sealed) { pairMark = n.mark ?? null; receive(n.sealed, n.noun); showNote(n.picture) }
++        const n = takeNote([...FROM, AGAIN]); if (n?.sealed) { pairMark = n.mark ?? null; receive(n.sealed, n.noun, { instead: window.frameElement?.hasAttribute('data-auto-example') }); showNote(n.picture) }
+     }), document.documentElement.dataset.waits = '1', document.documentElement.dataset.inOpen = '1'          // inOpen: secret.css hides its own bar and footer, which /open/ shows already          // its code is here, and it listens: only then does /open/ say that it is ready
