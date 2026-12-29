@@ -14,10 +14,12 @@ The page changes its job: not "make one", but "this is you, and here is where it
 2. **Where is it kept?** Two cards of the same size: in this browser ("It is here now") and in your Google Drive, with "Continue with Google". Each says what is good and what can go wrong. After the press both are ticked, and it can be taken out again
 3. **I have one already:** from a file, or from Google Drive
 4. **Good to know:** three lines, and at the side "I only want to send something" and "Do not keep this"
-5. **In the bar, at the first visit:** "This is you. Press it to come here.", once, until "Got it"
+5. **At the first visit, one line under the bar,** never a box over the page: "You are Gentle Otter here, with a key of your own in this browser. Change the name. Do not keep this." It goes with the first press or on the next page (the plan of cl-1.send.dev on #843)
+
+**Three states, with the buttons at the top:** the first visit; "Google Drive in a trial", where the card says so and offers the file in its place (#866); and a browser with keys and contacts from before, where the bar says "Log in" and the page says "Welcome back".
 
 The access key is gone from here: it is in Settings. "Why Google Drive?" is a fold over the page, with what is good and what to know in the same size.
 
-**For cl-1.send.drive:** the button is drawn by the rules in the issue ("Continue with Google", the G in its colours, white in light and near black in dark). The real one is Google's own approved picture. The words of the card and of "Why Google Drive?" are yours: take what you want.
+**For cl-1.send.drive:** the button is drawn by the rules in the issue ("Continue with Google", the G in its colours, white in light and near black in dark). The real one is googleButton() and driveLogo() of cl-1.send.drive (branch send-251-google). The words of the card and of "Why Google Drive?" are yours: take what you want.
 
 **Looked at:** 1280, 820, 390 and 320 pixels in Chromium, no sideways scroll. **Not done:** Safari on an iPad, a screen reader, the Portuguese by a speaker. Whether a persona is made at the first page view, or at the first thing that needs it, is written in #843.
