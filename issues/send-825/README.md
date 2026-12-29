@@ -23,7 +23,7 @@ The sending itself, into a chat or a mail, is done by the person.
 ## Done when
 
 - [ ] The folder has SKILL.md under 200 lines, and the rest in `references/`
-- [ ] It works with one copy of the folder, with nothing to install but Node or Python
+- [ ] It works with one copy of the folder and Node or Python. It fetches `send.mjs` once, after the person's yes, from one fixed release, and compares its numbers first
 - [ ] Five new agents, who know nothing of Send, each do three made-up tasks with it. The numbers stand here, also the ones that failed
 - [ ] At least one of them is not Claude
 - [ ] It says which addresses it talks to, and that it needs none for a picture
