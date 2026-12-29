@@ -1,5 +1,10 @@
 # 868: Count sign-ins, new identities and keys, each apart, and tell people from bots
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-206](../send-206/README.md) / **send-868**<br>
+> **[Comment on issue #868](https://github.com/SovereignWebsite/Issues__Send/issues/868)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-868/)
+<!-- /nav -->
+
 Dinis said yes on 29 December 2026, about 18:00 UTC, in the session of cl-1.observability: "Yes, add those counters". He also asked for a way to tell people from bots.
 
 ## Six steps, each on its own
