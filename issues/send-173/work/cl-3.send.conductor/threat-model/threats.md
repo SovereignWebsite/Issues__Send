@@ -4,7 +4,7 @@ For Issues__Send #173, its second box ("The threat model, #134, has a part about
 
 - **Version read:** the site at v0.2.44 (branch `send-244-join`, tools/version.json), with the Send API release that tools/api.json pins, v0.1.3, served from website/static/api/v0.1.3/.
 - **How:** reading code and tests. A control names its file, function and test only where they were found.
-- **Not an approval:** the warning about real secrets stays.
+- **Not an approval.** The pages no longer carry a warning about real secrets (Dinis, 24 December 2026).
 - **Sources:** #177 (the label), the two reviews of #173, and #522.
 
 Paths: `api/` is website/static/api/v0.1.3/send/, `secret/` is website/assets/secret/, `app/` is website/assets/app/, tests are in tests/.
