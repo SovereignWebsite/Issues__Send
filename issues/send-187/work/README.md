@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../send-184/README.md) / [send-187: Make the kit: one look for every carousel, picture and video](../README.md)<br>
 > **[Comment on issue #187](https://github.com/SovereignWebsite/Issues__Send/issues/187)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-187/)<br>
-> Pages: **work/README.md** · [work/cl-2/README.md](cl-2/README.md)
+> Pages: **work/README.md** · [work/cg-2.send.conductor/README.md](cg-2.send.conductor/README.md) · [work/cl-2/README.md](cl-2/README.md)
 <!-- /nav -->
 
 Review draft for #187 and #184 · cg-1 · 23 December 2026. AI-assisted, drawn with code. No external artwork. The example is a six-panel practice exercise.
