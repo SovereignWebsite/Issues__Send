@@ -25,6 +25,21 @@ A fresh agent got the words of the page, and the picture where one belongs to th
 
 An earlier try of the first words, with a sentence in place of a password, worked too.
 
+## Added on 29 December: a file that only you can open
+
+It works since v0.2.44, and it is what somebody with an agent asks for first: the report, and not a password. [a-file-for-you.patch](a-file-for-you.patch) is for `send-design-245b` (402441b74), where the page stands already, in English and Portuguese.
+
+| The words | What came of it | Time |
+|---|---|---|
+| "Put the report in a picture that only this key can open, and give me the picture" | The picture opened on /open/, and the report came out byte for byte. **But the agent wrote the totals of the report into the chat,** and its open copy stayed in the folder | 38 s |
+| The same, and "Do not write in our chat what is in the report, and delete your open copy of it" | It opened too. Nothing of the report stood in the chat, and the open copy was gone. The agent said by itself that the log of its session still shows the table that it read | 1 min 39 s |
+
+So the second sentence stands in the words on the page. And the page says that the company that runs the agent may see what the agent wrote.
+
+"The page for agents has three numbers" is "a list of numbers" now: there are four since v0.2.44.
+
+**Checked:** the gate, lang (list) 4 and pages 7. **Not checked:** the Portuguese words with an agent.
+
 ## What is on the page on purpose
 
 - **"What your agent reads, the company that runs it may see too."** People should know that before they give it a picture with a secret
