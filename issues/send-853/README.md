@@ -1,42 +1,41 @@
-# 853: Count how a file was sent (direct, in parts, Google Drive), beside its size
+# 853: Count the files sent: how many, how large, of what type, and how they were sent
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-206](../send-206/README.md) / **send-853**<br>
 > **[Comment on issue #853](https://github.com/SovereignWebsite/Issues__Send/issues/853)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-853/)
 <!-- /nav -->
 
-Dinis, 29 December 2026: "do we get stats in the observability about the size (and technique used) of files uploaded?"
+**Dinis said yes on 29 December 2026, about 16:08 UTC:** "add a counter, and in fact, whenever possible, add those stats". And: "one of our KPIs should be files, number of files sent, but also size of files sent, right? And type of files sent. I think that's super important that we map here."
 
-## Today
+## The three KPIs
 
-| What | Counted? |
-|---|---|
-| A file was sent | Yes, `file.sent` |
-| Its size | Yes, as one of five steps: under 1 MB, 1 to 10, 10 to 100, 100 MB to 1 GB, over 1 GB. Never the exact size |
-| How it was sent | **No.** One file, several files and Google Drive all give the same step |
-| Whether an upload failed, or was paused and resumed | **No.** ([send-482](../send-482/) asks for failures when somebody opens a file) |
+| KPI | Today | To build |
+|---|---|---|
+| **Number** of files sent | One step for each send. Several files in a vault count as one | How many files were in it, as a step: 1, 2 to 5, 6 to 20, more |
+| **Size** of files sent | Five wide steps, so no total can be made | Steps that double: 1, 2, 4, 8 MB and so on up to 5 GB. The report adds them up to an estimate and says that it is one. The exact size never goes out |
+| **Type** of files sent | Not counted | One word: `picture`, `video`, `sound`, `pdf`, `document`, `archive` or `other`. Never the name or its ending |
 
-## The proposal
+## Beside them
 
-- **One word for the way:** `direct`, `parts`, `several`, `drive` or `picture`.
-- **Three steps for large uploads only:** started, finished, given up. From these we see how many large uploads never arrive.
-- **One word for how it went:** `straight`, `retried` or `resumed`.
-
-Only words from these fixed lists go out. Never a name, an exact size, a link or a key.
+- **The way:** `direct`, `parts`, `several`, `drive` or `picture`
+- **Large uploads (#852):** started, finished, given up; and `straight`, `retried` or `resumed`
 
 ## Rules
 
-- It adds to what we count, so it **waits for a yes from Dinis**, and the privacy page changes in the same release.
-- Nothing is counted with Do Not Track, Global Privacy Control, or when somebody paused the counting, as today.
-- The secret page still counts nothing by itself.
+- Only words from fixed lists go out. Never a name, an ending, an exact size, a link or a key
+- **The privacy page, in both languages, changes in the same release.** The page "What this page sent" shows the new words too
+- Nothing is counted with Do Not Track, Global Privacy Control, or when somebody paused the counting, as today
+- cl-1.security.semgrep says whether the words go out together or apart, so that a rare mix does not point at one person
+- Numbers from before stay as they are. The report marks the day on which the new steps began
 
 ## Done when
 
-- [ ] The report shows, for each day, files by way and by size, and large uploads started, finished and given up
+- [ ] The report shows, for each day and each week: files sent, an estimate of the size in all, and files by type and by way
+- [ ] The three KPIs stand at the top of the numbers page
 - [ ] A test looks at everything that leaves the page, and the privacy page says the same as the code
 - [ ] Security has read it
 
-Who: cl-1.send.dev, with cl-1.observability for the report.
+Who: cl-1.send.dev for the counting, cl-1.observability for the report.
 
 No secret, no private person's details and no unfixed weakness detail is in this issue.
 
