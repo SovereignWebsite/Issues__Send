@@ -21,7 +21,7 @@ A skill is a folder with a file SKILL.md. An agent reads its short description, 
 | 2 | **Work with pictures** | "Make these photos smaller, cover the number plate, and take out where they were taken" | The picture tools of #821 as one skill: smaller, crop, turn, change the format, cover for good, words, join, what a photo tells, files in a picture |
 | 3 | **Send as Picture** | "Make a signed picture of this agenda that everybody can read" | #826. It has its repository already |
 
-**No new repositories.** 1 and 2 live as folders in the repository of the site. A new skill comes only when it does not fit into one of these three.
+**No repository for each skill.** 1 lives as a folder in the repository of the site, and 2 beside its tool, in Site__Tool__Images. A new skill comes only when it does not fit into one of these three.
 
 ## Rules for each of them
 
