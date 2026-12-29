@@ -1,0 +1,69 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index e762617b9..b17e8c813 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -120,6 +120,8 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+             // the field for their key stands right after the box for the file, and not under choices that the page has made
+             if (forOne) { for (const made of ['#who-box .tiles', '#more > summary']) assert.equal(await shown(page, made), false, made); const y = at => page.locator(at).evaluate(e => e.getBoundingClientRect()); assert.ok((await y('#who-person')).top - (await y('#drop')).bottom < 60) }
+             await page.setInputFiles('#file', { name: 'ferncombe-test-report.pdf', mimeType: 'application/pdf', buffer: report }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]')
++            // and once the file is chosen it stays right under the file, before the way and the button, and not under More choices (the field was about 1,160 px down on a phone)
++            if (forOne) { assert.ok(await shown(page, '#who-person')); assert.equal(await page.locator('#more #who-box').count(), 0); const [file, key, way, button] = await page.evaluate(() => ['.picked-row', '#who-person', '#via-box', '#go'].map(s => document.querySelector(s).getBoundingClientRect().toJSON())); assert.ok(key.top - file.bottom < 60, `${Math.round(key.top - file.bottom)}`); assert.ok(key.bottom < way.top && key.bottom < button.top) }
+             if (forOne) { await page.click('#go'); await says(page, '#their-key-says', /Give this page the picture with their public key first/); await page.setInputFiles('#their-picture', picture(theirs.lock)); await says(page, '#their-key-says', /sha256:/) }
+             await page.click('#go'); await page.waitForSelector('#file-picture', { timeout: WAIT }); const words = forOne ? '' : (await page.innerText('#result .words')).trim(), png = await saved(page, () => page.click('#give-save')); if (!forOne) assert.equal(words.split(/\s+/).length, 6)
+             const o = forOne ? other : await visitor(); await toOpen(o.page); await o.page.setInputFiles('#open-picture', picture(png.body))
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 4b92cbafb..698764f8c 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -28,6 +28,7 @@ import { count as tally, sizeBand } from '../obs/count.js'
+ 
+ const send = await loadApi()
+ const cfg = settings(send), job = document.querySelector('.job')?.dataset ?? {}
++if (!job.what && job.who === 'person' && /\bwho\b/.test(job.decided ?? '')) $('#via-box').before($('#who-box'))          // a page for a file to one person (issue 303): the field for their key stays right after the file, also once it is chosen
+ const el = {
+     zone: $('#drop'), input: $('#file'), picked: $('#picked'), form: $('#send-form'), go: $('#go'), prog: $('#progress'), picture: $('#picture'),
+     result: $('#result'), token: $('#token-notice'), free: $('#free-note'), expires: $('#expires'), secret: $('#secret-text'), secretSays: $('#secret-says'), count: $('#secret-count'), many: $('#many-note'), vaultPick: $('#vault-pick'), vaultName: $('#vault-name-row'),
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 81ae6cb36..e9ecbd093 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -470,14 +470,14 @@ details.under { display: block; }
+ #send-form[data-empty="yes"] :is(#go-row, #drop-hint, #token-notice) { display: none; }
+ .h-box #send-form[data-empty="yes"] #more { display: none; }      /* on the home page first only the box; /send/ keeps "More choices" in reach */
+ #send-form .sealed-line { align-items: center; color: var(--sg-text-muted); display: flex; font-size: var(--sg-fs-small); gap: var(--sg-sp-2); margin: var(--sg-sp-2) 0 0; }
+-@media (max-width: 360px) { #send-form .sealed-line { display: block; } .sealed-icon { display: inline-block; } }
++@media (max-width: 360px) { #send-form .sealed-line { display: block; } .sealed-icon { display: inline-block; margin-right: var(--sg-sp-1); } }
+ #send-form .sealed-icon { background: currentColor; border-radius: 2px; flex: none; height: .7em; margin-top: .35em; position: relative; width: .8em; }
+ #send-form .sealed-icon::before { border: 2px solid currentColor; border-bottom: 0; border-radius: .4em .4em 0 0; bottom: 100%; content: ""; height: .45em; left: .1em; position: absolute; width: .6em; box-sizing: border-box; }
+ .h-box { background: var(--sg-bg); border: 1px solid var(--sg-border); border-radius: 22px; box-shadow: var(--sg-lift); color: var(--sg-text); font-size: 1rem; line-height: 1.5; margin-top: var(--sg-sp-4); max-width: 27rem; padding: var(--sg-sp-3); text-align: left; }
+ .h-box #send-form { margin: 0; }
+ #send-form .progress:empty, #send-form #picture:empty { display: none; }
+-#send-form[data-empty="no"] #a-file .drop { flex-direction: row; justify-content: center; min-height: 0; padding: var(--sg-sp-2); }
+-#send-form[data-empty="no"] #a-file .drop :is(.big, .hint) { display: none; }
++#send-form[data-empty="no"] #a-file > .drop { flex-direction: row; justify-content: center; min-height: 0; padding: var(--sg-sp-2); }
++#send-form[data-empty="no"] #a-file > .drop :is(.big, .hint) { display: none; }
+ #send-form[data-empty="no"] #a-file .drop-btn { background: none; border: 1px solid var(--sg-accent); color: var(--sg-accent); padding: var(--sg-sp-1) var(--sg-sp-4); }
+ #send-form #picked { font-size: var(--sg-fs-lg); }
+ 
+@@ -486,7 +486,7 @@ details.under { display: block; }
+ .h-box :is(p, li, span, small) { color: inherit; }
+ .h-box a:not(.btn) { color: var(--sg-accent); }
+ .h-box { max-width: 37.5rem; }
+-@media (min-width: 900px) { .h-box #send-form[data-empty="yes"] #a-file .drop { min-height: 240px; } }
++@media (min-width: 900px) { .h-box #send-form[data-empty="yes"] #a-file > .drop { min-height: 240px; } }
+ #send-form[data-what="secret"] #goes { display: none; }
+ #send-form .have-key { display: contents; }
+ #send-form .have-key > summary { display: inline-block; list-style: none; }
+diff --git a/website/assets/use-cases.css b/website/assets/use-cases.css
+index a84486b72..fc33de791 100644
+--- a/website/assets/use-cases.css
++++ b/website/assets/use-cases.css
+@@ -93,6 +93,5 @@
+ .u-panel .u-size li { border-left: 4px solid var(--sg-accent); padding-left: 10px; }
+ [data-decided~=file] :is(#what-box, #or-type, #swap-line, #examples) { display: none; }          /* only a file here: no secret, no swap of keys, and an example of its own */
+ [data-decided~=file] #send-form[data-stage=start] :is(#token-notice, #go-row, #where-box) { display: none; }          /* for one person the form is not empty before the file (send.js), but the way, how long it works, and a key for it come with the file (#385) */
+-[data-decided~=file][data-decided~=who] #more[open] { border: 0; padding: 0; }
+-[data-decided~=file][data-decided~=who] #more[open] > #who-box { margin-left: 0; margin-right: 0; }          /* their key is the job here, and no further choice */
+-[data-decided~=file][data-decided~=who] #send-form[data-stage=start] #more[open] > summary { display: none; }
++[data-decided~=file][data-decided~=who] #a-file > #who-box { border: 0; margin: var(--sg-sp-3) 0 0; min-width: 0; padding: 0; }          /* their key is the job here: right after the file, before and after it is chosen (send.js), and not under More choices */
++[data-decided~=file][data-decided~=who] #send-form[data-stage=start] #more { display: none; }          /* before the file, More choices holds nothing here */
