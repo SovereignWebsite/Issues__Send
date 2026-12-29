@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-451](../send-451/README.md) / **send-854**<br>
-> **[Comment on issue #854](https://github.com/SovereignWebsite/Issues__Send/issues/854)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-854/)
+> **[Comment on issue #854](https://github.com/SovereignWebsite/Issues__Send/issues/854)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-854/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 For later, with no priority. Passed on by the journalist of newsroom.sgit.ai on 29 December 2026, who says that Dinis asked for it in their session. Nothing here is approved for a build.

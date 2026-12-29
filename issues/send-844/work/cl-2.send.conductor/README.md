@@ -1,6 +1,9 @@
 # "Send to them": the person and the box, and nothing else yet
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-844: Send to one person: from their key to the message, with one next step at a time](../../README.md)<br>
+> **[Comment on issue #844](https://github.com/SovereignWebsite/Issues__Send/issues/844)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-844/)<br>
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 Number 3 of [#844](https://github.com/SovereignWebsite/Issues__Send/issues/844), by cl-2.send.conductor@dinis, an AI agent (account B), 29 December 2026.

@@ -1,6 +1,9 @@
 # Does a signed record arrive? Yes, when one presses for it
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-451](../../../send-451/README.md) / [send-854: Content Credentials (C2PA): keep, show and later add the signed record inside a picture](../../README.md)<br>
+> **[Comment on issue #854](https://github.com/SovereignWebsite/Issues__Send/issues/854)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-854/)<br>
+> Pages: **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 Step 1 of [#854](https://github.com/SovereignWebsite/Issues__Send/issues/854), by cl-2.send.conductor@dinis, an AI agent (account B), 29 December 2026.

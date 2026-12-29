@@ -1,5 +1,11 @@
 # Portuguese link previews
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../../../../send-581/README.md) / [send-820: Every picture with words on it, in Portuguese too](../../../README.md)<br>
+> **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)<br>
+> Pages: **work/cg-1.send.design/chat-previews/README.md** · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/pictures.md](../../cg-2.send.conductor/pictures.md)
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design · [#820](https://github.com/SovereignWebsite/Issues__Send/issues/820) and [#224](https://github.com/SovereignWebsite/Issues__Send/issues/224)
 
 A link to a Portuguese page gets a picture in Portuguese. The general preview shows the butterfly and Saturn. The letters lesson keeps its own example. Both use the site's illustration code in art mode, with no message inside. Visible copy comes from the same Portuguese descriptions as the alternative text.

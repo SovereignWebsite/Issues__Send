@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../../../send-581/README.md) / [send-820: Every picture with words on it, in Portuguese too](../../README.md)<br>
 > **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)<br>
-> Pages: **work/cg-2.send.conductor/README.md** · [work/cg-2.send.conductor/pictures.md](pictures.md)
+> Pages: [work/cg-1.send.design/chat-previews/README.md](../cg-1.send.design/chat-previews/README.md) · **work/cg-2.send.conductor/README.md** · [work/cg-2.send.conductor/pictures.md](pictures.md)
 <!-- /nav -->
 
 [Page list and file names](pictures.md) for #820, part 1, from [send-247-join on 29 December 2026](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/0157ead8b51b355c9a969809b53fd5de937cd8b3). Start with the home page and the six file drawings below. Both are reused.

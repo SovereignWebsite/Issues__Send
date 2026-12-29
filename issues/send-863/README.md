@@ -1,5 +1,10 @@
 # 863: Tools on a short phone: keep both purposes and the key pair button together
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-821](../send-821/README.md) / **send-863**<br>
+> **[Comment on issue #863](https://github.com/SovereignWebsite/Issues__Send/issues/863)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-863/)
+<!-- /nav -->
+
 Part of [send-821](../send-821/), part 3. Related to the key pair work in [send-531](../send-531/).
 
 ## Reproduce

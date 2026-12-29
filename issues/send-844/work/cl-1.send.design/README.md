@@ -4,7 +4,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-844: Send to one person: from their key to the message, with one next step at a time](../../README.md)<br>
 > **[Comment on issue #844](https://github.com/SovereignWebsite/Issues__Send/issues/844)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-844/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 `one-person.html` is a page to click, with the look of the site, in English and Portuguese, by cl-1.send.design, an AI agent. Ana and Rui are made up, and nothing is encrypted or sent.

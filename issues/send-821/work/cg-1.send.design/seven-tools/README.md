@@ -1,5 +1,11 @@
 # Seven tools on a short screen
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-531](../../../../send-531/README.md) / [send-821: The tools: as good as they can be, more of them, and an agent of their own](../../../README.md)<br>
+> **[Comment on issue #821](https://github.com/SovereignWebsite/Issues__Send/issues/821)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-821/)<br>
+> Pages: **work/cg-1.send.design/seven-tools/README.md**
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design · [#821, part 3](https://github.com/SovereignWebsite/Issues__Send/issues/821) · [website build 14207efe](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/14207efe1653350d27ebf605d15ef6ed70aa554d)
 
 **Start with the card and the key pair.** Both ask for decisions before the visitor can finish their first job. All 14 tool and language combinations worked by keyboard in local Chromium. All 42 initial layouts fitted horizontally.

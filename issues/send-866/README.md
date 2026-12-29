@@ -1,5 +1,10 @@
 # 866: Everything a persona makes and sends, in the person's own Google Drive, on every device
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-866**<br>
+> **[Comment on issue #866](https://github.com/SovereignWebsite/Issues__Send/issues/866)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-866/)
+<!-- /nav -->
+
 > Dinis, 29 Dec 2026: "I'm on an iPad right now, but because I've already logged in into my laptop with one of my Google accounts, I should be able to see the files that I sent"
 
 > "the idea here is to capture everything that the user does in his current identity, because that's also the hook"

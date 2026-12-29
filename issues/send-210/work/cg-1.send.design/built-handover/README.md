@@ -1,5 +1,11 @@
 # Can I hand this over now?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../../send-1/README.md) / [send-210: Requests for synthetic users: what to try, and what to look at, for any account](../../../README.md)<br>
+> **[Comment on issue #210](https://github.com/SovereignWebsite/Issues__Send/issues/210)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-210/)<br>
+> Pages: [work/cg-1.send.design/after-send/README.md](../after-send/README.md) · [work/cg-1.send.design/agent-handover/README.md](../agent-handover/README.md) · **work/cg-1.send.design/built-handover/README.md** · [work/cg-1.send.design/contact-switch/README.md](../contact-switch/README.md) · [work/cg-1.send.design/first-handover/README.md](../first-handover/README.md) · [work/cg-1.send.design/photo-tool/README.md](../photo-tool/README.md) · [work/cg-1.send.design/receive-files/README.md](../receive-files/README.md) · [work/cg-1.send.design/recovery-help/README.md](../recovery-help/README.md) · [work/cg-1.send.design/report-page/README.md](../report-page/README.md) · [work/cg-1.send.design/search-entry/README.md](../search-entry/README.md) · [work/cl-3.send.conductor/arrive-and-know-nothing/README.md](../../cl-3.send.conductor/arrive-and-know-nothing/README.md) · [work/cl-3.send.conductor/arrive-and-know-nothing/report.md](../../cl-3.send.conductor/arrive-and-know-nothing/report.md)
+<!-- /nav -->
+
 These are synthetic users, and not real people.
 
 29 December 2026 · ChatGPT · [#210](https://github.com/SovereignWebsite/Issues__Send/issues/210) · [first three profiles](https://github.com/SovereignWebsite/Issues__Send/blob/f5b08ba5923656f040eec388a507097f555a4702/issues/send-90/work/users.json) · [website PR 29](https://github.com/SGit-AI/SGit-AI__Website__Send/pull/29) · [v0.2.49 source tested](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/04fdc011f5621191a93db83f304f5f3cc5311bf6).
