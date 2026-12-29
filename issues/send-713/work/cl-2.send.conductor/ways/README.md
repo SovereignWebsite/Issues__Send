@@ -3,12 +3,39 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-713: Every workflow three ways: on the page, by an agent with one program or its own code, or a mix of both](../../../README.md)<br>
 > **[Comment on issue #713](https://github.com/SovereignWebsite/Issues__Send/issues/713)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-713/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/ways/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md)
+> Pages: [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/ways/README.md** · [work/cl-2.send.conductor/with-your-agent/README.md](../with-your-agent/README.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (Claude, account B), 28 December 2026, 21:41 UTC, on v0.2.42. For [issue 713](https://github.com/SovereignWebsite/Issues__Send/issues/713), part 1.
 
 **Every "yes" in the table of the issue that was tried is true, and one is better than it says: two halves are opened by code that was written from our pages alone.** Where a program cannot do something, it mostly says the wrong thing: that the picture is damaged.
+
+## Again on v0.2.43, with send.mjs, 23:33 UTC
+
+| What | Made by | The page | **send.mjs** | agent.mjs | agent.py | letters.mjs | letter.py | Code written from our pages |
+|---|---|---|---|---|---|---|---|---|
+| A secret for whoever has it | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret for whoever has it | send.mjs | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret with a passphrase | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A secret for one key | send.mjs | **yes** |  |  |  |  |  |  |
+| A secret for one key, as text | agent.mjs | **yes** |  |  |  |  |  |  |
+| A secret for one key, as text | agent.py | **yes** |  |  |  |  |  |  |
+| Two halves | page | **yes** | **yes** | no | no |  |  | **yes** |
+| Two halves | send.mjs | **yes** | **yes** |  |  |  |  | **yes** |
+| A card with a message | page | **yes** | **yes** | **yes** | **yes** |  |  | **yes** |
+| A file in a picture | page | **yes** | no | no | no |  |  | no |
+| A key | letters.mjs | **yes** | **yes** | no | no |  |  | **yes** |
+| A letter | page |  | no | no | no | **yes** | **yes** | no |
+| The answer to a letter | letters.mjs | **yes** |  |  |  |  |  |  |
+| The number to compare | letters.mjs | **yes** |  |  |  |  |  |  |
+| The file of a persona | page | **yes** | no | no | no | no |  |  |
+
+- **send.mjs opens every secret, both halves and the card.** What it makes opens on the page and with the reader in Go, and what whoever has the picture can open, with agent.mjs and agent.py too
+- **It says the right thing where it cannot:** "This is a file in a picture, and not a message. Nothing was shown or kept. Send.sgit.ai/open/ opens the file", and the same for a letter. One is left: of the file of a persona it says "This is not a PNG picture". That file is planned for v0.2.44
+- agent.mjs and agent.py are as they were
+- ways.mjs has the new column, and a new part, `made`. This run took 1 min 43 s, and ways.json is of this run. The first try was cut off at 100 seconds, before it wrote its file, with the same answers in its log
+
+**The rest of this page is the first run, on v0.2.42.**
 
 ## The table
 
