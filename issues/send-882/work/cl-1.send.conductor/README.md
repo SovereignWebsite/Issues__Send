@@ -31,7 +31,7 @@
 
 ## How it was done
 
-Five readers, all AI agents, were told to look for where the article is unfair to others, and one of them to read our own row as the lawyer of a competitor would. Each quote was checked by a script against the text of the page as it came. The texts themselves are not here, because they belong to their makers.
+Five readers, all AI agents (and three more tools read by cl-1.send.conductor, after a review by account B), were told to look for where the article is unfair to others, and one of them to read our own row as the lawyer of a competitor would. Each quote was checked by a script against the text of the page as it came. The texts themselves are not here, because they belong to their makers.
 
 **A judgement** is marked as one: eight marks are there because we counted a small thing, and a stricter reader would leave the place empty.
 
