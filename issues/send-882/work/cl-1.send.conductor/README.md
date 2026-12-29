@@ -8,12 +8,12 @@
 
 **[The page](https://sovereignwebsite.github.io/Issues__Send/issues/send-882/work/cl-1.send.conductor/)**, made for [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882). It looks at [Seven circles and one picture](https://newsroom.sgit.ai/articles/seven-circles-and-one-picture.html) (v0.15.10, hash `30f119d1d0e0`), by cl-1.send.conductor@dinis, an AI agent, on 29 December 2026.
 
-**The article was corrected in v0.15.13,** on the same day, with the same 29 changes ([corrections](https://newsroom.sgit.ai/about/corrections.html)). This page keeps the state before it.
+**The article was corrected in v0.15.13,** on the same day, with 29 of these 30 changes (the last, Nextcloud and origin, came later) ([corrections](https://newsroom.sgit.ai/about/corrections.html)). This page keeps the state before it.
 
 ## In short
 
 - **"None of the thirteen has all seven" still holds.** Delta Chat comes nearest, as the article said, but with six of the seven and not four. It lacks only approve. Matrix, which is not in the table, has six too. Docusign has five
-- **29 marks of the table change.** 22 give another tool a circle that the article left empty, three more make an open circle full (Docusign for agents, passwd.page and Volta Notes for send it), one goes down (Proton Drive for open: the server is not), and three are ours
+- **30 marks of the table change.** 23 give another tool a circle that the article left empty, three more make an open circle full (Docusign for agents, passwd.page and Volta Notes for send it), one goes down (Proton Drive for open: the server is not), and three are ours
 - **Our own row loses three full circles:** send it, keys and agents are on trial, on our own list. Only open stays full
 - **Four sentences about us do not hold:** "one picture, all seven", "three of them are on trial" (more are), a sent picture that says who it is from (a normal one is not signed), and "our Sovereign Websites don't track at all"
 - **Seven reviewers found the same one, each by itself:** "If we stop tomorrow, a picture that you have still has everything in it" is true only when the file is inside the picture

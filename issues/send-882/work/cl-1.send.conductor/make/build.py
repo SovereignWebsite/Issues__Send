@@ -17,7 +17,7 @@ for t in tools: t['name'] = meta['names'].get(t['id'], t['name'])
 tools.sort(key=lambda t: order.index(t['id']))
 sector_of = {i: s for s, ids in meta['sectors'].items() for i in ids}
 reviews = load(HERE / 'reviews.json')
-address = lambda p: re.sub(r'[?&]via=synthetic-checks', '', p['final_url'] or p['url'])          # we count visits on our own site, and a check says that it is one
+address = lambda p: re.sub(r'\?via=synthetic-checks.*', '', p['final_url'] or p['url'])          # we count visits on our own site, and a check says that it is one
 def evidence(x):
     p = pages[x['capture']]; return {'quote': x['quote'], 'url': address(p), 'read_at': p['read_at'], 'sha256': p['sha256'], 'page': x['capture']}
 ID = re.compile(r'\b([0-9a-f]{10})\b(?:\s*\(([^()]*(?:\([^()]*\))?[^()]*)\))?')
