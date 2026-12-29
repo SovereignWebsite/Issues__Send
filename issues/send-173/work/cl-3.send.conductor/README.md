@@ -17,7 +17,7 @@ Local probes: tampering with every part of the label and the salt with a correct
 
 **1. A false card or picture that sends people to a bad site.** *Holds, as far as code can.*
 - The QR code holds the text form `s.` and base64url, never a link (kinds/qr.mjs `draw`). A phone camera that scans one of our codes shows text and opens nothing. An old code with a link still opens, but `fromText` keeps only what is after `#`, so the reader stays on our page.
-- No page goes to an address that came from a picture or a secret. Every `location.href` that follows a picture goes to a fixed path of the site (/open/, /secret/, /settings/, /send/). Where /send/ follows a pasted link, the pattern is pinned to `https://send.sgit.ai/` (send.js `LINK`).
+- No page goes to an address that came from a picture or a secret. Every `location.href` that follows a picture goes to a fixed path of the site. Where /send/ follows a pasted link, the pattern is pinned to `https://send.sgit.ai/` (send.js `LINK`).
 - The links under an opened secret come from templates.mjs in the page, chosen by the template id; nothing in the secret becomes a link. The template "Gmail" points only at mail.google.com and myaccount.google.com.
 - What code cannot stop: anybody can draw a picture that looks like ours with other words on it. The cards say where to open them and "Not sure who sent you this? Call them first", and the issue's rule (open it at an address you already know) is the answer to that part.
 
