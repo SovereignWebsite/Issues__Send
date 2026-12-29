@@ -1,0 +1,66 @@
+diff --git a/tests/test_lock.mjs b/tests/test_lock.mjs
+index 84890c20f..9649e9cfc 100644
+--- a/tests/test_lock.mjs
++++ b/tests/test_lock.mjs
+@@ -187,6 +187,7 @@ describe('who can open it', { concurrency: 4 }, () => {
+         await asSecret(page); await page.fill('#secret-text', 'x'); await page.click('#go'); await page.waitForTimeout(200); assert.ok(!await page.isVisible('#result'))
+         await give('hello'); await page.fill('#their-key', ''); await page.click('#go'); assert.match(await says(page, '#their-key-says'), /Give this page the picture with their public key first/)
+         await page.click('#who-person summary'); await page.click('#ask-copy'); assert.match(await page.evaluate(() => navigator.clipboard.readText()), /\/keys\/ and make your key there/)
++        await page.waitForFunction(() => document.querySelector('#ask-says').textContent); assert.ok(await page.isVisible('#ask-says')); assert.match(await page.textContent('#ask-says'), /^Copied\. Paste it in a chat or an e-mail to them\.$/)
+         await quiet(v, null, mine.short.slice(8, 200), mine.pem.slice(40, 90))
+     })
+     test('an old link to receive still opens the send page with them in it; damaged or private, it says so', async () => {
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index cfd4f24f4..b5400795f 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -1,6 +1,6 @@
+ /* who.js: "Who can open it?" on /send/, and on /keys/access-card/ without the first way. Whoever has the link or the picture, whoever also knows a passphrase, or one person with their key.
+  * read() gives what lock.js needs. The passphrase and the pasted key stay in this page: nothing here stores or sends them. */
+-import { $, $$, h, askFirst, button, copy, fileDrop, forFriend, ourPage } from './ui.js'
++import { $, $$, h, askFirst, button, fileDrop, forFriend, ourPage } from './ui.js'
+ import { recipientFrom } from './lock.js'
+ import { easy } from '../secret/given.mjs'
+ import { inPicture, isPicture } from './picture.js'
+@@ -149,7 +149,8 @@ export function whoCanOpen({ send, onChange, onEdit = () => {} }) {          //
+     box.addEventListener('input', () => { waiting = take() })
+     const message = $('#ask-text')
+     const ask = () => { message.value = forFriend(ASK(`${location.origin}${ourPage('/keys/')}`)) }; ask(); document.addEventListener('sg-words', ask)          // the words of another language can come after this
+-    $('#ask-copy').addEventListener('click', e => copy(message.value, e.currentTarget))
++    $('#ask-copy').addEventListener('click', async () => { const says = $('#ask-says'); says.textContent = ''          // a line that stays and is read out, not only the button for a moment (Issues__Send #749 item 7)
++        try { await navigator.clipboard.writeText(message.value); says.textContent = 'Copied. Paste it in a chat or an e-mail to them.' } catch { says.textContent = 'Not copied: this browser did not let the page do it. Select the message above and copy it.' } })
+ 
+     return {
+         opens,
+diff --git a/website/lang/pt/every-around.json b/website/lang/pt/every-around.json
+index 1947ad1dd..930c03126 100644
+--- a/website/lang/pt/every-around.json
++++ b/website/lang/pt/every-around.json
+@@ -2,6 +2,7 @@
+  "A file is inside this picture. Send it as a document or a file, not as a photo: a photo is made smaller, and then the file is gone.": "Há um ficheiro dentro desta imagem. Envia-a como documento ou ficheiro, e não como fotografia: uma fotografia fica mais pequena, e assim o ficheiro perde-se.",
+  "Close": "Fechar",
+  "Copied. Paste it in Safari.": "Copiado. Cola-o no Safari.",
++ "Copied. Paste it in a chat or an e-mail to them.": "Copiada. Cola-a num chat ou num e-mail para essa pessoa.",
+  "Copied. Paste it in your browser.": "Copiado. Cola-o no teu navegador.",
+  "Copy the address": "Copiar o endereço",
+  "Did the file arrive?": "O ficheiro chegou?",
+@@ -18,6 +19,7 @@
+  "Is it not there? Then open Send in your browser, and do it again there.": "Não está lá? Então abre o Send no teu navegador e faz tudo outra vez aí.",
+  "Look for three dots, an arrow or a compass in the corner of this window, and choose \"Open in browser\". Or copy the address, and paste it in Safari.": "Procura três pontos, uma seta ou uma bússola no canto desta janela, e escolhe \"Abrir no navegador\". Ou copia o endereço e cola-o no Safari.",
+  "Look for three dots, an arrow or a compass in the corner of this window, and choose \"Open in browser\". Or copy the address, and paste it in your browser.": "Procura três pontos, uma seta ou uma bússola no canto desta janela, e escolhe \"Abrir no navegador\". Ou copia o endereço e cola-o no teu navegador.",
++ "Not copied: this browser did not let the page do it. Select the message above and copy it.": "Não foi copiada: este navegador não deixou a página fazê-lo. Seleciona a mensagem acima e copia-a.",
+  "Nothing has been sent from this page.": "Nada foi enviado desta página.",
+  "Nothing illegal, please. Everything in the repository is public. On our pages, what encrypts and decrypts is release {} of the Send API from": "Nada de ilegal, por favor. Tudo no repositório é público. Nas nossas páginas, o que encripta e desencripta é a versão {} da API do Send, de",
+  "Page counting is off for you: your browser sends Do Not Track or Global Privacy Control, so nothing is sent.": "A contagem de páginas está desligada para ti: o teu navegador envia Do Not Track ou Global Privacy Control, por isso nada é enviado.",
+diff --git a/website/parts/who.html b/website/parts/who.html
+index 5db20c7a9..da56c98e4 100644
+--- a/website/parts/who.html
++++ b/website/parts/who.html
+@@ -25,6 +25,7 @@
+         <p>They make it once, in their own browser, and the page gives them a picture for you: their public key. Send them this:</p>
+         <textarea id="ask-text" rows="4" readonly aria-label="A message that asks for their key"></textarea>
+         <p class="row-actions"><button type="button" class="btn secondary" id="ask-copy">Copy this message</button></p>
++        <p id="ask-says" class="field-says" role="status"></p>
+         <p>A public key that sgit made works here too. The owner cannot open it on this site yet, because their private key is in sgit.</p>
+       </details>
+     </div>
