@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
+> **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b). Nothing is kept before the person acts, so the bar shows a neutral mark, and no name, until then
+
 `this-is-you.html` is a page to click, by an AI agent, for parts 2, 3 and 4, and for the persona from the first visit (#843). In English and Portuguese, light and dark. The name and the key in it are made up, and nothing is kept or sent.
 
 The page changes its job: not "make one", but "this is you, and here is where it is kept".

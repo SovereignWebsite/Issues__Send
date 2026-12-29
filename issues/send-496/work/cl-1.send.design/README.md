@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/second-round/README.md](../cl-2.send.conductor/second-round/README.md)
 <!-- /nav -->
 
+> **Approved by Dinis Cruz, 29 December 2026, 22:51:30Z, in the session of cl-1.send.design:** "Approve new design , just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on" (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57). The examples and the use case of each: trip, several-files; invitation, no page yet; quote, send-something-to-read until it has its own; photos, send-pictures; password, wifi-for-a-guest; letter, write-to-each-other; film, send-a-film; report, send-something-to-read; contract, file-for-one-person
+
 ## The home page: the three directions in one
 
 Dinis Cruz, 29 December 2026, from 17:49 UTC, on direction A: "Yeah, I really like that", with examples to flip through by hand; then a mix of the three, with the drop of a file as a section of its own and the whole page taking a drop; then "I really like your new design variation", with better pictures. `home-a.html` is that page to click, by an AI agent:

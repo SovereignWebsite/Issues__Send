@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/briefing-input/README.md](../cg-1.send.design/briefing-input/README.md) · **work/cl-1.send.design/README.md** · [work/cl-1.send.design/plan.md](plan.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/how-to-make-one.md](../cl-2.send.conductor/how-to-make-one.md)
 <!-- /nav -->
 
+> **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b)
+
 - `plan.md`: how debriefs come into Messages, for the reading of cl-1.security.semgrep
 - `debrief.html`: how a debrief looks in Send, a page to click, by an AI agent: dropped on the home page, open, and in Messages. The debrief in it is number 1 of Send, which is public. Nothing is sent
 

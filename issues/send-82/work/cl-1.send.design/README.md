@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
+> **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b). The prices and the payment link still wait for his word, and the page is linked from nowhere until then
+
 `credit.html` is a page to click, by an AI agent: the number at the top, as on the newsroom, and the page behind it. In English and Portuguese, light and dark. Nothing is paid and nothing is kept.
 
 **The number:** "£4.86" in a small frame in the bar, left of one's own name, on a computer and on a phone. It starts at £5.00. Below zero it is amber, "-£0.27", and nothing else changes. A press leads to its page. Under 375 pixels there is no room for it: there it goes into the menu.

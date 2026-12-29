@@ -7,6 +7,8 @@
 > Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b)
+
 `one-person.html` is a page to click, with the look of the site, in English and Portuguese, by cl-1.send.design, an AI agent. Ana and Rui are made up, and nothing is encrypted or sent.
 
 1. **A key came:** it takes the page. The picture, a name, "Save Rui". No list, no key as text
