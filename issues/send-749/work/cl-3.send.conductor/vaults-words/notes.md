@@ -1,5 +1,11 @@
 # s291w: words for /vaults/ (and the /open/ message for a missing vault)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: [work/cg-1.send.design/example-jumps/README.md](../../cg-1.send.design/example-jumps/README.md) · [work/cg-1.send.design/picture-help/README.md](../../cg-1.send.design/picture-help/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/vaults-words/README.md](README.md) · **work/cl-3.send.conductor/vaults-words/notes.md** · [work/cl-3.send.conductor/words/README.md](../words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../words/notes-of-the-helper.md) · [work/cl-4.send.conductor/README.md](../../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 Base: origin/send-246-dev at 8850221ba42d54236320169dd04f6a0b8946d2da. origin/send-246-words changes none of the three items (its source changes are /for/ai-agents/, /for/, groups, versions, CSS).
 Patch: words.patch (sources only, no www/, no website/pages/use-cases).
 

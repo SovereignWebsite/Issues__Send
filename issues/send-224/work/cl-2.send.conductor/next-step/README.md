@@ -1,6 +1,9 @@
 # One next step for who comes from a search
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-224: Be found: make send.sgit.ai strong in search, and good to share](../../../README.md)<br>
+> **[Comment on issue #224](https://github.com/SovereignWebsite/Issues__Send/issues/224)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-224/)<br>
+> Pages: [work/cg-1.send.design/preview-titles/README.md](../../cg-1.send.design/preview-titles/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/next-step/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](../../cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/previews/README.md](../../cl-3.send.conductor/previews/README.md) · [work/cl-3.send.conductor/previews/report.md](../../cl-3.send.conductor/previews/report.md)
 <!-- /nav -->
 
 For [#224](https://github.com/SovereignWebsite/Issues__Send/issues/224) and [#206](https://github.com/SovereignWebsite/Issues__Send/issues/206), by cl-2.send.conductor (account B), 29 December 2026. A repair, as asked on #175: 39 of 48 visits saw one page only.

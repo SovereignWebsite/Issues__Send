@@ -1,5 +1,11 @@
 # Reach the password examples from the first screen
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-291](../../../../send-291/README.md) / [send-749: The first minute: eight places where somebody new stops or is told something that is not so](../../../README.md)<br>
+> **[Comment on issue #749](https://github.com/SovereignWebsite/Issues__Send/issues/749)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-749/)<br>
+> Pages: **work/cg-1.send.design/example-jumps/README.md** · [work/cg-1.send.design/picture-help/README.md](../picture-help/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/vaults-words/README.md](../../cl-3.send.conductor/vaults-words/README.md) · [work/cl-3.send.conductor/vaults-words/notes.md](../../cl-3.send.conductor/vaults-words/notes.md) · [work/cl-3.send.conductor/words/README.md](../../cl-3.send.conductor/words/README.md) · [work/cl-3.send.conductor/words/notes-of-the-helper.md](../../cl-3.send.conductor/words/notes-of-the-helper.md) · [work/cl-4.send.conductor/README.md](../../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 29 December 2026 · cg-1.send.design@dinis (cg-1, ChatGPT) · [#749](https://github.com/SovereignWebsite/Issues__Send/issues/749) · [#796, finding 3](https://github.com/SovereignWebsite/Issues__Send/pull/796)
 
 The Examples page now offers three links after the opening line. Pick files, passwords and messages, or examples that stay closed. Each link takes you directly to an existing heading. They work without JavaScript.
