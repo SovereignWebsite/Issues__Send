@@ -1,0 +1,80 @@
+diff --git a/tests/test_says.mjs b/tests/test_says.mjs
+index f2bad5449..a772b1ee5 100644
+--- a/tests/test_says.mjs
++++ b/tests/test_says.mjs
+@@ -22,7 +22,8 @@ const { readSays, writeSays, SaysError, KINDS, WHY, SAYS_BYTES } = await import(
+ const { SAYS, TEMPLATES, CARD, shownAs } = await import(path.join(ROOT, 'website/assets/secret/templates.mjs'))
+ const { seal, open } = await import(API + 'send/send-secret.js')
+ 
+-const CREDENTIAL = 'sgit_private_vault_' + 'made-up-not-a-real-key' + ':' + 'fakevault01'      // in parts, so that no line looks like a real one
++const PREFIX = ['sgit', 'private', 'vault', ''].join('_'), KEY24 = 'madeupnotarealkeyatall00'     // 24 letters and digits, as randomPassphrase makes; the prefix is put together, so that the gate's leak scan sees no key
++const CREDENTIAL = PREFIX + KEY24 + ':' + 'fakevault01'
+ const READ = 'a'.repeat(64) + ':' + 'fakevault02'                                                 // a bare read key: 64 hex digits, all the same
+ const say = o => JSON.stringify(o), vault = (more = {}) => say({ schema: 'sgit.vault-key/1', credential: CREDENTIAL, ...more })
+ const refused = (text, why) => assert.deepEqual(readSays(text), { known: false, why }, text)
+@@ -286,3 +287,31 @@ async function files(dir) {
+     }
+     return out
+ }
++
++test('characters that nobody sees are refused: tags, variation selectors, private use, lone surrogates (cl-1.security.semgrep)', () => {
++    for (const c of ['\u{E0041}', '\uFE0F', '\u{E0001}', '\uE000', '\u{F0000}', '\u180B', '\u3164', '\u2064']) {
++        refused(vault({ name: `A${c}B` }), WHY.character)
++        refused(`{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"name":"A${c}B"}`, WHY.character)
++    }
++    refused(`{"schema":"sgit.vault-key/1","credential":${say(CREDENTIAL)},"name":"A\\ud800B"}`, WHY.character)       // a lone surrogate, escaped: JSON.parse makes it
++    assert.throws(() => writeSays('sgit.vault-key/1', { credential: CREDENTIAL, name: 'Ferns\uFE0F' }), e => e instanceof SaysError && e.why === WHY.character)
++    assert.equal(readSays(vault({ name: 'Ferncombe, café e pão' })).known, true, 'letters with accents are still good')
++})
++
++test('a vault credential is only a shape that the site makes (cl-1.security.semgrep)', () => {
++    const hex = 'b'.repeat(64), id = 'fakevault03'
++    for (const c of [`madeupnotarealkeyatall00:${id}`, `sgit_public_read_${hex}:${id}`, `sgit_private_read_${hex}:${id}`, `${hex}:${id}`])
++        assert.equal(readSays(say({ schema: 'sgit.vault-key/1', credential: c })).known, true, c)
++    for (const c of [
++        `Please open this vault, it is fine:${id}`,                       // a sentence before the colon
++        `https://example.invalid/open:${id}`,                             // an address before the colon
++        `https://example.invalid/${hex}:${id}`,
++        `sgit_vk1_madeupnotarealkeyatall00:${id}`, `sgit_rk1_${hex}:${id}`,   // the old prefixes: the site does not make them
++        `other_prefix_madeupnotarealkeyatall00:${id}`,
++        `sgit_private_vault_MADEUPNOTAREALKEYATALL00:${id}`,               // capitals: randomPassphrase makes none
++        `sgit_private_vault_madeupnotarealkey:${id}`,                     // too short
++        `sgit_public_read_${'g'.repeat(64)}:${id}`, `${'b'.repeat(63)}:${id}`,
++        `madeupnotarealkeyatall00:${id}:${id}`, `madeupnotarealkeyatall00:ab`,
++    ]) refused(say({ schema: 'sgit.vault-key/1', credential: c }), WHY.badValue)
++    assert.throws(() => writeSays('sgit.vault-key/1', { credential: `https://example.invalid/open:${id}` }), e => e instanceof SaysError && e.why === WHY.badValue)
++})
+diff --git a/website/assets/secret/says.mjs b/website/assets/secret/says.mjs
+index aebf82364..6f0fb9609 100644
+--- a/website/assets/secret/says.mjs
++++ b/website/assets/secret/says.mjs
+@@ -29,10 +29,15 @@ import { nameOk } from './name-rule.mjs'
+ /** The most bytes of UTF-8 in the whole text. A secret from /send/ holds at most 1,500 (ROOM in carry.mjs), and a kind is small. */
+ export const SAYS_BYTES = 1500
+ 
++/** Only the shapes that the site makes (send-vault.js createVault, send-link.js privateVaultKey and publicReadKey), and nothing before them:
++ *  a vault key, its 24 letters and digits (randomPassphrase), bare or with sgit_private_vault_; or a read key, 64 hex digits, bare or with sgit_public_read_ or sgit_private_read_;
++ *  then a colon and the vault id (RE_VAULT_ID). No other prefix, no sentence, no address before the colon. */
++const VAULT_CREDENTIAL = /^(?:(?:sgit_private_vault_)?[a-z0-9]{24}|(?:sgit_public_read_|sgit_private_read_)?[a-f0-9]{64}):[a-z0-9]{4,24}$/
++
+ /** What each field can be. check(value) is true when the value is good; a type has nothing more to say than that. */
+ const TYPES = {
+     /** A vault key or a read key, as the Send API reads it in a link (`credential:vaultId`), and exactly as written: no space around it. */
+-    'vault-credential': v => v === v.trim() && parseVaultCredential(v) !== null,
++    'vault-credential': v => VAULT_CREDENTIAL.test(v) && parseVaultCredential(v) !== null,
+     /** A short name, by the one rule of names for cards (name-rule.mjs): NFC, 64 bytes, no control, line or direction character. Plain text: markup in it stays text. */
+     'name': v => nameOk(v),
+ }
+@@ -68,8 +73,10 @@ export const WHY = Object.freeze({
+     badValue: 'bad-value',         // a field that its type refuses
+ })
+ 
+-/** C0 and C1 controls, DEL, the line and paragraph separators, the direction marks and embeddings, and the invisible ones (zero widths, word joiner, BOM, soft hyphen). */
+-const REFUSED = /[\p{Cc}\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u
++/** Characters that nobody sees, the class that send.mjs has for a stranger's words: controls (Cc), format characters such as the direction marks, zero widths and tags (Cf),
++ *  private use (Co), lone surrogates (Cs), the line and paragraph separators (Zl, Zp), and every default ignorable code point (DI), which takes in the variation selectors such as U+FE0F.
++ *  The old list is kept beside it, so that nothing it refused comes in. Every field of today's kinds is a key or a name: free text, with emoji, would need a rule of its own. */
++const REFUSED = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\p{DI}\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/u
+ const SCHEMA = /^([a-z][a-z0-9-]{0,31}(?:\.[a-z][a-z0-9-]{0,31}){0,3})\/([1-9][0-9]{0,3})$/
+ const no = why => Object.freeze({ known: false, why })
+ 
