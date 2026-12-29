@@ -1,0 +1,608 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 13b82fd26..8bdde2480 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -31,6 +31,7 @@
+   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
+   {"file": "lang", "part": "way", "seconds": 73, "about": "/open/, /secret/ and /secret/share/ in Portuguese, and no English word on the way (Issues__Send #554)"},
++  {"file": "lang", "part": "picture", "seconds": 25, "about": "the words on a picture made on a Portuguese page, and for who cannot see it (Issues__Send #581)"},
+   {"file": "lang", "part": "list", "seconds": 94, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
+   {"file": "lang", "part": "looks", "seconds": 114},
+   {"file": "places", "part": "all", "seconds": 60, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index c9b8472a4..ee00f8f7f 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -1,7 +1,7 @@
+ /* test_lang.mjs: /open/ and /secret/ in another language (Issues__Send #554): who opens a card with a phone in Portuguese sees no English word on the way, what the sender wrote is never touched,
+  * nobody else loads a byte of it, and a sentence that changes in English is found here.
+  *
+- *   node --test tests/test_lang.mjs          PART=way, list or looks runs one part. See browser.mjs for what it needs */
++ *   node --test tests/test_lang.mjs          PART=way, picture, list or looks runs one part. See browser.mjs for what it needs */
+ import test, { after, before } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, readdir } from 'node:fs/promises'
+@@ -18,7 +18,7 @@ import { parts } from './stop.mjs'
+ const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); await page.click('#swap-make') } }
+ 
+ before(start); after(end)
+-const { skip } = parts('way', 'list', 'looks')
++const { skip } = parts('way', 'picture', 'list', 'looks')
+ const PT = { locale: 'pt-PT', viewport: { width: 390, height: 844 } }, card = MESSAGES.find(m => m.id === 'alpine'), example = async id => ({ name: 'imagem.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, `website/assets/examples/${id}.webp`)) })
+ /** A file in a picture, made on the page that sends, with its key in it. */
+ async function pictureOf(name, mimeType, buffer) { const v = await visitor(), a = v.page; await toSend(a); await a.setInputFiles('#file', { name, mimeType, buffer }); await a.check('input[name=via][value=picture]'); await choice(a, 'input[name=who][value=open]'); await a.click('#go'); await a.waitForSelector('#give-save', { timeout: WAIT }); const { body } = await saved(a, () => a.click('#give-save')); await v.context.close(); return { name: 'imagem.png', mimeType: 'image/png', buffer: body } }
+@@ -77,6 +77,34 @@ test('a secret in two pictures: made, given one after the other on /open/ and on
+     }
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
++/** Every word that a page paints on a canvas from now on. */
++const painted = page => page.context().addInitScript(() => { globalThis.painted = new Set(); const paint = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { painted.add(t); return paint.call(this, t, ...a) } })
++const OWN = /^(0[01]|1[01]|Example|SGit|Send| |send\.sgit\.ai)$/, onIt = async page => (await page.evaluate(() => [...painted])).filter(t => t && !OWN.test(t))
++test('the picture that somebody makes on a page in Portuguese has Portuguese words on it, and so has its text for who cannot see it (#581)', { skip: skip('picture') }, async () => {
++    const v = await visitor(PT), { page } = v; await painted(page); await go(page, '/secret/share/'); await english(page)
++    await page.waitForFunction(w => document.querySelector('#card').alt.includes(w), pt('Open this picture at send.sgit.ai/open/'), { timeout: WAIT }); await page.evaluate(() => painted.clear())          // the example too, also when it was made before the words came
++    await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT })
++    const words = await onIt(page), alt = await page.getAttribute('#card', 'alt'); assert.ok(words.includes(pt('Open this picture at send.sgit.ai/open/')), words.join(' | ')); assert.ok(alt.includes(pt('Open this picture at send.sgit.ai/open/')), alt)
++    for (const t of words) assert.doesNotMatch(t, /\b(the|this|picture|opens|until|sender|you|with|message)\b/i, t); assert.doesNotMatch(alt, /\b(the|this|picture|opens|until|sender|with)\b/i)
++    assert.deepEqual(v.faults, []); await v.context.close()
++    /* what stands under an opened secret, with each way to open it, and with an end or without: a visitor met this one in English */
++    const o = await visitor(PT); await go(o.page, '/secret/'); await english(o.page); const none = await o.page.evaluate(() => ['picture', 'link', 'text'].flatMap(n => ['', ' until 3 January 2027,'].flatMap(u => ['also has the passphrase', 'has it'].map(w => `Save it where you keep passwords. Our page opens this ${n}${u} for anyone who ${w}.`))).filter(t => !globalThis.sgWords(t))); assert.deepEqual(none, []); await o.context.close()
++    /* all that the other cards can say, in the list of a page that sends */
++    const w = await visitor(PT), p = w.page; await go(p, '/send/'); await english(p)
++    const said = await p.evaluate(async () => {
++        const [m, f, k, h, x, u, { own }, { DRAWINGS }, c] = await Promise.all(['message-card', 'file-card', 'file-picture-card', 'pair-card', 'key-card-paper', 'papers', 'drawn/own', 'drawn/index', 'carry'].map(n => import(`/assets/secret/${n}.mjs`))), out = [], until = c.untilLine(Date.now() + 7 * 864e5)
++        const texts = w => { for (const [k, t] of Object.entries(own(w))) if (typeof t === 'string' && t) out.push([k, t]); else if (Array.isArray(t)) t.forEach(x => out.push([k, x])) }
++        for (const opens of ['person', 'passphrase', 'open']) { for (const line of [until, 'It has no end date', c.untilLine(Date.now() + 1000)]) { texts(m.cardWords({ opens, print: 'sha256:0123456789abcdef', until: line })); for (const place of ['google', 'send']) for (const part of [true, false]) texts(f.cardWords({ opens, print: 'sha256:0123456789abcdef', size: '5 MB', place, until: line, part })) }; out.push(['picture', k.pictureAlt({ size: '5 MB', opens })]) }
++        DRAWINGS.forEach((d, drawing) => { texts({ says: d.says }); for (const kind of ['part', 'key', 'whole']) texts(h.halfWords({ kind, mark: 'abcd', drawing })) }); out.push(['card', x.cardAlt({ name: 'Q' })], ['answer', x.cardAlt({ answer: true })], ['public', u.cardAlt({ print: 'sha256:0123456789abcdef' })]); return out
++    })
++    assert.ok(said.length > 150, `${said.length}`); const left = [...new Set(said.filter(([k]) => !['picture', 'card', 'answer', 'public'].includes(k)).map(([, t]) => t).filter(t => /\b(the|this|that|it|its|opens|until|sender|you|with|message|key|file|words|person|encrypted|from|start)\b/i.test(t)))]
++    assert.deepEqual(left, []); for (const [k, t] of said) if (['picture', 'card', 'answer', 'public'].includes(k)) assert.match(t, /send\.sgit\.ai/)
++    await w.context.close()
++})
++test('a page in English paints the same English words as before, and the card of the card creator keeps the title that a person wrote', { skip: skip('picture') }, async () => {
++    const v = await visitor(), { page } = v; await painted(page); await go(page, '/secret/share/'); await page.fill('#secret', 'Done'); await page.waitForSelector('#card[data-state=ready]', { state: 'attached', timeout: WAIT }); assert.ok((await onIt(page)).includes('Open this picture at send.sgit.ai/open/')); await v.context.close()
++    const w = await visitor(PT), p = w.page; await painted(p); await go(p, '/pt/tools/cards/'); await p.fill('#title', 'Keys'); await p.waitForFunction(() => painted.has('Keys'), null, { timeout: WAIT }); assert.ok((await onIt(p)).includes('Keys')); await w.context.close()
++})
+ test('a text that is made to keep the patterns busy costs nothing, in a secret and anywhere else on the page (security, round 181)', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v; await go(page, '/secret/'); await english(page)
+     const took = await page.evaluate(async () => { const out = []; for (const text of [', '.repeat(8000), ', '.repeat(290), 'a, '.repeat(190) + '1 KB']) for (const at of ['#read-text', 'main']) { const p = document.createElement('p'), t = performance.now(); p.textContent = text; document.querySelector(at).append(p); await new Promise(ok => setTimeout(ok, 0)); out.push(performance.now() - t); p.title = text; await new Promise(ok => setTimeout(ok, 0)); out.push(performance.now() - t); p.remove() } return Math.max(...out) })
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index ae5c94a97..985f5bd53 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -7,6 +7,7 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
+ import * as M from './browser.mjs'
++import { pt } from './lang.mjs'
+ const { visitor, go, says, look, WAIT } = M
+ before(M.start); after(M.end)
+ 
+@@ -131,10 +132,10 @@ for (const lang of ['', '/pt']) test(`${lang || 'English'}: on Keys the picture
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v
+     const picture = async () => { await go(page, `${lang}/keys/`); await page.waitForSelector('#make-key, #public-picture', { timeout: WAIT }); if (await page.locator('#make-key:visible').count()) await page.click('#make-key'); const c = page.locator('#public-picture canvas'); await c.waitFor({ timeout: WAIT }); const alt = await c.getAttribute('aria-label'); const { name } = await M.saved(page, () => page.click('#save-public-picture')); return { alt, name } }
+     const named = async who => { await go(page, `${lang}/login/`); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); await page.click('#rename'); await page.fill('#identity-name', who); await page.click('#save-name'); await page.waitForFunction(w => document.querySelector('#mine').textContent === w, who, { timeout: WAIT }) }
+-    const outside = await picture(); assert.match(outside.alt, /It says: A public key\./); assert.match(outside.name, /^my-public-key-[0-9a-f]{16}\.png$/)
++    const outside = await picture(); assert.ok(outside.alt.includes(`: ${lang ? pt('A public key') : 'A public key'}.`), outside.alt); assert.match(outside.name, /^my-public-key-[0-9a-f]{16}\.png$/)
+     // in an identity it is the card, with the name signed into it (#649)
+     const card = async () => { await go(page, `${lang}/keys/`); const c = page.locator('#named-picture img'); await c.waitFor({ timeout: WAIT }); assert.equal(await page.locator('#public-picture').count(), 0, 'one picture to give away'); const alt = await c.getAttribute('alt'); const { name } = await M.saved(page, () => page.click('#save-card')); return { alt, name } }
+-    await named('Maren Harbour'); const one = await card(); assert.match(one.alt, /(It says|em inglês): Maren Harbour\./); assert.match(one.name, /^public-key-of-maren-harbour-[0-9a-f]{16}\.png$/)
++    await named('Maren Harbour'); const one = await card(); assert.ok(one.alt.includes(': Maren Harbour.'), one.alt); assert.match(one.name, /^public-key-of-maren-harbour-[0-9a-f]{16}\.png$/)
+     const long = 'Bartholomew Quillfeather Ashdown Pembury'; assert.equal(long.length, 40)
+     await go(page, `${lang}/login/`); await page.click('#sign-out'); await named(long); const two = await card(); assert.ok(two.alt.includes(`: ${long}.`), 'a name of 40 letters fits'); assert.match(two.name, /^public-key-of-bartholomew-quillfeather-ashdown-pembury-[0-9a-f]{16}\.png$/)
+     clean(v); await v.context.close()
+diff --git a/website/assets/secret/drawn/own.mjs b/website/assets/secret/drawn/own.mjs
+new file mode 100644
+index 000000000..1dad78990
+--- /dev/null
++++ b/website/assets/secret/drawn/own.mjs
+@@ -0,0 +1,4 @@
++/* own.mjs: the words on a picture, in the language of the page that makes it (Issues__Send #581). The sentences are in the list of the page, website/lang/<language>/shared-picture.json, like any other
++ * sentence of ours: ../../lang/say.mjs gives sgWords, and on a page in English there is none, so nothing changes. Only words are other ones: the drawing and what is in it are the same, and every reader of ours opens it.
++ * It is only for our own sentences. What a person wrote, as the name on a key card or the title of a card, is not given to it. */
++export const own = words => { const turn = globalThis.sgWords, one = v => typeof v === 'string' ? turn(v) ?? v : Array.isArray(v) ? v.map(one) : v; return turn ? Object.fromEntries(Object.entries(words).map(([k, v]) => [k, one(v)])) : words }
+diff --git a/website/assets/secret/file-card.mjs b/website/assets/secret/file-card.mjs
+index a013d0534..e9b93d611 100644
+--- a/website/assets/secret/file-card.mjs
++++ b/website/assets/secret/file-card.mjs
+@@ -11,6 +11,7 @@
+  * The name of the file and a look at it are never on the picture: its size is, and where it is. */
+ import { drawing } from './drawn/engine.mjs'
+ import { DRAWINGS } from './drawn/index.mjs'
++import { own } from './drawn/own.mjs'
+ import { FILE, withMark } from './carry.mjs'
+ 
+ export const TEMPLATE = 'file', VERSION = '1'
+@@ -41,21 +42,23 @@ export const toCard = sealed => withMark(FILE, sealed)
+ 
+ /** All that the card says, in the order in which it is read. size: in words. place: 'google' or 'send'. until: a line of text. part: it is the picture of way B. */
+ export function cardWords({ opens, print = '', name = '', size, place, until, part }) {
+-    const person = opens === 'person', words = opens === 'passphrase', at = `Encrypted, ${place === 'google' ? 'in the Google Drive of the sender' : 'at Send'}`
++    const person = opens === 'person', words = opens === 'passphrase', at = place === 'google' ? 'Encrypted, in the Google Drive of the sender.' : 'Encrypted, at Send.'
+     return {
+         title: part ? `The key to a file, ${size}` : `A file for you, ${size}`,
+         who: name ? `For ${name}, a test agent. Everybody can open it.` : person ? 'For one person. Only their key opens it.' : words ? 'It asks for the words. The sender has them.' : part ? 'It opens the file for whoever also has the link.' : 'Whoever has this picture can open the file.',
+         alarm: !!name || opens === 'open',
+         how: part ? 'Click the link that you got. Then drop this picture there.' : 'Open this picture at send.sgit.ai',
+-        note: part ? 'The link has to start with https://send.sgit.ai/' : person ? `Encrypted for the key ${print}` : `${at}.`, mono: person && !part,          // with the slash: a link to send.sgit.ai.example.com is not ours (#722)
+-        until: `${part && person ? `Encrypted for the key ${print}. ` : person || part ? `${at}. ` : ''}${until.replace(/\.$/, '')}. Beta.`,
++        note: part ? 'The link has to start with https://send.sgit.ai/' : person ? `Encrypted for the key ${print}` : at, mono: person && !part,          // with the slash: a link to send.sgit.ai.example.com is not ours (#722)
++        until: `${part && person ? `Encrypted for the key ${print}. ` : person || part ? `${at} ` : ''}${until.replace(/\.$/, '')}. Beta.`,
+     }
+ }
++/** The words as they stand on the picture, in the language of the page. */
++const said = what => own({ says: DRAWINGS[what.artwork?.drawing ?? 0].says, ...cardWords(what) })
+ /** The same for somebody who cannot see it, with the drawing. */
+ export function cardAlt(what) {
+-    const { title, who, how, note, until } = cardWords(what), { alt, says } = DRAWINGS[what.artwork?.drawing ?? 0]
++    const { title, who, how, note, until, says } = said(what), { alt } = DRAWINGS[what.artwork?.drawing ?? 0]
+     return `The picture to send: a card with a drawing, ${alt}. It says: ${title}. ${who} ${says.join(' ')} ${how.replace(/\.?$/, '.')} ${what.artwork?.address ? 'The QR code holds only the address of that page. ' : ''}${note.replace(/\.?$/, '.')} ${until}`
+ }
+-export const fileDrawing = (canvas, what) => drawing(canvas, { bytes: what.bytes, words: cardWords(what), drawing: what.artwork?.drawing, mood: what.artwork?.mood, address: what.artwork?.address && 'open' })
++export const fileDrawing = (canvas, what) => drawing(canvas, { bytes: what.bytes, words: said(what), drawing: what.artwork?.drawing, mood: what.artwork?.mood, address: what.artwork?.address && 'open' })
+ /** What live.mjs needs to make this card. more: the words of cardWords, and name, the name of the saved picture. id: all of it, so that the card is made again when one of these changes. */
+ export const cardFor = ({ name, ...more }) => ({ id: JSON.stringify(more), name, until: more.until, mark: toCard, drawing: (canvas, all) => fileDrawing(canvas, { ...all, ...more }), alt: all => cardAlt({ ...all, ...more }) })
+diff --git a/website/assets/secret/file-picture-card.mjs b/website/assets/secret/file-picture-card.mjs
+index cde7b17fd..ec96db043 100644
+--- a/website/assets/secret/file-picture-card.mjs
++++ b/website/assets/secret/file-picture-card.mjs
+@@ -6,15 +6,16 @@
+ import { drawLogo } from './drawn/engine.mjs'
+ import { CARDS } from './file-picture-art.mjs'
+ import { cardHeight } from './file-picture.mjs'
++import { own } from './drawn/own.mjs'
+ 
+ /** All that the card says, in the order in which it is read. Three ways: six words (the default), one person's key, or anyone who has it, for ever. */
+ export function pictureWords({ size, opens }) {
+-    return {
++    return own({
+         title: `A file for you, ${size}`,
+         who: opens === 'pair' ? 'It is encrypted. Its key is a second picture, sent another way.' : opens === 'person' ? 'It is encrypted for one person. Only their key opens it.' : opens === 'passphrase' ? 'It is encrypted. It asks for six words. The sender has them.' : 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back.',
+         how: 'Open this picture at send.sgit.ai',
+         pass: 'Send it as a file, not as a photo.',
+-    }
++    })
+ }
+ /** The same for somebody who cannot see it. */
+ export const pictureAlt = what => { const w = pictureWords(what); return `A file picture from SGit Send. ${w.title}. ${w.who} ${w.how}. ${w.pass} The drawing below is the file, encrypted.` }
+diff --git a/website/assets/secret/key-card-paper.mjs b/website/assets/secret/key-card-paper.mjs
+index 8da22adc6..746021d92 100644
+--- a/website/assets/secret/key-card-paper.mjs
++++ b/website/assets/secret/key-card-paper.mjs
+@@ -3,12 +3,13 @@
+  * what its owner calls themselves: a page that reads one says "calls themselves" until the two people compared. */
+ import { drawCard } from './drawn/engine.mjs'
+ import { KEY_DRAWING, DRAWINGS } from './drawn/index.mjs'
++import { own } from './drawn/own.mjs'
+ /** The answer is encrypted for one person, so it does not look like a key: the helix in its dark mood, beside the light open lock of a card. */
+ const ANSWER_DRAWING = DRAWINGS.find(d => d.id === 'helix'), ANSWER_MOOD = 0
+ 
+ /** No number to compare on it (Dinis, issue 649): it was the text of one card, another one than the number that the two compare, and three of three people asked which one counts. */
+-const cardWords = ({ name }) => ({ title: name, who: 'Here is my key. Send me yours.', how: 'Open this picture at send.sgit.ai', note: '', until: 'It opens nothing. Answer it with your key.' })
+-const answerWords = () => ({ title: 'An answer, with a key', who: 'For the one who asked. Only their key opens it.', how: 'Drop it on send.sgit.ai, where you asked', note: '', until: 'It is encrypted for one person.' })
++const cardWords = ({ name }) => ({ ...own({ who: 'Here is my key. Send me yours.', how: 'Open this picture at send.sgit.ai', note: '', until: 'It opens nothing. Answer it with your key.', says: KEY_DRAWING.says }), title: name })
++const answerWords = () => own({ title: 'An answer, with a key', who: 'For the one who asked. Only their key opens it.', how: 'Drop it on send.sgit.ai, where you asked', note: '', until: 'It is encrypted for one person.', says: ANSWER_DRAWING.says })
+ /** name: what its owner calls themselves. */
+ export const drawKeyCard = (canvas, { bytes, name }) => drawCard(canvas, { bytes, drawing: KEY_DRAWING, words: cardWords({ name }) })
+ export const drawAnswer = (canvas, { bytes }) => drawCard(canvas, { bytes, drawing: ANSWER_DRAWING, mood: ANSWER_MOOD, words: answerWords() })
+diff --git a/website/assets/secret/live.mjs b/website/assets/secret/live.mjs
+index e7e154a5b..e152d7317 100644
+--- a/website/assets/secret/live.mjs
++++ b/website/assets/secret/live.mjs
+@@ -52,10 +52,10 @@ const opensOf = what => what.person !== undefined ? 'person' : what.words === nu
+ export const problem = (what, limit = LIMIT) => !what?.text.trim() ? 'example' : size(what.text) > limit ? 'long' : what.person === null ? 'person' : !what.person && what.words !== null && !tidy(what.words) ? 'words' : !what.person && what.words !== null && what.weak ? 'easy' : null
+ 
+ /** Draws the card, with these bytes in it. Gives what it says for somebody who cannot see it, or null when goOn() said no. */
+-async function draw(canvas, bytes, endsAt, { template: { title }, kind, artwork, person, as, ...what }, goOn) {
++async function draw(canvas, bytes, endsAt, { template: { id, title }, kind, artwork, person, as, ...what }, goOn) {
+     const opens = opensOf({ person, ...what }), until = as?.until ?? untilLine(endsAt)
+     if (kind.shape !== 'drawn') { await drawCard(canvas, { title, address: PAGE, until, locked: opens === 'passphrase', bytes, kind }); return `The picture to send: ${title}. ${until}. It says how to open it, and has a ${NAMES[kind.id] ?? kind.name} and no drawing.` }
+-    const all = { bytes, opens, title: person !== undefined ? undefined : title, until, artwork, print: person?.print ?? '(not chosen yet)', name: person?.name }
++    const all = { bytes, opens, title: person !== undefined ? undefined : title, until, artwork, print: person?.print ?? '(not chosen yet)', name: person?.name, theirs: id === 'card' }
+     return await softly((as?.drawing ?? messageDrawing)(canvas, all), goOn) && (as?.alt ?? cardAlt)(all)
+ }
+ /** Makes one card. goOn: is it still wanted? When not, the answer is null. It is read back first, the way the recipient will, so that we never give a picture that does not open. */
+@@ -121,7 +121,7 @@ async function example(what, goOn) {
+ export function keepCard({ image, changed = () => {}, taken = () => {}, pause = PAUSE, gap = 0, still = false, limit = LIMIT, name = 'send-picture.png' }) {
+     let what = null, key = '', turn = 0, job = null, card = null, timer, last = -Infinity, state = '', url = '', shown = '', drawn = false, real = false          // real: a message stands in the image, and not an example
+     const cover = Object.assign(document.createElement('canvas'), { className: 'live-cover' }); cover.setAttribute('aria-hidden', 'true')
+-    const same = w => JSON.stringify([w.text, w.words, w.days, w.template.id, w.template.title, w.kind.id, w.artwork, w.person === null ? 0 : w.person?.print, w.as?.id])
++    const same = w => JSON.stringify([w.text, w.words, w.days, w.template.id, w.template.title, w.kind.id, w.artwork, w.person === null ? 0 : w.person?.print, w.as?.id, !!globalThis.sgWords])
+     function tell(now, more) { state = now; image.dataset.state = now; changed(now, more) }
+     async function put(blob, alt, message) {
+         if (url) URL.revokeObjectURL(url)
+@@ -165,7 +165,7 @@ export function keepCard({ image, changed = () => {}, taken = () => {}, pause =
+ 
+     image.addEventListener('contextmenu', e => { if (state === 'making') e.preventDefault(); else if (state === 'ready') taken(card, 'menu') })
+     dragOut(image, () => state === 'ready' ? card.file : null, { more: () => card, done: () => { if (card) taken(card, 'drag') } })
+-    return {
++    const keep = {
+         state: () => state,
+         set(next, { soon = false } = {}) {
+             const now = same(next); if (now === key) return
+@@ -188,4 +188,6 @@ export function keepCard({ image, changed = () => {}, taken = () => {}, pause =
+         uncover() { cover.remove(); cover.width = 0 },
+         clear() { drop(); what = null; key = shown = ''; if (url) URL.revokeObjectURL(url); url = ''; real = false; cover.remove(); cover.width = 0; image.removeAttribute('src'); image.alt = ''; state = ''; delete image.dataset.state },
+     }
++    document.addEventListener('sg-words', () => { if (what) keep.set(what, { soon: true }) })          // the language of the page came after the first picture (Issues__Send #581)
++    return keep
+ }
+diff --git a/website/assets/secret/message-card.mjs b/website/assets/secret/message-card.mjs
+index 3b6b9a4b8..a4f20bfc3 100644
+--- a/website/assets/secret/message-card.mjs
++++ b/website/assets/secret/message-card.mjs
+@@ -7,9 +7,11 @@
+  *   until      a line of text, see carry.mjs
+  *   artwork    { drawing, mood, address } from drawn/pick.mjs. Nothing chosen: Saturn. address: with a QR code of the address where it opens
+  *
++ * On a page in another language the words are in that language (drawn/own.mjs), but for a card of the card creator (theirs): a person chose its language and wrote its title.
+  * The words are in one place, cardWords(), for the picture and for somebody who cannot see it. The sender's own name for a contact is never on it. */
+ import { drawCard, drawing } from './drawn/engine.mjs'
+ import { DRAWINGS } from './drawn/index.mjs'
++import { own } from './drawn/own.mjs'
+ 
+ /** Which page of ours opens it. The words and the QR code say the same. */
+ const PLACE = 'open'
+@@ -26,12 +28,14 @@ export function cardWords({ opens = 'person', print = '', name = '', title, who:
+         until: `${until.replace(/\.$/, '')}. Beta.`,
+     }
+ }
++/** The words as they stand on the picture: with the lines about where the marks are, and in the language of the page. */
++const said = what => { const at = what.artwork?.drawing ?? 0, { says } = DRAWINGS[at] ?? at, w = cardWords(what), all = { ...w, says: w.says ?? says }; return what.theirs ? all : own(all) }          // a drawing can be the object itself, as in engine.mjs
+ /** The same for somebody who cannot see it, with the drawing, and where in it the message is. */
+ export function cardAlt(what) {
+-    const { title, who, how, note, until, says: own } = cardWords(what), at = what.artwork?.drawing ?? 0, { alt, says: drawn } = DRAWINGS[at] ?? at, says = own ?? drawn          // a drawing can be the object itself, as in engine.mjs
++    const { title, who, how, note, until, says } = said(what), at = what.artwork?.drawing ?? 0, { alt } = DRAWINGS[at] ?? at
+     return `The picture to send: a card with a drawing, ${alt}. It says: ${title}. ${who} ${says.join(' ')} ${how}${what.artwork?.address ? '. The QR code holds only that address.' : '.'} ${note.replace(/\.?$/, '.')} ${until}`
+ }
+-const all = what => ({ bytes: what.bytes, words: cardWords(what), ...what.artwork, address: what.artwork?.address && PLACE })
++const all = what => ({ bytes: what.bytes, words: said(what), ...what.artwork, address: what.artwork?.address && PLACE })
+ export const drawMessage = (canvas, what) => drawCard(canvas, all(what))
+ /** The same work in small pieces, see drawn/softly.mjs. */
+ export const messageDrawing = (canvas, what) => drawing(canvas, all(what))
+diff --git a/website/assets/secret/papers.mjs b/website/assets/secret/papers.mjs
+index b042202ff..90897761d 100644
+--- a/website/assets/secret/papers.mjs
++++ b/website/assets/secret/papers.mjs
+@@ -8,6 +8,7 @@
+  * tools/agents.mjs draws these two for /test-agents/, and /keys/ draws in the browser of the person. */
+ import { drawCard } from './drawn/engine.mjs'
+ import { KEY_DRAWING } from './drawn/index.mjs'
++import { own } from './drawn/own.mjs'
+ import { drawStrip } from './strip.mjs'
+ 
+ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', MONO = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace'
+@@ -39,14 +40,14 @@ function paper(canvas, [width, height], ground) {
+ }
+ 
+ /** What the card of a public key says. name: whose it is, or '' for "a public key". test: it is the key of a test agent. */
+-const publicWords = ({ name, print, test }) => ({
+-    title: name ? `Public key of ${name}` : 'A public key', who: test ? 'A test agent. Everybody can open what is sent to it.' : 'Give this to anybody. It encrypts something for its owner.', alarm: test,
+-    how: 'Choose this picture at send.sgit.ai/contacts/', note: print, mono: true, until: test ? 'Give this to anybody. It encrypts, and it opens nothing. Made-up content only.' : 'It opens nothing. The other half, the private key, is not in this picture.',
+-})
++const publicWords = ({ name, print, test }) => ({ title: name ? `Public key of ${name}` : own({ it: 'A public key' }).it, mono: true, alarm: test, note: print, ...own({
++    says: KEY_DRAWING.says, who: test ? 'A test agent. Everybody can open what is sent to it.' : 'Give this to anybody. It encrypts something for its owner.',
++    how: 'Choose this picture at send.sgit.ai/contacts/', until: test ? 'Give this to anybody. It encrypts, and it opens nothing. Made-up content only.' : 'It opens nothing. The other half, the private key, is not in this picture.',
++}) })
+ /** The body of the lock is the key itself: drawn/lock.mjs. */
+ export const drawPublic = (canvas, { bytes, name = '', print, test = false }) => drawCard(canvas, { bytes, drawing: KEY_DRAWING, words: publicWords({ name, print, test }) })
+ /** The same for somebody who cannot see it. */
+-export const cardAlt = ({ name = '', print, test = false }) => { const w = publicWords({ name, print, test }); return `The picture of a public key: a light card with a drawing, ${KEY_DRAWING.alt}. It says: ${w.title}. ${w.who} ${KEY_DRAWING.says.join(' ')} ${w.how}. ${print}. ${w.until}` }
++export const cardAlt = ({ name = '', print, test = false }) => { const w = publicWords({ name, print, test }); return `The picture of a public key: a light card with a drawing, ${KEY_DRAWING.alt}. It says: ${w.title}. ${w.who} ${w.says.join(' ')} ${w.how}. ${print}. ${w.until}` }
+ 
+ export function drawPrivate(canvas, { bytes, name, print }) {
+     const [W, H] = SIDE, { ctx, line } = paper(canvas, SIDE, WARN)
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index c47be1554..82c1fd19b 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -8,7 +8,9 @@
+  "A file": "Um ficheiro",
+  "A message to go with it": "Uma mensagem para ir junto",
+  "A picture": "Uma imagem",
++ "A public key": "Uma chave pública",
+  "Access keys": "Chaves de acesso",
++ "An encrypted message": "Uma mensagem encriptada",
+  "As a storyboard:": "Numa história em desenhos:",
+  "As storyboards:": "Em histórias em desenhos:",
+  "Ask somebody for a password, so that only you can read it": "Pedir uma palavra-passe a alguém, para que só tu a consigas ler",
+@@ -33,6 +35,7 @@
+  "Examples, a page and a server of your own": "Exemplos, uma página e um servidor teus",
+  "File": "Ficheiro",
+  "Files": "Ficheiros",
++ "For one person. Only their key opens it.": "Para uma só pessoa. Só a chave dela a abre.",
+  "For the owner of this key.": "Para quem é dono desta chave.",
+  "Form": "Forma",
+  "Free": "Grátis",
+@@ -47,6 +50,7 @@
+  "In your Drive": "No teu Drive",
+  "It asks for the words.": "Pede as palavras.",
+  "It goes as a picture, in any chat. You say the words that open it on a call.": "Vai numa imagem, em qualquer chat. As palavras que a abrem, dizes numa chamada.",
++ "It is encrypted for one person.": "Está encriptado para uma só pessoa.",
+  "It is the same": "É igual",
+  "Let two AI agents share a secret": "Dois agentes de IA a partilhar um segredo",
+  "Looking in this browser…": "A ver neste navegador…",
+@@ -58,7 +62,7 @@
+  "Make a password": "Fazer uma palavra-passe",
+  "Make my key": "Fazer a minha chave",
+  "Make the picture": "Fazer a imagem",
+- "Making it": "A fazer",
++ "Making it": "Um momento",
+  "More choices": "Mais escolhas",
+  "Nobody can bring them back, and neither can we. Make a new picture.": "Ninguém as consegue trazer de volta, e nós também não. Faz uma imagem nova.",
+  "Not checked": "Por confirmar",
+@@ -122,6 +126,7 @@
+  "Text": "Texto",
+  "The code is open": "O código é aberto",
+  "The drawing": "O desenho",
++ "The key": "A chave",
+  "The login": "Para entrar",
+  "The name is changed. New cards say the new name; contacts keep the name that they gave you.": "O nome foi mudado. Os novos cartões dizem o novo nome; os contactos guardam o nome que te deram.",
+  "The passphrase": "As palavras secretas",
+diff --git a/website/lang/pt/for-logins.json b/website/lang/pt/for-logins.json
+index 8da5c0d79..bbd638ad8 100644
+--- a/website/lang/pt/for-logins.json
++++ b/website/lang/pt/for-logins.json
+@@ -49,7 +49,6 @@
+  "Seven drawings to choose from, each in three sets of colours.": "Sete desenhos à escolha, cada um em três conjuntos de cores.",
+  "The data": "Os dados",
+  "The data in the chat, the key in an email. Neither opens anything alone.": "Os dados no chat, a chave num e-mail. Nenhuma das duas abre nada sozinha.",
+- "The key": "A chave",
+  "The password in a picture": "A palavra-passe numa imagem",
+  "The picture goes in the chat. The words go by phone.": "A imagem vai no chat. As palavras vão por telefone.",
+  "The same login, twice": "Os mesmos dados, duas vezes",
+diff --git a/website/lang/pt/home-page.json b/website/lang/pt/home-page.json
+index e94f26197..a352c13dd 100644
+--- a/website/lang/pt/home-page.json
++++ b/website/lang/pt/home-page.json
+@@ -80,8 +80,8 @@
+  "What you and your friend see": "O que tu e o teu amigo veem",
+  "Who you sent it to": "A quem o enviaste",
+  "Whoever has the picture can open it.": "Quem tiver a imagem consegue abri-la.",
+- "You get a picture to send to them. It opens what you sent.": "Recebes uma imagem para lhes enviares. Ela abre o que enviaste.",
+- "You get a picture to send to them. It opens your file.": "Recebes uma imagem para lhes enviares. Ela abre o teu ficheiro.",
++ "You get a picture to send to them. It opens what you sent.": "Recebes uma imagem para enviares a quem quiseres. A imagem abre o que enviaste.",
++ "You get a picture to send to them. It opens your file.": "Recebes uma imagem para enviares a quem quiseres. A imagem abre o teu ficheiro.",
+  "You get one picture. Send it where you talk already, and it opens what you sent.": "Recebes uma imagem. Envia-a onde já conversas, e ela abre o que enviaste.",
+  "Your browser encrypts the file before it leaves. Hand it over as a picture, or as a link and a picture. Opening is free and needs no account.": "O teu navegador encripta o ficheiro antes de ele sair. Entrega-o numa imagem, ou num link e numa imagem. Abrir é grátis e não precisa de conta.",
+  "a-file-for-you.png": "a-file-for-you.png",
+diff --git a/website/lang/pt/open-file.json b/website/lang/pt/open-file.json
+index a212fd0a2..4013a70c8 100644
+--- a/website/lang/pt/open-file.json
++++ b/website/lang/pt/open-file.json
+@@ -21,7 +21,6 @@
+  "I got the key as text": "Recebi a chave em texto",
+  "Is it yours, and did you make it in another browser or on another device? Open it there.": "É tua, e fizeste-a noutro navegador ou noutro aparelho? Abre lá.",
+  "Is the file still there?": "O ficheiro ainda lá está?",
+- "It is encrypted for one person.": "Está encriptado para uma só pessoa.",
+  "It is encrypted for you. It opens in your browser.": "Está encriptado para ti. Abre no teu navegador.",
+  "It is encrypted, in the sender's own Google Drive.": "Está encriptado, no Google Drive de quem enviou.",
+  "It is encrypted, in the sender's own Google Drive. It opens in your browser.": "Está encriptado, no Google Drive de quem enviou. Abre no teu navegador.",
+diff --git a/website/lang/pt/open-page.json b/website/lang/pt/open-page.json
+index 2957371a2..3c033d236 100644
+--- a/website/lang/pt/open-page.json
++++ b/website/lang/pt/open-page.json
+@@ -6,7 +6,7 @@
+  "A chat may show a small copy. Open the full picture there, save it, and choose the saved one here.": "O chat pode mostrar uma cópia pequena. Abre lá a imagem inteira, guarda-a, e escolhe aqui a que guardaste.",
+  "A link made on": "Um link feito em",
+  "A picture, encrypted text, a link, a token or a key. Your browser never sends the part of a link after the": "Uma imagem, um texto encriptado, um link, um código ou uma chave. O teu navegador nunca envia a parte de um link depois do",
+- "Are you an agent? How to read this picture": "És um agente? Como ler esta imagem",
++ "Are you an agent? How to read this picture": "És um agente de IA? Como ler esta imagem",
+  "Did you get only the address of a page? Look for a picture in the same chat.": "Só recebeste o endereço de uma página? Procura uma imagem no mesmo chat.",
+  "For files, choose the original picture. For a secret, a screenshot may work too.": "Para ficheiros, escolhe a imagem original. Para um segredo, uma captura de ecrã também pode funcionar.",
+  "Free. No account.": "Grátis. Sem conta.",
+@@ -19,7 +19,7 @@
+  "Nothing to open?": "Nada para abrir?",
+  "Only to send.": "Só para send.",
+  "Open something else": "Abrir outra coisa",
+- "Somebody sent you a picture, a link or a text? Give it to this page.": "Alguém te enviou uma imagem, um link ou um texto? Dá-o a esta página.",
++ "Somebody sent you a picture, a link or a text? Give it to this page.": "Alguém te enviou uma imagem, um link ou um texto? Abre-o aqui.",
+  "The words printed on a picture can be wrong. What this page says comes from what is inside it.": "As palavras impressas numa imagem podem estar erradas. O que esta página diz vem do que está dentro dela.",
+  "We cannot say. If you are not sure, call the person that you think sent it, before you open it.": "Não sabemos dizer. Se tens dúvidas, liga à pessoa que achas que enviou, antes de abrires.",
+  "What this page can open": "O que esta página abre",
+@@ -28,7 +28,7 @@
+  "You got a picture or a file?": "Recebeste uma imagem ou um ficheiro?",
+  "a file in the sender's own Google Drive": "um ficheiro no Google Drive de quem enviou",
+  "a friendly token": "um código fácil de dizer",
+- "a picture that says \"A file for you\"": "uma imagem que diz \"A file for you\" (um ficheiro para ti)",
++ "a picture that says \"A file for you\"": "uma imagem que diz \"Um ficheiro para ti\" ou \"A file for you\"",
+  "a picture that says \"The key to a file\"": "uma imagem que diz \"The key to a file\" (a chave de um ficheiro)",
+  "a picture: a drawing with many small coloured marks, or a code": "uma imagem: um desenho com muitas marcas pequenas de cor, ou um código",
+  "a secret, inside a link": "um segredo, dentro de um link",
+diff --git a/website/lang/pt/secret-page.json b/website/lang/pt/secret-page.json
+index f63b5cf29..3f27622fd 100644
+--- a/website/lang/pt/secret-page.json
++++ b/website/lang/pt/secret-page.json
+@@ -26,7 +26,7 @@
+  "Send or open": "Enviar ou abrir",
+  "Someone used this page to send you a private message. It is free, with no account.": "Alguém usou esta página para te enviar uma mensagem privada. É grátis e sem conta.",
+  "The code on our pictures only ever leads to send.": "O código das nossas imagens só leva a send.",
+- "The words printed on the picture can be wrong.": "As palavras impressas na imagem podem estar erradas.",
++ "The words printed on the picture can be wrong.": "O que está escrito na própria imagem pode não ser verdade.",
+  "This secret is past its end date": "Este segredo já passou da data",
+  "We cannot open this kind yet": "Ainda não conseguimos abrir isto",
+  "What is left": "O que fica",
+diff --git a/website/lang/pt/secret-sending.json b/website/lang/pt/secret-sending.json
+index 8d917bb34..89f83c1c6 100644
+--- a/website/lang/pt/secret-sending.json
++++ b/website/lang/pt/secret-sending.json
+@@ -11,9 +11,20 @@
+  "Nothing was opened here. Paste the text once more there: this page did not keep it.": "Nada foi aberto aqui. Cola lá o texto outra vez: esta página não o guardou.",
+  "Nothing was opened here. The secret goes along, still encrypted, inside your browser.": "Nada foi aberto aqui. O segredo vai contigo, ainda encriptado, dentro do teu navegador.",
+  "Our page opens this link until {}, your time.": "A nossa página abre este link até {}, na tua hora.",
++ "Our page opens this picture until {}, for anyone who has it.": "A nossa página abre esta imagem até {}, a quem a tiver.",
+  "Our page opens this picture until {}, your time.": "A nossa página abre esta imagem até {}, na tua hora.",
+  "Our page opens this text until {}, your time.": "A nossa página abre este texto até {}, na tua hora.",
+  "Paste it in the chat.": "Cola-a no chat.",
++ "Save it where you keep passwords. Our page opens this link for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este link a quem o tiver.",
++ "Save it where you keep passwords. Our page opens this link until {}, for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este link até {}, a quem também tiver as palavras secretas.",
++ "Save it where you keep passwords. Our page opens this link until {}, for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este link até {}, a quem o tiver.",
++ "Save it where you keep passwords. Our page opens this picture for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre esta imagem a quem também tiver as palavras secretas.",
++ "Save it where you keep passwords. Our page opens this picture until {}, for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre esta imagem até {}, a quem também tiver as palavras secretas.",
++ "Save it where you keep passwords. Our page opens this picture until {}, for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre esta imagem até {}, a quem a tiver.",
++ "Save it where you keep passwords. Our page opens this text for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este texto a quem também tiver as palavras secretas.",
++ "Save it where you keep passwords. Our page opens this text for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este texto a quem o tiver.",
++ "Save it where you keep passwords. Our page opens this text until {}, for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este texto até {}, a quem também tiver as palavras secretas.",
++ "Save it where you keep passwords. Our page opens this text until {}, for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este texto até {}, a quem o tiver.",
+  "Share a secret or a password, encrypted, send.sgit.ai": "Partilhar um segredo ou uma palavra-passe, encriptados, send.sgit.ai",
+  "Sign in with the email address that the sender told you, and this password.": "Entra com o endereço de e-mail que te disseram, e com esta palavra-passe.",
+  "The Gmail password": "A palavra-passe do Gmail",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 6a1e713ef..6607c32dc 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -32,7 +32,7 @@
+  "More about this": "Mais sobre isto",
+  "Name for the new vault": "Nome do cofre novo",
+  "Not in the same chat as the picture.": "Não no mesmo chat que a imagem.",
+- "On the Send server, until it ends": "No servidor do Send, até acabar",
++ "On the Send server, until it ends": "No servidor do Send, até à data de fim",
+  "Open source": "Código aberto",
+  "Or their key as text": "Ou a chave dessa pessoa em texto",
+  "Paste": "Colar",
+@@ -80,7 +80,7 @@
+  "or a folder": "ou uma pasta",
+  "or type a secret": "ou escreve um segredo",
+  "set": "definido",
+- "the simplest way. Phones often keep pictures from a chat in the gallery and its backup": "a maneira mais simples. Os telemóveis guardam muitas vezes as imagens de um chat na galeria e na cópia de segurança dela",
++ "the simplest way. Phones often keep pictures from a chat in the gallery and its backup": "a maneira mais simples. Os telemóveis guardam muitas vezes as imagens de um chat na galeria, e a galeria nas cópias de segurança",
+  "with an access key": "com uma chave de acesso",
+  "with no end date": "sem data de fim",
+  "you tell them the words another way": "dizes-lhe as palavras de outra maneira",
+diff --git a/website/lang/pt/send-picture.json b/website/lang/pt/send-picture.json
+index 54699a289..8698bb109 100644
+--- a/website/lang/pt/send-picture.json
++++ b/website/lang/pt/send-picture.json
+@@ -25,7 +25,7 @@
+  "The picture has the other colours now. It holds the same key.": "A imagem tem agora as outras cores. Leva a mesma chave.",
+  "The picture has the other drawing now. It holds the same secret.": "A imagem tem agora o outro desenho. Leva o mesmo segredo.",
+  "The picture is {}. A chat that makes pictures smaller, or turns them into photos, loses the file. Nothing left this browser: no server has the file or its key.": "A imagem tem {}. Um chat que torna as imagens mais pequenas, ou as transforma em fotografias, perde o ficheiro. Nada saiu deste navegador: nenhum servidor tem o ficheiro nem a chave.",
+- "The picture to send. A file picture from SGit Send. {} The drawing below is the file, encrypted.": "A imagem para enviar. Uma imagem do SGit Send com um ficheiro dentro. Na imagem está escrito, em inglês: {!} O desenho em baixo é o ficheiro, encriptado.",
++ "The picture to send. A file picture from SGit Send. {} The drawing below is the file, encrypted.": "A imagem para enviar. Uma imagem do SGit Send com um ficheiro dentro. Na imagem está escrito: {!} O desenho em baixo é o ficheiro, encriptado.",
+  "The swift, at dusk": "O andorinhão, ao anoitecer",
+  "The swift, at night": "O andorinhão, à noite",
+  "The swift, on paper": "O andorinhão, em papel",
+diff --git a/website/lang/pt/send-who.json b/website/lang/pt/send-who.json
+index 07d5cb0ad..fbf3035a9 100644
+--- a/website/lang/pt/send-who.json
++++ b/website/lang/pt/send-who.json
+@@ -25,7 +25,7 @@
+  "This is the key": "Esta é a chave",
+  "This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.": "Esta é a chave de um ficheiro que alguém enviou, e não a chave pública de uma pessoa. Pede a imagem da chave pública.",
+  "This is too easy to guess. Somebody who gets what you send can let a program try millions. Use the words that we make.": "Isto adivinha-se com facilidade. Quem apanhar o que envias pode pôr um programa a tentar milhões. Usa as palavras que nós fazemos.",
+- "This page does not keep it.": "Esta página não a guarda.",
++ "This page does not keep it.": "Esta página não guarda nada disto.",
+  "Type a passphrase, or let us make one.": "Escreve palavras secretas, ou deixa-nos fazê-las.",
+  "We could not read this key.": "Não conseguimos ler esta chave.",
+  "We did not keep it. Type another name to have both, or go to": "Não a guardámos. Escreve outro nome para ficares com as duas, ou vai aos",
+diff --git a/website/lang/pt/shared-drawings.json b/website/lang/pt/shared-drawings.json
+index 360635ba5..9cd297251 100644
+--- a/website/lang/pt/shared-drawings.json
++++ b/website/lang/pt/shared-drawings.json
+@@ -1,10 +1,11 @@
+ {
+- "An example, with no message in it: a card with a drawing, {}. It says: {}": "Um exemplo, sem nenhuma mensagem: um cartão com um desenho, {}. Na imagem está escrito, em inglês: {!}",
++ "An example, with no message in it: a card with a drawing, {}. It says: {}": "Um exemplo, sem nenhuma mensagem: um cartão com um desenho, {}. Na imagem está escrito: {!}",
+  "An example, with no message in it: {}": "Um exemplo, sem nenhuma mensagem: {}",
+  "Send them something back": "Enviar-lhe uma coisa de volta",
+- "The picture of a key card: a light card with a drawing, {}. It says: {}": "A imagem de um cartão com uma chave: um cartão claro com um desenho, {}. Na imagem está escrito, em inglês: {!}",
+- "The picture of an answer to a key card: a dark card with a drawing, {}. It says: {}": "A imagem de uma resposta a um cartão com uma chave: um cartão escuro com um desenho, {}. Na imagem está escrito, em inglês: {!}",
+- "The picture to send: a card with a drawing, {}. It says: {}": "A imagem para enviar: um cartão com um desenho, {}. Na imagem está escrito, em inglês: {!}",
++ "The picture of a key card: a light card with a drawing, {}. It says: {}": "A imagem de um cartão com uma chave: um cartão claro com um desenho, {}. Na imagem está escrito: {!}",
++ "The picture of a public key: a light card with a drawing, {}. It says: {}": "A imagem de uma chave pública: um cartão claro com um desenho, {}. Na imagem está escrito: {!}",
++ "The picture of an answer to a key card: a dark card with a drawing, {}. It says: {}": "A imagem de uma resposta a um cartão com uma chave: um cartão escuro com um desenho, {}. Na imagem está escrito: {!}",
++ "The picture to send: a card with a drawing, {}. It says: {}": "A imagem para enviar: um cartão com um desenho, {}. Na imagem está escrito: {!}",
+  "The picture to send: {}. {}. It says how to open it, and has a {} and no drawing.": "A imagem para enviar: {!}. {!}. Diz como se abre, e tem um {} e nenhum desenho.",
+  "a cherry flower on its branch. Its five petals are made of small marks in four colours, and they are the encrypted message": "uma flor de cerejeira no seu ramo. As cinco pétalas são feitas de pequenas marcas em quatro cores, e são elas a mensagem encriptada",
+  "a double helix. Its two ribbons are made of small marks in four colours, and they are the encrypted message": "uma dupla hélice. As duas fitas são feitas de pequenas marcas em quatro cores, e são elas a mensagem encriptada",
+diff --git a/website/lang/pt/shared-picture.json b/website/lang/pt/shared-picture.json
+new file mode 100644
+index 000000000..9976187fe
+--- /dev/null
++++ b/website/lang/pt/shared-picture.json
+@@ -0,0 +1,62 @@
++{
++ "A Gmail password for you": "Uma palavra-passe do Gmail para ti",
++ "A file for you, {}": "Um ficheiro para ti, {}",
++ "A secret with a passphrase": "Um segredo com uma frase-passe",
++ "An answer, with a key": "Uma resposta, com uma chave",
++ "Anyone who has this picture can open the file, for ever. It cannot be ended or taken back.": "Quem tiver esta imagem consegue abrir o ficheiro, para sempre. Não se pode voltar atrás.",
++ "Choose this picture at send.sgit.ai/contacts/": "Escolhe esta imagem em send.sgit.ai/contacts/",
++ "Click the link that you got. Then drop this picture there.": "Abre o link que recebeste, e larga lá esta imagem.",
++ "Data and key": "Dados e chave",
++ "Drop it on send.sgit.ai, where you asked": "Larga-a em send.sgit.ai, onde a pediste",
++ "Encrypted data": "Dados encriptados",
++ "Encrypted for the key {}": "Encriptada para a chave {}",
++ "Encrypted for the key {}. {}": "Encriptada para a chave {}. {}",
++ "Encrypted, at Send.": "Encriptado, no Send.",
++ "Encrypted, at Send. {}": "Encriptado, no Send. {}",
++ "Encrypted, in the Google Drive of the sender.": "Encriptado, no Google Drive de quem o enviou.",
++ "Encrypted, in the Google Drive of the sender. {}": "Encriptado, no Google Drive de quem o enviou. {}",
++ "For the one who asked. Only their key opens it.": "Para quem a pediu. Só a chave dessa pessoa a abre.",
++ "Give this to anybody. It encrypts something for its owner.": "Dá-a a quem quiseres. Encripta coisas para o dono dela.",
++ "Here is my key. Send me yours.": "Aqui está a minha chave. Envia-me a tua.",
++ "It asks for the words. The sender has them.": "Pede as palavras. Quem a enviou tem-nas.",
++ "It has no end date. Beta.": "Não tem data de fim. Beta.",
++ "It is encrypted for one person. Only their key opens it.": "Está encriptado para uma só pessoa. Só a chave dela o abre.",
++ "It is encrypted. It asks for six words. The sender has them.": "Está encriptado. Pede seis palavras. Quem o enviou tem-nas.",
++ "It is encrypted. Its key is a second picture, sent another way.": "Está encriptado. A chave é uma segunda imagem, enviada por outro caminho.",
++ "It needs its key: a second picture, pair {}. The two go by two different ways.": "Precisa da chave: uma segunda imagem, par {!}. As duas vão por caminhos diferentes.",
++ "It opens nothing. Answer it with your key.": "Não abre nada. Responde com a tua chave.",
++ "It opens nothing. The other half, the private key, is not in this picture.": "Não abre nada. A outra metade, a chave privada, não está nesta imagem.",
++ "It opens the file for whoever also has the link.": "Abre o ficheiro a quem tiver também o link.",
++ "It opens the picture of pair {}, and nothing else. Send it another way than the data.": "Abre a imagem do par {!}, e mais nada. Envia-a por outro caminho.",
++ "Not sure who sent you this? Call them first.": "Não sabes quem te enviou isto? Liga primeiro a essa pessoa.",
++ "Open both pictures at send.sgit.ai/open/": "Abre as duas imagens em send.sgit.ai/open/",
++ "Open it the same day. It ends 24 hours after it was made. Beta.": "Abre-a no mesmo dia. Acaba 24 horas depois de ser feita. Beta.",
++ "Open this picture at send.sgit.ai": "Abre esta imagem em send.sgit.ai",
++ "Open this picture at send.sgit.ai/open/": "Abre esta imagem em send.sgit.ai/open/",
++ "Our page opens it until {}. Beta.": "A nossa página abre-a até {}. Beta.",
++ "The balloon is the key. Piece by piece": "O balão é a chave. Gomo a gomo, a partir",
++ "The balloon is the message. Piece by piece": "O balão é a mensagem. Gomo a gomo, a partir",
++ "The cloud is the key. Start under the": "A nuvem é a chave. Começa debaixo do",
++ "The cloud is the message. Start under the": "A nuvem é a mensagem. Começa debaixo do",
++ "The key to a file, {}": "A chave de um ficheiro, {}",
++ "The lake is the key. Start at the far": "O lago é a chave. Começa ao longe,",
++ "The lake is the message. Start at the far": "O lago é a mensagem. Começa ao longe,",
++ "The link has to start with https://send.sgit.ai/": "O link tem de começar por https://send.sgit.ai/",
++ "The lock is the key. Start above the face, go": "O cadeado é a chave. Começa por cima da cara, como",
++ "The petals are the message. Start at the top,": "As pétalas são a mensagem. Começa em cima, como",
++ "The ribbons are the message. Start at the top": "As fitas são a mensagem. Começa em cima, à",
++ "The ring is the key. Start behind the": "O anel é a chave. Começa atrás do planeta,",
++ "The ring is the message. Start behind the": "O anel é a mensagem. Começa atrás do planeta,",
++ "The wings are the message. Right side first,": "As asas são a mensagem. Primeiro a direita,",
++ "Whoever has this can read it.": "Quem tiver esta imagem consegue lê-la.",
++ "Whoever has this picture can open it.": "Quem tiver esta imagem consegue abri-la.",
++ "Whoever has this picture can open the file.": "Quem tiver esta imagem consegue abrir o ficheiro.",
++ "field by field, from the body to the edge.": "campo a campo, do corpo para a borda.",
++ "from the left, each from top to bottom.": "da esquerda, cada um de cima para baixo.",
++ "go clockwise, each from the heart outwards.": "os ponteiros do relógio, cada uma do centro para fora.",
++ "left, part by part, one ribbon, then the other.": "esquerda, parte a parte, uma fita e depois a outra.",
++ "planet, go clockwise, inside to outside.": "como os ponteiros do relógio, de dentro para fora.",
++ "rocket, each line from left to right.": "foguetão, cada linha da esquerda para a direita.",
++ "round clockwise, from the inside to the outside.": "os ponteiros do relógio, de dentro para fora.",
++ "shore, each line from left to right.": "cada linha da esquerda para a direita."
++}
+diff --git a/website/lang/pt/use-every.json b/website/lang/pt/use-every.json
+index cb9c6834b..04addde12 100644
+--- a/website/lang/pt/use-every.json
++++ b/website/lang/pt/use-every.json
+@@ -4,17 +4,14 @@
+  "A drawing: the picture, a dark card with the planet Saturn and the words A secret for you. Its ring is made of small coloured marks.": "Um desenho: a imagem, um cartão escuro com o planeta Saturno e as palavras Um segredo para ti. O anel é feito de pequenas marcas coloridas.",
+  "A drawing: the picture, a dark card with the planet Saturn and the words An encrypted message, for one person. Its ring is made of small coloured marks.": "Um desenho: a imagem, um cartão escuro com o planeta Saturno e as palavras Uma mensagem encriptada, para uma só pessoa. O anel é feito de pequenas marcas coloridas.",
+  "A drawing: the picture, with the words A file for you.": "Um desenho: a imagem, com as palavras A file for you (um ficheiro para ti).",
+- "A public key": "Uma chave pública",
+  "A report for your client, with six words or for one person. Our server never gets its name or its key.": "Um relatório para o teu cliente, com seis palavras ou para uma só pessoa. O nosso servidor nunca recebe o nome nem a chave.",
+  "All use cases": "Tudo o que podes fazer",
+- "An encrypted message": "Uma mensagem encriptada",
+  "Call them on a number that you know, and read the short text to each other. If it is not the same, stop: somebody may have put another key in its place.": "Liga-lhe para um número que conheces, e leiam o texto curto um ao outro. Se não for igual, para: alguém pode ter posto outra chave no lugar dela.",
+  "Can I see an example first?": "Posso ver primeiro um exemplo?",
+  "Can I take it back?": "Posso voltar atrás?",
+  "Choose many photos, or a folder. They open as a gallery, on the page.": "Escolhe muitas fotografias, ou uma pasta. Abrem como uma galeria, na página.",
+  "Days:": "Dias:",
+  "Downloads:": "Transferências:",
+- "For one person. Only their key opens it.": "Para uma só pessoa. Só a chave dela a abre.",
+  "Free in a picture or in your own Google Drive. Through our server you need an access key.": "Grátis numa imagem ou no teu próprio Google Drive. Pelo nosso servidor precisas de uma chave de acesso.",
+  "Free. For the Google Drive way you sign in with Google.": "Grátis. Para o caminho do Google Drive, entras com a Google.",
+  "Free. No account, for you or for them.": "Grátis. Sem conta, nem para ti nem para a outra pessoa.",
