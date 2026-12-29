@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-538**<br>
 > **[Comment on issue #538](https://github.com/SovereignWebsite/Issues__Send/issues/538)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-538/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](work/cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/step3/README.md](work/cl-3.send.conductor/step3/README.md) · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](work/cl-3.send.conductor/step3/notes-of-the-helper.md)
+> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](work/cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/semgrep/README.md](work/cl-3.send.conductor/semgrep/README.md) · [work/cl-3.send.conductor/step3/README.md](work/cl-3.send.conductor/step3/README.md) · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](work/cl-3.send.conductor/step3/notes-of-the-helper.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, about 16:29 UTC (by voice): "the idea that we just pushed on the CRM to have a kind of JSON structure, that we can use in a number of situations. For example, when we want to share a vault or other things, that allows the reader to be a little bit more clever and strategic"

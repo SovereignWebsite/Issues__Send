@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../send-240/README.md) / [send-538: What is inside says what it is: one small JSON structure for everything that Send carries, so that the page can offer the right thing](../../README.md)<br>
 > **[Comment on issue #538](https://github.com/SovereignWebsite/Issues__Send/issues/538)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-538/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/notes-of-the-helper.md** · [work/cl-3.send.conductor/step3/README.md](step3/README.md) · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](step3/notes-of-the-helper.md)
+> Pages: [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/notes-of-the-helper.md** · [work/cl-3.send.conductor/semgrep/README.md](semgrep/README.md) · [work/cl-3.send.conductor/step3/README.md](step3/README.md) · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](step3/notes-of-the-helper.md)
 <!-- /nav -->
 
 Worktree  (SGit-AI__Website__Send, send-243-join, base 9507c2b5a). Patch: .patch (sources only, no www/). Nothing pushed, nothing posted. No page uses the module yet.

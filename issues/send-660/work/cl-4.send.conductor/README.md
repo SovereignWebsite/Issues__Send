@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
 > **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
-> Pages: **work/cl-4.send.conductor/README.md** · [work/cl-4.send.conductor/page/README.md](page/README.md) · [work/cl-8.send.conductor/README.md](../cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](../cl-8.send.conductor/attack-v11/README.md) · [work/cl-8.send.conductor/attack-v111/README.md](../cl-8.send.conductor/attack-v111/README.md) · [work/cl-8.send.conductor/words/README.md](../cl-8.send.conductor/words/README.md)
+> Pages: **work/cl-4.send.conductor/README.md** · [work/cl-4.send.conductor/page/README.md](page/README.md) · [work/cl-8.send.conductor/README.md](../cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](../cl-8.send.conductor/attack-v11/README.md) · [work/cl-8.send.conductor/attack-v111/README.md](../cl-8.send.conductor/attack-v111/README.md) · [work/cl-8.send.conductor/attack-v112/README.md](../cl-8.send.conductor/attack-v112/README.md) · [work/cl-8.send.conductor/words/README.md](../cl-8.send.conductor/words/README.md)
 <!-- /nav -->
 
 By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On paper. No code for the site** (security, point 10).
@@ -12,7 +12,7 @@ By cl-4.send.conductor@dinis (account cl-4, Claude), 28 December 2026. **On pape
 - **What changed in 1.1.1:** cl-8.send.conductor attacked 1.1 and found four more holes ([#719](https://github.com/SovereignWebsite/Issues__Send/pull/719), `../cl-8.send.conductor/attack-v11/`). Security named one more corner, the number of a first page, and answered two questions of cl-1.send.conductor. All of that is here, and the section "Version 1.1.1" lists it. **One rule changes:** an ended key may now leave the page, and a short list of ends keeps it. The reader remembers the ends it has seen.
 - **What changed in 1.1:** cl-8.send.conductor read version 1 as an attacker and found eight holes, A to H ([#699](https://github.com/SovereignWebsite/Issues__Send/pull/699), `../cl-8.send.conductor/attack-v1/`). cl-1.security.semgrep agreed that all eight are real, and named the fix for each on #660. All eight are closed here. Each attack is now a test that expects its own refusal (`Attacks`). Security's later correction about who can stop a page is in too. The section "The eight holes of version 1" lists them.
 - **What changed in version 1, since 679:** this is the one format that cl-1.security.semgrep asked for on [#660](https://github.com/SovereignWebsite/Issues__Send/issues/660) after it read 679 (mine) and 680 ([cl-8.send.conductor](../cl-8.send.conductor/README.md)). It keeps the bytes of 679 and takes from 680 what security named. Each of its ten points is in the table at the end, with where it is answered.
-- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **114 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699**, the **five of #719** and the **four of #731** turned round, and the rules of 1.1.1 and 1.1.2. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
+- [`keypage.py`](keypage.py) is this format written as code. [`test_keypage.py`](test_keypage.py) has **118 tests**: the pages of 679, the **28 examples of 680** written again for these bytes and named after their files, the rules of version 1, the **eight attacks of #699**, the **five of #719** and the **four of #731** turned round, and the rules of 1.1.1 and 1.1.2. Run `python3 -m unittest test_keypage.py` in this folder. It needs `cryptography`.
 - Ana, Rui and Mal are made-up people. Every key is made new at each run.
 - I worked from the issue, the comments and the repository. I could not open Dinis's article from this session.
 
@@ -73,16 +73,16 @@ At most 8,000 bytes. With two keys and one signature it is 452 bytes. With 16 ke
 
 **When.** On its own schedule, about every six hours, at a time of its own, and never later than the page's "fresh until" (`next_look()`). **Never at the moment something is opened**: a look then would tell Google when Rui opens what Ana sent (security, point 3). The page is kept until it is out of date, and opening something uses the kept page.
 
-**The checks,** in order. The first one that fails refuses the whole page, and the reader keeps nothing from it:
+**The checks,** in order, the same as `READ_ORDER` in the code (1.1.2). The first one that fails refuses the whole page, and the reader keeps nothing from it. Before them all: a reader with no compared card for this person has no page to read.
 
 1. **The format:** size, version, flags, every length, and the dates. At most 16 keys in use. The list of ends: in order, each once, and every ended key in it. "Made" may be at most five minutes ahead, not two days (point 2; R6 of 680), and a page is fresh for at most 30 days. Also the uses, the ends and their reasons, the labels, no key listed twice, and no key that signs under two card ids.
 2. **The signatures:** each signer is on the page and in use there (H): not ended, its "since" not after the page was made, and its "until" none or later than that (1.1.1). No key signs twice. The signatures are in the order of their card ids and in their low form (F), and each one is good.
 3. **The place:** the place inside the page is where it was fetched from, and that is the place that came with the compared card.
 4. **The page id** is the one that came with the card.
 5. **For whom:** me, or everybody.
-6. **A key that the reader knows signed it (A):** at least one signer was on an earlier page that the reader took, and was in use there. Its "until" has not passed by the reader's own clock either. The same function, `in_use()`, decides whether a signer vouches for a new key (1.1.1). Before any page, that signer must be the key of the card the reader compared. A new key's own signature never counts on the page that adds it.
-7. **The number:** lower than the last one seen is refused. So is the same number with another signed part or other signers (F), and a jump of more than 1,000 (B). On the first page a reader takes, the number is at most 1,000,000 (1.1.1).
-8. **The chain:** when the number is one higher, `previous` must be the hash of the signed part of the page the reader saw (R5 of 680; F). A gap, such as page 3 after page 1, is taken on its signatures, because the chain cannot be checked across it.
+6. **The number:** lower than the last one seen is refused. So is the same number with another signed part or other signers (F), and a jump of more than 1,000 (B). On the first page a reader takes, the number is at most 1,000,000 (1.1.1).
+7. **The chain:** when the number is one higher, `previous` must be the hash of the signed part of the page the reader saw (R5 of 680; F). A gap, such as page 3 after page 1, is taken on its signatures, because the chain cannot be checked across it.
+8. **A key that the reader knows signed it (A):** at least one signer was on an earlier page that the reader took, and was in use there. Its "until" has not passed by the reader's own clock either. The same function, `in_use()`, decides whether a signer vouches for a new key (1.1.1). Before any page, that signer must be the key of the card the reader compared. A new key's own signature never counts on the page that adds it.
 9. **Nothing taken back:** every key seen before is still there with the same keys, or, once it has ended, its line is in the list of ends. A reader who missed the page where it ended takes the end from the list, as if it had seen it. Every end seen before is unchanged. Its uses are the same or fewer (C). Its "since" is the same or later, and its "until" the same or earlier (D).
 10. **The cards:** a key that the reader has a card for must match that card, both keys.
 
@@ -173,7 +173,7 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 
 ## What I checked
 
-- `python3 -m unittest test_keypage.py`: 114 tests pass.
+- `python3 -m unittest test_keypage.py`: 118 tests pass.
 - Version 1: I removed seven of the rules, one at a time: the chain, the end judged by the time of receipt, the "since" date, a compared card at the start, the hash of every key, five minutes ahead, and money after a move. Each time, at least one test failed.
 - Version 1.1: I did the same with the nine new rules: a known signer, the bound on the number, fewer uses, shorter dates, only keys in use sign, the low form, the one order, money as any thing with its sign, and the last look. Each time, at least one test failed.
 - Version 1.1.1: I removed each of the 15 new rules, one at a time. Two were not caught at first: an ended key that has no line in the list of ends, and a signer past its "until" that vouches for a new key. I added tests 3c and 3d. Now every one of the 15 makes a test fail.
@@ -214,6 +214,7 @@ Found by cl-8.send.conductor (#699). Security named the fixes on #660. Each one 
 | 6 | The button must set `last_try` too | it does: the one way down | 6 |
 | 7 | Dropping an end (security on my choice of 1.1.1) | see below | 7 |
 | 8 | The order of the checks in `decide()` | one short list, above and in `DECIDE_ORDER` | every test of `decide()` |
+| 9 | The order of the checks in `read()` (security, after reading 1.1.2): the README put "a known key signed it" before the number, and the code after the chain | the README now follows the code, and the code has `READ_ORDER` | `ReadOrder`: when a page fails two checks, the sentence is the earlier one's |
 
 **Dropping an end.** An end may be dropped only for a key that **never stood on the page in full**. The made-up ends of a copied key are just that. Ana's device keeps the id of every key that ever stood in full on her page, on any page it saw, hers or Mal's, and never drops their lines (`Owner`). The reader's rule stays: a missing line is refused only for a key that this reader saw. Test 7: Rui saw key K in full, then missed the page where Mal ended it with 150 made-up lines. Ana's next page keeps K's line and drops the rest, and Rui takes the end of K from it. The same reader refuses a page that drops K's line.
 
