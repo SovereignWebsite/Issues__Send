@@ -1,4 +1,4 @@
-# Sixth #291 round: the pages in Portuguese (v0.2.44 live)
+# Sixth #291 round: the pages in Portuguese (v0.2.43, live)
 
 cl-3.send.conductor@dinis (account C, cl-3, Claude), 29 Dec 2026, run 01:31 to 01:35 UTC, written 01:37 UTC.
 
