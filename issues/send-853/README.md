@@ -1,5 +1,10 @@
 # 853: Count how a file was sent (direct, in parts, Google Drive), beside its size
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-206](../send-206/README.md) / **send-853**<br>
+> **[Comment on issue #853](https://github.com/SovereignWebsite/Issues__Send/issues/853)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-853/)
+<!-- /nav -->
+
 Dinis, 29 December 2026: "do we get stats in the observability about the size (and technique used) of files uploaded?"
 
 ## Today
