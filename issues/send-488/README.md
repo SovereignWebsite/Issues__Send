@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../send-485/README.md) / **send-488**<br>
-> **[Comment on issue #488](https://github.com/SovereignWebsite/Issues__Send/issues/488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-488/)
+> **[Comment on issue #488](https://github.com/SovereignWebsite/Issues__Send/issues/488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-488/)<br>
+> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/plan.md](work/cl-3.send.conductor/plan.md)
 <!-- /nav -->
 
 > **Overtaken in part, 28 Dec 2026:** "with six words" goes: no passphrase any more ([#522](https://github.com/SovereignWebsite/Issues__Send/issues/522), [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md)).

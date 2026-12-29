@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-224: Be found: make send.sgit.ai strong in search, and good to share](../../README.md)<br>
 > **[Comment on issue #224](https://github.com/SovereignWebsite/Issues__Send/issues/224)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-224/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/README.md**
+> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](../cl-3.send.conductor/notes-of-the-helper.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 28 December 2026. For #224. [The patch](answers.patch) goes on `send-239-join` f9ac2d98 after the five of [no-words](../../../send-303/work/cl-2.send.conductor/no-words/README.md): one of the pages leads to "Send a set of pictures".

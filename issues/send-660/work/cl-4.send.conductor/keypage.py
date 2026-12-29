@@ -1,4 +1,4 @@
-"""A key page, version 1.1.3: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
+"""A key page, version 1.1.4: write one, read one, and say what it shows. Issues__Send #660, part 1, on paper.
 
 This is the format of README.md written as code, so that the made-up pages in test_keypage.py can prove that each rule
 refuses what it should. It is not code for the site (security, point 10). It needs Python 3 and `cryptography`.
@@ -400,7 +400,8 @@ def read(data, fetched_from, my_card_id, contact, now):
         raise Refused("This key page is not signed by a key that you know for this person. Check with them another way.")
     added = [e for e in page.entries if e.card_id not in contact.seen]
     if contact.seen and len(added) > MAX_ADDED:
-        raise Refused(f"This key page adds more than {MAX_ADDED} keys at once. Check with this person another way.")   # 1.1.3
+        raise Refused(f"This key page adds more than {MAX_ADDED} keys since you last looked. Compare a card with this person "
+                      "again, by a call or in person: then Send follows their page from there.")   # 1.1.3; words 1.1.4
     taken_ends = {}
     for cid, (point, efp, ended, reason, uses, since, until) in contact.seen.items():
         e = by_id.get(cid)
@@ -463,14 +464,19 @@ class Owner:
     page in full: the made-up ends of a copied key are just that.
 
     1.1.3: it takes a page only when a key signed it that her own devices hold as theirs, from her own record
-    (`own_keys`) and never from the page. And it never replaces the line of an end that it has."""
-    own_keys: set = field(default_factory=set)       # card ids of the keys her devices made: her record, not the page's
+    (`own_keys`) and never from the page. And it never replaces the line of an end that it has.
+
+    1.1.4 (security): the page itself says which signing key belongs to a card id. So a card id alone proves nothing: Mal
+    can write Ana's card id beside his own signing key. Her record holds each card id with its signing point and the
+    fingerprint of its key that encrypts, and the signer's entry must have exactly these. parse() has checked the
+    signature with the point of that entry, so it was checked with her point."""
+    own_keys: dict = field(default_factory=dict)     # card id -> (signing point, encrypt fp): her record, not the page's
     ever_in_full: set = field(default_factory=set)
     lines: dict = field(default_factory=dict)       # card id -> (time, reason)
 
     def saw(self, page):
         """Returns True when the page was taken. A page signed by no key of hers is not: check_own() says so to her."""
-        if not any(s in self.own_keys for s, _ in page.signatures):
+        if not own_signers(page, self.own_keys):
             return False
         self.ever_in_full.update(e.card_id for e in page.entries)
         for cid, line in page.ends.items():
@@ -483,6 +489,13 @@ class Owner:
         on_page = {e.card_id for e in entries}
         return [(cid, t, why) for cid, (t, why) in sorted(self.lines.items())
                 if cid in self.ever_in_full and cid not in on_page]
+
+
+def own_signers(page, own_keys):
+    """The signers of a page that are Ana's own keys: card id, signing point and encrypt fp all as in her record (1.1.4)."""
+    by_id = {e.card_id: e for e in page.entries}
+    return [s for s, _ in page.signatures
+            if s in own_keys and s in by_id and (by_id[s].point, by_id[s].encrypt_fp) == own_keys[s]]
 
 
 def check_own(data, wrote_sequence, wrote_hash, own_keys=None):
@@ -503,7 +516,7 @@ def check_own(data, wrote_sequence, wrote_hash, own_keys=None):
         return "An older or another version of your key page was put in its place. Make it again, and check your Google account."
     if own_keys is not None:
         labels = {e.card_id: e.label for e in page.entries}
-        mine = [s for s, _ in page.signatures if s in own_keys]
+        mine = own_signers(page, own_keys)          # 1.1.4: named only on a full match, so a real key is never blamed
         if not mine:
             return ("Your key page was changed by a key that is not yours. Your contacts do not take that page. "
                     "Put your page back, and check your Google account.")

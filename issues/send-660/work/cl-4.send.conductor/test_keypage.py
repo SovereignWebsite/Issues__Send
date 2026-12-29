@@ -879,7 +879,7 @@ class V112(unittest.TestCase):
     def test_7_ana_s_device_keeps_the_line_of_a_key_that_stood_in_full(self):
         """Rui saw key K in full, then missed the page where Mal ended it with made-up lines. Ana's device drops the made-up
         lines and keeps K's line, and Rui takes the end of K from it. A page that drops K's line is refused by Rui."""
-        a, c, own = self.ana, self.c, kp.Owner(own_keys={self.ana.laptop.id, self.ana.phone.id})
+        a, c, own = self.ana, self.c, kp.Owner(own_keys=own_record(self.ana))
         p1 = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
         own.saw(kp.parse(p1, NOW)); take(a, c, p1)
         k, t2 = Card(), NOW + HOUR                               # Mal, with the copied phone key, adds K: Rui sees it
@@ -937,6 +937,11 @@ class ReadOrder(unittest.TestCase):
         self.assertEqual([x.split(".")[0] for x in kp.READ_ORDER], [str(i) for i in range(12)])
 
 
+def own_record(ana):
+    """Ana's own record of her keys (1.1.4): card id, signing point and the fingerprint of the key that encrypts."""
+    return {k.id: (k.point, k.fp) for k in (ana.laptop, ana.phone)}
+
+
 def mal_page(ana, entries, ends, made, sequence):
     """Mal has only Ana's Drive. He lists a key of his own, in use, and signs with it (cl-8.send.conductor, #760)."""
     mal = Card()
@@ -951,7 +956,7 @@ class V113(unittest.TestCase):
 
     def setUp(self):
         self.ana = Ana()
-        self.own = kp.Owner(own_keys={self.ana.laptop.id, self.ana.phone.id})
+        self.own = kp.Owner(own_keys=own_record(self.ana))
 
     def test_1_a_page_of_mal_s_does_not_change_a_line_on_ana_s_device(self):
         a, own = self.ana, self.own
@@ -1021,6 +1026,81 @@ class V113(unittest.TestCase):
         self.assertIn("end it now", says)
         by_mal = mal_page(a, [], [], t, 3)
         self.assertIn("not yours", kp.check_own(by_mal, 1, h, own.own_keys))
+
+
+class V114(unittest.TestCase):
+    """Version 1.1.4: security found that a card id alone proves nothing on Ana's own device, because the page says which
+    signing key belongs to it. Mal, with only the Drive, writes Ana's card id beside his own signing key."""
+
+    def setUp(self):
+        self.ana = Ana()
+        self.own = kp.Owner(own_keys=own_record(self.ana))
+
+    def forged(self, made, sequence, ends=(), extra=()):
+        """A page with the card id of Ana's laptop, Mal's signing key under it, signed by Mal."""
+        a, mal = self.ana, Card()
+        fake = kp.Entry(a.laptop.id, a.laptop.fp, mal.point, EVERY, NOW - DAY, 0, 0, 0, "laptop")
+        body = kp.write_body(a.page_id, sequence, made, made + 7 * DAY, os.urandom(32), PLACE, RUI,
+                             [fake, a.phone.entry(label="phone")] + list(extra), ends=ends)
+        return kp.sign(body, [(a.laptop.id, mal.key)])
+
+    def test_1_a_page_with_ana_s_card_id_and_mal_s_key_is_not_taken(self):
+        a, own = self.ana, self.own
+        own.saw(kp.parse(a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]), NOW))
+        t = NOW + HOUR
+        self.assertFalse(own.saw(kp.parse(self.forged(t, 99, ends=[(os.urandom(16), t, 4)]), t)))
+        self.assertEqual(own.lines, {})
+
+    def test_1b_attack_1_of_760_with_a_forged_card_id(self):
+        """Ana ended her laptop key; Mal's forged page tries to change that end on her device, and Rui must not refuse her."""
+        a, own = self.ana, self.own
+        c = rui_knows(a, cards=[a.laptop, a.phone])
+        p1 = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
+        own.saw(kp.parse(p1, NOW)); take(a, c, p1)
+        t1 = NOW + HOUR
+        p2 = a.page([a.laptop.entry(ended=t1, reason=1), a.phone.entry(label="phone")], [a.phone], made=t1)
+        own.saw(kp.parse(p2, t1)); take(a, c, p2, t1)
+        a2, mal = self.ana, Card()                          # a forged page signed "as the phone", with Mal's point
+        fake = kp.Entry(a.phone.id, a.phone.fp, mal.point, EVERY, NOW - DAY, 0, 0, 0, "phone")
+        t2 = NOW + 2 * HOUR
+        body = kp.write_body(a.page_id, 99, t2, t2 + DAY, os.urandom(32), PLACE, RUI, [fake], ends=[(a.laptop.id, t2, 3)])
+        self.assertFalse(own.saw(kp.parse(kp.sign(body, [(a.phone.id, mal.key)]), t2)))
+        t = NOW + 3 * HOUR
+        mine = [a.phone.entry(label="phone")]
+        take(a, c, a.page(mine, [a.phone], made=t, ends=own.ends_for(mine)), t)
+
+    def test_1c_attack_2_of_760_with_a_forged_card_id(self):
+        a, own = self.ana, self.own
+        own.saw(kp.parse(a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]), NOW))
+        t = NOW
+        for n in range(8):
+            t += 6 * HOUR
+            junk = [Card().entry(since=NOW - DAY, ended=t, reason=4, label="") for _ in range(14)]
+            self.assertFalse(own.saw(kp.parse(self.forged(t, 50 + n, extra=junk), t)))
+        self.assertEqual(own.ever_in_full, {a.laptop.id, a.phone.id})
+
+    def test_2_ana_s_real_key_is_not_blamed(self):
+        a, own = self.ana, self.own
+        mine = a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop])
+        says = kp.check_own(self.forged(NOW + HOUR, 3), 1, hashlib.sha256(mine).digest(), own.own_keys)
+        self.assertNotIn('your key "laptop"', says)
+        self.assertIn("not yours", says)
+
+    def test_2b_a_key_of_hers_with_another_key_that_encrypts_is_not_hers(self):
+        a, own = self.ana, self.own
+        bad = a.laptop.entry(); bad.encrypt_fp = hashlib.sha256(b"Mal's key").digest()
+        page = kp.parse(a.page([bad, a.phone.entry(label="phone")], [a.laptop]), NOW)
+        self.assertEqual(kp.own_signers(page, own.own_keys), [])
+        self.assertFalse(own.saw(page))
+
+    def test_3_more_than_four_new_keys_leads_to_comparing_again(self):
+        a = self.ana; c = rui_knows(a)
+        take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")], [a.laptop]))
+        t = NOW + HOUR
+        with self.assertRaises(kp.Refused) as e:
+            take(a, c, a.page([a.laptop.entry(), a.phone.entry(label="phone")] + [Card().entry(since=NOW, label="x") for _ in range(5)],
+                              [a.phone], made=t), t)
+        self.assertIn("Compare a card with this person again", str(e.exception))
 
 
 if __name__ == "__main__":
