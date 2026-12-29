@@ -1,0 +1,202 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index a41fa49a..1b02fe9f 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -81,6 +81,39 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+         await page.click('#again'); assert.equal(await page.evaluate(() => document.activeElement.id), 'secret-text'); await go(page, at('for-one-person')); await page.waitForSelector('#contact-row:not(.hidden)', { timeout: WAIT }); await page.selectOption('#contact', { label: 'Mira' }); await page.fill('#secret-text', 'the second'); assert.equal(await opened(await result(page)), 'the second')
+         await go(page, at('for-one-person') + '#' + crumb.publicKey); await says(page, '#their-key-says', /of Mira/); assert.match(await page.inputValue('#ask-text'), /Please open .*\/keys\/ and make your key there/); await quiet(v, PASSWORD, crumb.privateKey.slice(8, 200))
+     })
++    test('for one person: the key card of an agent, given to the field for their key, is taken with its name, in English and Portuguese, and the secret opens with that key; a changed card, a known name with another key and an answer are each told (#831)', async () => {
++        const L = await import(path.join(ROOT, 'website/static/test-agents/letters.mjs')), kc = await import(path.join(ROOT, 'website/assets/secret/key-card.mjs')), { KEY_DRAWING } = await import(path.join(ROOT, 'website/assets/secret/drawn/index.mjs'))
++        const agent = async name => { const p = await send.keys.makeKeyPair(), card = await kc.makeCard({ encryptKey: p.publicKey, signing: await kc.makeSigningKey(), name }); return { p, card, read: await kc.readCard(card), png: Buffer.from(await L.keyPicture(card)) } }
++        const lamp = await agent('Lamp Made-Up'), drawn = async bytes => Buffer.from(await L.draw({ bytes, drawing: KEY_DRAWING, words: { title: 'Lamp Made-Up', who: 'Here is my key. Write me a letter.', how: 'Open it at send.sgit.ai/open/', note: '', until: 'It opens nothing. Answer it with your key.' } }))
++        const opened = async sealed => (await send.secret.open(send.secret.fromText(send.link.findSecret(sealed)), { privateKey: lamp.p.privateKey })).text
++        const toField = async (page, png) => { await page.setInputFiles('#their-picture', picture(png)) }
++        for (const prefix of ['', '/pt']) {
++            const v = await visitor(), { page } = v; await go(page, prefix + at('for-one-person')); await page.waitForSelector('#who-person:not(.hidden)', { timeout: WAIT })
++            await page.fill('#secret-text', PASSWORD); await toField(page, lamp.png)
++            await page.waitForSelector('#their-card-name', { timeout: WAIT })
++            const named = 'Calls themselves {}, not compared yet', said = await page.innerText('#their-key-says')
++            assert.equal(await page.innerText('#their-card-name'), prefix ? pt(named, 'Lamp Made-Up') : named.replace('{}', 'Lamp Made-Up'), prefix || 'en')
++            assert.doesNotMatch(said, prefix ? /Começa de novo/ : /Start again/, 'nobody is sent away'); assert.equal(await page.innerText('#their-print'), lamp.read.fingerprint, 'the key that encrypts of the card')
++            assert.ok(await page.isHidden('#their-compare .compare'), 'comparing is an offer, behind one line (#649)'); await page.click('#their-compare summary'); assert.ok(await page.isVisible('#their-compare .compare'))
++            assert.equal(await page.inputValue('#keep-name'), 'Lamp Made-Up', 'the name on the card is offered'); assert.ok(await page.isVisible('#keep-button'))
++            if (!prefix) { await page.click('#keep-button'); await says(page, '#their-key-says', /of Lamp Made-Up/) }
++            assert.equal(await opened(await result(page)), PASSWORD, 'it opens with the key of the card')
++            if (prefix) { await v.context.close(); continue }
++            const kept = await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).map(c => ({ name: c.name, fingerprint: c.fingerprint, card: !!c.card })))
++            assert.deepEqual(kept, [{ name: 'Lamp Made-Up', fingerprint: lamp.read.fingerprint, card: true }], 'kept with its card, as Contacts keeps it')
++            const changed = Uint8Array.from(lamp.card); changed[changed.length - 70] ^= 1          // a letter of the name, and the signature does not fit any more
++            await go(page, at('for-one-person')); await page.waitForSelector('#who-person:not(.hidden)', { timeout: WAIT }); await toField(page, await drawn(kc.toStrip(kc.CARD, changed)))
++            await says(page, '#their-key-says', /signature does not fit/); assert.ok(await page.isHidden('#keep-them'), 'nothing to keep')
++            const other = await agent('Lamp Made-Up'); await toField(page, other.png); await page.waitForSelector('#their-card-name', { timeout: WAIT })
++            assert.match(await page.innerText('#swap-same-name'), /You have a contact called Lamp Made-Up with another key|Two cards call themselves Lamp Made-Up/, 'a known name with another key is told')
++            await page.click('#keep-button'); await says(page, '#keep-says', /another key for Lamp Made-Up/)
++            assert.deepEqual(await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).map(c => c.fingerprint)), [lamp.read.fingerprint], 'it takes nobody\'s place')
++            const { bytes: answer } = await kc.makeAnswer({ send, mine: other.card, to: lamp.read }); await toField(page, await drawn(kc.toStrip(kc.ANSWER, answer)))
++            await says(page, '#their-key-says', /This is the answer to a key card that you sent/); await page.click('#their-answer-open'); await page.waitForURL(origin + '/', { timeout: WAIT }); await page.waitForSelector('#swap-wrong', { timeout: WAIT })
++            assert.match(await page.innerText('#swap-wrong'), /made for another key/, 'the home page opens it: this one was for Lamp, and not for this browser')
++            await v.context.close()
++        }
++    })
+     test('between agents: a person encrypts something for Crumb and sees it opened, and the warning is there before', async () => {
+         const v = await visitor(), { page } = v; await go(page, at('between-agents')); await says(page, '#their-key-says', /Everybody can read this\. Made-up content only/); assert.equal(await page.locator('#open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+         for (const decided of ['#their-key', '#contact-row', '#no-contacts', '#their-picture-button', '#keep-them']) assert.ok(await page.isHidden(decided), decided + ' is decided')
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index d55b58cd..9e3bc54e 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -70,7 +70,7 @@ let over = null                   // a file was sent, and is handed over now: ha
+ const whoBox = $('#who-box'), whoHome = whoBox.previousElementSibling
+ let signer = null, awake = false          // signs a secret for a contact with a key card: signed.js. awake: the picture's code is here
+ let whoChosen = false             // a secret goes with six words, and a file with its link, until the person chooses (issue 385)
+-const who = whoCanOpen({ send, onChange: () => { remember(); draw(); over?.feed(true) }, onEdit: () => { remember(); if (what() === 'secret') draw(); over?.feed() }, onText: t => giveBack(t) }), google = googleWay({ send, cfg, el, again: backWith, redraw: () => draw() }), more = $('#more')
++const who = whoCanOpen({ send, onChange: () => { remember(); draw(); over?.feed(true) }, onEdit: () => { remember(); if (what() === 'secret') draw(); over?.feed() }, onText: t => giveBack(t), answers: true }), google = googleWay({ send, cfg, el, again: backWith, redraw: () => draw() }), more = $('#more')
+ 
+ $('#endpoint-label').textContent = new URL(cfg.endpoint).host; $('#endpoint-why')?.classList.toggle('hidden', new URL(cfg.endpoint).host !== 'send.sgraph.ai')          // why another address (#212): only for the server that the site says it of, /learn/from-sgraph/
+ 
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 8a8df37f..ee91d525 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -7,7 +7,8 @@
+  *
+  * The key is made at once, with no backup first; the backup is offered after the first swap, in this tab, while the page still holds the
+  * key in a form that can be written down (as /keys/ does today). Nothing here sends anything anywhere. */
+-import { h, button, row, status, copyButton, saveAs, forFriend } from './ui.js'
++import { h, button, row, status, copyButton, saveAs, forFriend, ourPage } from './ui.js'
++import { leaveNote } from '../secret/pass-on.mjs'
+ import { myKeys, contacts, leaves } from './keystore.js'
+ import { accountNow } from './api.js'
+ import { fits } from '../secret/name-rule.mjs'          // no side effects: accounts.mjs is not loaded for it (security round 237)
+@@ -213,6 +214,20 @@ async function about(read) {
+         known && !sameCard && h('div', { class: 'sg-danger', id: 'swap-other-card' }, h('p', {}, h('strong', {}, known.card ? `This card has another signing key than the one that you have for ${known.name}.` : `You have ${known.name} from before, with no key that signs. This card brings one.`), ' Compare the number with them before you use it.'))].filter(Boolean)
+     return { title, other, warn: warns.length ? h('div', {}, ...warns) : null, have: sameCard && known }
+ }
++/** The field for their public key in who.js (#831), given a key card or an answer: { r, warn } for a card, checked as cardGiven checks it, with the name and the
++ *  number of the swap as an offer (#649), or { says } when it is no key to send with. A card that does not hold throws its reason. answers: an answer goes on to the home page. */
++export async function inField(send, found, answers) {
++    if (found.kind === 'answer') {
++        const note = h('p', {}), open = answers && button('Open the answer', () => { if (leaveNote(btoa(String.fromCharCode(...found.card)), 'answer')) location.href = ourPage('/'); else note.textContent = 'This is a key card, or the answer to one. Drop it in the box at the top of the home page.' }, 'secondary', { id: 'their-answer-open' })
++        return { says: ['This is the answer to a key card that you sent, and not a key to send with. Open it: it keeps the person in your contacts, and then you can choose them here.', open ? h('p', { class: 'row-actions' }, open) : '', note] }
++    }
++    const read = await kc.readCard(found.card)
++    for (const k of await myKeys.list().catch(() => [])) if (k.card && await idOf(k.card) === hexOf(read.id)) return { says: ['This is your own key. Send this picture to the other person, and drop theirs here.'] }
++    await styled()
++    const r = await recipientFrom(send, await send.keys.publicKeyText(read.encryptKey)), card = b64(found.card), { compare } = { compare: r.compare, ...await (await import('./signed.js')).comparing(r, { card }).catch(() => ({})) }
++    const offer = h('details', { id: 'their-compare' }, h('summary', {}, "Sending something important? Check on a call that it's really their key."), h('p', {}, 'Compare this: ', h('strong', { class: 'mono compare' }, compare)))
++    return { r: { ...r, compare, label: read.name, card, named: h('span', {}, h('strong', { id: 'their-card-name' }, `Calls themselves ${read.name}, not compared yet`), '. '), offer }, warn: (await about(read)).warn }
++}
+ /** "Kept in your contacts, not compared yet", and a button to change what I call them. What they call themselves stays on the card and in the title. */
+ function keptBox(c, read) {
+     const line = h('p', { id: 'swap-kept-now' }, h('strong', {}, `Kept in your contacts as ${c.name}, not compared yet.`)), says = h('p', { class: 'progress', role: 'status' })
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index 46b0328a..ee8d1342 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -37,7 +37,7 @@ function withWords({ made, passphrase }, thing, under) {
+     return box
+ }
+ 
+-export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {} }) {          // onText: a message typed into the box for a key goes to the message (Issues__Send #844)          // onEdit: the words or the key are others now (issue 406)
++export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {}, answers = false }) {          // onText: a message typed into the box for a key goes to the message (Issues__Send #844). answers: see swap.js inField          // onEdit: the words or the key are others now (issue 406)
+     const words = $('#phrase'), shown = $('#phrase-show'), note = $('#phrase-note'), box = $('#their-key'), said = $('#their-key-says')
+     const pick = $('#contact'), keepBox = $('#keep-them'), keepName = $('#keep-name'), keepSays = $('#keep-says'), picture = $('#their-picture')
+     const chosen = $('#to-chosen'), ways = [$('#key-ways'), $('#key-ways-more')]
+@@ -71,11 +71,11 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+     function setRecipient(r) {
+         recipient = r
+         const test = testWarning(r.fingerprint)
+-        say(box, said, 'ok', test || '', r.known && alikeWarning({ fingerprint: r.fingerprint }, lookAlikes(people, { name: r.label, fingerprint: r.fingerprint })) || '', 'This is the key ', h('strong', { class: 'mono', id: 'their-print' }, r.fingerprint), r.label ? ` of ${r.label}` : '',
+-            '. ', !test && r.known && !r.compared ? h('strong', { class: 'not-compared' }, NOT_COMPARED + ' ') : '', ...(test ? [] : [compareLine(recipient), r.compared ? 'You compared it with them.' : r.pair ? 'Read it to each other, on a call for example. They see the same number beside your name in their contacts. If it is not the same, do not send. Somebody may be in between, or one of you has made a new key: swap again.' : 'Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.']))
++        say(box, said, 'ok', test || '', r.warn || '', r.known && alikeWarning({ fingerprint: r.fingerprint }, lookAlikes(people, { name: r.label, fingerprint: r.fingerprint })) || '', 'This is the key ', h('strong', { class: 'mono', id: 'their-print' }, r.fingerprint), r.label && (r.known || !r.named) ? ` of ${r.label}` : '',
++            '. ', r.known ? '' : r.named || '', !test && r.known && !r.compared ? h('strong', { class: 'not-compared' }, NOT_COMPARED + ' ') : '', ...(test ? [] : r.offer && !r.known ? [r.offer] : [compareLine(recipient), r.compared ? 'You compared it with them.' : r.pair ? 'Read it to each other, on a call for example. They see the same number beside your name in their contacts. If it is not the same, do not send. Somebody may be in between, or one of you has made a new key: swap again.' : 'Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.']))
+         pick.value = r.known ? r.fingerprint : ''
+         shut(!!r.known, r.label)
+-        keepBox.classList.toggle('hidden', !!r.known); keepSays.replaceChildren(); keepSays.className = 'field-says'; keepName.value = testAgent(r.fingerprint); onEdit()
++        keepBox.classList.toggle('hidden', !!r.known); keepSays.replaceChildren(); keepSays.className = 'field-says'; keepName.value = testAgent(r.fingerprint) || (r.card ? r.label : ''); onEdit()
+     }
+     function nobody() { latest++; recipient = null; pick.value = ''; keepBox.classList.add('hidden'); shut(false); onEdit() }
+     /** A chosen contact closes the question (Issues__Send #844): "To: (name)" and "Change", and no box for a key on the page, where a message could be typed by mistake. */
+@@ -125,15 +125,25 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+         waiting = inPicture(file).then(found => {
+             if (mine !== latest) return
+             if (found.kind === 'public-key') { box.value = found.text; return take('a picture') }
+-            say(box, said, 'error', found.kind === 'private-key' ? 'That was a picture of a private key. We kept nothing. A private key is only for its owner. Ask for the picture of the public key.' : found.kind === 'access-key' ? 'This is an access key for sending files, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'card' || found.kind === 'answer' ? 'This is a key card, or the answer to one. Start again, and drop it in the box itself: it keeps the person for you.' : 'There is a secret in this picture, and not a key.')
++            if (found.kind === 'card' || found.kind === 'answer') return takeCard(found, mine)
++            say(box, said, 'error', found.kind === 'private-key' ? 'That was a picture of a private key. We kept nothing. A private key is only for its owner. Ask for the picture of the public key.' : found.kind === 'access-key' ? 'This is an access key for sending files, and not the public key of a person. Ask for the picture of their public key.' : found.kind === 'file' ? 'This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.' : 'There is a secret in this picture, and not a key.')
+         }, e => { if (mine === latest) say(box, said, 'error', unread(e, 'no key')) })
+     }
+ 
++    /** A key card, or an answer to one: swap.js reads it (#831) */
++    async function takeCard(found, mine) {
++        let got; try { got = await (await import('./swap.js')).inField(send, found, answers) } catch (e) { if (mine === latest) say(box, said, 'error', e.message); return }
++        if (mine !== latest) return
++        if (got.says) return say(box, said, 'error', ...got.says)
++        from = 'a key card'; const known = await named(got.r); await loaded
++        if (mine === latest) setRecipient({ ...(known.known ? known : got.r), warn: got.warn })
++    }
++
+     async function keepThem(both = false) {
+         if (!recipient || recipient.known) return
+         const r = recipient
+         try {
+-            const c = await keepContact(send, r, { name: keepName.value, from, both })
++            const c = await keepContact(send, r, { name: keepName.value, from, both, card: r.card ?? null })
+             await loadPeople()
+             if (recipient === r) { box.value = ''; setRecipient({ ...r, label: c.name, known: true, compared: false }) }
+         } catch (e) {
+diff --git a/website/data/features.json b/website/data/features.json
+index 6cb51753..90f3680e 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -726,6 +726,13 @@
+           "status": "trial",
+           "since": "v0.2.41",
+           "evidence": "`tests/test_swap.mjs` (Issues__Send #649)"
++        },
++        {
++          "feature": "The field for one person's key takes a key card too, since v0.2.51: it goes on with the name on the card, and comparing is an offer behind one line. A changed card, a known name with another key, your own card and an answer to a card are each told, and an answer goes to the home page",
++          "status": "trial",
++          "since": "v0.2.51",
++          "counted": "no: the card is read in this browser, and only what is then sent counts, as secret.made or file.sent",
++          "evidence": "`assets/app/who.js` takeCard, `assets/app/swap.js` cardForField, `tests/test_cases.mjs` (Issues__Send #831)"
+         }
+       ]
+     },
+diff --git a/website/lang/pt/every-around.json b/website/lang/pt/every-around.json
+index f6ee2aa6..6afeb742 100644
+--- a/website/lang/pt/every-around.json
++++ b/website/lang/pt/every-around.json
+@@ -38,6 +38,7 @@
+  "The picture that you saved": "A imagem que guardaste",
+  "There is no public key in this text.": "Não há nenhuma chave pública neste texto.",
+  "This address can hold the key, and then whoever sees it can open the file.": "Este endereço pode ter a chave, e então quem o vir consegue abrir o ficheiro.",
++ "This is the answer to a key card that you sent, and not a key to send with. Open it: it keeps the person in your contacts, and then you can choose them here.": "Isto é a resposta a um cartão com uma chave que enviaste, e não uma chave para enviar. Abre-a: ela guarda a pessoa nos teus contactos, e depois podes escolhê-la aqui.",
+  "This page counts that it was opened, and nothing that you type, choose or make on it:": "Esta página conta que foi aberta, e nada do que escreves, escolhes ou fazes nela:",
+  "What this page sent": "O que esta página enviou",
+  "When you leave this page · read · {}": "Quando saíres desta página · lida · {}",
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index b7eebeb0..bbaebd28 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -51,6 +51,7 @@
+  "Open a file": "Abrir um ficheiro",
+  "Open it": "Abrir",
+  "Open source, on GitHub": "Código aberto, no GitHub",
++ "Open the answer": "Abrir a resposta",
+  "Open what you got": "Abre o que recebeste",
+  "Prices": "Preços",
+  "QR code": "Código QR",
+diff --git a/website/lang/pt/send-who.json b/website/lang/pt/send-who.json
+index a2e22421..b040939a 100644
+--- a/website/lang/pt/send-who.json
++++ b/website/lang/pt/send-who.json
+@@ -22,7 +22,6 @@
+  "The key that you swapped with {} is not in this browser any more. So it goes out without your signature. Swap keys with them again to sign it.": "A chave que trocaste com {!} já não está neste navegador. Por isso vai sem a tua assinatura. Troca outra vez de chaves com essa pessoa para assinar.",
+  "The last words were used. These are new ones, for the next one.": "As últimas palavras já foram usadas. Estas são novas, para o próximo.",
+  "There is a secret in this picture, and not a key.": "Nesta imagem há um segredo, e não uma chave.",
+- "This is a key card, or the answer to one. Start again, and drop it in the box itself: it keeps the person for you.": "Isto é um cartão com uma chave, ou a resposta a um. Começa de novo, e larga-o na própria caixa: ela guarda-te a pessoa.",
+  "This is an access key for sending files, and not the public key of a person. Ask for the picture of their public key.": "Esta é uma chave de acesso para enviar ficheiros, e não a chave pública de uma pessoa. Pede a imagem da chave pública.",
+  "This is the key": "Esta é a chave",
+  "This is the key of a file that somebody sent, and not the public key of a person. Ask for the picture of their public key.": "Esta é a chave de um ficheiro que alguém enviou, e não a chave pública de uma pessoa. Pede a imagem da chave pública.",
