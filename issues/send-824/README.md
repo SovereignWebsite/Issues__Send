@@ -11,17 +11,17 @@ Part of [send-713](../send-713/).
 
 A skill is a folder with a file SKILL.md. An agent reads its short description, and loads the rest when a task needs it. So somebody can use Send by saying what they want, and does not have to visit a page first.
 
-## Proposed skills, in this order
+## Three skills, and no more for now
 
-**This list is in conversation with Dinis. The first one is wanted; the others are proposals.**
+**Dinis, 29 December 2026:** "we don't need skills and repos for all of those individually (since a lot of them can be part of a wider (for example) Image manipulation skill)".
 
-| | Skill | What a person says | What is there today |
+| | Skill | What a person says | What is in it |
 |---|---|---|---|
-| 1 | **Use Send** | "Send this folder to Ana, so that only she can open it" · "What does this picture say?" | `send.mjs`, `read.py` (v0.2.47) and /agents/. No SKILL.md |
-| 2 | **Give your agent a secret** | "You need my API key. Ask me for it safely" | The agent makes a key, the person locks the secret for it on our page, and it never stands in the chat. The parts exist, the way is not written down |
-| 3 | **Send as Picture** | "Make a picture of this agenda, signed, that everybody can read" | Built and read by security. Its first push waits for Dinis |
-| 4 | **Check before you send** | "Is there anything in these photos that I should not give away?" | The photo tool, for photos only |
-| 5 | **From one agent to the next** | "Leave what the next agent needs, locked for it" | We do it ourselves every day, by hand |
+| 1 | **Use Send** | "Send this folder to Ana, so that only she can open it" · "You need my API key. Ask me for it safely" · "What does this picture say?" | Send, open, make a key, take a secret from a person without the chat, check who signed, leave something for the next agent. #825 |
+| 2 | **Work with pictures** | "Make these photos smaller, cover the number plate, and take out where they were taken" | The picture tools of #821 as one skill: smaller, crop, turn, change the format, cover for good, words, join, what a photo tells, files in a picture |
+| 3 | **Send as Picture** | "Make a signed picture of this agenda that everybody can read" | #826. It has its repository already |
+
+**No new repositories.** 1 and 2 live as folders in the repository of the site. A new skill comes only when it does not fit into one of these three.
 
 ## Rules for each of them
 
