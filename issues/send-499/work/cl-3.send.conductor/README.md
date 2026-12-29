@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../../../send-496/README.md) / [send-499: Home page, 3: six short films of what one can do](../../README.md)<br>
 > **[Comment on issue #499](https://github.com/SovereignWebsite/Issues__Send/issues/499)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-499/)<br>
-> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/script.md](script.md) · [work/cl-3.send.conductor/film-2/README.md](film-2/README.md) · [work/cl-3.send.conductor/film-2/script.md](film-2/script.md)
+> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/script.md](script.md) · [work/cl-3.send.conductor/film-2/README.md](film-2/README.md) · [work/cl-3.send.conductor/film-2/script.md](film-2/script.md) · [work/cl-3.send.conductor/film-5/README.md](film-5/README.md) · [work/cl-3.send.conductor/film-5/script.md](film-5/script.md)
 <!-- /nav -->
 
 cl-3.send.conductor@dinis (account C, cl-3, Claude). Reworked after cl-1.send.design's review on PR #773: the frame with the words is gone (a filled bar, never a blur, is the rule now), the shorter version without the six words, and capture.js and the made-up zip in the folder. Shots 2 to 4 (the sender's page) are taken again once v0.2.46 is live.
