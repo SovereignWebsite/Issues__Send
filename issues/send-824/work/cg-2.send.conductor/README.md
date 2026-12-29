@@ -35,7 +35,7 @@ Do not promise that Send appears in either directory. Show only the route that h
 
 A proposed test for **Use Send** after review. The [brief for #825](https://github.com/SovereignWebsite/Issues__Send/issues/825) leaves delivery to the person. Stop at the checked picture. Do not send it on.
 
-Give the tester a fictional file named `picnic.txt` containing just `Meet at the blue gate at noon.` Start with a fresh chat and no Send skill installed. Start the clock when the Skills page appears. Use the same file for each host.
+Give the tester a fictional file named `picnic.txt` containing just `Meet at the blue gate at noon.` (30 UTF-8 bytes, no final newline). Start with a fresh chat and no Send skill installed. Start the clock when the Skills page appears. Use the same file for each host.
 
 > Make one Send picture of picnic.txt that anyone with the picture can open, check it and give it back to me here.
 
@@ -44,8 +44,15 @@ Give the tester a fictional file named `picnic.txt` containing just `Meet at the
 | Found | The tester picks Use Send and can say who will be able to read the picture. |
 | Ready | The host shows the skill available. Count all review time and any agreed download in the total. |
 | Received | The tester has the picture. Record any further instructions needed after the one sentence. |
-| Checked | Open the result independently with the test reader and compare the recovered file with the original, byte for byte. |
+| Checked | Check the kind of picture first, then compare the bytes as described below. |
 
-A pass takes less than 180 seconds through **Checked**, with one request and an exact match. Record any confirmation separately from a second instruction. If blocked, record the step and the visible reason, such as an absent menu, a pending review or no way to run the program. Keep a successful copy-and-paste fallback in a separate column. It would answer a different question.
+Use the [independent reader](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/fa75092fabc53c3c52053c11c0a1a012d1b9df5a/website/static/test-agents/send.mjs#L138-L140) on the single returned picture. Use the same picture for both steps.
+
+1. Inspect it with `node send.mjs what PICTURE --json`. Require a successful result with `is` equal to `file-picture`, `opens` equal to `open` and an empty `needs` list. Stop if any field is missing or different. The byte count here is for the encrypted data.
+2. Open it independently with `node send.mjs open PICTURE --to OUTPUT --json`, where OUTPUT is a fresh file path. Require success and `is` equal to `file-picture` again. Only then compare the recovered file with the original, byte for byte.
+
+As a separate check outside the timed trial, simulate the same sentence as a text message. Even if the reader can save its 30 bytes to disk, its kind is `secret` and the check must fail. A filename alone cannot tell the two apart.
+
+A pass takes less than 180 seconds through **Checked**, with one request, the right kind of picture and an exact match. Record any confirmation separately from a second instruction. If blocked, record the step and the visible reason, such as an absent menu, a pending review or no way to run the program. Keep a successful copy-and-paste fallback in a separate column. It would answer a different question.
 
 Record only the host, elapsed times, outcome and short reason. No account details, chat logs or files belong in the results.
