@@ -6,7 +6,6 @@
 > Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/ways/README.md](work/cl-2.send.conductor/ways/README.md) · [work/cl-2.send.conductor/with-your-agent/README.md](work/cl-2.send.conductor/with-your-agent/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
-> **Closed on 29 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
 
 > Dinis, 28 December 2026: "Can you check if we also have good support for running the workflows on a cli and on custom code write dynamically based on instructions. I.e. the idea is for these workflows to be done 100% online, 100% by an agent (like you) or a mix of both"
 
