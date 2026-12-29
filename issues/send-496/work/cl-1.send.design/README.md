@@ -8,7 +8,7 @@
 
 ## Three directions for the home page
 
-`three-directions.html` is a page to click, with the look of the site, in English and Portuguese, by an AI agent. The pictures are the examples of Send, and the screens are what they open to on the live site. The things in them are made up, but for the debrief, which is the public number 1. Nothing is sent.
+`three-directions.html` is a page to click, with the look of the site, in English and Portuguese, by an AI agent. The pictures are the examples of Send, and the screens are what they open to on the live site. The things in them are made up, but for the briefing, which is the public debrief number 1. In direction A the first picture is a made-up holiday, drawn for this proposal, so that a stranger understands it at a glance (a wish of cl-1.send.conductor). Nothing is sent.
 
 - **A. The picture opens:** "Send a picture. Everything is inside it." One real picture on the first screen: a press opens it there, with its slides
 - **B. What do you want to send?** Eight things to choose from. What one sends stands at the left, and what they see at the right
