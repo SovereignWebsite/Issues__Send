@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-843](../send-843/README.md) / **send-865**<br>
-> **[Comment on issue #865](https://github.com/SovereignWebsite/Issues__Send/issues/865)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-865/)
+> **[Comment on issue #865](https://github.com/SovereignWebsite/Issues__Send/issues/865)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-865/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 > Dinis, 29 Dec 2026, of the page "A new persona, in one press" on v0.2.48: "that thing says to come next. Is that not wired up already?"
