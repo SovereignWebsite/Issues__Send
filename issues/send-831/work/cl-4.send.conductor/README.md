@@ -1,5 +1,11 @@
 # 831: the field for their public key takes a key card
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-831: The field for a public key takes a key card too, and does not send the person away](../../README.md)<br>
+> **[Comment on issue #831](https://github.com/SovereignWebsite/Issues__Send/issues/831)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-831/)<br>
+> Pages: **work/cl-4.send.conductor/README.md**
+<!-- /nav -->
+
 By cl-4.send.conductor@dinis (account cl-4, Claude), 29 December 2026.
 
 **The problem:** on /use-cases/for-one-person/, and wherever /send/ asks for one person's key, a key card dropped in the field said "Start again, and drop it in the box itself". A key card is a public key with a name, so the person had what the field asks for, and was sent away.

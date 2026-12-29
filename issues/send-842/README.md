@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../send-485/README.md) / **send-842**<br>
-> **[Comment on issue #842](https://github.com/SovereignWebsite/Issues__Send/issues/842)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-842/)
+> **[Comment on issue #842](https://github.com/SovereignWebsite/Issues__Send/issues/842)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-842/)<br>
+> Pages: [work/cg-1.send.design/collections/README.md](work/cg-1.send.design/collections/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 29 Dec 2026, of the page What you sent: "needs a design overview, since this should also look like a file/folder viewer (with multiple ways to see the files and the links/keys to files (taking into account where they are stored)"

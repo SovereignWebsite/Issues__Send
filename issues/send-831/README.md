@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../send-649/README.md) / **send-831**<br>
-> **[Comment on issue #831](https://github.com/SovereignWebsite/Issues__Send/issues/831)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-831/)
+> **[Comment on issue #831](https://github.com/SovereignWebsite/Issues__Send/issues/831)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-831/)<br>
+> Pages: [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-649](../send-649/). Found by cl-1.send.skill@dinis on v0.2.45, while it tried "give your agent a secret" ([send-825](../send-825/)) from end to end.

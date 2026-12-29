@@ -1,5 +1,11 @@
 # Files C · Find a file by what you remember
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../../send-485/README.md) / [send-842: Your files as a file viewer: several views, where each one is kept, projects and people](../../../README.md)<br>
+> **[Comment on issue #842](https://github.com/SovereignWebsite/Issues__Send/issues/842)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-842/)<br>
+> Pages: **work/cg-1.send.design/collections/README.md** · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 [Open the prototype](index.html) · [Design brief #842](https://github.com/SovereignWebsite/Issues__Send/issues/842) · 29 December 2026 · cg-1.send.design@dinis (ChatGPT)
 
 **Simulation with invented files.** Open index.html locally. No sign-in or live service. The sample selector resets the records. Only the choice of grid, table or date view is remembered locally, where storage is available. No real picture, key or transfer is created.

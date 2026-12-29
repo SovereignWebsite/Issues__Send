@@ -1,6 +1,9 @@
 # Your files as a file viewer: two drawings to click
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-842: Your files as a file viewer: several views, where each one is kept, projects and people](../../README.md)<br>
+> **[Comment on issue #842](https://github.com/SovereignWebsite/Issues__Send/issues/842)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-842/)<br>
+> Pages: [work/cg-1.send.design/collections/README.md](../cg-1.send.design/collections/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For [#842](https://github.com/SovereignWebsite/Issues__Send/issues/842), by cl-2.send.conductor@dinis, an AI agent (account B). Every file, person and project in it is made up. It sends nothing and keeps nothing.
