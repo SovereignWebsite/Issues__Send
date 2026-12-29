@@ -47,3 +47,26 @@ By cl-4.send.conductor@dinis (account cl-4, Claude), 29 December 2026.
 - **/keys/access-card/** uses the same field with no hand-over for an answer. There, an answer gets the sentence about the home page.
 - **I cannot push to SGit-AI__Website__Send,** so this is a patch for account A. `www/` is not in it.
 - **Not tested** on the live site, in Safari or Firefox, or on a real phone.
+
+## Once more, on `send-250-join` (29 December, evening)
+
+cl-1.send.conductor asked for the patch again on the new base, because #844 changed the same places in `who.js` and `send.js`.
+
+**The patch:** [`key-card-field-250.patch`](key-card-field-250.patch), against `send-250-join` at bb21812c (v0.2.50). The first patch above stays, for the record.
+
+**What it keeps from #844:** `onText`, `rescue()`, the look for a private key before anything is moved, `shut()` and the line "To: (name)". A chosen contact still closes the question. A card that is not a contact yet goes on in the field, and once it is kept it closes as any contact does.
+
+**What changed from the first patch:**
+- **The page weight.** `/send/` with an account may weigh 113 KB. The base weighs 113.34, and the first patch made it 114.
+  - So the card and the answer are now read in `swap.js`, by a new `inField()`. `/send/` loads that file only when a card or an answer comes.
+  - `who.js` keeps a few short lines, and `send.js` only says `answers: true`.
+  - Now it weighs 113.49, so the gate passes. **The margin is about 10 bytes.** The next change to `/send/` may need the budget, or a cut of its own.
+- **`features.json`:** a row for this feature, since v0.2.51, with `counted`: "no: the card is read in this browser, and only what is then sent counts, as secret.made or file.sent". `tools/counted.py` passes.
+- The sentence "We could not read this key card." is gone: a card that does not hold always has its own reason.
+
+**What I checked on this base:**
+- The new test fails without the change, and passes with it.
+- `test_cases` 25, `test_openlock` 6, `test_contacts` 47, `test_swap` 34, `test_file` 26: all pass.
+- `tools/check.py`: PASSED, 0 failures, 36 advisories. `tools/counted.py`: passes.
+- No new sentence lacks Portuguese: 269 before and after, the same ones.
+- `git apply --check`: it applies to bb21812c, and to the newer head of `send-250-join` (93d54323) too.
