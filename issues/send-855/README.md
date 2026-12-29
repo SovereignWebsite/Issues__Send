@@ -1,5 +1,10 @@
 # 855: Every new feature says what it counts: a check at each build and a look back each week
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-206](../send-206/README.md) / **send-855**<br>
+> **[Comment on issue #855](https://github.com/SovereignWebsite/Issues__Send/issues/855)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-855/)
+<!-- /nav -->
+
 Dinis, 29 December 2026, about 16:08 UTC: "as you add new features, can you have almost like a recurring task, a recurring check to make sure that we are capturing the stats of what we are sending?"
 
 ## The check, at every build
