@@ -1,0 +1,97 @@
+diff --git a/tests/test_preview_urls.py b/tests/test_preview_urls.py
+new file mode 100644
+index 0000000..ce53fd6
+--- /dev/null
++++ b/tests/test_preview_urls.py
+@@ -0,0 +1,28 @@
++"""Run from the site root with python3 -m unittest discover -s tests -p test_preview_urls.py."""
++import tempfile
++import unittest
++from pathlib import Path
++
++from tools import versions
++
++
++class PreviewURLs(unittest.TestCase):
++    def test_only_the_changed_picture_gets_a_new_address(self):
++        host = 'https://example.invalid'
++        cfg = {'host': host, 'preview': {'image': '/one.jpg'}, 'previews': [{'image': '/two.jpg'}]}
++        with tempfile.TemporaryDirectory() as folder:
++            out = Path(folder)
++            (out / 'one.jpg').write_bytes(b'first')
++            (out / 'two.jpg').write_bytes(b'second')
++            before = versions.preview_urls(out, cfg)
++            (out / 'one.jpg').write_bytes(b'changed')
++            after = versions.preview_urls(out, cfg)
++            self.assertEqual(after, versions.preview_urls(out, cfg))
++        one, two = host + '/one.jpg', host + '/two.jpg'
++        self.assertNotEqual(before[one], after[one])
++        self.assertEqual(before[two], after[two])
++        tags = f'<meta property="og:image" content="{one}"><meta name="twitter:image" content="{one}">'
++        rest = f'<link rel="canonical" href="{one}"><script>{tags}</script>'
++        actual = versions.rewrite(tags + rest, 'build', after)
++        self.assertEqual(actual, tags.replace(one, after[one]) + rest)
++        self.assertEqual(versions.rewrite(actual, 'next', after), actual)
+diff --git a/tools/check.py b/tools/check.py
+index f605674..d39bb9a 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -394,2 +394,8 @@ class Gate:
+         c = json.loads((ROOT / 'website' / 'site.json').read_text(encoding='utf-8'))
++        for pic in [c['preview'], *c.get('previews', [])]:
++            path = WWW / pic['image'].lstrip('/')
++            if not path.is_file():
++                self.fail(f"Missing preview: {pic['image']}")
++                continue
++            pic['image'] += '?v=' + hashlib.sha256(path.read_bytes()).hexdigest()[:16]
+         def wanted(url):
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 85a5a6e..fb9751e 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -811,2 +811,3 @@ class Site:
+         self.rid = rid = versions.place(out, old)                   # one version of the code for each page (tools/versions.py)
++        previews = versions.preview_urls(out, self.cfg)
+         static = self.root / 'website' / 'static'
+@@ -814,3 +815,3 @@ class Site:
+             shutil.copytree(static, out, dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
+-            for f in static.rglob('*.html'): (out / f.relative_to(static)).write_text(versions.rewrite(f.read_text(encoding='utf-8'), rid), encoding='utf-8')
++            for f in static.rglob('*.html'): (out / f.relative_to(static)).write_text(versions.rewrite(f.read_text(encoding='utf-8'), rid, previews), encoding='utf-8')
+         full = []
+@@ -818,3 +819,3 @@ class Site:
+             (out / page['out']).parent.mkdir(parents=True, exist_ok=True)
+-            (out / page['out']).write_text(versions.rewrite(self.chrome(page, body, headings), rid), encoding='utf-8')
++            (out / page['out']).write_text(versions.rewrite(self.chrome(page, body, headings), rid, previews), encoding='utf-8')
+             twin = self.twin_text(page, body)
+diff --git a/tools/versions.py b/tools/versions.py
+index 45e5918..c8b11f3 100644
+--- a/tools/versions.py
++++ b/tools/versions.py
+@@ -69,7 +69,24 @@ def lean(text, rel, css=False):
+
+-def rewrite(text, rid):
+-    """Every address of code, outside the scripts that stand in a page (those are the page itself, and the policy has their hash)."""
+-    return ''.join(part if i % 2 else REF.sub(lambda m: f'/r/{rid}/assets/{m[1]}', part) for i, part in enumerate(INLINE.split(text)))
++def preview_urls(out, cfg):
++    """A new address when the picture changes, even on a build with the same code."""
++    urls = {}
++    for pic in [cfg['preview'], *cfg.get('previews', [])]:
++        address = cfg['host'] + pic['image']
++        data = (out / pic['image'].lstrip('/')).read_bytes()
++        urls[address] = address + '?v=' + hashlib.sha256(data).hexdigest()[:16]
++    return urls
++
++
++PREVIEW = re.compile(r'(<meta (?:property="og:image"|name="twitter:image") content=")([^"]+)(">)')
++
++
++def rewrite(text, rid, previews=None):
++    """Version code and optional preview links, leaving inline scripts as they are."""
++    def links(part):
++        if previews:
++            part = PREVIEW.sub(lambda m: m[1] + previews.get(m[2], m[2]) + m[3], part)
++        return REF.sub(lambda m: f'/r/{rid}/assets/{m[1]}', part)
++    return ''.join(part if i % 2 else links(part) for i, part in enumerate(INLINE.split(text)))
+
+
+ def plain(text):
