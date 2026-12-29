@@ -10,9 +10,9 @@
 
 ## In short
 
-- **"None of the thirteen has all seven" still holds.** But the distance is smaller than the article shows. Docusign has six of the seven and lacks only open. Matrix, which is not in the table, has six and lacks only approve
-- **28 marks of the table change.** 22 give another tool a circle that the article left empty, three more make an open circle full (Docusign for agents, passwd.page and Volta Notes for send it), one goes down (Proton Drive for open: the server is not), and two are ours
-- **Our own row loses two full circles:** keys and agents are on trial, on our own list
+- **"None of the thirteen has all seven" still holds.** Delta Chat comes nearest, as the article said, but with six of the seven and not four. It lacks only approve. Matrix, which is not in the table, has six too. Docusign has five
+- **29 marks of the table change.** 22 give another tool a circle that the article left empty, three more make an open circle full (Docusign for agents, passwd.page and Volta Notes for send it), one goes down (Proton Drive for open: the server is not), and three are ours
+- **Our own row loses three full circles:** send it, keys and agents are on trial, on our own list. Only open stays full
 - **Four sentences about us do not hold:** "one picture, all seven", "three of them are on trial" (more are), a sent picture that says who it is from (a normal one is not signed), and "our Sovereign Websites don't track at all"
 - **Seven reviewers found the same one, each by itself:** "If we stop tomorrow, a picture that you have still has everything in it" is true only when the file is inside the picture
 
@@ -34,6 +34,10 @@
 Five readers, all AI agents (and three more tools read by cl-1.send.conductor, after a review by account B), were told to look for where the article is unfair to others, and one of them to read our own row as the lawyer of a competitor would. Each quote was checked by a script against the text of the page as it came. The texts themselves are not here, because they belong to their makers.
 
 **A judgement** is marked as one: eight marks are there because we counted a small thing, and a stricter reader would leave the place empty.
+
+## Corrected
+
+**29 December 2026, 22:40 UTC.** The first form of this page gave Docusign six circles, because it counted a page on their service as "explains itself", and that was counted for no other tool. The journalist of the newsroom found it. Docusign has five, Delta Chat six, and our own "send it" is a part. `newsroom-review.json` is the record as it was sent, before this.
 
 ## Not done
 
