@@ -10,13 +10,15 @@
 
 Dinis Cruz, 29 December 2026, from 17:49 UTC, on direction A: "Yeah, I really like that", with examples to flip through by hand; then a mix of the three, with the drop of a file as a section of its own and the whole page taking a drop; then "I really like your new design variation", with better pictures. `home-a.html` is that page to click, by an AI agent:
 
-1. **"Send a picture. Everything is inside it."** Ten examples in ten looks, "Example 1 of 10" at the top, small pictures at the right, "Open this picture" below. It opens in the same place. Nothing moves by itself: two buttons, the arrow keys, a swipe or a small picture. Each load begins with another one, never the same twice in a row
-2. **"What do you want to send?"** The same ten by name: what you send, and what they see
+1. **"Send a picture. Everything is inside it."** Nine examples in nine looks, "Example 1 of 9" at the top, small pictures at the right, "Open this picture" below. It opens in the same place. Nothing moves by itself: two buttons, the arrow keys, a swipe or a small picture. Each load begins with another one, never the same twice in a row
+2. **"What do you want to send?"** The same nine by name: what you send, and what they see. Then "Who should read it?": whoever has the picture, one person, several people
 3. **"Or drop it here, now."** The box that sends. A file can be dropped anywhere on the page
-4. **"Choose how it looks."** Seven drawings of Send
+4. **"Choose how it looks."** Eight drawings of Send
 5. The three steps, who can open it, first the key, the tools, and free to start
 
-**The pictures:** the scenes of Port Marrow from the examples of Send, drawn by code (tools/examples/scenes.mjs of the site), so they are sharp at every size and cost nothing. The greeting, the password and the letter are real pictures from Send.
+**The pictures:** the scenes of Port Marrow from the examples of Send, drawn by code (tools/examples/scenes.mjs of the site), so they are sharp at every size and cost nothing. The password and the letter are real pictures from Send.
+
+**After three visitors** (AI agents, [cl-2.send.conductor](../cl-2.send.conductor/README.md)): "Who should read it?" stands beside what one sends; "Open what I got" opens the choice of a picture; "What the other person does" stands where a picture was opened, in three steps; on a phone all nine names are in sight, and nothing says "drop"; the greeting is out of the list; "No account, up to 20 MB"; and plainer words for the keys and for Google Drive. Not taken: the trip as the first picture each time, because Dinis asked for another one at each load. **To settle:** "several people" is so far one picture for all, or one for each.
 
 **Looked at:** 1280, 1024, 390 and 320 pixels in Chromium, no sideways scroll. **Not done:** dark colours, Safari, a real phone, a screen reader. What is inside the examples is in English also on the Portuguese page.
 
