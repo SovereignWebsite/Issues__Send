@@ -1,0 +1,61 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 3b33d3726..9a7883dcf 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -232,10 +232,11 @@ test('a page with an address of its own: whole without JavaScript too, its links
+         await go(e.page, at); await oneLine(e.page, at, name); await e.context.close()
+     }
+ })
+-test('a link that the code of a Portuguese page makes leads to the Portuguese page, also in a browser in English, and so does the message that asks a friend for a key (Issues__Send #291)', { skip: skip('way') }, async () => {
++test('a link that the code of a Portuguese page makes leads to the Portuguese page, also in a browser in English; the message that asks a friend for a key is in Portuguese, and its address follows the browser of the friend (Issues__Send #291, #988)', { skip: skip('way') }, async () => {
+     const EN = { ...PT, locale: 'en-GB' }, ready = page => page.waitForFunction(() => document.documentElement.lang === 'pt-PT' && globalThis.sgWords, null, { timeout: WAIT }).then(() => page.waitForTimeout(400))
+     const v = await visitor(EN), { page } = v; await go(page, '/pt/use-cases/for-one-person/'); await ready(page)
+-    await page.waitForFunction(() => document.querySelector('#ask-text')?.value, null, { timeout: WAIT }); const asks = await page.inputValue('#ask-text'); assert.ok(asks.includes(`${origin}/pt/keys/`) && !asks.includes(`${origin}/keys/`), asks)
++    await page.waitForFunction(() => document.querySelector('#ask-text')?.value, null, { timeout: WAIT }); const asks = await page.inputValue('#ask-text'); assert.ok(asks.includes(`${origin}/keys/`) && !asks.includes('/pt/keys/') && asks.startsWith('Por favor'), asks)
++    for (const [locale, lands] of [['en-GB', '/keys/'], ['pt-PT', '/pt/keys/']]) { const f = await visitor({ locale }); await f.page.goto(`${origin}/keys/`); await f.page.waitForURL(u => new URL(u).pathname === lands, { timeout: WAIT }); await f.context.close() }          // the friend's own browser decides (#988)
+     assert.equal(await page.getAttribute('#secret-text', 'placeholder'), pt('Type or paste a password'))
+     await go(page, '/pt/send/'); await page.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }); await ready(page); assert.equal((await page.textContent('#vault-pick option[value=new]')).trim(), pt('a new vault'))
+     await go(page, '/pt/keys/'); await ready(page); await page.click('#make-key'); await page.waitForSelector('#get-theirs a', { timeout: WAIT }); assert.equal(await page.getAttribute('#get-theirs a', 'href'), '/pt/contacts/')
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 9878240de..808dea1c2 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -3,7 +3,7 @@
+  * The private key is made so that it can be copied out only for the backup, in this page's memory. What is kept (keystore.js)
+  * is the same key in a form that no page can take out again, outside an identity; in one, it can leave as a file (#605). The backup is locked with a passphrase before it is saved as a
+  * file. The private half and the words are never in storage as text, in an address, in a request or in a log. */
+-import { h, saveAs, copy, errorText, status, sure, forFriend, ourPage } from './ui.js'
++import { h, saveAs, copy, errorText, status, sure, forFriend } from './ui.js'
+ import { myKeys, leaves } from './keystore.js'
+ import { restoreForm } from './unlock.js'
+ import { compareLine } from './who.js'
+@@ -31,7 +31,7 @@ export async function firstKey(send) {
+     return myKeys.put({ fingerprint, privateKey, publicText: await send.keys.publicKeyText(publicKey), created: new Date().toISOString(), backup: false })
+ }
+ export async function myKey({ send, box, counted = () => {}, saved = () => {}, job = {}, given = null, identity = false, tabOnly = false, name = '' }) {          // identity: in an identity, no words and no backup step (#605)          // given: the backup of a key from /tools/key-pair/ (issue 415)
+-    const page = job.page ?? '/send/', address = () => location.origin + ourPage(page)          // in the language of this page, when the message is made
++    const page = job.page ?? '/send/', address = () => location.origin + page          // with no language: the page follows the browser of whoever gets the message (#988)
+     let making = null                                                       // { pair, print, words }, only between making a key and its backup
+     const progress = h('p', { id: 'key-says', class: 'progress', role: 'status' })
+     const failed = e => status(progress, errorText(e), 'error')
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index 174cfeffa..1fb19066b 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -1,6 +1,6 @@
+ /* who.js: "Who can open it?" on /send/, and on /keys/access-card/ without the first way. Whoever has the link or the picture, whoever also knows a passphrase, or one person with their key.
+  * read() gives what lock.js needs. The passphrase and the pasted key stay in this page: nothing here stores or sends them. */
+-import { $, $$, h, askFirst, button, fileDrop, forFriend, ourPage } from './ui.js'
++import { $, $$, h, askFirst, button, fileDrop, forFriend } from './ui.js'
+ import { recipientFrom } from './lock.js'
+ import { easy } from '../secret/given.mjs'
+ import { inPicture, isPicture } from './picture.js'
+@@ -191,7 +191,7 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+     }
+     box.addEventListener('input', () => { waiting = take() })
+     const message = $('#ask-text')
+-    const ask = () => { message.value = forFriend(ASK(`${location.origin}${ourPage('/keys/')}`)) }; ask(); document.addEventListener('sg-words', ask)          // the words of another language can come after this
++    const ask = () => { message.value = forFriend(ASK(`${location.origin}/keys/`)) }; ask(); document.addEventListener('sg-words', ask)          // the words of another language can come after this. The address has no language: the page that it opens follows the browser of whoever reads it (#988)
+     $('#ask-copy').addEventListener('click', async () => { const says = $('#ask-copied'); says.textContent = ''; try { await navigator.clipboard.writeText(message.value); says.textContent = 'Copied. Paste it in a chat or an e-mail to them.' } catch { message.focus(); message.select(); says.textContent = 'Not copied: this browser did not let the page do it. The message is selected: copy it.' } })
+ 
+     return {
