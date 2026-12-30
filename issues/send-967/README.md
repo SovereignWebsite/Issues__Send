@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-967**<br>
-> **[Comment on issue #967](https://github.com/SovereignWebsite/Issues__Send/issues/967)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-967/)
+> **[Comment on issue #967](https://github.com/SovereignWebsite/Issues__Send/issues/967)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-967/)<br>
+> Pages: [work/cl-2.send.conductor/icons/README.md](work/cl-2.send.conductor/icons/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What is wanted:** "This page needs a better design, a better UX." "Can you add a sort of infographic generator, programmatically, to have different shapes … I would like to have different icons for my user."
