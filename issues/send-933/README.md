@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-654](../send-654/README.md) / **send-933**<br>
-> **[Comment on issue #933](https://github.com/SovereignWebsite/Issues__Send/issues/933)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-933/)
+> **[Comment on issue #933](https://github.com/SovereignWebsite/Issues__Send/issues/933)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-933/)<br>
+> Pages: [work/cl-1.send.llm/README.md](work/cl-1.send.llm/README.md) · [work/cl-1.send.llm/before.md](work/cl-1.send.llm/before.md) · [work/cl-1.send.llm/plan-security.md](work/cl-1.send.llm/plan-security.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026: "can you also add the task to add an LLM to this side view (and the debug data should also be available here), so that I can start talking with the UI and ask questions about what exists, where it is located and how to use it. for this use the same LLM + Tools (via Open Router) mode/UX we have built before (where we can use Sonnet here)". Beside Messages ([send-654](../send-654/)).
