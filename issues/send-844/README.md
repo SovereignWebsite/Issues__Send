@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../send-649/README.md) / **send-844**<br>
 > **[Comment on issue #844](https://github.com/SovereignWebsite/Issues__Send/issues/844)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-844/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/their-answer/README.md](work/cl-2.send.conductor/their-answer/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](work/cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/their-answer/README.md](work/cl-2.send.conductor/their-answer/README.md)
 <!-- /nav -->
 
 > Dinis, 29 Dec 2026, film: "I still have all the other UI, but I should only have this bit here [...] we should focus completely on my action next, which is save this as the contact"
