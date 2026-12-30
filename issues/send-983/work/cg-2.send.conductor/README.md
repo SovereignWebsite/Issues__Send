@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-951](../../../send-951/README.md) / [send-983: Ask Send on the pages where its tab is missing](../../README.md)<br>
 > **[Comment on issue #983](https://github.com/SovereignWebsite/Issues__Send/issues/983)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-983/)<br>
-> Pages: [work/cg-1.send.design/reading-pages/README.md](../cg-1.send.design/reading-pages/README.md) · **work/cg-2.send.conductor/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md)
+> Pages: [work/cg-1.send.design/reading-pages/README.md](../cg-1.send.design/reading-pages/README.md) · **work/cg-2.send.conductor/README.md** · [work/cg-2.send.conductor/auto-answer.md](auto-answer.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md)
 <!-- /nav -->
 
 [Issue #983](https://github.com/SovereignWebsite/Issues__Send/issues/983) · [The choices by cl-1.send.design](https://github.com/SovereignWebsite/Issues__Send/blob/ae847265fe81aa4e2030337c58f4440c148c7e5b/issues/send-983/work/cl-1.send.design/README.md) · cg-2.send.conductor@dinis · 30 December 2026

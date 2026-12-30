@@ -1,0 +1,41 @@
+diff --git a/tests/test_ask.mjs b/tests/test_ask.mjs
+index b10d5f5..56fb309 100644
+--- a/tests/test_ask.mjs
++++ b/tests/test_ask.mjs
+@@ -138,4 +138,15 @@ describe('Ask Send: the search', () => {
+     test('a ready question finds its own answer first, in both languages', () => { for (const a of ANSWERS) for (const l of LANGS) assert.equal(find(a.q[l], l)[0]?.answer, a.id, `${a.id} ${l}`) })
+     test('words that our pages do not use find the page all the same', () => { for (const [q, l, id] of [['how much money is it', 'en', 'price'], ['remove the gps location', 'en', 'photo-place'], ['quanto dinheiro', 'pt', 'price'], ['localizacao da fotografia', 'pt', 'photo-place']]) assert.ok(find(q, l).some(h => h.answer === id), q) })
++    test('Send alone or with a word from the empty page notice does not choose an answer (#983)', () => {
++        // The Portuguese notice contains the word for "made" from the reported question.
++        for (const lang of LANGS) {
++            assert.ok(find('Send', lang).length, lang)
++            assert.equal(clear('Send', lang), null, lang)
++            for (const word of DID.nothing[lang].split(/\s+/)) {
++                const q = word + ' Send'
++                assert.equal(clear(q, lang), null, q)
++            }
++        }
++    })
+     test('a clear question has one answer, and what is not clear has none', () => {
+         for (const a of ANSWERS) for (const l of LANGS) assert.equal(clear(a.q[l], l), a.id, `${a.id} ${l}`); for (const [q, id] of [['how do i send a password', 'password'], ['how large can it be', 'how-large']]) assert.equal(clear(q, 'en'), id, q)
+diff --git a/website/assets/ask/find.mjs b/website/assets/ask/find.mjs
+index 6e31e0c..cd72a92 100644
+--- a/website/assets/ask/find.mjs
++++ b/website/assets/ask/find.mjs
+@@ -20,8 +20,14 @@ function ranking(text, lang) {
+     const ranked = all.map(x => ({ ...x, n: asked.reduce((n, w) => n + (x.strong.some(y => same(w, y)) ? 2 : x.weak.some(y => same(w, y)) ? 1 : 0) * rare(w), 0) })).filter(x => x.n > 0 && x.n >= FITS * whole).sort((a, b) => b.n - a.n), out = []
+     for (const x of ranked) if (out.length < 3 && x.n >= ranked[0].n / 3 && !(x.hit.page && out.some(o => o.page === x.page))) out.push(x)
+-    return out.map(x => ({ hit: x.hit, share: x.n / whole, own: x.strong.length === asked.length && asked.every(w => x.strong.includes(w)) }))
++    // The name Send can rank a suggestion. An automatic reply needs
++    // a match in the ready question beyond the name, even when its answer shares other words.
++    return out.map(x => ({
++        hit: x.hit, share: x.n / whole,
++        hasTopic: x.strong.some(w => w !== 'send' && asked.some(q => q !== 'send' && same(w, q))),
++        own: x.strong.length === asked.length && asked.every(w => x.strong.includes(w))
++    }))
+ }
+ /** Up to three: { answer } or { page }, the best first. [] when no word fits: then the panel says that no page says this. */
+ export const find = (text, lang) => ranking(text, lang).map(x => x.hit)
+ /** The id of the one ready answer that this question clearly asks for, or null. */
+-export const clear = (text, lang) => { const [a, b] = ranking(text, lang); return a?.hit.answer && (a.own || a.share >= CLEAR && !(b?.share > a.share / 2)) ? a.hit.answer : null }
++export const clear = (text, lang) => { const [a, b] = ranking(text, lang); return a?.hit.answer && a.hasTopic && (a.own || a.share >= CLEAR && !(b?.share > a.share / 2)) ? a.hit.answer : null }
