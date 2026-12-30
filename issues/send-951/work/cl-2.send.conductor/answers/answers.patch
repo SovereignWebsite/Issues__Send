@@ -1,0 +1,294 @@
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index d694976ac..e6b937a4b 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -160,6 +160,19 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         const { page } = await visitor(), a = await store(), { publicKey } = await send.keys.makeKeyPair(); await go(page, `/open/#${a.id}/${await send.secret.sealKey({ keyString: a.key, opens: 'person', to: publicKey })}`)
+         await told(page, '#no-key', 'This file is encrypted for one person, and their key is not in this browser.', 'other-key'); await told(page, '#unlock', 'Bring my key back', 'other-key', false)
+     })
++    test('the questions of a new visitor (#951): "Not signed", my name on the card, a persona, from one browser to another: each step of the page is there, with its words, and the persona opens in the other browser what was encrypted for it', { timeout: 240000 }, async () => {
++        const part = id => plain(html.slice(html.indexOf(`<h3 id="${id}">`)).split(/<h[23] id=/)[1].replace(/<[^>]+>/g, '').replaceAll('&quot;', '"').replaceAll('&#x27;', "'"))
++        for (const id of ['not-signed', 'opened', 'my-name', 'persona', 'move']) assert.ok(html.includes(`href="#${id}"`) && html.includes(`<h3 id="${id}">`), id)
++        const v = await visitor(), p = v.page; await go(p, '/keys/'); await p.click('#make-key', { timeout: WAIT }); await p.waitForSelector('#card-name', { timeout: WAIT }); await p.waitForSelector('#save-card', { timeout: WAIT })
++        const says = async (page, at, id, words) => { await page.waitForSelector(at, { state: 'attached', timeout: WAIT }); assert.ok(plain(await page.locator(at).first().textContent()).includes(words), `${at}: ${words}`); assert.ok(part(id).includes(words), `the page, ${id}: ${words}`) }
++        await says(p, '#swap-card-name', 'my-name', 'It says You.'); await says(p, '#card-name-go', 'my-name', 'Put my name on it'); await p.fill('#card-name', 'Maren'); await p.keyboard.press('Enter'); await p.waitForFunction(() => /It says Maren/.test(document.querySelector('#swap-card-name')?.textContent ?? ''), null, { timeout: WAIT })
++        const card = (await saved(p, () => p.click('#save-card'))).body; await go(p, '/login/'); await p.click('#rename', { timeout: WAIT }); await says(p, '#save-name', 'my-name', 'Save the name'); await says(p, '#take-file', 'move', 'Take it with you'); const file = await saved(p, () => p.click('#take-file'))
++        const a = await visitor(), ana = a.page; await toSend(ana); await ana.setInputFiles('#file', small); await ana.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await ana.check('input[name=via][value=picture]'); await ana.evaluate(() => { document.querySelector('#more').open = true }); await ana.check('input[name=who][value=person]'); await ana.setInputFiles('#their-picture', picture(card)); await ana.waitForSelector('#their-print', { timeout: WAIT }); await ana.click('#go'); await ana.waitForSelector('#file-picture', { timeout: WAIT }); const png = (await saved(ana, () => ana.click('#give-save'))).body
++        const w = await visitor(), q = w.page; await w.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } }); await go(q, '/login/'); await q.waitForFunction(() => /I have one already[\s\S]*From a file[\s\S]*From Google Drive/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); for (const words of ['I have one already', 'From a file', 'From Google Drive']) { assert.ok(part('move').includes(words), words); assert.ok(part('cleared').includes(words), words) }
++        await q.click('#preview-file'); await q.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await q.setInputFiles('#from-file-input', { name: file.name, mimeType: 'application/json', buffer: file.body }); await q.waitForSelector('#mine', { timeout: WAIT })
++        await go(q, '/open/'); await q.setInputFiles('#open-picture', picture(png)); await says(q, '#signed-by', 'not-signed', 'Not signed: anybody who has your key card could have made this.'); assert.equal(await q.locator('a[href="/learn/problems/#not-signed"]').count(), 1, 'Open leads to it'); await q.waitForSelector('#save-file', { timeout: WAIT }); assert.equal(String((await saved(q, () => q.click('#save-file'))).body), String(small.buffer), 'in the other browser')
++        for (const x of [v, a, w]) { assert.deepEqual(x.faults, []); await x.context.close() }
++    })
+     test('Settings starts with the access key, and what is wrong is said beside the button that was pressed (issue 292)', async () => {
+         const { page } = await visitor({ viewport: { width: 390, height: 844 } }); await go(page, '/settings/'); await page.waitForSelector('#endpoint option', { state: 'attached' }); const y = async s => (await page.locator(s).first().boundingBox()).y
+         assert.ok(await y('#token') < await y('#server') && await y('#settings-form [type=submit]') < await y('#server') && await y('#server') < await y('#endpoint') && await y('#endpoint') < await y('#api-base')); assert.ok(await y('#settings-form [type=submit]') < 844, 'on the first screen of a phone')
+@@ -168,7 +181,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         await page.fill('#custom', api.base); await page.click('#server-part [type=submit]'); await says(page, '#progress', /^Saved/); assert.ok(await page.evaluate(() => { const r = document.querySelector('#progress').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }), 'the answer is on the screen')
+     })
+     test('the page: a place for each problem, a list of them at the top, and the ways to it', async () => {
+-        const { page } = await visitor(), ids = ['full-link', 'picture', 'as-photo', 'paste', 'halves', 'passphrase', 'ended', 'key', 'other-key', 'access-key', ...FREE ? ['no-free'] : [], 'too-large', 'too-long', 'photo', 'google', 'lost-link', 'wrong-person', 'connection', 'cleared']; await go(page, '/learn/problems/')
++        const { page } = await visitor(), ids = ['full-link', 'picture', 'as-photo', 'paste', 'halves', 'passphrase', 'ended', 'key', 'other-key', 'not-signed', 'access-key', ...FREE ? ['no-free'] : [], 'too-large', 'too-long', 'photo', 'google', 'lost-link', 'wrong-person', 'opened', 'connection', 'cleared', 'my-name', 'persona', 'move']; await go(page, '/learn/problems/')
+         assert.deepEqual(await page.locator('main h3').evaluateAll(all => all.map(x => x.id)), ids); assert.deepEqual(await page.locator('main ul').evaluateAll(all => all.slice(0, 3).flatMap(u => [...u.querySelectorAll('a')].map(a => a.getAttribute('href')))), ids.flatMap(i => i === 'picture' ? ['#picture', '/learn/problems/letter/'] : ['#' + i]))          // letters have a page of their own (#576)
+         for (const p of ['/open/', '/learn/']) { await go(page, p); assert.equal(await page.locator('main a[href="/learn/problems/"]').count(), 1, p) }
+         assert.equal(await page.locator('footer').getByRole('link', { name: 'When something goes wrong' }).getAttribute('href'), '/learn/problems/')
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index 3340f4014..d9d2569a1 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -473,7 +473,7 @@
+     "questions": [
+      [
+       "Do the photos keep their quality?",
+-      "The photos inside are not made smaller. What a photo says about its place and time is another matter: look at it with Photo, under Tools, before you send it."
++      "The photos inside are not made smaller. Where and when a photo was taken is taken off before it is encrypted, unless you choose to send it as it is."
+      ],
+      [
+       "Which kinds are shown?",
+diff --git a/website/lang/pt/answers-location.json b/website/lang/pt/answers-location.json
+index f38e7fc71..607d07f5c 100644
+--- a/website/lang/pt/answers-location.json
++++ b/website/lang/pt/answers-location.json
+@@ -8,6 +8,7 @@
+  "How to take the location out of a photo before you send it, send.sgit.ai": "Como tirar a localização de uma fotografia antes de a enviares, send.sgit.ai",
+  "In Photos choose one or more photos, and press the sign for sharing": "Em Fotografias escolhe uma ou mais, e carrega no sinal para partilhar",
+  "It is taken off by itself, before the photo is encrypted: from JPEG, PNG and WebP, for one photo or many. For a photo that it cannot clean, the page says so before you send.": "Sai sozinha, antes de a fotografia ser encriptada: em JPEG, PNG e WebP, numa fotografia ou em muitas. Se houver uma que não se consegue limpar, a página avisa antes de enviares.",
++ "It is taken off by itself, before the photo is encrypted: from JPEG, PNG, WebP and HEIC, the kind that an iPhone makes, for one photo or many. For a photo that it cannot clean, the page says so before you send.": "Sai sozinha, antes de a fotografia ser encriptada: em JPEG, PNG, WebP e HEIC, o formato que um iPhone faz, numa fotografia ou em muitas. Se houver uma que não se consegue limpar, a página avisa antes de enviares.",
+  "Location": "Localização",
+  "Manage location metadata in Photos": "Gerir metadados de localização em Fotografias",
+  "Never": "Nunca",
+diff --git a/website/lang/pt/open-page.json b/website/lang/pt/open-page.json
+index fb1be14e9..e7d669c0c 100644
+--- a/website/lang/pt/open-page.json
++++ b/website/lang/pt/open-page.json
+@@ -33,6 +33,7 @@
+  "The words printed on a picture can be wrong. What this page says comes from what is inside it.": "O que está escrito numa imagem pode não ser verdade. O que esta página diz vem do que está dentro dela.",
+  "Then it is a file on your device, as the sender made it, and it can do there what any downloaded file can. We do not check files for viruses. If you did not expect it, or do not know who sent it, do not open what you saved. Ask them first.": "Passa a ser um ficheiro no teu dispositivo, tal como quem o enviou o fez, e pode fazer aí o que qualquer ficheiro descarregado pode. Não procuramos vírus nos ficheiros. Se não o esperavas, ou não sabes quem o enviou, não abras o que guardaste. Pergunta primeiro a essa pessoa.",
+  "We cannot say. If you are not sure, call the person that you think sent it, before you open it.": "Não sabemos dizer. Se tens dúvidas, liga à pessoa que achas que enviou, antes de abrires.",
++ "What \"Not signed\" means": "O que quer dizer \"Não assinado\"",
+  "What this page can open": "O que esta página abre",
+  "Where may a code on a picture lead?": "Para onde pode levar um código numa imagem?",
+  "You got a link or a text? Paste it here": "Recebeste um link ou um texto? Cola-o aqui",
+diff --git a/website/lang/pt/problems-both.json b/website/lang/pt/problems-both.json
+index e9f716f08..b65690dea 100644
+--- a/website/lang/pt/problems-both.json
++++ b/website/lang/pt/problems-both.json
+@@ -39,7 +39,6 @@
+  "You want the link and the key apart:": "Queres o link e a chave separados:",
+  "Your access key:": "A tua chave de acesso:",
+  "Your contacts:": "Os teus contactos:",
+- "Your own key:": "A tua própria chave:",
+  "ask them for it. We cannot look it up.": "pede-lhe. Nós não o conseguimos procurar.",
+  "has the same with more detail. \"Was it opened?\" says \"Downloads so far\". \"Revoke transfer\" stops the file, and then the page says \"the server deleted it\", or \"Revoking needs the access key\".": "tem o mesmo com mais pormenor. \"Já foi aberto?\" diz \"Vezes que foi aberto\". \"Parar este envio\" para o ficheiro, e depois a página diz \"o servidor apagou-o\", ou \"Para parar é precisa a chave de acesso\".",
+  "if you saved them as a file, bring them back on": "se os guardaste num ficheiro, trá-los de volta em",
+diff --git a/website/lang/pt/problems-you.json b/website/lang/pt/problems-you.json
+new file mode 100644
+index 000000000..d16f99a19
+--- /dev/null
++++ b/website/lang/pt/problems-you.json
+@@ -0,0 +1,43 @@
++{
++ "\"It says You.\" under the picture of your key, or a name that you did not choose.": "\"Diz You.\" por baixo da imagem da tua chave, ou um nome que não escolheste.",
++ "\"Not signed: anybody who has your key card could have made this.\"": "\"Não assinado: qualquer pessoa que tenha o teu cartão com a chave podia ter feito isto.\"",
++ ", and press \"Take it with you\". It saves a file.": ", e carrega em \"Levar comigo\". Fica guardado um ficheiro.",
++ ", type your name above the picture, and press \"Put my name on it\".": ", escreve o teu nome por cima da imagem, e carrega em \"Pôr o meu nome\".",
++ ". Under \"I have one already\", choose \"From a file\" or \"From Google Drive\". If you did neither, it is gone, and what was encrypted for its key stays encrypted.": ". Em \"Já tenho uma\", escolhe \"De um ficheiro\" ou \"Do Google Drive\". Se não fizeste nenhuma das duas coisas, perdeu-se, e o que foi encriptado para a chave dela continua encriptado.",
++ ". Under \"I have one already\", choose \"From a file\", and then choose the file.": ". Em \"Já tenho uma\", escolhe \"De um ficheiro\", e depois escolhe o ficheiro.",
++ "A file inside a picture, or in your own Google Drive:": "Um ficheiro dentro de uma imagem, ou no teu próprio Google Drive:",
++ "A file on our server:": "Um ficheiro no nosso servidor:",
++ "A key from before you had a persona does not go along. It stays in its browser.": "Uma chave de antes de teres uma persona não vai com ela. Fica no navegador onde está.",
++ "A key from before you had a persona:": "Uma chave de antes de teres uma persona:",
++ "A password or a short text in a picture:": "Uma palavra-passe ou um texto curto numa imagem:",
++ "A persona is you, in this browser: a name, your key, your contacts, and the list of what you sent.": "Uma persona és tu, neste navegador: um nome, a tua chave, os teus contactos e a lista do que enviaste.",
++ "As a file:": "Num ficheiro:",
++ "Bring the file to the computer, for example with a cable, or in a chat with yourself.": "Leva o ficheiro para o computador, por exemplo com um cabo, ou num chat contigo.",
++ "Delete the file in every place where it was. It is not encrypted: whoever has it is you.": "Apaga o ficheiro em todos os sítios por onde passou. Não está encriptado: quem o tiver é como se fosse tu.",
++ "Did they open it?": "Já a abriram?",
++ "From my phone to my computer": "Do telemóvel para o computador",
++ "Is there no field? Go to your": "Não há nenhum campo? Vai à tua",
++ "It is kept in this browser. We do not know that you have one, and we cannot bring it back.": "Fica guardada neste navegador. Nós não sabemos que a tens, e não a conseguimos recuperar.",
++ "It says \"Not signed\"": "Diz \"Não assinado\"",
++ "My card does not have my name": "O meu cartão não tem o meu nome",
++ "On the computer, go to your": "No computador, vai à tua",
++ "On the phone, go to your": "No telemóvel, vai à tua",
++ "Or in your Google Drive:": "Ou no teu Google Drive:",
++ "Send the new picture. It is the same key with another name, so what was encrypted for it before still opens.": "Envia a imagem nova. É a mesma chave com outro nome, por isso o que já tinha sido encriptado para ela continua a abrir.",
++ "Somebody who has you in their contacts already keeps the name that they gave you.": "Quem já te tem nos contactos fica com o nome que te deu.",
++ "That is common, and no sign that something is wrong. A browser signs only for somebody whose key card is in its contacts.": "É frequente, e não quer dizer que haja algo de errado. Um navegador só assina para quem tem o cartão com a chave nos contactos dele.",
++ "What is a persona?": "O que é uma persona?",
++ "You need none to open what somebody sent you. The first time that you send something or make a key, one is made for you, with no account and no password. You can have more than one, for example one for work.": "Não precisas de nenhuma para abrir o que te enviaram. Na primeira vez que envias alguma coisa ou fazes uma chave, é feita uma para ti, sem conta e sem palavra-passe. Podes ter mais do que uma, por exemplo uma para o trabalho.",
++ "Your key is in the browser that made it. So what was encrypted for it opens there, and on another device only when you bring your persona along.": "A tua chave está no navegador que a fez. Por isso, o que foi encriptado para ela abre ali, e noutro aparelho só se levares a tua persona contigo.",
++ "Your persona, with its key and its contacts:": "A tua persona, com a chave e os contactos dela:",
++ "and press your name at the top. Change it there, and press \"Save the name\".": "e carrega no teu nome, em cima. Muda-o ali, e carrega em \"Guardar o nome\".",
++ "ask the person if they sent it, on a call or in another chat. If they did not, do not trust what is in it.": "pergunta à pessoa se foi ela que o enviou, numa chamada ou noutro chat. Se não foi, não confies no que lá está.",
++ "did you save it with \"Take it with you\", or keep it in your Google Drive? Then go to your": "guardaste-a com \"Levar comigo\", ou tem-la no teu Google Drive? Então vai à tua",
++ "in your User area, press \"Keep it in my Google Drive\". Then choose \"From Google Drive\" on the other device. The file there is not encrypted either,": "na tua Persona, carrega em \"Guardá-la no meu Google Drive\". Depois escolhe \"Do Google Drive\" no outro aparelho. O ficheiro também não fica encriptado lá,",
++ "it was encrypted for your key, and only you can open it. But your key card is no secret: you gave it away as a picture. Whoever has that picture can encrypt something for you. A signature would say which key made it, and this has none.": "foi encriptado para a tua chave, e só tu o consegues abrir. Mas o teu cartão com a chave não é segredo: deste-o a alguém, numa imagem. Quem tiver essa imagem consegue encriptar alguma coisa para ti. Uma assinatura diria que chave o fez, e este não a tem.",
++ "nobody can tell you. Nothing comes back to this page or to us when they open it. Ask them.": "ninguém te pode dizer. Quando a outra pessoa o abre, nada volta a esta página nem a nós. Pergunta-lhe.",
++ "so read this first": "por isso lê isto primeiro",
++ "the same. It opens in their browser, and we do not learn of it.": "é igual. Abre no navegador da outra pessoa, e nós não ficamos a saber.",
++ "you can ask. It is step 2 under": "podes perguntar. É o passo 2 em",
++ "your browser made the key before you typed a name. The other person then reads \"Calls themselves You\", and does not know who that is.": "o teu navegador fez a chave antes de escreveres um nome. A outra pessoa lê então \"Diz chamar-se You\", e não sabe quem é."
++}
+diff --git a/website/lang/pt/use-pictures.json b/website/lang/pt/use-pictures.json
+index 5247eead4..f882717ab 100644
+--- a/website/lang/pt/use-pictures.json
++++ b/website/lang/pt/use-pictures.json
+@@ -14,7 +14,7 @@
+  "One photo, or all of them as a zip.": "Uma fotografia, ou todas num zip.",
+  "Send many photos as a gallery that only they can open, send.sgit.ai": "Enviar muitas fotografias numa galeria que só essa pessoa pode abrir, send.sgit.ai",
+  "Small pictures first. They press one to see it large, go through them, and save one or all.": "Primeiro imagens pequenas. Carrega numa para a ver em grande, passa de umas para as outras, e guarda uma ou todas.",
+- "The photos inside are not made smaller. What a photo says about its place and time is another matter: look at it with Photo, under Tools, before you send it.": "As fotografias que estão dentro da imagem não ficam mais pequenas. O que uma fotografia diz sobre o lugar e a hora é outra coisa: vê-o em Fotografia, nas Ferramentas, antes de a enviares.",
++ "The photos inside are not made smaller. Where and when a photo was taken is taken off before it is encrypted, unless you choose to send it as it is.": "As fotografias que estão dentro da imagem não ficam mais pequenas. O lugar e a hora em que uma fotografia foi tirada saem antes de ela ser encriptada, a não ser que escolhas enviá-la como está.",
+  "They go together, in a picture or in your own Google Drive. You get one picture to hand over.": "Vão juntas, numa imagem ou para o teu próprio Google Drive. Recebes uma só imagem para entregar.",
+  "They save what they want": "Guarda o que quiser",
+  "They see a gallery": "A outra pessoa vê uma galeria",
+diff --git a/website/pages/answers/photo-location/index.md b/website/pages/answers/photo-location/index.md
+index 3610faa46..74b47d76c 100644
+--- a/website/pages/answers/photo-location/index.md
++++ b/website/pages/answers/photo-location/index.md
+@@ -29,7 +29,7 @@ A phone writes into each photo where it was taken, if the camera may know the pl
+ 
+ ## When you send photos with Send
+ 
+-It is taken off by itself, before the photo is encrypted: from JPEG, PNG and WebP, for one photo or many. For a photo that it cannot clean, the page says so before you send. **A film can hold the place too, and we cannot take it off a film yet.**
++It is taken off by itself, before the photo is encrypted: from JPEG, PNG, WebP and HEIC, the kind that an iPhone makes, for one photo or many. For a photo that it cannot clean, the page says so before you send. **A film can hold the place too, and we cannot take it off a film yet.**
+ 
+ - [Send a photo](/send/)
+ - [Send a set of pictures](/use-cases/send-pictures/)
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index 12213a1b2..e67197d98 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -23,6 +23,7 @@ Find what you see. Each answer says why it happens and what to do. Sometimes not
+ - [The link ended, or was used up](#ended)
+ - [It asks for a key, or the key is wrong](#key)
+ - [It is for me, and this browser does not have my key](#other-key)
++- [It says "Not signed"](#not-signed)
+ 
+ **You send something**
+ 
+@@ -34,11 +35,15 @@ Find what you see. Each answer says why it happens and what to do. Sometimes not
+ - [Google says no, or not now](#google)
+ - [I lost the picture or the link](#lost-link)
+ - [I sent it to the wrong person](#wrong-person)
++- [Did they open it?](#opened)
+ 
+ **On both sides**
+ 
+ - [No connection](#connection)
+ - [I cleared my browser](#cleared)
++- [My card does not have my name](#my-name)
++- [What is a persona?](#persona)
++- [From my phone to my computer](#move)
+ 
+ ## You got something
+ 
+@@ -176,6 +181,16 @@ Without the key nobody can open the file. We do not have it.
+ 
+ If the key is gone and you have no backup, nothing can be done. Nobody can open it, and we cannot either. [Make a new key](/keys/), give the sender the picture of it, and ask them to send it again.
+ 
++### It says "Not signed" {#not-signed}
++
++**You see:** "Not signed: anybody who has your key card could have made this."
++
++**Why:** it was encrypted for your key, and only you can open it. But your key card is no secret: you gave it away as a picture. Whoever has that picture can encrypt something for you. A signature would say which key made it, and this has none.
++
++That is common, and no sign that something is wrong. A browser signs only for somebody whose key card is in its contacts.
++
++**What to do:** ask the person if they sent it, on a call or in another chat. If they did not, do not trust what is in it.
++
+ ## You send something
+ 
+ ### The access key is missing or wrong {#access-key}
+@@ -329,6 +344,14 @@ It needs your access key in the same browser. Without it that button is not ther
+ 
+ **It was encrypted for one person, and you sent it to another:** the other person cannot open it without that key.
+ 
++### Did they open it? {#opened}
++
++**A file on our server:** you can ask. It is step 2 under [I sent it to the wrong person](#wrong-person).
++
++**A file inside a picture, or in your own Google Drive:** nobody can tell you. Nothing comes back to this page or to us when they open it. Ask them.
++
++**A password or a short text in a picture:** the same. It opens in their browser, and we do not learn of it.
++
+ ## On both sides
+ 
+ ### No connection {#connection}
+@@ -362,11 +385,49 @@ If the page shows no link after you pressed "Encrypt and send", there is nothing
+ 
+ **What to do:**
+ 
+-- **Your own key:** on [Keys](/keys/), choose "I have a backup of my key". You need the backup file and its words. Without a backup the key is gone, and what was encrypted for it stays encrypted.
++- **Your persona, with its key and its contacts:** did you save it with "Take it with you", or keep it in your Google Drive? Then go to your [User area](/login/). Under "I have one already", choose "From a file" or "From Google Drive". If you did neither, it is gone, and what was encrypted for its key stays encrypted.
++- **A key from before you had a persona:** on [Keys](/keys/), choose "I have a backup of my key". You need the backup file and its words. Without a backup the key is gone, and what was encrypted for it stays encrypted.
+ - **The list of what you sent, and the keys of your vaults:** if you saved them before with "Export as JSON", choose "Import a JSON export" on [Keys](/keys/). If not, they are gone. You cannot stop those links any more, and you cannot add to those vaults.
+ - **Your contacts:** if you saved them as a file, bring them back on [Contacts](/contacts/). If not, ask each person for the picture with their public key again.
+ - **Your access key:** paste it again in [Settings](/settings/). If you do not have it any more, [write to us](/use/pricing/#get-a-key).
+ 
+ Links that you gave to people do not need your browser. Clearing it does not stop them.
+ 
++### My card does not have my name {#my-name}
++
++**You see** "It says You." under the picture of your key, or a name that you did not choose.
++
++**Why:** your browser made the key before you typed a name. The other person then reads "Calls themselves You", and does not know who that is.
++
++**What to do:**
++
++1. On [Keys](/keys/), type your name above the picture, and press "Put my name on it".
++2. Is there no field? Go to your [User area](/login/) and press your name at the top. Change it there, and press "Save the name".
++3. Send the new picture. It is the same key with another name, so what was encrypted for it before still opens.
++
++Somebody who has you in their contacts already keeps the name that they gave you.
++
++### What is a persona? {#persona}
++
++A persona is you, in this browser: a name, your key, your contacts, and the list of what you sent.
++
++You need none to open what somebody sent you. The first time that you send something or make a key, one is made for you, with no account and no password. You can have more than one, for example one for work.
++
++It is kept in this browser. We do not know that you have one, and we cannot bring it back.
++
++### From my phone to my computer {#move}
++
++Your key is in the browser that made it. So what was encrypted for it opens there, and on another device only when you bring your persona along.
++
++**As a file:**
++
++1. On the phone, go to your [User area](/login/), and press "Take it with you". It saves a file.
++2. Bring the file to the computer, for example with a cable, or in a chat with yourself.
++3. On the computer, go to your [User area](/login/). Under "I have one already", choose "From a file", and then choose the file.
++4. Delete the file in every place where it was. It is not encrypted: whoever has it is you.
++
++**Or in your Google Drive:** in your User area, press "Keep it in my Google Drive". Then choose "From Google Drive" on the other device. The file there is not encrypted either, [so read this first](/learn/security/).
++
++A key from before you had a persona does not go along. It stays in its browser.
++
+ <script type="module" src="/assets/next-step.js"></script>
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index 49532aa89..3e2f690b6 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -40,7 +40,7 @@ head: <link rel="stylesheet" href="/assets/use-cases.css"><link rel="stylesheet"
+ <p id="manual-help" class="u-more">Did you get only the address of a page? Look for a picture in the same chat. <a href="/learn/problems/">When something goes wrong</a></p></div>
+ </div></section>
+ <section class="h-sec o-rest"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Is it safe to open?</h2></div><div>
+-<details><summary>Who sent it?</summary><p>We cannot say. If you are not sure, call the person that you think sent it, before you open it.</p></details>
++<details><summary>Who sent it?</summary><p>We cannot say. If you are not sure, call the person that you think sent it, before you open it.</p><p><a href="/learn/problems/#not-signed">What "Not signed" means</a></p></details>
+ <details><summary>Can the file do harm on this page?</summary><p>Nothing in a file can run as a program here: this page allows only its own scripts. It looks at the first bytes of a file to see what it is, never at its name, and shows only a few kinds:</p>
+ <ul>
+ <li>Pictures, films and sounds are shown and played by your browser.</li>
+diff --git a/website/pages/use-cases/send-pictures/index.html b/website/pages/use-cases/send-pictures/index.html
+index a8aaf6767..5208b0748 100644
+--- a/website/pages/use-cases/send-pictures/index.html
++++ b/website/pages/use-cases/send-pictures/index.html
+@@ -29,7 +29,7 @@ head: <link rel="stylesheet" href="/assets/use-cases.css">
+ <ol class="u-does"><li><span aria-hidden="true">1</span><div><b>They give the picture to our page</b><p>They choose it, drop it or paste it. They need no account and no app.</p></div></li>
+ <li><span aria-hidden="true">2</span><div><b>It opens at once</b><p>Whoever has the picture can open it, so send it only to them. With their public key, only they can open it.</p></div></li>
+ <li><span aria-hidden="true">3</span><div><b>They save what they want</b><p>One photo, or all of them as a zip.</p></div></li></ol></div></div></section>
+-<section class="h-sec" id="help"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Questions</h2></div><div><details open><summary>Do the photos keep their quality?</summary><p>The photos inside are not made smaller. What a photo says about its place and time is another matter: look at it with Photo, under Tools, before you send it.</p></details><details><summary>Which kinds are shown?</summary><p>JPEG, PNG, WebP and GIF. HEIC, from an iPhone, is shown where the browser can draw it. The others are in the list, with Save.</p></details><details><summary>How many can I send?</summary><p>Up to 2,000 files, and 100 MB all together. A photo from a phone is often 2 to 5 MB, so that is about 20 to 50 photos.</p></details><details><summary>Why does the picture have to go as a document?</summary><p>This is for the way with no account, where all the photos are inside the picture. WhatsApp and other chats make photos smaller, and then they are gone. With Google Drive the picture only holds the address and the key, and that survives.</p></details><details><summary>Can I see an example first?</summary><p>Yes. Under Examples there are eight made-up photos that open as a gallery.</p></details></div></div></section>
++<section class="h-sec" id="help"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Questions</h2></div><div><details open><summary>Do the photos keep their quality?</summary><p>The photos inside are not made smaller. Where and when a photo was taken is taken off before it is encrypted, unless you choose to send it as it is.</p></details><details><summary>Which kinds are shown?</summary><p>JPEG, PNG, WebP and GIF. HEIC, from an iPhone, is shown where the browser can draw it. The others are in the list, with Save.</p></details><details><summary>How many can I send?</summary><p>Up to 2,000 files, and 100 MB all together. A photo from a phone is often 2 to 5 MB, so that is about 20 to 50 photos.</p></details><details><summary>Why does the picture have to go as a document?</summary><p>This is for the way with no account, where all the photos are inside the picture. WhatsApp and other chats make photos smaller, and then they are gone. With Google Drive the picture only holds the address and the key, and that survives.</p></details><details><summary>Can I see an example first?</summary><p>Yes. Under Examples there are eight made-up photos that open as a gallery.</p></details></div></div></section>
+ <section class="h-sec h-sec--soft"><div class="h-wrap"><div class="h-sec__head"><h2>What next?</h2></div>
+ <a class="u-next" href="/use-cases/send-something-to-read/"><svg viewBox="0 0 360 240" aria-hidden="true"><rect width="360" height="240" fill="url(#dusk)"/><circle cx="262" cy="170" r="22" fill="#FFD98C"/><path fill="#5E9C93" d="M0 176C45 150 90 154 126 170s101 22 146 2 70-14 88-4V240H0z"/><path fill="#134454" d="M0 196c67-22 124-6 180-4s124-16 180 0V240H0z"/><g transform="translate(68 48) scale(0.9)"><rect width="112" height="140" rx="9" fill="#F6F1E8"/><path d="M16 26h58" stroke="#0A1F33" stroke-width="9" stroke-linecap="round"/><g stroke="#9DB4BE" stroke-width="6" stroke-linecap="round"><path d="M16 48h80M16 62h70M36 86h56M36 102h44M16 122h66"/></g><circle cx="20" cy="86" r="5" fill="#F6A623"/><circle cx="20" cy="102" r="5" fill="#F6A623"/></g><g transform="translate(182 36) scale(1.05)"><rect width="112" height="140" rx="9" fill="#F6F1E8"/><path d="M16 26h58" stroke="#0A1F33" stroke-width="9" stroke-linecap="round"/><g stroke="#9DB4BE" stroke-width="6" stroke-linecap="round"><path d="M16 48h80M16 62h70M36 86h56M36 102h44M16 122h66"/></g><circle cx="20" cy="86" r="5" fill="#F6A623"/><circle cx="20" cy="102" r="5" fill="#F6A623"/></g></svg><span><i>The next use case</i><b>Send something to read</b>Notes in plain text or Markdown, which they read on our page. They save a PDF or a Word file, and open it on their own device.</span></a>
+ <ul class="g-claims u-ways"><li><b>More choices</b><p>Eight photos inside one picture, as your friend would get them.</p><a class="g-link" href="/examples/#x-gallery">Open an example</a></li><li><b>All use cases</b><p>What people do with Send, one page for each job.</p><a class="g-link" href="/use-cases/">See them all</a></li><li><b>What we can see</b><p>Who can open it, what a server gets, and what has been reviewed.</p><a class="g-link" href="/learn/security/">Read about security</a></li></ul></div></section>
