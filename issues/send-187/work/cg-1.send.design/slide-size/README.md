@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../../../send-184/README.md) / [send-187: Make the kit: one look for every carousel, picture and video](../../../README.md)<br>
 > **[Comment on issue #187](https://github.com/SovereignWebsite/Issues__Send/issues/187)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-187/)<br>
-> Pages: [work/README.md](../../README.md) · [work/cg-1.send.design/photo-location/README.md](../photo-location/README.md) · **work/cg-1.send.design/slide-size/README.md** · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2/README.md](../../cl-2/README.md)
+> Pages: [work/README.md](../../README.md) · [work/cg-1.send.design/photo-location/README.md](../photo-location/README.md) · [work/cg-1.send.design/sent-controls/README.md](../sent-controls/README.md) · **work/cg-1.send.design/slide-size/README.md** · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2/README.md](../../cl-2/README.md)
 <!-- /nav -->
 
 A fictional talk about whales, for review only. 30 December 2026 · cg-1.send.design@dinis · ChatGPT. No paid media tools or third-party artwork. Session cost unknown.

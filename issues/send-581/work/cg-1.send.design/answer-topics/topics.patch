@@ -1,0 +1,45 @@
+--- a/website/assets/nav.js
++++ b/website/assets/nav.js
+@@ -5,7 +5,11 @@
+     var nav = document.querySelector('nav.site')
+     if (!nav) return
+-    if (document.body.dataset.page === '/learn/problems/') {
+-        // Only carry a question the page actually lists, never the rest of the address.
+-        const topics = new Set(Array.from(document.querySelectorAll('main h3[id]'), h => '#' + h.id))
++    // The short answers and Help share their section IDs across translations.
++    const route = document.body.dataset.page
++    const answer = /^\/answers\/(can-google-read-my-drive|password-on-whatsapp|photo-location|photos-without-losing-quality|send-an-api-key)\/$/.test(route)
++    if (route === '/learn/problems/' || answer) {
++        // Carry only an existing heading. Keep the language link's own path and query.
++        const headings = document.querySelectorAll(answer ? 'main h2[id]' : 'main h3[id]')
++        const topics = new Set(Array.from(headings, h => '#' + h.id))
+         const links = document.querySelectorAll('.sg-lang a[hreflang], footer a[data-other][hreflang]')
+         function keepTopic() {
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -177,4 +177,25 @@
+     } finally { await rm(at, { recursive: true, force: true }) }
+ })
++test('changing language keeps the section of a short answer (#581)', { skip: skip('list') }, async () => {
++    const v = await visitor(), { page } = v
++    const at = '/answers/send-an-api-key/'
++    try {
++        await page.setViewportSize({ width: 1280, height: 800 })
++        await page.goto(origin + at + '?lang=en#the-steps')
++        const foot = page.locator('footer a[data-other][hreflang]')
++        assert.equal(await foot.getAttribute('href'), '/pt' + at + '?lang=pt#the-steps')
++        await page.locator('.sg-lang a[hreflang="pt"]').click()
++        await page.waitForURL(origin + '/pt' + at + '?lang=pt#the-steps')
++        assert.equal(await page.locator('main h2:target').getAttribute('id'), 'the-steps')
++        await page.locator('nav.sg-toc a[href="#it-is-out-already"]').first().click()
++        await page.waitForFunction(() => document.querySelector('footer a[data-other]').hash === '#it-is-out-already')
++        await foot.click()
++        await page.waitForURL(origin + at + '?lang=en#it-is-out-already')
++        assert.equal(await page.locator('main h2:target').getAttribute('id'), 'it-is-out-already')
++        await page.goto(origin + at + '?lang=en#main')
++        await page.waitForFunction(() => !document.querySelector('footer a[data-other]').hash)
++        assert.equal(await foot.getAttribute('href'), '/pt' + at + '?lang=pt')
++    } finally { await v.context.close() }
++})
+ test('changing language keeps the selected help question (#581)', { skip: skip('list') }, async () => {
+     const v = await visitor(), { page } = v
