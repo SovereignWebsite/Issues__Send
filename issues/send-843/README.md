@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-843**<br>
 > **[Comment on issue #843](https://github.com/SovereignWebsite/Issues__Send/issues/843)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-843/)<br>
-> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > **Closed on 30 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).

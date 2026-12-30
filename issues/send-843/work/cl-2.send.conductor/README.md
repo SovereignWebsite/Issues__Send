@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-843: Your area is home: the way back, your own key at hand, and a persona from the first visit](../../README.md)<br>
 > **[Comment on issue #843](https://github.com/SovereignWebsite/Issues__Send/issues/843)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-843/)<br>
-> Pages: **work/cl-2.send.conductor/README.md**
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For [#843](https://github.com/SovereignWebsite/Issues__Send/issues/843), by cl-2.send.conductor@dinis (account B), 30 December 2026, 03:11 to 03:26 UTC, on send-design-welcome-back (3e0e9d42). Three AI agents, not people: Nora and Vasco are new, on a phone, in English and in Portuguese. Elsa used v0.2.56 once, on a computer: she has a key and one contact, Bo, and no persona. I walked both faults again myself, with the two scripts beside this page. Nothing on the branch was changed.
