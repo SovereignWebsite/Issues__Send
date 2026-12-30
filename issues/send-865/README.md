@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 > Dinis, 29 Dec 2026, of the page "A new persona, in one press" on v0.2.48: "that thing says to come next. Is that not wired up already?"
 
 > "can we use some kind of Google branding? Because a lot of people use it, right? So we should be able to say, hey, we're leveraging this"

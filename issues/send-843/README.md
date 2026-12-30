@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 > Dinis, 29 Dec 2026, of a file that is open: "I lost my sense of that I was in my area. I lost my environment"
 
 > film: "I lost the top navigation and now if I click on home, I go to home, but I should not go to home. I should go back to where I was before, which is my user area"

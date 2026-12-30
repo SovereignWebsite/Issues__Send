@@ -5,6 +5,8 @@
 > **[Comment on issue #866](https://github.com/SovereignWebsite/Issues__Send/issues/866)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-866/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 > Dinis, 29 Dec 2026: "I'm on an iPad right now, but because I've already logged in into my laptop with one of my Google accounts, I should be able to see the files that I sent"
 
 > "the idea here is to capture everything that the user does in his current identity, because that's also the hook"
