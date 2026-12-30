@@ -1,0 +1,232 @@
+diff --git a/tests/test_file_picture_page.mjs b/tests/test_file_picture_page.mjs
+index a1f0f1887..a80ff31a4 100644
+--- a/tests/test_file_picture_page.mjs
++++ b/tests/test_file_picture_page.mjs
+@@ -140,6 +140,22 @@ describe('sizes, Cancel and looks', () => {
+         assert.ok(await page.isVisible('#give-save'))
+         await v.context.close()
+     })
++    test('the picture without an account says what is inside too (#935): the kind, the name that the sender chose, the day and the size; each comes off, a title goes on, and nothing can be saved while it is drawn again; a name that nobody chose is not on it; for one person less; and it opens', async () => {
++        const alt = page => page.getAttribute('#file-picture', 'alt'), on = page => page.$$eval('#says-picture .chip', all => all.filter(b => !b.hidden).map(b => [b.id.slice(5), b.getAttribute('aria-pressed')]).join(' ')), DAY = '\\w+day,? \\d{1,2} \\w+ 20\\d\\d'
++        const next = async (page, act) => { const was = await page.getAttribute('#file-picture', 'src'); await act(); assert.ok(await page.isDisabled('#give-save'), 'the picture of before is not given any more'); await page.waitForFunction(was => document.querySelector('#file-picture').getAttribute('src') !== was && !document.querySelector('#give-save').disabled, was, { timeout: WAIT }); return alt(page) }
++        const v = await visitor(), { page } = v, pdf = Buffer.from('%PDF-1.7 made up, and long enough to be a page'); await page.goto(origin + '/404.html'); await page.evaluate(async () => { (await import('/assets/app/accounts.mjs')).start('never', { name: 'Ana Tulip' }) })
++        await choosePicture(page, pdf, 'plan-secret-name.pdf'); await page.click('#go'); await page.waitForSelector('#file-picture', { timeout: WAIT })
++        const first = await alt(page); assert.match(first, new RegExp(`A document for you from Ana Tulip\\. ${DAY}, PDF, \\d+ bytes\\. Anyone who has this picture can open the file, for ever\\.`)); assert.doesNotMatch(first, /plan-secret/); assert.equal(await on(page), 'name,true day,true time,false size,true')
++        assert.match(await page.innerText('#says-picture'), /Everybody who sees the picture can read it\./); assert.doesNotMatch(await next(page, () => page.click('#says-name')), /Ana/); assert.match(await next(page, () => page.fill('#says-title', 'For the flat')), new RegExp(`SGit Send\\. For the flat\\. A document for you, ${DAY}, PDF`)); assert.doesNotMatch(await next(page, () => page.click('#says-day')), / 20\d\d/); assert.match(await next(page, () => page.click('#says-size')), /For the flat\. A document for you\. Anyone/)
++        const [d] = await Promise.all([page.waitForEvent('download'), page.click('#give-save')]), other = await visitor(), got = await openAtHome(other, await readFile(await d.path())); assert.equal(got.name, 'plan-secret-name.pdf'); assert.ok(got.bytes.equals(pdf)); assert.deepEqual([...v.faults, ...other.faults], []); await v.context.close(); await other.context.close()
++        for (const name of ['You', 'Steady Kestrel']) {          // one that says nothing to somebody else, and one that was made up and never chosen
++            const w = await visitor(), q = w.page; await q.goto(origin + '/404.html'); await q.evaluate(async name => { (await import('/assets/app/accounts.mjs')).start('never', { name, unnamed: name !== 'You' }) }, name); await choosePicture(q, Buffer.from('made up'), 'words.txt'); await q.click('#go'); await q.waitForSelector('#file-picture', { timeout: WAIT })
++            assert.match(await alt(q), /A file for you\. \w+day/); assert.equal(await on(q), 'day,true time,false size,true', `${name}: no button for it`); assert.deepEqual(w.faults, [])
++            await q.evaluate(async () => { const A = await import('/assets/app/accounts.mjs'); A.rename(A.current().id, 'Rui') }); await choosePicture(q, Buffer.from('made up'), 'words.txt'); await q.click('#go'); await q.waitForSelector('#file-picture', { timeout: WAIT }); assert.match(await alt(q), /A file for you from Rui\./, 'chosen now'); await w.context.close()
++        }
++        const o = await visitor(), one = await o.page.goto(origin + '/404.html').then(() => o.page.evaluate(async () => { const { pictureAlt } = await import('/assets/secret/file-picture-card.mjs'), A = await import('/assets/app/accounts.mjs'); A.start('never', { name: 'Ana Tulip' }); await (await import('/assets/app/api.js')).loadApi(); const { pictureSays } = await import('/assets/app/says-picture.js'), p = await pictureSays({ file: new File(['made up'], 'plan.pdf'), size: '5 MB', drive: false, until: '', seed: '', plain: true, changed() {} }); return pictureAlt({ size: '5 MB', opens: 'person', says: p.lines({ opens: 'person' }) }) }))
++        assert.match(one, new RegExp(`SGit Send\\. A file for one person\\. ${DAY}\\. It is encrypted for one person\\.`)); assert.doesNotMatch(one, /Ana|5 MB|PDF|document/); await o.context.close()
++    })
+     test('the open picture is the first choice for a file, and says before the picture is made what it means, also after a way and back (#522 e, security)', async () => {
+         const w = await visitor({ viewport: { width: 390, height: 844 } }), { page } = w; await choosePicture(page, Buffer.from('made up')); const goes = () => page.innerText('#goes'), says = /Anyone who has this picture can open the file, for ever\. It cannot be ended or taken back\. Send it only where the right person alone will see it\./
+         assert.equal(await page.inputValue('input[name=who]:checked'), 'open'); assert.match(await goes(), says); assert.ok(await page.isVisible('#goes')); assert.equal(await page.locator('input[name=who][value=passphrase]').count(), 0)
+diff --git a/website/assets/app/accounts.mjs b/website/assets/app/accounts.mjs
+index 0d144cbb6..a8368e66a 100644
+--- a/website/assets/app/accounts.mjs
++++ b/website/assets/app/accounts.mjs
+@@ -113,9 +113,9 @@ export function current({ local = globalThis.localStorage, session = globalThis.
+ }
+ 
+ /** A new identity, for this tab, with a name (#605: many identities, one per tab; its id is random and never made from a name or a mail, security). */
+-export function start(ends = 'never', { name = '', local = globalThis.localStorage, session = globalThis.sessionStorage, now = Date.now(), idb = globalThis.indexedDB } = {}) {
++export function start(ends = 'never', { name = '', unnamed = false, local = globalThis.localStorage, session = globalThis.sessionStorage, now = Date.now(), idb = globalThis.indexedDB } = {}) {
+     if (!['tab', 'day', 'never'].includes(ends)) throw new TypeError("ends is 'tab', 'day' or 'never'")
+-    const a = { id: newId(), name: fits(name), ends, made: new Date(now).toISOString(), until: ends === 'day' ? new Date(now + DAY).toISOString() : null }
++    const a = { id: newId(), name: fits(name), ends, made: new Date(now).toISOString(), until: ends === 'day' ? new Date(now + DAY).toISOString() : null, ...unnamed && { unnamed: true } }          // unnamed: the name was made up, and the person has not chosen one yet. rename() takes it off
+     session.removeItem(OUT); before(local, idb)
+     if (ends === 'tab') { session.setItem(TAB, JSON.stringify(a)); local.setItem(TABS, JSON.stringify({ ...read(local, TABS, {}), [a.id]: now })); return a }
+     sweep({ local, now }); session.removeItem(TAB)
+@@ -164,8 +164,8 @@ export function startNext(id, { local = globalThis.localStorage } = {}) {
+ /** The name of an identity, changed in place. */
+ export function rename(id, name, { local = globalThis.localStorage, session = globalThis.sessionStorage } = {}) {
+     const n = fits(name); if (!n) throw Object.assign(new Error('Type a name.'), { code: 'ENAME' })
+-    const tab = read(session, TAB, null); if (tab?.id === id) { session.setItem(TAB, JSON.stringify({ ...tab, name: n })); return n }
+-    local.setItem(ACCOUNTS, JSON.stringify(read(local, ACCOUNTS, []).map(a => a.id === id ? { ...a, name: n } : a))); return n
++    const tab = read(session, TAB, null); if (tab?.id === id) { session.setItem(TAB, JSON.stringify({ ...tab, name: n, unnamed: undefined })); return n }
++    local.setItem(ACCOUNTS, JSON.stringify(read(local, ACCOUNTS, []).map(a => a.id === id ? { ...a, name: n, unnamed: undefined } : a))); return n
+ }
+ 
+ export function end(id, { local = globalThis.localStorage, session = globalThis.sessionStorage, idb = globalThis.indexedDB } = {}) {
+diff --git a/website/assets/app/first-persona.mjs b/website/assets/app/first-persona.mjs
+index c3ea38b85..d221ad876 100644
+--- a/website/assets/app/first-persona.mjs
++++ b/website/assets/app/first-persona.mjs
+@@ -125,7 +125,7 @@ export async function keep() {
+     return navigator.locks.request(LOCK, async () => {
+         const A = await import('./accounts.mjs')
+         if (A.current() || kept) { kept = true; made = null; hide(); return A.current() }
+-        const now = made, a = A.start('never', { name: now.name })
++        const now = made, a = A.start('never', { name: now.name, unnamed: !NAME_FOR_THE_TAB })
+         try {
+             const api = await import('./api.js'); await api.rebind(); const send = await api.loadApi(), K = await import('./keystore.js'); K.reopen()
+             const out = K.leaves(), key = await send.keys.importPrivateKey(await send.keys.privateKeyPem(now.pair.privateKey), { extractable: out })
+diff --git a/website/assets/app/picture-file.js b/website/assets/app/picture-file.js
+index db5ceb167..603b11dc1 100644
+--- a/website/assets/app/picture-file.js
++++ b/website/assets/app/picture-file.js
+@@ -14,6 +14,7 @@ import { lockFile } from './lock.js'
+ import { orStop } from './wire.js'
+ import { whoLine } from './who.js'
+ import { styled } from './send-look.js'
++import { pictureSays } from './says-picture.js'
+ import { giveSteps, inChat, theirPage, sentIt, fileBox } from './after-steps.js'
+ import { makePicture, sizeFor, LIMITS } from '../secret/file-picture.mjs'
+ import { pictureCard, pictureAlt } from '../secret/file-picture-card.mjs'
+@@ -23,7 +24,7 @@ export const MOST = LIMITS.file, NAME = 'a-file-for-you.png'
+ /** For the card: as a person says it, 1.8 MB or 14 MB. */
+ const short = n => n < 1024 ? `${n} bytes` : n < 1000 * 1024 ? `${Math.ceil(n / 1024)} KB` : `${n < 10 * 1048576 ? (n / 1048576).toFixed(1).replace(/\.0$/, '') : Math.round(n / 1048576)} MB`
+ 
+-/** view: watch() of send.js, with step(name), made(fraction) and signal. Gives { png, alt, again(design) }: png is a File, and again() gives a new one with another design. */
++/** view: watch() of send.js, with step(name), made(fraction) and signal. Gives { png, alt, again(design), says }: png is a File, again() gives a new one with another design and with what stands on it now, and says is the row that decides that (#935): says.changed is for after(). */
+ export async function make({ send, file, how, view }) {
+     if (file.size > MOST) throw Object.assign(new Error(`This file is ${bytesLabel(file.size)}. A picture takes up to ${bytesLabel(MOST)}.`), { code: 'ELARGE' })
+     const title = document.querySelector('#stage-title'); if (title) title.textContent = 'Making the picture'          // nothing is sent: watch() of send.js says "Sending"
+@@ -35,9 +36,10 @@ export async function make({ send, file, how, view }) {
+         if (!made) throw Object.assign(new Error('Stopped. Nothing was made.'), { why: 'stopped' })
+         keyPart = send.secret.toText(made.data); key = made.key
+     }
++    const about = { changed: null, later: false }, says = await pictureSays({ file, size, drive: false, until: '', seed: '', plain: true, changed: soon => { if (about.changed) about.changed(soon); else about.later = true } }), lines = () => ({ size, opens: how.opens, says: says.lines({ opens: how.opens }) })
+     const at = sizeFor(new TextEncoder().encode(keyPart).length + locked.payload.length)
+-    const again = async (design, { signal, progress } = {}) => new File([await makePicture({ keyPart, payload: locked.payload, card: pictureCard({ width: at.width, look: design.look, size, opens: how.opens }), art: design.art(), signal, progress })], NAME, { type: 'image/png' })
+-    return { png: await again(DESIGNS[0], { signal: view.signal, progress: view.made }), alt: `The picture to send. ${pictureAlt({ size, opens: how.opens })}`, again, key }
++    const again = async (design, { signal, progress } = {}) => new File([await makePicture({ keyPart, payload: locked.payload, card: pictureCard({ width: at.width, look: design.look, ...lines() }), art: design.art(), signal, progress })], NAME, { type: 'image/png' })
++    return { png: await again(DESIGNS[0], { signal: view.signal, progress: view.made }), get alt() { return `The picture to send. ${pictureAlt(lines())}` }, again, key, says: Object.assign(about, { node: says.node }) }
+ }
+ 
+ /** make() and after(), and what send.js keeps of it: { heading, close, feed }. */
+@@ -92,7 +94,14 @@ export async function after({ box, file, how, made, look, again, called = { name
+         } catch (e) { status(did, e.name === 'AbortError' ? 'Nothing was shared.' : `Not ${by === 'copy' ? 'copied' : 'shared'}. Save the picture, and send it as a file.`, 'error') }
+     }
+     const shown = h('img', { src: url, alt: made.alt, id: 'file-picture', class: 'file-picture' }), note = h('p', { class: 'muted', id: 'picture-note' }), sized = () => { note.textContent = `The picture is ${bytesLabel(made.png.size)}. A chat that makes pictures smaller, or turns them into photos, loses the file. Nothing left this browser: no server has the file or its key.` }
+-    const other = made.again && designs(async d => { made.png = await made.again(d); const old = url; shown.src = chat.img.src = url = URL.createObjectURL(made.png); URL.revokeObjectURL(old); taken = false; sized(); status(did, ''); steps.to(1) })
++    let design = DESIGNS[0], drawing = 0, soon = 0
++    /** Drawn again, with another design or other words. Until it is there nothing can be taken: the picture of before may have a name on it that was just taken off. */
++    const redraw = async (d = design) => {
++        const mine = ++drawing, takes = () => box.querySelectorAll('#give-save, #give-copy, #give-share'); clearTimeout(soon); for (const b of takes()) b.disabled = true; shown.classList.add('making')
++        try { const png = await made.again(d); if (mine !== drawing) return; design = d; made.png = png; const old = url; shown.src = chat.img.src = url = URL.createObjectURL(png); URL.revokeObjectURL(old); shown.alt = made.alt; taken = false; sized(); status(did, ''); if (steps.now !== 1) steps.to(1) } finally { if (mine === drawing) { for (const b of takes()) b.disabled = false; shown.classList.remove('making') } }
++    }
++    const other = made.again && designs(redraw)
++    if (made.says) made.says.changed = now => { if (now) return void redraw().catch(() => {}); drawing++; for (const b of box.querySelectorAll('#give-save, #give-copy, #give-share')) b.disabled = true; clearTimeout(soon); soon = setTimeout(() => redraw().catch(() => {}), 700) }          // while a title is typed, only the last one is drawn
+     sized()
+     const buttons = row(button('Save the picture', () => give('save'), '', { id: 'give-save' })), asFile = h('p', { class: 'as-file', id: 'as-file' }, h('strong', {}, 'Send it as a file, not as a photo.'), ' A photo is made smaller, and then your file is gone. In a chat, look for "Document" or "File" where you attach something.')
+     // Many chats make a photo of a picture that is pasted or shared, and then the file in it is gone. So these two do not stand beside Save
+@@ -103,12 +112,12 @@ export async function after({ box, file, how, made, look, again, called = { name
+         row(button('Save the key picture', () => { saveAs(made.key.file, made.key.file.name, 'image/png'); keyTaken = true; status(did, '') }, 'secondary', { id: 'save-pair-key' }))) : ''
+     const who = made.key ? h('p', { class: 'sg-warn', id: 'pair-who' }, h('strong', {}, '1. In one chat: this picture, as a document.'), ' 2. In another chat: the key picture below. Each alone opens nothing. Whoever has both can open the file, so never send them together.') : how.opens === 'open' ? h('p', { class: 'sg-warn', id: 'anyone' }, h('strong', {}, 'Anyone who has this picture can open the file, for ever.'), ' It cannot be ended or taken back. Give it only to the right person.') : whoLine(how, 'picture')
+     const chat = inChat(url, NAME), yours = fileBox(file, [['Where it is', 'In the picture, encrypted'], ['Size', bytesLabel(file.size)]], note)
+-    if (made.key) { steps.fill(1, 'Save this picture, for one chat', shown, buttons, asFile, did, others); steps.fill(2, 'Send the key picture in another chat', keyBox, sentOne) }
+-    else { steps.fill(1, 'Save the picture', shown, buttons, asFile, did, others); steps.fill(2, 'Send it as a file, not as a photo', chat.node, h('p', { id: 'as-document' }, 'Attach it with "Document" or "File", and not with "Photo".'), sentOne) }
++    if (made.key) { steps.fill(1, 'Save this picture, for one chat', shown, buttons, asFile, did, made.says?.node ?? '', others); steps.fill(2, 'Send the key picture in another chat', keyBox, sentOne) }
++    else { steps.fill(1, 'Save the picture', shown, buttons, asFile, did, made.says?.node ?? '', others); steps.fill(2, 'Send it as a file, not as a photo', chat.node, h('p', { id: 'as-document' }, 'Attach it with "Document" or "File", and not with "Photo".'), sentOne) }
+     steps.fill(3, 'They open it', theirPage(look, called.name), h('p', { id: 'opens-at' }, !called.one ? 'They give the picture to the page Open, in the browser that has their key. All of it opens there.' : how.opens === 'person' ? 'They give the picture to the page Open, in the browser that has their key. The file opens there.' : 'They give the picture to the page Open, and the file opens there. They need no account.'), turn)
+     box.replaceChildren(h('div', { class: 'sent-top' }, look || '', h('div', {}, heading, h('p', { id: 'sent-name' }, h('strong', {}, called.name), ' ', h('span', {}, !called.one ? 'are encrypted, and in this picture.' : 'is encrypted, and in this picture.')))),
+         steps.node, again, h('div', { class: 'after-two' }, h('section', { class: 'after-box', id: 'result-main' }, h('h3', {}, 'Who can open it'), who, other || ''), yours.node))
+-    steps.to(1)
++    steps.to(1); if (made.says?.later) made.says.changed(true)          // the length of a film came while the picture was made
+     askFirst(heading, () => taken && keyTaken)          // a picture that nobody took is nowhere else
+-    return { heading, close() { yours.close(); URL.revokeObjectURL(url); if (keyUrl) URL.revokeObjectURL(keyUrl) } }
++    return { heading, close() { clearTimeout(soon); drawing++; yours.close(); URL.revokeObjectURL(url); if (keyUrl) URL.revokeObjectURL(keyUrl) } }
+ }
+diff --git a/website/assets/app/says-picture.js b/website/assets/app/says-picture.js
+index 61289d259..2ed84c59a 100644
+--- a/website/assets/app/says-picture.js
++++ b/website/assets/app/says-picture.js
+@@ -1,7 +1,8 @@
+ /* says-picture.js: what stands on the picture of a file that was sent, and the sender decides it (Issues__Send #935). For hand-over.js: the lines, and the row of buttons under the picture.
+  * Everybody who sees the picture reads them, so each can be taken off, and the name of the file is never on it. What is on at first was decided by Dinis Cruz, 30 December 2026 ("Name on, can be removed"), and
+  * cl-1.security.semgrep: the kind, the name of the persona, the day, the size and the length. Off: the time and stills. For one person: only that it is for one person, and the day. Never the Google account.
+- * Nothing is stored, and nothing leaves the page. */
++ * Nothing is stored, and nothing leaves the page. plain: for a file inside the picture, with no account (picture-file.js), which has its own designs and no place for stills.
++ * A name that nobody chose ("You", or one that was made up and that the sender has not changed) is not a name to the one who gets it: it is not on the picture, and there is no button for it. */
+ import { h, button } from './ui.js'
+ import { accountNow } from './api.js'
+ import { mediaType, pictureType, ends } from './file-look.js'
+@@ -32,26 +33,26 @@ async function stillsOf(file) {
+ }
+ 
+ /** drive: it is kept in Google Drive. until: when it ends, or ''. seed: a text that belongs to this file, for its colours. changed(soon): something else has to stand on the picture. */
+-export async function pictureSays({ file, size, drive, until, seed, changed }) {
+-    const head = new Uint8Array(await file.slice(0, 64).arrayBuffer().catch(() => new ArrayBuffer(0))), thing = thingOf(head, file.name), at = new Date(), me = accountNow()?.name ?? ''
++export async function pictureSays({ file, size, drive, until, seed, changed, plain = false }) {
++    const head = new Uint8Array(await file.slice(0, 64).arrayBuffer().catch(() => new ArrayBuffer(0))), thing = thingOf(head, file.name), at = new Date(), own = accountNow(), me = own && !own.unnamed && own.name !== 'You' ? own.name : ''
+     const on = { name: null, day: true, time: false, size: true, stills: false }; let title = '', dress = [...seed].reduce((n, c) => n * 31 + c.charCodeAt(0) >>> 0, 7), length = '', stills = null, one = null
+     const isOn = k => k === 'name' ? !!me && (on.name ?? !one) : on[k]
+     const flip = (k, text, before) => button(text, async () => { const now = !isOn(k); if (now && before) { chips[k].disabled = true; const ok = await before(); chips[k].disabled = false; if (!ok) { chips[k].hidden = true; return } } on[k] = now; draw(); changed(true) }, 'chip', { id: `says-${k}` })
+     const chips = { name: flip('name', 'Your name'), day: flip('day', 'The day'), time: flip('time', 'The time'), size: flip('size', 'The size'), stills: flip('stills', 'Stills', async () => stills ??= await stillsOf(file)) }
+     const words = h('input', { type: 'text', id: 'says-title', maxlength: String(LONG), autocomplete: 'off', oninput: () => { title = words.value.replace(/\s+/g, ' ').trim(); changed(false) } })
+-    const node = h('fieldset', { class: 'says-picture', id: 'says-picture' }, h('legend', {}, 'What stands on the picture'), h('label', { for: 'says-title' }, 'A title'), words, h('p', { class: 'chips' }, ...Object.values(chips), button('Another colour', () => { dress++; changed(true) }, 'chip', { id: 'says-colour' })), h('p', { class: 'muted' }, 'Everybody who sees the picture can read it.'))
+-    function draw() { for (const [k, b] of Object.entries(chips)) b.setAttribute('aria-pressed', isOn(k)); chips.name.hidden = !me; chips.size.hidden = !!one; if (one || thing !== 'film') chips.stills.hidden = true; else if (stills !== null || !on.stills) chips.stills.hidden = false }
++    const node = h('fieldset', { class: 'says-picture', id: 'says-picture' }, h('legend', {}, 'What stands on the picture'), h('label', { for: 'says-title' }, 'A title'), words, h('p', { class: 'chips' }, ...Object.values(chips), plain ? '' : button('Another colour', () => { dress++; changed(true) }, 'chip', { id: 'says-colour' })), h('p', { class: 'muted' }, 'Everybody who sees the picture can read it.'))
++    function draw() { for (const [k, b] of Object.entries(chips)) b.setAttribute('aria-pressed', isOn(k)); chips.name.hidden = !me; chips.size.hidden = !!one; if (plain || one || thing !== 'film') chips.stills.hidden = true; else if (stills !== null || !on.stills) chips.stills.hidden = false }
+     if (thing === 'film' || thing === 'sound') secondsOf(file, thing === 'film' ? 'video' : 'audio').then(s => { if (s >= 1) { length = clock(s); changed(true) } })
+     draw()
+     /** The card for this way to open it. how: from who.js. agent: the name of a test agent, whose key everybody has. */
+-    function card({ opens, agent = '' }) {
++    function linesFor({ opens, agent = '' }) {
+         const person = opens === 'person'; if (person !== one) { one = person; draw() }
+         const lang = document.documentElement.lang === 'en' ? 'en-GB' : document.documentElement.lang, when = [isOn('day') && at.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), isOn('time') && at.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })].filter(Boolean).join(', ')
+-        const lines = { thing: person ? 'person' : thing, dress, title, what: WHAT[person ? 'person' : thing], from: isOn('name') ? me : '', when, facts: person || !on.size ? '' : [thing === 'report' && ends(file.name).toUpperCase(), size].filter(Boolean).join(', '), length: person ? '' : length,
++        return { thing: person ? 'person' : thing, dress, title, what: WHAT[person ? 'person' : thing], from: isOn('name') ? me : '', when, facts: person || !on.size ? '' : [thing === 'report' && ends(file.name).toUpperCase(), size].filter(Boolean).join(', '), length: person ? '' : length,
+             stills: !person && thing === 'film' && on.stills ? stills : null, drive,
+             place: agent ? `For ${agent}, a test agent. Everybody can open it.` : drive ? 'In Google Drive, encrypted' : `At Send, encrypted. ${until}`,
+             open: person ? agent ? 'Open this picture at send.sgit.ai' : 'Only their own key opens it, at send.sgit.ai' : opens === 'passphrase' ? 'Open it at send.sgit.ai. It asks for the words' : 'Anyone with this picture can open it, at send.sgit.ai' }
+-        return insideCard({ name: 'send-file.png', until, lines, id: JSON.stringify({ ...lines, stills: !!lines.stills }) })
+     }
+-    return { node, card }
++    const card = how => { const lines = linesFor(how); return insideCard({ name: 'send-file.png', until, lines, id: JSON.stringify({ ...lines, stills: !!lines.stills }) }) }
++    return { node, card, lines: linesFor }
+ }
+diff --git a/website/assets/secret/file-picture-card.mjs b/website/assets/secret/file-picture-card.mjs
+index 9b113396e..980818e65 100644
+--- a/website/assets/secret/file-picture-card.mjs
++++ b/website/assets/secret/file-picture-card.mjs
+@@ -2,32 +2,34 @@
+  * who can open it, where to open it, and how to pass it on. Never the name of the file. It carries nothing: all eight bits of its
+  * dots are drawing, so its letters are sharp. Drawn on a canvas (or an OffscreenCanvas), and given back as rgb for makePixels.
+  *
+- *   card = pictureCard({ width: sizeFor(bytes).width, look: 'paper', size: '5 MB', opens: 'open' | 'passphrase' | 'person' | 'pair' }) -> { width, height, rgb } */
++ *   card = pictureCard({ width: sizeFor(bytes).width, look: 'paper', size: '5 MB', opens: 'open' | 'passphrase' | 'person' | 'pair' }) -> { width, height, rgb }
++ *   says: what the sender leaves on it (#935, says-picture.js): { title, what, from, when, facts, length }, each '' when it is off. Without says: "A file for you, 5 MB", as before. */
+ import { drawLogo, own } from './drawn/engine.mjs'
+ import { CARDS } from './file-picture-art.mjs'
+ import { cardHeight } from './file-picture.mjs'
+ 
+ /** All that the card says, in the order in which it is read. Three ways: six words (the default), one person's key, or anyone who has it, for ever. */
+-export function pictureWords({ size, opens }) {
+-    return own({
+-        title: `A file for you, ${size}`,
++export function pictureWords({ size, opens, says = null }) {
++    const s = says && own({ what: says.what, from: says.from ? `from ${says.from}` : '' }), what = s && [s.what, s.from].filter(Boolean).join(' ')          // the title that the sender typed is not given to own()
++    return { ...(s ? { title: says.title || what, under: [says.title && what, says.when, says.length, says.facts].filter(Boolean).join(', ') } : own({ title: `A file for you, ${size}` })), ...own({
+         who: opens === 'pair' ? 'It is encrypted. Its key is a second picture, sent another way.' : opens === 'person' ? 'It is encrypted for one person. Only their key opens it.' : opens === 'passphrase' ? 'It is encrypted. It asks for six words. The sender has them.' : 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back.',
+         how: 'Open this picture at send.sgit.ai',
+         pass: 'Send it as a file, not as a photo.',
+-    })
++    }) }
+ }
+ /** The same for somebody who cannot see it. */
+-export const pictureAlt = what => { const w = pictureWords(what); return `A file picture from SGit Send. ${w.title}. ${w.who} ${w.how}. ${w.pass} The drawing below is the file, encrypted.` }
++export const pictureAlt = what => { const w = pictureWords(what); return `A file picture from SGit Send. ${w.title}. ${w.under ? `${w.under}. ` : ''}${w.who} ${w.how}. ${w.pass} The drawing below is the file, encrypted.` }
+ 
+-export function pictureCard({ width = 1500, look = 'paper', size, opens = 'passphrase', canvas = null }) {
++export function pictureCard({ width = 1500, look = 'paper', size, opens = 'passphrase', says = null, canvas = null }) {
+     const H = cardHeight(width), c = canvas ?? (typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(width, H) : Object.assign(document.createElement('canvas'), { width, height: H }))
+     c.width = width; c.height = H
+-    const x = c.getContext('2d', { willReadFrequently: true }), K = CARDS[look] ?? CARDS.paper, w = pictureWords({ size, opens }), k = H / 560, left = 70 * k, room = width - 140 * k
++    const x = c.getContext('2d', { willReadFrequently: true }), K = CARDS[look] ?? CARDS.paper, w = pictureWords({ size, opens, says }), k = H / 560, left = 70 * k, room = width - 140 * k
+     const fit = (text, px, weight, family) => { let p = px; do { x.font = `${weight} ${Math.round(p * k)}px ${family}`; p -= 2 } while (x.measureText(text).width > room && p > 12); return x }
+     x.fillStyle = K.ground; x.fillRect(0, 0, width, H)
+     drawLogo(x, left, 56 * k, 1.75 * k, K.ink, K.two)
+-    x.fillStyle = K.ink; fit(w.title, 84, 700, 'Georgia, serif').fillText(w.title, left, 258 * k)
+-    x.fillStyle = K.soft; fit(w.who, 36, 400, 'Inter, Arial, sans-serif').fillText(w.who, left, 316 * k)
++    x.fillStyle = K.ink; fit(w.title, w.under ? 78 : 84, 700, 'Georgia, serif').fillText(w.title, left, (w.under ? 226 : 258) * k)
++    if (w.under) { x.fillStyle = K.ink; fit(w.under, 42, 600, 'Inter, Arial, sans-serif').fillText(w.under, left, 284 * k) }
++    x.fillStyle = K.soft; fit(w.who, 36, 400, 'Inter, Arial, sans-serif').fillText(w.who, left, (w.under ? 334 : 316) * k)
+     x.fillStyle = K.hi; fit(w.how, 44, 700, 'Inter, Arial, sans-serif').fillText(w.how, left, 398 * k)
+     x.fillStyle = K.band; x.beginPath(); x.roundRect(left, 430 * k, room, 88 * k, 18 * k); x.fill()
+     x.fillStyle = K.bandInk; fit(w.pass, 38, 700, 'Inter, Arial, sans-serif').fillText(w.pass, left + 28 * k, 487 * k)
