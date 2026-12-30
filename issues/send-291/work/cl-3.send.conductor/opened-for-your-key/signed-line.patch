@@ -1,0 +1,97 @@
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index 77ee99cce..2ff304045 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -248,7 +248,7 @@ for (const [lang, options] of [['English', {}], ['Portuguese', { locale: 'pt-PT'
+     })
+     await go(page, '/open/'); await page.setInputFiles('#open-picture', picture(Buffer.from(png), 'file.png'))
+     const line = page.locator('#signed-by[data-state=none]'); await line.waitFor({ timeout: WAIT })
+-    assert.equal(await line.innerText(), lang === 'English' ? 'Not signed: anybody who has your key card could have made this.' : pt('Not signed: anybody who has your key card could have made this.'))
++    assert.equal(await line.innerText(), lang === 'English' ? 'Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.' : pt('Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.'))
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ 
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index ec917e635..a5595d41a 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -196,7 +196,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         const a = await visitor(), ana = a.page; await toSend(ana); await ana.setInputFiles('#file', small); await ana.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await ana.check('input[name=via][value=picture]'); await ana.evaluate(() => { document.querySelector('#more').open = true }); await ana.check('input[name=who][value=person]'); await ana.setInputFiles('#their-picture', picture(card)); await ana.waitForSelector('#their-print', { timeout: WAIT }); await ana.click('#go'); await ana.waitForSelector('#file-picture', { timeout: WAIT }); const png = (await saved(ana, () => ana.click('#give-save'))).body
+         const w = await visitor(), q = w.page; await w.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } }); await go(q, '/login/'); await q.waitForFunction(() => /I have one already[\s\S]*From a file[\s\S]*From Google Drive/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); for (const words of ['I have one already', 'From a file', 'From Google Drive']) { assert.ok(part('move').includes(words), words); assert.ok(part('cleared').includes(words), words) }
+         await q.click('#preview-file'); await q.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await q.setInputFiles('#from-file-input', { name: file.name, mimeType: 'application/json', buffer: file.body }); await q.waitForSelector('#mine', { timeout: WAIT })
+-        await go(q, '/open/'); await q.setInputFiles('#open-picture', picture(png)); await says(q, '#signed-by', 'not-signed', 'Not signed: anybody who has your key card could have made this.'); assert.equal(await q.locator('a[href="/learn/problems/#not-signed"]').count(), 1, 'Open leads to it'); await q.waitForSelector('#save-file', { timeout: WAIT }); assert.equal(String((await saved(q, () => q.click('#save-file'))).body), String(small.buffer), 'in the other browser')
++        await go(q, '/open/'); await q.setInputFiles('#open-picture', picture(png)); await says(q, '#signed-by', 'not-signed', 'Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.'); assert.equal(await q.locator('a[href="/learn/problems/#not-signed"]').count(), 1, 'Open leads to it'); await q.waitForSelector('#save-file', { timeout: WAIT }); assert.equal(String((await saved(q, () => q.click('#save-file'))).body), String(small.buffer), 'in the other browser')
+         for (const x of [v, a, w]) { assert.deepEqual(x.faults, []); await x.context.close() }
+     })
+     test('Settings starts with the access key, and what is wrong is said beside the button that was pressed (issue 292)', async () => {
+diff --git a/tests/test_words.mjs b/tests/test_words.mjs
+index 72862c6bd..74892e43f 100644
+--- a/tests/test_words.mjs
++++ b/tests/test_words.mjs
+@@ -185,7 +185,7 @@ describe('words and files in one zip, for one person (#844)', () => {
+         await go(owner, '/open/'); await owner.waitForLoadState('networkidle'); await give(owner, 'drop', picture(pic, 'for-you.png'), 'main'); await owner.waitForSelector('#zip-words-text', { timeout: WAIT })
+         assert.equal(await owner.textContent('#zip-words-text'), text); assert.deepEqual((await owner.locator('.zip-files button strong').allTextContents()).sort(), ['list.txt', 'plan.txt'])
+         assert.ok(await owner.isVisible('#signed-by'), 'the line about who it is from stands above, as for the files')
+-        assert.equal(await owner.getAttribute('#signed-by', 'data-state'), 'none'); assert.equal(await owner.innerText('#signed-by'), 'Not signed: anybody who has your key card could have made this.', 'not a contact with a card: the key part is as before, and says so (#882)')
++        assert.equal(await owner.getAttribute('#signed-by', 'data-state'), 'none'); assert.equal(await owner.innerText('#signed-by'), 'Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.', 'not a contact with a card: the key part is as before, and says so (#882)')
+         const w = await visitor(), stranger = w.page; await go(stranger, '/open/'); await stranger.waitForLoadState('networkidle'); await give(stranger, 'drop', picture(pic, 'for-you.png'), 'main'); await stranger.waitForSelector('#no-key', { timeout: WAIT }); assert.equal(await stranger.locator('#zip-words').count(), 0, 'nobody else reads it')
+         assert.deepEqual([...a.faults, ...b.faults, ...w.faults], [])
+     })
+diff --git a/website/assets/app/open-file.js b/website/assets/app/open-file.js
+index 7932892e9..92877fc77 100644
+--- a/website/assets/app/open-file.js
++++ b/website/assets/app/open-file.js
+@@ -52,7 +52,7 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+                 const m = await import('./signed.js'), s = await m.checkFile(send, record, { stored: plain ? got.bytes : got.stored, name: got.filename, as: agent }); if (!current()) return          // plain: signed as it is, inside the seal of its picture (#882)
+                 if (s.state === 'bad') throw Object.assign(new Error(`This file is not shown. ${s.problem} Something was changed on its way: ask the sender for it again.`), { code: 'ESIGNED' })
+                 signed = m.fromLine(h, s, 'Your key opened it, in this browser. ', agent)
+-            } else if (unsigned && needsWho) signed = h('div', { id: 'signed-by', 'data-state': 'none', class: 'sg-warn' }, h('p', {}, h('strong', {}, 'Not signed: anybody who has your key card could have made this.')))          // a file inside a picture, for one person: what the page says is what is signed
++            } else if (unsigned && needsWho) signed = h('div', { id: 'signed-by', 'data-state': 'none', class: 'sg-warn' }, h('p', {}, h('strong', {}, 'Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.')))          // a file inside a picture, for one person: what the page says is what is signed
+             const name = plainName(got.filename), look = await lookAt(got.bytes, name, { forOne: needsWho || forPerson }),          // sealed for a person: a zip may hold their words (#844)
+                 demo = agent && await import('./as-agent.js')          // the two sides of a demo, only for a test agent
+             if (!current()) return look.close()
+diff --git a/website/lang/pt/open-file.json b/website/lang/pt/open-file.json
+index 0cde55085..755b99630 100644
+--- a/website/lang/pt/open-file.json
++++ b/website/lang/pt/open-file.json
+@@ -17,6 +17,7 @@
+  "Download, {}": "Descarregar, {}",
+  "Downloading": "A descarregar",
+  "Empty file": "Ficheiro vazio",
++ "Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.": "Encriptado para a tua chave, por isso só ela o podia abrir. Não está assinado, por isso não prova quem o enviou.",
+  "Excel sheet": "Folha Excel",
+  "GIF picture": "Imagem GIF",
+  "Getting it from the sender's Google Drive…": "A buscar ao Google Drive de quem enviou…",
+@@ -50,7 +51,6 @@
+  "MP4 movie": "Filme MP4",
+  "Markdown page": "Página Markdown",
+  "New badge:": "Novo distintivo:",
+- "Not signed: anybody who has your key card could have made this.": "Não assinado: qualquer pessoa que tenha o teu cartão com a chave podia ter feito isto.",
+  "Nothing is uploaded.": "Nada é enviado.",
+  "Now drop the picture with the key here": "Agora larga aqui a imagem com a chave",
+  "OGG sound": "Som OGG",
+diff --git a/website/lang/pt/problems-you.json b/website/lang/pt/problems-you.json
+index 044b2f026..7f8106fd2 100644
+--- a/website/lang/pt/problems-you.json
++++ b/website/lang/pt/problems-you.json
+@@ -1,6 +1,6 @@
+ {
++ "\"Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it.\"": "\"Encriptado para a tua chave, por isso só ela o podia abrir. Não está assinado, por isso não prova quem o enviou.\"",
+  "\"It says You.\" under the picture of your key, or a name that you did not choose.": "\"Diz You.\" por baixo da imagem da tua chave, ou um nome que não escolheste.",
+- "\"Not signed: anybody who has your key card could have made this.\"": "\"Não assinado: qualquer pessoa que tenha o teu cartão com a chave podia ter feito isto.\"",
+  ", and press \"Take it with you\". It saves a file.": ", e carrega em \"Levar comigo\". Fica guardado um ficheiro.",
+  ", type your name above the picture, and press \"Put my name on it\".": ", escreve o teu nome por cima da imagem, e carrega em \"Pôr o meu nome\".",
+  ". Under \"I have one already\", choose \"From a file\" or \"From Google Drive\". If you did neither, it is gone, and what was encrypted for its key stays encrypted.": ". Em \"Já tenho uma\", escolhe \"De um ficheiro\" ou \"Do Google Drive\". Se não fizeste nenhuma das duas coisas, perdeu-se, e o que foi encriptado para a chave dela continua encriptado.",
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index 003b1666a..79f146baf 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -183,7 +183,7 @@ If the key is gone and you have no backup, nothing can be done. Nobody can open
+ 
+ ### It says "Not signed" {#not-signed}
+ 
+-**You see:** "Not signed: anybody who has your key card could have made this."
++**You see:** "Encrypted for your key, so only it could open this. It is not signed, so it does not prove who sent it."
+ 
+ **Why:** it was encrypted for your key, and only you can open it. But your key card is no secret: you gave it away as a picture. Whoever has that picture can encrypt something for you. A signature would say which key made it, and this has none.
+ 
