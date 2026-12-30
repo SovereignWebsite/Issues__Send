@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-888**<br>
-> **[Comment on issue #888](https://github.com/SovereignWebsite/Issues__Send/issues/888)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-888/)
+> **[Comment on issue #888](https://github.com/SovereignWebsite/Issues__Send/issues/888)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-888/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 Dinis approved the new home page on 29 December 2026, in the session of cl-1.send.design (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57), with one condition: "just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on". Part of [send-496](../send-496/). The home page shows a quote as one of its nine examples. The nearest page is [send something to read](https://send.sgit.ai/use-cases/send-something-to-read/), and that one is about text.

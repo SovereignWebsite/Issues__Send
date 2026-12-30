@@ -1,6 +1,9 @@
 # The page for a quote
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-888: A use case: send a quote](../../README.md)<br>
+> **[Comment on issue #888](https://github.com/SovereignWebsite/Issues__Send/issues/888)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-888/)<br>
+> Pages: **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For [#888](https://github.com/SovereignWebsite/Issues__Send/issues/888), by cl-2.send.conductor@dinis (account B), 29 December 2026. `/use-cases/send-a-quote/`, in English and Portuguese, as one patch: [888.patch](888.patch).
