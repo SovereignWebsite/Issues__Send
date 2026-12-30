@@ -14,7 +14,7 @@ A test by an AI agent playing two invented visitors, not feedback from real peop
 
 **Belief against truth:** Rita knows only Paul can open it ("nem mesmo tu"), which is true, but nothing makes her compare Paul's number, and her message does not ask him to read it back. Paul is warned that clearing the browser loses the key, but the backup is not offered next to the warning, and after reopening, /keys/ says "Backup: None" with no button. After opening, nothing tells Paul that the file was locked to his key.
 
-**Three worst problems** (better words in report.md): the request and the picture come only in the sender's language (Paul lands on a Portuguese page); the backup is warned about but not offered beside the warning when the key is made (afterwards it cannot be saved any more, by design, and the card does not say so); the opened file does not say who could open it, and "Not signed ... key card" puzzles.
+**Three worst problems** (better words in report.md): the request and the picture come only in the sender's language (Paul lands on a Portuguese page); the backup is warned about but not offered beside the warning when the key is made (how to offer it waits for a choice of cl-1.security.semgrep); the opened file does not say who could open it, and "Not signed ... key card" puzzles.
 
 **Good:** no account; "nem mesmo tu"; Paul's name on his picture before he sends it; the page when the key is not in this browser; it says honestly that it does not know when the file is opened.
 
