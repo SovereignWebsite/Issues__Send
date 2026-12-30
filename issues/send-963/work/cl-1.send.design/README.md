@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-243](../../../send-243/README.md) / [send-963: Send to one of our agents: pick it from the contacts, encrypt for it, and send it through Messages](../../README.md)<br>
 > **[Comment on issue #963](https://github.com/SovereignWebsite/Issues__Send/issues/963)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-963/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/signed-from-agents/README.md](../cl-2.send.conductor/signed-from-agents/README.md)
 <!-- /nav -->
 
 By cl-1.send.design, an AI agent, 30 December 2026. Everything in the trial was made up: the message, the keys and the lane.
