@@ -1,0 +1,61 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 521b0f9..59b084d 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -184,4 +184,20 @@ const oneLine = async (page, at, name) => { for (const width of [320, 390, 520,
+     else if (name) assert.ok(await page.evaluate(() => { const a = document.querySelector('nav.site .sign'), r = document.createRange(), t = a.querySelector('span').lastChild, b = a.getBoundingClientRect(); r.setStart(t, 0); r.setEnd(t, 3); const n = r.getBoundingClientRect(); return n.width > 5 && n.left >= b.left - 1 && n.right <= b.right + 1 && n.top >= b.top - 1 && n.bottom <= b.bottom + 1 && b.right <= innerWidth }), `${at}: one sees the name ${name} at ${width}`)
+ } }
++test('Skills warns inside the Test agents link while its destination is English only (#581)', { skip: skip('list') }, async () => {
++    const { english_only } = JSON.parse(await readFile(path.join(ROOT, 'website/lang/pt/settings.json'), 'utf8'))
++    const v = await visitor({ javaScriptEnabled: false })
++    try {
++        await v.page.goto(origin + '/pt/')
++        const agents = v.page.locator('nav.site a.sl[href="/pt/use/agents/"]')
++        assert.equal(await agents.count(), 1)
++        assert.equal(await agents.locator('.en-only').count(), 0)
++        if (!('/test-agents/' in PAGES.pages)) {
++            const link = v.page.locator('nav.site a.sl[href="/test-agents/"]')
++            assert.equal(await link.count(), 1)
++            assert.equal(await link.getAttribute('hreflang'), 'en')
++            assert.equal(await link.locator('.en-only').textContent(), english_only)
++        }
++    } finally { await v.context.close() }
++})
+ test('a page with an address of its own: whole without JavaScript too, its links stay in the language, and a search engine finds both', { skip: skip('list') }, async () => {
+     for (const at of WHOLE) {
+diff --git a/tools/lang.py b/tools/lang.py
+index e2828b0..1557e35 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -107,5 +107,5 @@ def page_in(code, url, text, root=ROOT):
+     site = read(root / 'website/site.json')
+     settings, have, host = read(folder(root) / code / 'settings.json'), files(code, root), site['host']; turn = translator({en: to for f in of(pages(root)[url], have) for en, to in have[f].items()})
+-    theirs = Texts(theirs_of(root)); at, out, english = [], [], []          # english: an <a> in the main part that leads to a page with no version in this language (Issues__Send #617)
++    theirs = Texts(theirs_of(root)); at, out, english = [], [], []          # english: an <a> that leads to a page with no version in this language (Issues__Send #617)
+     def said_(s, quote=False):
+         t = tidy(html.unescape(s)); to = turn(t) if t else None
+@@ -123,6 +123,9 @@ def page_in(code, url, text, root=ROOT):
+         if m[1]:
+             while at and at.pop()[0] != tag: pass
++            if tag == 'a' and english and english[-1][0] == len(at):
++                _, menu = english.pop()
++                hint = f' <span class="en-only">{html.escape(settings["english_only"])}</span>'
++                piece = hint + piece if menu else piece + hint          # keep a menu item's hint inside its clickable row
+             out.append(piece)
+-            if tag == "a" and english and english[-1] == len(at): english.pop(); out.append(f' <span class="en-only">{html.escape(settings["english_only"])}</span>')          # the reader knows before the press that the page is in English
+             continue
+         a = dict((k, v) for k, v in re.findall(r'([\w:-]+)(?:="([^"]*)")?', piece[len(m[0]):])); skip = bool(at and at[-1][1]) or theirs.leave(tag, a)
+@@ -137,6 +140,11 @@ def page_in(code, url, text, root=ROOT):
+             if tag == 'a':
+                 href = re.search(r'\shref="(/[^"?#]*)', piece)
+-                if href and href[1].endswith('/') and href[1] not in whole(root) and href[1] not in pages(root) and any(t in ('main', 'footer') for t, _ in at) and settings.get('english_only'):
+-                    piece = piece[:-1] + ' hreflang="en">' if 'hreflang=' not in piece else piece; english.append(len(at))          # its words stay; after it, the hint (#617)
++                menu = ('sl' in (a.get('class') or '').split() and 'data-designs' not in a
++                        and 'hreflang' not in a and href and not href[1].startswith('//') and any(t == 'nav' for t, _ in at))
++                if (href and href[1].endswith('/') and settings.get('english_only')
++                        and (menu or any(t in ('main', 'footer') for t, _ in at))
++                        and href[1] not in whole(root) and href[1] not in pages(root)):
++                    piece = piece[:-1] + ' hreflang="en">' if 'hreflang=' not in piece else piece
++                    english.append((len(at), menu))
+                 piece = re.sub(r'(\shref=)"(/[^"]*)"', link, piece)
+         if tag == 'html': piece = re.sub(r'lang="[^"]*"', f'lang="{settings["code"]}"', piece)
