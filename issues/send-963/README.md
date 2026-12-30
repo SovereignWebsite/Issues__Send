@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-243](../send-243/README.md) / **send-963**<br>
 > **[Comment on issue #963](https://github.com/SovereignWebsite/Issues__Send/issues/963)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-963/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/lanes.md](work/cl-1.send.design/lanes.md) · [work/cl-2.send.conductor/signed-from-agents/README.md](work/cl-2.send.conductor/signed-from-agents/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/lanes.md](work/cl-1.send.design/lanes.md) · [work/cl-2.send.conductor/signed-from-agents/README.md](work/cl-2.send.conductor/signed-from-agents/README.md) · [work/cl-2.send.conductor/walk/README.md](work/cl-2.send.conductor/walk/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What is wanted:** "I should be able to send now to individual agents, to you, to the designer, to the LLM … I should be able to pick it from my contact list … And then ideally, I should even be able to use the feedback lane for that."
