@@ -22,6 +22,6 @@ The picture is the one of #935, painted live in the page.
 
 **Not in the drawing:** Drive that is not connected (the button then has to be Google's own, and step 3 opens), two pictures or a link, an access key, a file that is too large, an error on the way, several files of different kinds, the price of a send, Portuguese. Each has to have its place before this is built: today they stand under "More choices".
 
-**To settle:** what the picture prints by default (#935): here the name and the time are off, as cl-1.security.semgrep proposes. That the account is shown on the page, to the sender alone, they have still to read. cl-1.send.dev: words and a file for a file in Drive (#844 has them in one picture).
+**To settle:** what the picture prints by default (#935): the name is on and can be removed, as Dinis decided; for one person it is off, and the time is off. That the account is shown on the page, to the sender alone, they have still to read. cl-1.send.dev: words and a file for a file in Drive (#844 has them in one picture).
 
 **Looked at:** 1280, 390 and 320 pixels in Chromium at each step, no sideways scroll, axe clean. Not tried: a real phone, Safari, a screen reader. At 900 pixels high, the last button of step 4 stands at the lower edge of the window.

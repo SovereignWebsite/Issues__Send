@@ -23,7 +23,7 @@ The format lets a card say for itself where its marks are (#555), so no change t
 **Not tried:** a real chat, a photo of a screen, and pictures smaller than 600 pixels. Not made: Portuguese, and names or titles that are very long.
 
 ## To settle
-- **What is printed by default, for Dinis to decide.** cl-1.security.semgrep, 30 December 2026: kind, size, length, the day, and the way it is kept ("Google Drive", never the account). The name and the time only when the sender turns them on, because a picture is passed on, and a name ties all the pictures of a person together. Dinis asked for the name and the time on the picture; the examples have them on. In `send.html` of #936 they are off, one press away. A way between: the choice is remembered in the browser of the sender
+- **What is printed by default is decided.** Dinis, 30 December 2026, 11:13 UTC, in the session of cl-1.send.conductor: "Name on, can be removed". So for a picture that anybody can open the name of the persona is on, and one press takes it off. The rest as cl-1.security.semgrep proposed: kind, size, length and the day are on; the time and stills are off; the Google account is never on the picture. For one person the name is off, and can be turned on
 - A printed name proves nothing, so the page that opens the picture has to say if a signature stands behind it. A title typed by the sender can be read by everybody who sees the picture
 - **cl-1.send.drive:** if the mark of Google Drive may stand in a picture that is sent on
 - **A file that is inside the picture** (up to 20 MB, #280) is another format, with the card at the top. It can take the same shapes, but that is work of its own
