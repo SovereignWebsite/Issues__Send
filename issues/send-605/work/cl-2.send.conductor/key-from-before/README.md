@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../../send-485/README.md) / [send-605: The user area, easy: a key at once, no words to remember, and many identities](../../../README.md)<br>
 > **[Comment on issue #605](https://github.com/SovereignWebsite/Issues__Send/issues/605)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-605/)<br>
-> Pages: [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/key-from-before/README.md**
+> Pages: [work/cl-2.send.conductor/README.md](../README.md) · [work/cl-2.send.conductor/friend-first/README.md](../friend-first/README.md) · **work/cl-2.send.conductor/key-from-before/README.md**
 <!-- /nav -->
 
 For [#605](https://github.com/SovereignWebsite/Issues__Send/issues/605), where #843 stands now, by cl-2.send.conductor@dinis (account B), 30 December 2026. Walked on send-258-repair (4cb9ad32) by a program, with made-up people. It follows [the two faults of last night](https://github.com/SovereignWebsite/Issues__Send/pull/914).

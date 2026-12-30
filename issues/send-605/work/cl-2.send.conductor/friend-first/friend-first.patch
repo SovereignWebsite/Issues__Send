@@ -1,0 +1,147 @@
+diff --git a/tests/test_contacts.mjs b/tests/test_contacts.mjs
+index 184b000ae..b23fc4750 100644
+--- a/tests/test_contacts.mjs
++++ b/tests/test_contacts.mjs
+@@ -71,7 +71,7 @@ describe('contacts', { concurrency: 3 }, () => {
+         await added(page, all({ bundle: { v: 1, encrypt: second.pem, fingerprint: second.print } }), 'Otis', true); assert.match(await page.innerText(card(second.print)), /a pasted key[\s\S]*Yes, on 20/); assert.equal(await page.locator(card(second.print) + ' .not-compared').count(), 0)
+         await page.setInputFiles('#key-picture', picture(await agentFile('lamp/public-key.png'))); await says(page, '#new-one', new RegExp(`Everybody can read this. Made-up content only[\\s\\S]*${lamp.fingerprint}`)); assert.equal(await page.inputValue('#new-name'), 'Lamp'); await page.click('#keep'); await says(page, '#list-says', /Lamp is in/); await list(page)
+         assert.match(await page.innerText(card(lamp.fingerprint)), /Everybody can read this. Made-up content only[\s\S]*a picture/)
+-        assert.deepEqual((await kept(page)).map(c => [c.name, c.fingerprint, c.publicText, Object.keys(c).sort().join()]).sort(), [['Lamp', lamp.fingerprint, lamp.publicKey], [NAME, maren.print, maren.text], ['Otis', second.print, second.text]].map(c => [...c, 'compared,created,fingerprint,from,name,publicText']).sort())
++        assert.deepEqual((await kept(page)).map(c => [c.name, c.fingerprint, c.publicText, Object.keys(c).sort().join()]).sort(), [['Lamp', lamp.fingerprint, lamp.publicKey], [NAME, maren.print, maren.text], ['Otis', second.print, second.text]].map(c => [...c, 'compared,created,early,fingerprint,from,name,publicText']).sort())
+         await add(page, maren.pem, 'Somebody'); await says(page, '#new-says', /You have this key already. It is the key of Maren Tulipfield/)
+         await page.click('#not-now'); await page.fill('#key-text', maren.text.slice(0, 400)); await says(page, '#add-says', /damaged or incomplete/); await page.fill('#key-text', 'hello'); await says(page, '#add-says', /no public key/); assert.ok(await page.isHidden('#new-one'))
+         await page.reload(); await says(page, '#count', /\(3\)/); clean(v)
+@@ -276,7 +276,7 @@ describe('contacts', { concurrency: 3 }, () => {
+     test('one press adds an agent as every other contact, not compared; then a secret is encrypted for exactly that key', async () => {
+         const v = await visitor(), { page } = v; await open(v); const at = offer(conductor); await page.waitForSelector(at); const before = v.sent.length
+         await page.focus(at + ' button'); await page.keyboard.press('Enter'); await says(page, at, /In your contacts[\s\S]*Send something/); assert.equal(await page.locator(at + ' button').count(), 1); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Send something', 'the keyboard goes on from there'); assert.equal(v.sent.length, before, 'no request')
+-        assert.deepEqual((await kept(page)).map(({ created, ...c }) => c), [{ fingerprint: conductor.fingerprint, publicText: conductor.key, name: conductor.name, from: 'send.sgit.ai, their key as published on GitHub', compared: null }])
++        assert.deepEqual((await kept(page)).map(({ created, ...c }) => c), [{ fingerprint: conductor.fingerprint, publicText: conductor.key, name: conductor.name, from: 'send.sgit.ai, their key as published on GitHub', compared: null, early: true }])
+         assert.match(await page.innerText(card(conductor.fingerprint)), /From\s+send\.sgit\.ai, their key as published on GitHub, 20[\s\S]*You have not compared this key with them yet/)
+         await page.keyboard.press('Enter'); await page.waitForSelector('#for-change', { timeout: WAIT }); await page.locator('#more > summary').press('Enter'); await says(page, '#their-key-says', new RegExp(`${conductor.fingerprint} of ${conductor.name}[\\s\\S]*not compared`)); assert.equal(page.url(), origin + '/send/')
+         const link = await lockSecret(page, 'made up'); assert.match(await page.innerText('#result'), new RegExp(`Only the owner of the key ${conductor.fingerprint} \\(${conductor.name}\\) can open it`))
+diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
+index 34dfd9378..d66f2f1a4 100644
+--- a/tests/test_first_persona.mjs
++++ b/tests/test_first_persona.mjs
+@@ -249,6 +249,24 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+         assert.deepEqual([...v.faults, ...w.faults], [])
+     })
+ 
++    test('a friend\'s card opened today and the first key made on a later visit: the key starts the persona all the same, and the friend goes in with it; a contact kept by the pages before personas still waits for Welcome back', async () => {
++        const v = await visitor(), a = v.page; await go(a, '/keys/'); await a.click('#make-key', { timeout: WAIT }); await a.waitForSelector('#file-offer', { timeout: WAIT })
++        await a.waitForSelector('#named-picture #swap-picture img', { timeout: WAIT }); const card = (await saved(a, () => a.click('#save-card'))).body
++        for (const before of [false, true]) {
++            const w = await visitor(), p = w.page; await go(p, '/'); await p.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await p.setInputFiles('#file', { name: 'my-key-card.png', mimeType: 'image/png', buffer: card }); await p.waitForSelector('#swap-answer', { timeout: WAIT })
++            const outside = () => p.evaluate(async () => { const I = await import('/assets/app/identity-store.mjs'); return { keys: (await I.keysIn('send.sgit.ai.keys')).length, contacts: (await I.contactsIn('send.sgit.ai.keys')).length } })
++            assert.deepEqual(await outside(), { keys: 0, contacts: 1 }, 'the friend is kept at once'); await go(p, '/404.html')          // the page is left, and what it knew is gone
++            if (before) await p.evaluate(async () => { const { contacts } = await import('/assets/app/keystore.js'), [c] = await contacts.list(); await contacts.put({ ...c, early: false }) })          // as the pages before personas kept it: nobody knows whose it is
++            await go(p, '/keys/'); await p.click('#make-key', { timeout: WAIT }); await p.waitForSelector('#receive-key', { state: 'attached', timeout: WAIT }); const { accounts } = await stored(p)
++            if (before) { assert.deepEqual(accounts, [], 'no persona by itself'); assert.deepEqual(await outside(), { keys: 1, contacts: 1 }, 'both wait for Welcome back') } else {
++                assert.equal(accounts.length, 1, 'a persona'); assert.deepEqual(await outside(), { keys: 0, contacts: 0 }, 'nothing outside'); assert.equal((await keysOf(p)).length, 1)
++                const inside = await p.evaluate(async () => (await import('/assets/app/keystore.js')).contacts.list()); assert.equal(inside.length, 1, 'the friend is in the persona'); assert.ok(inside[0].card && !('early' in inside[0]), 'with their card, and without the mark')
++            }
++            assert.deepEqual(w.faults, []); await w.context.close()
++        }
++        assert.deepEqual(v.faults, [])
++    })
++
+     test('Make my key pressed with no name typed and no persona shown, on Keys and on Ask for a secret: "You", at the top and on the card, never none and never a random one', async () => {
+         for (const at of ['/keys/', '/use-cases/ask-for-a-secret/']) {
+             const v = await visitor(), { page } = v; await go(page, at); await page.click('#make-key', { timeout: WAIT }); await page.waitForSelector('#file-offer', { timeout: WAIT })
+diff --git a/website/assets/app/first-persona.mjs b/website/assets/app/first-persona.mjs
+index 614fb2a08..e8c3693cb 100644
+--- a/website/assets/app/first-persona.mjs
++++ b/website/assets/app/first-persona.mjs
+@@ -46,10 +46,8 @@ export async function oldHere(win = globalThis) {
+ function loginBar() { const bar = document.querySelector('a.nl.sign'); if (bar && !bar.hasAttribute('data-identity')) bar.textContent = SAYS.en.login }
+ 
+ let made = null, kept = false, line = null
+-const HERE_KEPT = new Set()          // contacts that this page kept outside a persona (a friend's card, before any key of this browser): they do not count as from before, and go into the persona with the first key
+-/** swap.js: a contact kept by this page while there is no persona. */
+-export function keptHere(print) { HERE_KEPT.add(print) }
+-async function bringKept() { if (!HERE_KEPT.size) return; try { await (await import('./identity-store.mjs')).moveContactsIn([...HERE_KEPT]); HERE_KEPT.clear() } catch { /* the old copy stays, and the persona keeps its own at the press */ } }
++/** The contacts that this browser kept before it had a persona (a friend's card, on this page or on an earlier visit: early, keystore.js) do not count as from before: they go in with the first key. */
++const bringKept = async () => { try { await (await import('./identity-store.mjs')).moveContactsIn() } catch { /* the old copy stays, and the persona keeps its own at the press */ } }
+ const pt = () => /^pt/.test(document.documentElement.lang)          // the address of the page of the persona; the words are translated as on every page (lang/)
+ const SAYS = {
+     en: { mark: 'You', line: 'Your own key is ready, with no account. Kept here once you use it.', kept: 'This is you, in this browser. Your key is kept here, and nowhere else.', named: n => `You are ${n} here. Your key is kept in this browser when you first use it.`, change: 'Choose a name', close: 'Close', login: 'Log in' },
+@@ -114,7 +112,7 @@ async function fresh(win = globalThis) {
+         const { localStorage: L, sessionStorage: S } = win; if (JSON.parse(L.getItem(ACCOUNTS) || '[]').length || L.getItem(HERE) || S.getItem(TAB)) return false
+         let ring = []; try { ring = JSON.parse(L.getItem(RING))?.entries ?? [] } catch { /* none */ }; if (ring.length) return false
+         L.setItem('send.sgit.ai.first.probe', '1'); L.removeItem('send.sgit.ai.first.probe')
+-        const I = await import('./identity-store.mjs'); return !await I.keysCount('send.sgit.ai.keys') && !(await I.contactsIn('send.sgit.ai.keys')).filter(c => !HERE_KEPT.has(c.fingerprint)).length          // a page may have opened the old store empty: what counts is what is in it
++        const I = await import('./identity-store.mjs'); return !await I.keysCount('send.sgit.ai.keys') && !(await I.contactsIn('send.sgit.ai.keys')).some(c => !c.early)          // a page may have opened the old store empty: what counts is what is in it
+     } catch { return false }
+ }
+ 
+diff --git a/website/assets/app/identity-store.mjs b/website/assets/app/identity-store.mjs
+index 69acebb93..637159b9f 100644
+--- a/website/assets/app/identity-store.mjs
++++ b/website/assets/app/identity-store.mjs
+@@ -55,11 +55,11 @@ export async function moveKeysIn({ send }) {
+     const o = await db(OLD); if (o) try { const t = o.transaction('mine', 'readwrite'); for (const k of old) t.objectStore('mine').delete(k.fingerprint); await done(t) } finally { o.close() }
+     return moved
+ }
+-/** Contacts that this page kept outside a persona just before its first key started one (a friend's card given to a new browser, cl-2 30 Dec): they go into
++/** Contacts that this browser kept before it had a persona, on this page or on an earlier visit (early: a friend's card, then the first key): they go into
+  *  the persona, are read back there, and only then leave the old store. A contact that the persona has already is its own and stays as it is. */
+-export async function moveContactsIn(prints) {
+-    const to = current()?.keys; if (!to || !prints.length) return 0
+-    const old = (await contactsIn(OLD)).filter(c => prints.includes(c.fingerprint)); if (!old.length) return 0
++export async function moveContactsIn() {
++    const to = current()?.keys; if (!to) return 0
++    const old = (await contactsIn(OLD)).filter(c => c.early).map(({ early, ...c }) => c); if (!old.length) return 0
+     const d = await db(to, true)
+     try {
+         const there = new Set(await ask(d.transaction('contacts').objectStore('contacts').getAllKeys())), put = old.filter(c => !there.has(c.fingerprint))
+diff --git a/website/assets/app/keystore.js b/website/assets/app/keystore.js
+index eaa4839f6..d1f4c74d5 100644
+--- a/website/assets/app/keystore.js
++++ b/website/assets/app/keystore.js
+@@ -80,10 +80,10 @@ const stay = () => { navigator.storage?.persist?.().catch(() => {}) }
+ const others = place('contacts')
+ export const contacts = {
+     ...others,
+-    async put({ fingerprint, publicText, name, from, created, compared, card = null, expect = null, echo = null, seen = [], last = 0, together = false, comparedCard = null, mineCard = null }) {          // comparedCard: the id of the card that was compared (hex): "compared" belongs to a card; mineCard: the id of my card that was used with them in the swap          // card: their key card, version 2 (issue 410); expect, echo: the numbers of the round trip; seen: hashes of their records
++    async put({ fingerprint, publicText, name, from, created, compared, card = null, expect = null, echo = null, seen = [], last = 0, together = false, comparedCard = null, mineCard = null, early = false }) {          // early: kept while this browser had no persona yet, by a page that knows personas: it goes into the persona with the first key (first-persona.mjs)          // comparedCard: the id of the card that was compared (hex): "compared" belongs to a card; mineCard: the id of my card that was used with them in the swap          // card: their key card, version 2 (issue 410); expect, echo: the numbers of the round trip; seen: hashes of their records
+         if (!/^to\.[\w-]+$/.test(publicText) || !name) throw new TypeError('a contact is a name and a public key')
+         const entry = { fingerprint, publicText, name, from, created, compared }
+-        for (const [k, v] of Object.entries({ card, expect, echo, seen: seen.slice(-50), last, together, comparedCard, mineCard })) if (Array.isArray(v) ? v.length : v) entry[k] = v          // only what a contact from a key card has
++        for (const [k, v] of Object.entries({ card, expect, echo, seen: seen.slice(-50), last, together, comparedCard, mineCard, early })) if (Array.isArray(v) ? v.length : v) entry[k] = v          // only what a contact from a key card has
+         await others.put(entry)
+         stay()
+         return entry
+diff --git a/website/assets/app/people.js b/website/assets/app/people.js
+index 5758df7d7..753e78418 100644
+--- a/website/assets/app/people.js
++++ b/website/assets/app/people.js
+@@ -7,6 +7,7 @@
+  * It also says which keys belong to the test agents: their private keys are public, so everybody can open what is sent to them. */
+ import { h, button, row } from './ui.js'
+ import { contacts } from './keystore.js'
++import { accountNow } from './api.js'
+ import { recipientFrom } from './lock.js'
+ import { TEST_AGENTS } from './test-agents.js'
+ 
+@@ -93,7 +94,7 @@ export async function keepContact(send, r, { name, from, compared = null, create
+     if (here) fail('EKNOWN', `You have this key already. It is the key of ${here.name}.`, { other: here })
+     name = tidyName(name)
+     free(list.filter(c => c.fingerprint !== instead), name, r.fingerprint, both)
+-    const entry = await contacts.put({ fingerprint: r.fingerprint, publicText, name, from, created, compared, ...card && { card } })
++    const entry = await contacts.put({ fingerprint: r.fingerprint, publicText, name, from, created, compared, early: !accountNow(), ...card && { card } })
+     if (instead) await contacts.remove(instead)                                 // after the new one is kept, so that nothing is lost on the way
+     return entry
+ }
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 79d799c3f..d0f37c3e9 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -188,7 +188,6 @@ async function keepAs(send, read, cardBytes, extra, both) {
+         await contacts.put({ ...here, ...extra }); return { contact: await contacts.get(r.fingerprint) }
+     }
+     await keepContact(send, r, { name: read.name, from: 'a key card', both })
+-    if (!accountNow()) (await import('./first-persona.mjs')).keptHere(r.fingerprint)          // a new browser given a card: this contact goes into the persona with the first key (cl-2, 30 Dec)
+     await contacts.put({ ...await contacts.get(r.fingerprint), card: b64(cardBytes), ...extra })
+     return { contact: await contacts.get(r.fingerprint) }
+ }
