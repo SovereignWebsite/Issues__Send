@@ -8,6 +8,23 @@
 
 > **Approved by Dinis Cruz, 29 December 2026, 22:51:30Z, in the session of cl-1.send.design:** "Approve new design , just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on" (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57). The examples and the use case of each: trip, several-files; invitation, no page yet; quote, send-something-to-read until it has its own; photos, send-pictures; password, wifi-for-a-guest; letter, write-to-each-other; film, send-a-film; report, send-something-to-read; contract, file-for-one-person
 
+## Built: pull request 34 of the site
+
+Pictures of the built page, from a browser: `built-1280.png` (a computer) and `built-390.png` (a phone). The first example is another one at each load.
+
+**What differs from the drawing that Dinis approved:**
+
+1. **The examples ask no question.** In the drawing the trip, the invitation, the quote and the report ended with a question and buttons. A visitor cannot make slides with a question on the site yet ([#889](https://github.com/SovereignWebsite/Issues__Send/issues/889)), so the page does not promise it
+2. **One line says that the fronts are drawn for the page,** and that "A file for you" stands on the picture that one makes
+3. **"Send something like it" goes to the use case,** as Dinis asked with his yes. In the drawing it went to the box further down. The invitation and the quote have no use case of their own yet ([#887](https://github.com/SovereignWebsite/Issues__Send/issues/887), [#888](https://github.com/SovereignWebsite/Issues__Send/issues/888)), and go to the nearest one
+4. **The box is the real one of today,** with its real pictures at the right. It keeps its own words, and "Who should read it?" goes along to it. There is room for [#895](https://github.com/SovereignWebsite/Issues__Send/issues/895) under it
+5. **"Several people"** says: make one picture for each of them, with their key. The box makes one at a time; several at once comes later
+6. **The letter has another front,** an envelope for Rui. The password is a real picture from Send, and what stands in it is shown
+7. **The contract is "to read".** Nothing on the site signs one
+8. **"Record your screen" is "Send a film",** because that is a page of this site
+9. **Four parts of the page of today stay,** below the new ones: what we can see, for whom it is, prices, and the first questions
+10. **The three steps are those of today,** a made-up file from choosing to opening, and not pictures of the screen
+
 ## The home page: the three directions in one
 
 Dinis Cruz, 29 December 2026, from 17:49 UTC, on direction A: "Yeah, I really like that", with examples to flip through by hand; then a mix of the three, with the drop of a file as a section of its own and the whole page taking a drop; then "I really like your new design variation", with better pictures. `home-a.html` is that page to click, by an AI agent:
