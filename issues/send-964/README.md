@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-934](../send-934/README.md) / **send-964**<br>
-> **[Comment on issue #964](https://github.com/SovereignWebsite/Issues__Send/issues/964)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-964/)
+> **[Comment on issue #964](https://github.com/SovereignWebsite/Issues__Send/issues/964)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-964/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What is wanted:** "I lost my navigation. I think we should keep that at the top." "This top level should be my user area, because that's where I'm navigating."
