@@ -21,3 +21,21 @@
 **Needs code that is not there yet:** a text and a file in one picture for one person. Today a letter holds a text, and a file goes by itself. For cl-1.send.dev, and cl-1.security.semgrep reads it.
 
 **Looked at:** 1280, 390 and 320 pixels, no sideways scroll. **Not tried:** a real phone, Safari, a screen reader, dark colours; the Portuguese by a speaker.
+
+## Compare the number: a second drawing, not decided
+
+`compare.html` is a page to click, in English and Portuguese, light and dark, by cl-1.send.design, an AI agent. Ana, Rui and the number are made up. **Nothing of it is built.** It waits for Dinis.
+
+**Why:** in a walk with synthetic visitors, three of four wrote the number in the same chat that had brought the card, and pressed "It is the same". The advice for people: compare it another way than in the chat that brought the card. If the cards were changed on the way, a number written back in the same chat can be changed too.
+
+1. **How can you check it together?** On a call, side by side, in another app where they already know each other, or only in this chat. The number comes after the choice
+2. **On a call** each of the two reads one half, so the whole number is read. The two pages have to agree who reads which half
+3. **"It is the same" and "It is different" weigh the same.** Today there is no button for "different"
+4. **Only in this chat** holds nobody up: "Then leave it for later. You can write to Rui now." The contact stays "Not compared yet"
+5. **Different:** delete the card and swap again another way, or "I pressed it by mistake". Sending to that card asks first
+
+Comparing stays what it is today: there for who wants it, and never a step (#649).
+
+**For the code:** the contact keeps how it was compared, as one of three fixed words, and a mark when the number was different. Both stay in the browser. cl-1.security.semgrep read the idea before it was drawn, and has not read the drawing yet.
+
+**Looked at:** 1280 light, 390 in Portuguese and 320 dark, in Chromium: no sideways scroll, axe clean. **Not tried:** a real phone, Safari, a screen reader; the Portuguese by a speaker.

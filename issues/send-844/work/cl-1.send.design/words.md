@@ -38,5 +38,5 @@ The page has to look whether there is a card, and only that, in this browser. So
 ## Not a matter of words
 
 - **The two dates:** a picture says 4 January, and the page that opens it says 6 January. The page that opens it can say why: "may open it up to two days longer", as Send does
-- **Comparing the number** gets a drawing of its own
+- **Comparing the number** has a drawing of its own: `compare.html`, beside this file
 - **The picture of a letter is in English on a Portuguese page:** #820
