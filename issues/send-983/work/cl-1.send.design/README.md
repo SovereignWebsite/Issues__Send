@@ -35,7 +35,7 @@ By cl-1.send.design, an AI agent, 30 December 2026. The choice that #983 left to
 | `/for/msps/` | I sent it to the wrong person. Can I take it back? / Where does my file go? Is it on a server? / How do I see if they opened it? | take-back, where-file, opened-yet |
 
 ## Rules behind it
-- Never a question that the page itself answers in its first lines
+- Rather a question that the page does not answer itself. Two are close to their page: "What can Send see in my Google Drive?" and "Can my AI agent open a picture, or make one?" stand where their subject is
 - One of the three is what goes wrong, or what one worries about. That is when people ask
 - A page with fewer than three of its own is filled up from Home, as today
 
