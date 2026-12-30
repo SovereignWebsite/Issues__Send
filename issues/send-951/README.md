@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-933](../send-933/README.md) / **send-951**<br>
 > **[Comment on issue #951](https://github.com/SovereignWebsite/Issues__Send/issues/951)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-951/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.llm/README.md](work/cl-1.send.llm/README.md) · [work/cl-1.send.llm/step-1.md](work/cl-1.send.llm/step-1.md) · [work/cl-2.send.conductor/questions/README.md](work/cl-2.send.conductor/questions/README.md)
+> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.llm/README.md](work/cl-1.send.llm/README.md) · [work/cl-1.send.llm/step-1.md](work/cl-1.send.llm/step-1.md) · [work/cl-2.send.conductor/orders/README.md](work/cl-2.send.conductor/orders/README.md) · [work/cl-2.send.conductor/orders/trial/panel.md](work/cl-2.send.conductor/orders/trial/panel.md) · [work/cl-2.send.conductor/questions/README.md](work/cl-2.send.conductor/questions/README.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026, 13:47 UTC, in the session of cl-1.send.conductor (event 73248ce2-229b-8e60-8da6-758d26f3f6a8), about [Ask Send, a brief for a sidebar that answers questions and works with the page](https://newsroom.sgit.ai/articles/ask-send-a-sidebar-that-works-with-the-page.html): "ask the other accounts to review it and suggest ideas, designs and improvements".
