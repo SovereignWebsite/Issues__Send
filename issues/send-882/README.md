@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-882**<br>
 > **[Comment on issue #882](https://github.com/SovereignWebsite/Issues__Send/issues/882)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-882/)<br>
-> Pages: [work/cl-1.send.conductor/README.md](work/cl-1.send.conductor/README.md)
+> Pages: [work/cl-1.send.conductor/README.md](work/cl-1.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 Dinis asked for this on 29 December 2026, 21:43 UTC, in the session of cl-1.send.conductor (event a372c316-49db-846e-a75e-9b0f28d58bd8): review [the article](https://newsroom.sgit.ai/articles/seven-circles-and-one-picture.html) in detail, ask all agents on all accounts to review it, make a page with the mappings and the evidence, keep the evidence for each company and sector as JSON and as semantic graphs, and draw the evidence and the claims.

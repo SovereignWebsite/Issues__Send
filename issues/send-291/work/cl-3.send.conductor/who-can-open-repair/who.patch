@@ -1,0 +1,374 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index d2f68e891..bb9b4a3b7 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -116,7 +116,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     test('between agents: a person encrypts something for Crumb and sees it opened, and the warning is there before', async () => {
+         const v = await visitor(), { page } = v; await go(page, at('between-agents')); await says(page, '#their-key-says', /Everybody can read this\. Made-up content only/); assert.equal(await page.locator('#open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+         for (const decided of ['#their-key', '#contact-row', '#no-contacts', '#their-picture-button', '#keep-them']) assert.ok(await page.isHidden(decided), decided + ' is decided')
+-        await page.fill('#secret-text', 'tulip-ladder-42 <b>x</b>'); await result(page); await page.click('#open-as'); await says(page, '#agent-text', /tulip-ladder-42 <b>x<\/b>/); await says(page, '#others-side', /cannot read it/); await quiet(v, 'tulip-ladder-42')
++        await page.fill('#secret-text', 'tulip-ladder-42 <b>x</b>'); await result(page); await page.click('#open-as'); await says(page, '#agent-text', /tulip-ladder-42 <b>x<\/b>/); await says(page, '#others-side', /They can read it too\. The key of a test agent is public/); await quiet(v, 'tulip-ladder-42')
+         await page.click('#again'); assert.equal(await page.locator('#agent-text, #open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+     })
+     test('where it is narrow, "Save the picture" stays in sight when the picture is copied and step 1 is folded: for a person who wants the file too, and for a script, however quick the copy was (#839)', async () => {
+diff --git a/tests/test_demo.mjs b/tests/test_demo.mjs
+index 2ef1c55e4..0796b4ef4 100644
+--- a/tests/test_demo.mjs
++++ b/tests/test_demo.mjs
+@@ -22,7 +22,7 @@ const oneGlance = async page => { await page.waitForTimeout(300); assert.ok(awai
+ describe('/send/ and a use case', { concurrency: 2, skip: skip('send') }, () => {
+     for (const [i, agent] of agents.entries()) test(`a secret for ${agent.name} opens beside what others have, with one press and one browser`, async () => {
+         const v = await visitor(i ? {} : PHONE), { page } = v; await toAgent(page, agent); await lockSecret(page, TEXT)
+-        await says(page, '#others-side', /They cannot read it\. All they have is the picture/); assert.equal(await page.locator('#others-side canvas').count(), 1); assert.equal(loaded(v), 0, 'the keys load only after the press')
++        await says(page, '#others-side', /They can read it too\. The key of a test agent is public/); assert.match(await page.innerText('#side-others'), /Everybody else\s+has the key too/); assert.doesNotMatch(await page.innerText('main'), /cannot read it/, 'a test agent: nothing says it cannot be read (#950)'); assert.match(await page.innerText('#goes'), /is a test agent, and its key is public: everybody can read it/); assert.equal(await page.locator('#others-side canvas').count(), 1); assert.equal(loaded(v), 0, 'the keys load only after the press')
+         const go = page.locator('#open-as'); assert.equal(await go.innerText(), `Open it as ${agent.name}`); await go.click(); await page.waitForSelector('#agent-text', { timeout: WAIT }); await oneGlance(page)
+         assert.equal(await page.innerText('#agent-text'), TEXT); await says(page, '#agent-side', /Read from the picture/); assert.equal(await page.evaluate(() => document.activeElement.id), 'agent-text'); assert.equal(loaded(v), 1); await look(page, 'demo-send-' + agent.id)
+         assert.deepEqual(await kept(page), [], 'the key is not kept'); assert.deepEqual(v.faults, []); await v.context.close()
+@@ -33,7 +33,7 @@ describe('/send/ and a use case', { concurrency: 2, skip: skip('send') }, () =>
+         await page.click('#open-as'); await says(page, '#agent-text', /Bread at noon/); assert.deepEqual(v.faults, [])
+     })
+     test('a file: its name and what is in it on one side, an encrypted file on the other, and no download is counted', async () => {
+-        const v = await visitor({ token: true }), { page } = v; await sendFile(page, { name: 'menu <b>.txt', mimeType: 'text/plain', buffer: Buffer.from(TEXT) }); await says(page, '#others-side', /cannot open it[\s\S]*Not its name/); assert.ok(!(await page.innerText('#others-side')).includes('menu'))
++        const v = await visitor({ token: true }), { page } = v; await sendFile(page, { name: 'menu <b>.txt', mimeType: 'text/plain', buffer: Buffer.from(TEXT) }); await says(page, '#others-side', /They can open it too\. The key of a test agent is public\.[\s\S]*Not its name/); assert.doesNotMatch(await page.innerText('#others-side'), /cannot/); assert.ok(!(await page.innerText('#others-side')).includes('menu'))
+         const before = v.sent.length; await page.click('#open-as'); await says(page, '#agent-side', /menu <b>\.txt[\s\S]*Bread at noon/); await oneGlance(page); const got = await saved(page, () => page.click('#save-agent-file')); assert.equal(String(got.body), TEXT)
+         assert.ok(v.sent.slice(before).filter(r => !r.includes(' blob:')).every(r => KEYS.test(r)), 'only the keys were asked for'); await look(page, 'demo-file')
+         await page.click('#again'); await sendFile(page, { name: 'photo.webp', mimeType: 'image/webp', buffer: await readFile(path.join(ROOT, 'website/assets/designs/1.webp')) }); await page.click('#open-as'); await page.waitForSelector('.agent-picture', { timeout: WAIT }); assert.deepEqual(v.faults, [])
+@@ -47,7 +47,7 @@ describe('/open/', { concurrency: 2, skip: skip('open') }, () => {
+         const a = await visitor(); await toAgent(a.page, crumb); const text = await lockSecret(a.page, TEXT), { body } = await saved(a.page, () => a.page.click('#save-picture'))
+         for (const way of ['picture', 'text']) {
+             const v = await visitor(way === 'text' ? PHONE : {}), { page } = v; if (way === 'text') await openText(page, text); else { await toOpen(page); await give(page, 'drop', picture(body)) }
+-            await page.waitForSelector('#open-as', { timeout: WAIT }); assert.equal(loaded(v), 0); await says(page, '#others-side', /cannot read it/); assert.equal(await page.locator('#backup-file').count(), 0, 'a test agent has no backup'); await look(page, 'demo-asks-' + way); await page.click('#open-as'); await page.waitForSelector('#reveal', { timeout: WAIT }); assert.match(await page.innerText('#open-box'), /The key of Crumb opened it, a test agent\. Everybody has that key/)
++            await page.waitForSelector('#open-as', { timeout: WAIT }); assert.equal(loaded(v), 0); await says(page, '#others-side', /can read it too/); assert.doesNotMatch(await page.innerText('#others-side'), /cannot/); assert.equal(await page.locator('#backup-file').count(), 0, 'a test agent has no backup'); await look(page, 'demo-asks-' + way); await page.click('#open-as'); await page.waitForSelector('#reveal', { timeout: WAIT }); assert.match(await page.innerText('#open-box'), /The key of Crumb opened it, a test agent\. Everybody has that key/)
+             assert.equal(await page.innerText('#secret-text'), TEXT); await page.click('#reveal'); assert.equal(await page.innerText('#secret-text'), 'Hidden'); await look(page, 'demo-open-' + way); await page.click('#close-secret'); assert.ok(!(await page.innerText('main')).includes(TEXT))
+             assert.deepEqual(await kept(page), []); assert.deepEqual(v.faults, []); await v.context.close()
+         }
+diff --git a/tests/test_pictures.mjs b/tests/test_pictures.mjs
+index 16b5a6d3a..6e5918ed1 100644
+--- a/tests/test_pictures.mjs
++++ b/tests/test_pictures.mjs
+@@ -35,7 +35,7 @@ async function owner() {
+ /** Fills in the form of /send/, up to the button. Gives the words of the passphrase, or null. */
+ async function fill(page, opens, text = TEXT) {
+     await asSecret(page); await page.fill('#secret-text', text); await choice(page, `input[name=who][value=${opens}]`)      // under "More choices" (#385)
+-    if (opens === 'person') { await page.fill('#their-key', me.publicText); await says(page, '#their-key-says', new RegExp(me.print)) }
++    if (opens === 'person') { await page.fill('#their-key', me.publicText); await says(page, '#their-key-says', new RegExp(me.print)); assert.match(await page.innerText('#goes'), /The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it\./, 'a real person\'s key: the chat cannot read it, and the page says so (#950)') }
+     return opens === 'passphrase' ? page.inputValue('#phrase') : null
+ }
+ /** Makes a secret on /send/: { text, png, words }. */
+diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
+index 05dac3aa0..287607512 100644
+--- a/tests/test_secret.mjs
++++ b/tests/test_secret.mjs
+@@ -554,9 +554,9 @@ describe('the page: what it says, refuses and forgets, and old links', { concurr
+         { const [warn, take] = await a.page.evaluate(() => ['#lock-off', '#ways'].map(q => document.querySelector(q).getBoundingClientRect())); assert.ok(warn.bottom <= take.top, 'who can read it stands before the buttons that take the picture') }
+         assert.match(await a.page.innerText('#lock-off'), says); const seven = await a.page.innerText('#lock-off'); await more(a.page); await a.page.getByLabel('30 days', { exact: true }).check(); assert.match(await a.page.innerText('#lock-off'), says); assert.notEqual(await a.page.innerText('#lock-off'), seven, 'the day follows the choice')
+         await a.page.fill('#secret', 'tulip-ladder-42'); const png = await save(a.page)
+-        assert.match(await a.page.innerText('#send-open'), /This picture is the secret, with its key/); assert.ok(await a.page.isHidden('#say')); assert.equal(await a.page.locator('#lock-it').count(), 0)
++        assert.match(await a.page.innerText('#send-open'), /This picture is the secret, with its key\. Anyone who has it can read it\. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups\.$/); assert.ok(await a.page.isVisible('#send-open')); assert.ok(await a.page.isHidden('#say')); assert.equal(await a.page.locator('#lock-it').count(), 0)
+         await b.page.goto(base); await choose(b.page, png); await on(b.page, 'read')
+-        assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42'); assert.equal(await b.page.innerText('#read-open'), 'Anyone else who has this picture can read it too.'); assert.ok(await b.page.isVisible('#given'))
++        assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42'); assert.equal(await b.page.innerText('#read-open'), 'Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.'); assert.ok(await b.page.isVisible('#read-open')); assert.doesNotMatch(await body(b.page), /service that carrie[sd] (the picture|it) keeps it encrypted, and cannot read it|They cannot read it/, 'an open picture: nothing says the chat cannot read it (#950)'); assert.ok(await b.page.isVisible('#given'))
+         await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); assert.ok(!(await body(b.page)).includes('tulip')); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42')
+         await clean(b, 'tulip-ladder-42', 's.E')
+     })
+@@ -991,7 +991,7 @@ describe('given: a picture from another window, and what one sees then (issue 40
+         await letGo(b, data, async () => { await b.page.waitForSelector('body.dropping'); assert.match(await b.page.evaluate(() => getComputedStyle(document.body, '::after').content), /Drop the picture here/) })
+         await on(b.page, 'read'); await shows(b.page, TEXT); assert.ok(await b.page.isVisible('#given')); assert.equal(await b.page.locator('.h-hand:visible').count(), 0); assert.equal(await b.page.locator('body.dropping').count(), 0)
+         if (!AWAY) { const p = await b.page.locator('#given').boundingBox(), t = await b.page.locator('#read-text').boundingBox(); assert.ok(p.x + p.width < t.x && p.height > 500 && p.y >= 0 && p.y + p.height <= 800 && t.y + t.height < 800, JSON.stringify([p, t])) }
+-        assert.match(await b.page.innerText('#read'), /Anyone else who has this picture can read it too\. Not sure who it is from\?/); await b.page.click('#hide'); assert.ok(!(await body(b.page)).includes('tulip')); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), TEXT)
++        assert.match(await b.page.innerText('#read'), /Anyone else who has this picture can read it too\. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups\. Not sure who it is from\?/); await b.page.click('#hide'); assert.ok(!(await body(b.page)).includes('tulip')); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), TEXT)
+         await clean(b, TEXT); await b.page.evaluate(() => dispatchEvent(new Event('pagehide'))); assert.equal(await b.page.evaluate(() => document.getElementById('given').width), 0)
+     })
+     test('each part of what is dragged is enough by itself: the file, the picture in the HTML, its address in this browser, and the encrypted text', async () => {
+diff --git a/tests/test_who_reads.mjs b/tests/test_who_reads.mjs
+index 0dca8c7ad..2c6e23b74 100644
+--- a/tests/test_who_reads.mjs
++++ b/tests/test_who_reads.mjs
+@@ -28,3 +28,9 @@ test('no page tells somebody to say six words for what they send: old pictures w
+     for (const f of files) assert.doesNotMatch(read(f), /say the (words that open it|passphrase)|the words that open it on a call|A file inside a picture asks for six words/i, f)
+ })
+ function words() { const dir = path.join(import.meta.dirname, '../website/lang/pt'); return readdirSync(dir).filter(f => f.endsWith('.json')).flatMap(f => Object.entries(JSON.parse(readFileSync(path.join(dir, f), 'utf8')))) }
++test('the drawings of a picture for one key say that only their key opens it, and none says "whoever has this" (Issues__Send #950)', () => {
++    for (const page of ['use-cases/for-one-person', 'use-cases/ask-for-a-secret', 'use-cases/between-agents', 'use-cases/brief-a-board']) for (const lang of ['', 'pt/']) {
++        const f = `${lang}${page}/index.html`, html = read(f); assert.ok(!html.includes('Whoever has this can read it.'), `${f}: a drawing says whoever has it can read it`)
++        if (!lang) assert.ok(html.includes('For one person. Only their key opens it.'), `${f}: the drawing says who opens it`)
++    }
++})
+diff --git a/tools/groups/draw.mjs b/tools/groups/draw.mjs
+index 34ffe23c8..29d60a9e3 100644
+--- a/tools/groups/draw.mjs
++++ b/tools/groups/draw.mjs
+@@ -26,8 +26,8 @@ export function sealed(title = 'A secret for you', who = 'Whoever has this can r
+   return `<rect width="160" height="200" fill="${C[0]}"/><circle cx="80" cy="100" r="69" fill="#33244F"/>${[[10, 41], [150, 41], [150, 160], [10, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="none" stroke="${C[3]}" stroke-width="1.200"/><circle cx="${x}" cy="${y}" r="1.600" fill="${C[2]}"/>`).join('')}${ring(76, ` stroke="${C[2]}" stroke-width=".700"`, C[0])}${ring(37, '', '#443366')}<circle cx="80" cy="100" r="30.500" fill="${C[2]}"/><g transform="rotate(-18.300 80 100)" fill="none" stroke-width="5"><path d="M53 86q27 14 54 0M52 106q28 14 56 0" stroke="${C[3]}"/><path d="M50 96q30 14 60 0M58 118q22 10 44 0" stroke="#D99A78"/></g>${Object.entries(by).map(([c, p]) => `<path fill="${c}" d="${p.join('')}"/>`).join('')}<text x="10" y="21" font-size="12.500" font-weight="800" fill="#fff">${title}</text><text x="10" y="31" font-size="6.500" fill="#D3E0E7">${who}</text>${C.map((c, i) => `<rect x="${10 + i * 11}" y="170" width="7" height="7" rx="1.500" fill="${c}" stroke="${C[3]}" stroke-width=".700"/>`).join('')}<text x="58" y="176" font-size="6" fill="#fff">The ring is the message.</text><text x="10" y="189" font-size="7.500" font-weight="800" fill="${C[2]}">${how}</text>`;
+ }
+ // A small card, 150 x 196, in one brand. One with a secret in it is a drawing that carries the data.
+-export function card(x, y, rot, k, b, title = 'A file for you') {
+-  if (title === 'A secret for you') { const id = `c${++uid}`; return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><rect x="3" y="7" width="150" height="188" rx="12" fill="#04101C" opacity=".35"/><clipPath id="${id}"><rect width="160" height="200" rx="13"/></clipPath><g transform="scale(.9375)" clip-path="url(#${id})">${sealed()}</g></g>`; }
++export function card(x, y, rot, k, b, title = 'A file for you', who) {
++  if (title === 'A secret for you') { const id = `c${++uid}`; return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><rect x="3" y="7" width="150" height="188" rx="12" fill="#04101C" opacity=".35"/><clipPath id="${id}"><rect width="160" height="200" rx="13"/></clipPath><g transform="scale(.9375)" clip-path="url(#${id})">${sealed(undefined, who)}</g></g>`; }
+   const id = `c${++uid}`, f = b.serif ? ' style="font-family:Georgia,serif"' : '';
+   return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><rect x="3" y="7" width="150" height="196" rx="14" fill="#04101C" opacity=".35"/><clipPath id="${id}"><rect width="150" height="196" rx="14"/></clipPath><g clip-path="url(#${id})"><rect width="150" height="196" fill="#fff"/><rect width="150" height="92" fill="${b.sky}"/><circle cx="98" cy="58" r="13" fill="${b.sun}"/><path fill="${b.far}" d="M0 62q34-26 74-6t76-4v40H0z"/><path fill="${b.near}" d="M0 78q50-20 90-8t60-4v26H0z"/></g><text x="14" y="27" font-size="14" font-weight="800" fill="#fff" translate="no"${f}>${b.name}</text><text x="14" y="118" font-size="16" font-weight="800" fill="${b.ink}"${f}>${title}</text>${cells(14, 134, 20, 7, 6, 77, [b.sky, b.far, b.pop, b.near, '#E9E4DA'])}</g>`;
+ }
+diff --git a/tools/use-cases/draw.mjs b/tools/use-cases/draw.mjs
+index bc8645479..faf60d5a1 100644
+--- a/tools/use-cases/draw.mjs
++++ b/tools/use-cases/draw.mjs
+@@ -7,7 +7,8 @@ const arrow = (x, y, w = 40) => `<path d="M${x} ${y}h${w}m-10-10l11 10-11 10" fi
+ const says = (x, y, w, h, words, size = 17) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${G}"/><g font-weight="800" font-size="${size}" fill="${N}">${words.map((t, i) => `<text x="${x + 16}" y="${y + 28 + i * (size + 8)}">${t}</text>`).join('')}</g>`;
+ const paper = (x, y, w, h, small, big) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${P}"/><text x="${x + 16}" y="${y + 28}" font-size="14" fill="#4B5468">${small}</text><text x="${x + 16}" y="${y + 58}" font-size="18" font-weight="800" fill="${N}">${big}</text>`;
+ /** The picture, small: the ring in it is the locked secret. */
+-const box = (x, y) => card(x + 14, y - 12, -4, .6, BRANDS.send, 'A secret for you');
++const box = (x, y, who) => card(x + 14, y - 12, -4, .6, BRANDS.send, 'A secret for you', who);
++const boxFor = (x, y) => box(x, y, 'For one person. Only their key opens it.');          // a picture for one key says so, as the real one does (Issues__Send #950)
+ const cross = (x, y) => `<path d="M${x - 11} ${y - 11}l22 22m0-22l-22 22" stroke="${R}" stroke-width="7" stroke-linecap="round"/>`;
+ /** The picture goes to one person. */
+ const sent = (l) => step(l, `${card(44, 26, -5, .74, BRANDS.send, 'A secret for you')}${arrow(182, 116, 34)}${person(288, 182, P, 2.4)}`);
+@@ -45,15 +46,15 @@ export const STEPS = {
+   'send-a-password': (s) => says3(s, only('logins-words', 0), sent, only('logins-words', 3)),
+   'for-one-person': (s) => says3(s,
+     (l) => step(l, `${person(74, 178, G, 2.3)}${person(290, 178, P, 2.3)}${open(152, 84, 1.3)}${arrow(150, 178, 56)}`),
+-    (l) => step(l, `${paper(26, 72, 128, 78, 'Your secret', 'Door 2580')}${arrow(168, 112, 28)}${box(226, 62)}${lock(300, 112, 1.05)}`),
+-    (l) => step(l, `${box(128, 34)}${lock(202, 80, 1.05)}${person(64, 180, P, 2.2)}${key(96, 146, .8)}${person(296, 180, '#9DB4BE', 2.2)}${cross(296, 104)}`)),
++    (l) => step(l, `${paper(26, 72, 128, 78, 'Your secret', 'Door 2580')}${arrow(168, 112, 28)}${boxFor(226, 62)}${lock(300, 112, 1.05)}`),
++    (l) => step(l, `${boxFor(128, 34)}${lock(202, 80, 1.05)}${person(64, 180, P, 2.2)}${key(96, 146, .8)}${person(296, 180, '#9DB4BE', 2.2)}${cross(296, 104)}`)),
+   'ask-for-a-secret': (s) => says3(s,
+     (l) => step(l, `${person(66, 184, P, 2.1)}${key(98, 150, .8)}${says(118, 44, 214, 74, ['Send me the', 'password here.'], 19)}<path fill="${G}" d="M136 112l-26 26 46-22z"/>`),
+     only('logins-words', 0),
+-    (l) => step(l, `${box(28, 64)}${key(108, 118, 1)}${arrow(178, 108, 22)}${paper(216, 68, 126, 78, 'Only for you', 'Tulip-42')}`)),
++    (l) => step(l, `${boxFor(28, 64)}${key(108, 118, 1)}${arrow(178, 108, 22)}${paper(216, 68, 126, 78, 'Only for you', 'Tulip-42')}`)),
+   'brief-a-board': (s) => says3(s,          // four people, one picture each; who carries it cannot read it; two of four can open it
+     (l) => step(l, `${[52, 136, 222, 308].map((x, i) => person(x, 186, [G, P, A, '#9DB4BE'][i], 1.7)).join('')}${says(92, 34, 176, 56, ['One truth, four people'], 14)}`),
+-    (l) => step(l, `${person(70, 184, '#9DB4BE', 2.2)}${box(128, 40)}${lock(204, 84, 1.05)}${cross(96, 96)}${person(300, 184, P, 2.2)}${key(262, 138, .75)}`),
++    (l) => step(l, `${person(70, 184, '#9DB4BE', 2.2)}${boxFor(128, 40)}${lock(204, 84, 1.05)}${cross(96, 96)}${person(300, 184, P, 2.2)}${key(262, 138, .75)}`),
+     (l) => step(l, `<rect x="86" y="24" width="188" height="118" rx="10" fill="#0B2836" stroke="${P}" stroke-width="4"/>${cells(112, 44, 8, 8, 14, 8, SQ, .1)}${[60, 140, 220, 300].map((x, i) => person(x, 206, i % 2 ? '#9DB4BE' : G, 1.35)).join('')}${lock(160, 62, .95)}`)),
+   'send-a-film': (s) => says3(s,
+     (l) => step(l, film(96, 44)),
+@@ -93,7 +94,7 @@ export const STEPS = {
+     (l) => step(l, `${box(24, 70)}${arrow(112, 120, 30)}<rect x="154" y="20" width="128" height="200" rx="18" fill="${N}" stroke="${P}" stroke-width="4"/><rect x="164" y="40" width="108" height="148" rx="6" fill="${P}"/>${wifi(218, 96, .42)}<text x="174" y="128" font-size="11" fill="#4B5468">Harbour-Guest</text><text x="174" y="148" font-size="12" font-weight="800" fill="${N}">Seagull-Tea-7</text><rect x="174" y="158" width="50" height="20" rx="6" fill="${G}"/><text x="182" y="173" font-size="12" font-weight="800" fill="${N}">Copy</text>${person(314, 182, G, 2)}`)),
+   'between-agents': (s) => says3(s,
+     (l) => step(l, `${bot(290, 128, A, 1.15)}${bot(70, 128, G, 1.15)}${open(154, 58, 1.2)}<path d="M208 142h-54m10-10l-11 10 11 10" fill="none" stroke="${P}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
+-    (l) => step(l, `${bot(72, 128, G, 1.15)}${arrow(124, 112, 40)}${box(200, 62)}${lock(276, 112, 1.1)}`),
++    (l) => step(l, `${bot(72, 128, G, 1.15)}${arrow(124, 112, 40)}${boxFor(200, 62)}${lock(276, 112, 1.1)}`),
+     (l) => step(l, `${bot(78, 128, A, 1.15)}${key(124, 104, .95)}<rect x="206" y="50" width="130" height="116" rx="14" fill="${N}"/><g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#8FEBDC"><text x="222" y="80">log</text><text x="222" y="110" font-weight="700" fill="#fff">opened</text></g><path d="M222 134h70" stroke="#1F6A70" stroke-width="7" stroke-linecap="round"/>`)),
+ };
+ /** One small drawing for each case on /use-cases/. */
+@@ -107,7 +108,7 @@ export const SMALL = {
+   'send-a-film': (l) => STEPS['send-a-film'](['', '', ''])[2].replace('A drawing: .', l),
+   'send-something-to-read': (l) => STEPS['send-something-to-read'](['', '', ''])[0].replace('A drawing: .', l),
+   'send-pictures': (l) => STEPS['send-pictures'](['', '', ''])[2].replace('A drawing: .', l),
+-  'between-agents': (l) => step(l, `${bot(70, 128, G, 1.15)}${bot(290, 128, A, 1.15)}${box(128, 52)}${lock(204, 96, 1)}`),
++  'between-agents': (l) => step(l, `${bot(70, 128, G, 1.15)}${bot(290, 128, A, 1.15)}${boxFor(128, 52)}${lock(204, 96, 1)}`),
+   'wifi-for-a-guest': (l) => STEPS['wifi-for-a-guest'](['', '', ''])[0].replace('A drawing: .', l),
+   'login-for-a-client': only('logins-words', 3),
+   'file-for-one-person': (l) => step(l, `${sheet(58, 46, -5, 1.05)}${lock(126, 108, 1.1)}<path d="M184 116h42" stroke="${P}" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>${person(284, 172, P, 2.4)}${key(222, 146, .75)}`),
+diff --git a/website/assets/app/as-agent.js b/website/assets/app/as-agent.js
+index 1a3329a30..db36423ad 100644
+--- a/website/assets/app/as-agent.js
++++ b/website/assets/app/as-agent.js
+@@ -34,13 +34,13 @@ function icon(d) {
+ export const bothSides = (print, mine, others, noun = 'secret') => h('div', { class: 'demo', id: 'both-sides' },
+     h('div', { class: 'sides' },
+         h('section', { class: 'side side--key', 'aria-labelledby': 'side-agent' }, h('h3', { id: 'side-agent' }, icon(KEY), h('span', {}, `${testAgent(print)} `, h('small', {}, 'has the key'))), h('div', { id: 'agent-side' }, mine)),
+-        h('section', { class: 'side side--locked', 'aria-labelledby': 'side-others' }, h('h3', { id: 'side-others' }, icon(LOCK), h('span', {}, 'Everybody else ', h('small', {}, 'has no key'))), h('div', { id: 'others-side' }, others))),
++        h('section', { class: 'side side--locked', 'aria-labelledby': 'side-others' }, h('h3', { id: 'side-others' }, icon(LOCK), h('span', {}, 'Everybody else ', h('small', {}, 'has the key too'))), h('div', { id: 'others-side' }, others))),
+     h('p', { class: 'muted' }, `With a real person, only they have the key. ${testAgent(print)} is a `, h('a', { href: '/test-agents/', target: '_blank', rel: 'noopener' }, 'test agent'), `, and its key is public on purpose. So everybody can open this ${noun}: made-up content only.`))
+ 
+ const scrambled = locked => h('p', { class: 'scrambled', 'aria-hidden': 'true' }, locked.slice(0, 110) + '…')
+ /** What somebody without the key has of a secret: a piece of the locked text, as it is. */
+-export const onlyLocked = sealed => [h('p', {}, h('strong', {}, 'They cannot read it.'), ' All they have is this:'), scrambled(sealed)]
+-export const lockedFile = (size, bytes) => [h('p', {}, h('strong', {}, 'They cannot open it.')), h('p', {}, `All they see is an encrypted file${size ? ` of ${bytesLabel(size)}` : ''}. Not its name, and not what is in it.`), bytes && scrambled(btoa(String.fromCharCode(...bytes.slice(0, 90))))]
++export const onlyLocked = sealed => [h('p', {}, h('strong', {}, 'They can read it too.'), ' The key of a test agent is public. Without a key, all there is is this:'), scrambled(sealed)]
++export const lockedFile = (size, bytes) => [h('p', {}, h('strong', {}, 'They can open it too.'), ' The key of a test agent is public.'), h('p', {}, `Without a key, all one sees is an encrypted file${size ? ` of ${bytesLabel(size)}` : ''}. Not its name, and not what is in it.`), bytes && scrambled(btoa(String.fromCharCode(...bytes.slice(0, 90))))]
+ 
+ const text = (print, words) => h('pre', { id: 'agent-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': `What ${testAgent(print)} reads` }, words)
+ /** The two sides on /send/. The button first, and what opened takes its place. open: the key in, what the agent has out. */
+@@ -54,7 +54,7 @@ function demo(send, print, others, noun, open) {
+ export function demoSecret(send, print, sealed, made) {
+     const small = h('canvas', { class: 'small-picture', role: 'img', 'aria-label': 'The same picture, small' }), draw = () => { small.width = 240; small.height = Math.round(240 * made.canvas.height / made.canvas.width); const c = small.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(made.canvas, 0, 0, small.width, small.height) }
+     if (made.canvas) draw()
+-    const box = demo(send, print, made.canvas ? [small, h('p', {}, h('strong', {}, 'They cannot read it.'), ' All they have is the picture. We have not even that.')] : onlyLocked(sealed), 'secret', async privateKey => {
++    const box = demo(send, print, made.canvas ? [small, h('p', {}, h('strong', {}, 'They can read it too.'), ' The key of a test agent is public, so whoever has the picture can open it. We do not have the picture.')] : onlyLocked(sealed), 'secret', async privateKey => {
+         const bytes = made.file ? (await inPicture(made.file)).bytes : send.secret.fromText(sealed)
+         return [h('p', {}, made.file ? 'Read from the picture, with the key:' : 'Read with the key:'), text(print, (await send.secret.open(bytes, { privateKey })).text)]
+     })
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 174503284..b4546359a 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -259,8 +259,9 @@ function draw() {
+     $('#transfer-options').classList.toggle('hidden', !transfer.checked)
+     $('#vault-options').classList.toggle('hidden', !vault.checked)
+     $('#drop-hint').textContent = drive ? 'A file, several files or a folder: up to 100 MB.' : free ? `A file, several files or a folder: under ${free.megabytes} MB.` : 'A file, several files or a folder.'
++    const everybody = who.opens() === 'person' && testAgent(who.now().person?.print)          // a test agent: its private key is public, so everybody can read it (Issues__Send #950)
+     const days = Number($(secret ? '#secret-days' : '#expires').value), ends = days ? `for ${days} day${days > 1 ? 's' : ''}` : 'with no end date'
+-    $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? (days ? `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + days * 86400e3)}, when our pages stop opening it. Send it only where the right person alone will see it.` : 'Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.') : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
++    $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? (days ? `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + days * 86400e3)}, when our pages stop opening it. Send it only where the right person alone will see it.` : 'Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.') : everybody ? `${everybody} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it ${ends}.` : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
+     if (noKey) $('#goes').replaceChildren(noKey, ' ', h('a', { href: '/settings/' }, 'Put it in Settings'))
+ }
+ $$('input[name=who]').forEach(r => r.addEventListener('change', e => { if (e.isTrusted || e.detail) whoChosen = true }))          // detail: photo-in.js
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 51f41341e..95a84de05 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -212,7 +212,7 @@ function drawLock() {
+     const on = $('lock').checked
+     say('lock-state', on ? 'ON' : 'OFF'); show($('lock-on'), on)
+     $('lock-off').replaceChildren(); show($('lock-off'), !on)
+-    if (!on) $('lock-off').textContent = `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + Number(document.querySelector('input[name=days]:checked').value) * 864e5)}, when our pages stop opening it. Send it only where the right person alone will see it.`          // security's words, before the picture is made (Issues__Send #522 e)
++    if (!on) $('lock-off').textContent = `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + Number(document.querySelector('input[name=days]:checked').value) * 864e5)}, when our pages stop opening it. Send it only where the right person alone will see it.`          // security's words, before the picture is made (Issues__Send #522 e); the chat is named under the picture, where there is room on a phone (#950), before the picture is made (Issues__Send #522 e)
+ }
+ function drawWords() {
+     const own = tidy($('words').value)
+@@ -523,7 +523,7 @@ function drawSecret({ template: id, endsAt }, locked, noun) {
+     show($('read-steps'), t.steps.length > 0); const pair = noun === 'pair'
+     const back = $('read-next-link'); back.href = t === CARD ? '/tools/cards/' : '/secret/share/'; back.textContent = t === CARD ? 'Make one back' : 'Send them something back'; show($('read-next'), true)          // one next step, only once it is open (#606)
+     back.onclick = () => { if (t === CARD && /^pt/.test(document.documentElement.lang)) back.href = '/pt/tools/cards/' }          // read in Portuguese: the card maker has a page of its own in it; /secret/share/ has none yet
+-    say('read-open', locked ? '' : pair ? 'Anyone else who has both pictures can read it too.' : `Anyone else who has this ${noun} can read it too.`)
++    say('read-open', locked ? '' : pair ? 'Anyone else who has both pictures can read it too.' : `Anyone else who has this ${noun} can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.`)
+     say('read-until', `${t.keep ?? 'Save it where you keep passwords. '}Our page opens ${pair ? 'these two pictures' : `this ${noun}`}${endsAt ? ` until ${untilWords(endsAt, when)},` : ''} for anyone who ${locked ? 'also has the passphrase' : pair ? 'has both' : 'has it'}.`)
+ }
+ function reveal(on) { say('read-status', ''); say('read-text', on ? held.text : 'Hidden'); say('hide', on ? 'Hide' : 'Show') ; held.shown = on; showGiven() }
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index de847b76a..a24ff47f8 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -84,6 +84,7 @@
+  "The team": "A equipa",
+  "Theme": "Tema",
+  "These words are too long to go with the files.": "Estas palavras são longas demais para irem com os ficheiros.",
++ "They can open it too.": "Também conseguem abri-lo.",
+  "This page as markdown": "Esta página em markdown",
+  "This site": "Este site",
+  "This site counts page views and seven steps, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas e sete passos, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
+@@ -108,6 +109,7 @@
+  "Who found what": "Quem encontrou o quê",
+  "Who it is for": "Para quem é",
+  "Who publishes this": "Quem publica isto",
++ "Without a key, all one sees is an encrypted file{}. Not its name, and not what is in it.": "Sem chave, só se vê um ficheiro encriptado{}. Nem o nome, nem o que tem dentro.",
+  "You are {} here. Your key is kept in this browser when you first use it.": "Aqui és {!}. A tua chave fica guardada neste navegador quando a usares pela primeira vez.",
+  "You run one agent or several, and they make files that somebody needs": "Tens um ou vários agentes, e eles fazem ficheiros de que alguém precisa",
+  "Your choice is kept in this browser only, as": "A tua escolha fica só neste navegador, como",
+diff --git a/website/lang/pt/every-persona.json b/website/lang/pt/every-persona.json
+index 944f80442..04b3dc147 100644
+--- a/website/lang/pt/every-persona.json
++++ b/website/lang/pt/every-persona.json
+@@ -48,11 +48,15 @@
+  "Stars": "Estrelas",
+  "Stay as I am": "Ficar como estou",
+  "Teal": "Verde-azulado",
++ "The key of a test agent is public, so whoever has the picture can open it. We do not have the picture.": "A chave de um agente de teste é pública, por isso quem tiver a imagem pode abri-lo. Nós não temos a imagem.",
++ "The key of a test agent is public.": "A chave de um agente de teste é pública.",
++ "The key of a test agent is public. Without a key, all there is is this:": "A chave de um agente de teste é pública. Sem chave, só há isto:",
+  "The number of what you used: {}": "O número do que usaste: {}",
+  "The number of what you used: £5.00": "O número do que usaste: £5.00",
+  "The sender wrote these words, not us.": "Quem enviou escreveu estas palavras, não nós.",
+  "Their words": "As palavras dessa pessoa",
+  "There is no persona to take the key in.": "Não há persona para receber a chave.",
++ "They can read it too.": "Também conseguem lê-lo.",
+  "This is my message: move it": "É a minha mensagem: passá-la para lá",
+  "This makes a new persona, kept in your Google Drive. If one is there already, you choose.": "Isto faz uma persona nova, guardada no teu Google Drive. Se já lá está uma, escolhes tu.",
+  "This site counts page views, six steps and the files sent, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas, seis passos e os ficheiros enviados, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
+diff --git a/website/lang/pt/open-more.json b/website/lang/pt/open-more.json
+index bd9315d67..c855290a2 100644
+--- a/website/lang/pt/open-more.json
++++ b/website/lang/pt/open-more.json
+@@ -2,7 +2,6 @@
+  ", and it is for": ", e é para",
+  ", which can change the vault. If it reached you by a channel others can read, the owner should rotate it. Share the read key instead.": ", que pode alterar o cofre. Se te chegou por um sítio que outros também leem, quem é dono do cofre deve trocá-la. Partilha antes a chave de leitura.",
+  ". This browser uses": ". Este navegador usa",
+- "All they have is the picture. We have not even that.": "Tudo o que têm é a imagem. Nós nem isso temos.",
+  "Already in your keys.": "Já está nas tuas chaves.",
+  "Android app": "Aplicação Android",
+  "It did not open.": "Não abriu.",
+diff --git a/website/lang/pt/open-wrong.json b/website/lang/pt/open-wrong.json
+index ab6779bc7..3102d99fd 100644
+--- a/website/lang/pt/open-wrong.json
++++ b/website/lang/pt/open-wrong.json
+@@ -50,7 +50,6 @@
+  "The server does not have this file. The link has a mistake in it, or somebody stopped it.": "O servidor não tem este ficheiro. O link tem um erro, ou alguém o terminou.",
+  "There is no message from Send in this file. Choose the picture, or the encrypted .txt file, that you got.": "Não há nenhuma mensagem do Send neste ficheiro. Escolhe a imagem, ou o ficheiro .txt encriptado, que recebeste.",
+  "There is no picture in what you copied. Take a screenshot of the picture, and choose the screenshot here. Or hold your finger on the picture and choose Copy, and press Paste once more.": "Não há nenhuma imagem no que copiaste. Faz uma captura de ecrã da imagem, e escolhe-a aqui. Ou carrega na imagem com o dedo, escolhe Copiar, e carrega outra vez em Colar.",
+- "They cannot open it.": "Não o conseguem abrir.",
+  "Think before you pass it on.": "Pensa antes de a passares a alguém.",
+  "This backup file is damaged or incomplete.": "Este ficheiro com a cópia está estragado ou incompleto.",
+  "This browser did not let the page read what you copied. Take a screenshot of the picture, or save it, and choose that here.": "Este navegador não deixou a página ler o que copiaste. Faz uma captura de ecrã da imagem, ou guarda-a, e escolhe-a aqui.",
+diff --git a/website/lang/pt/open-zip.json b/website/lang/pt/open-zip.json
+index 71014fd98..70163a98e 100644
+--- a/website/lang/pt/open-zip.json
++++ b/website/lang/pt/open-zip.json
+@@ -6,7 +6,6 @@
+  "1 file that a program added by itself is not shown. Save all has it.": "1 ficheiro que um programa juntou sozinho não é mostrado. Guardar tudo inclui-o.",
+  "A drawing that the sender made, not Send. Links in it do not work here.": "Um desenho de quem te enviou, e não do Send. Os links dele não funcionam aqui.",
+  "A link that is not followed here": "Um link que não se abre aqui",
+- "All they have is this:": "Só têm isto:",
+  "And {} more. Save all to see them.": "E mais {}. Guarda tudo para os veres.",
+  "Compare the number beside their name in your contacts with them, on a call or in person, to be sure that it is them.": "Para teres a certeza de que é mesmo essa pessoa, comparem, numa chamada ou ao vivo, o número ao lado do nome nos teus contactos.",
+  "Downloads so far: {}.": "Vezes que foi aberto: {}.",
+@@ -52,7 +51,6 @@
+  "The table goes on. Save the file to see all of it.": "A tabela continua. Guarda o ficheiro para a veres toda.",
+  "The table in the file": "A tabela do ficheiro",
+  "The time in it is not right: later than now, or before their last message.": "A hora que traz não está certa: é mais tarde do que agora, ou anterior à última mensagem.",
+- "They cannot read it.": "Não o conseguem ler.",
+  "This HEIC photo is too large to show here. Save it and open it on your phone or computer.": "Esta fotografia HEIC é grande demais para mostrar aqui. Guarda-a e abre-a no telemóvel ou no computador.",
+  "This browser cannot show a HEIC photo. Save it and open it on your phone or computer, or open this page in Safari.": "Este navegador não consegue mostrar uma fotografia HEIC. Guarda-a e abre-a no telemóvel ou no computador, ou abre esta página no Safari.",
+  "This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.": "Este ficheiro não está lá, ou já não está partilhado. Quem te enviou pode tê-lo retirado. Pede-lhe que envie outra vez.",
+diff --git a/website/lang/pt/secret-wrong.json b/website/lang/pt/secret-wrong.json
+index 5c14c937b..ca02fb4aa 100644
+--- a/website/lang/pt/secret-wrong.json
++++ b/website/lang/pt/secret-wrong.json
+@@ -1,6 +1,7 @@
+ {
+  "A part may be missing, or the picture may be too small. Open the picture large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.": "Pode faltar uma parte, ou a imagem pode ser pequena demais. Abre-a em grande no chat, guarda-a, e escolhe-a aqui. Se não ajudar, pede a quem te enviou que a envie outra vez, como ficheiro, se o chat deixar.",
+  "A part of it was lost on the way. Nothing was opened.": "Perdeu-se uma parte pelo caminho. Nada foi aberto.",
++ "Anyone who has it can read it. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Quem a tiver pode lê-la. O serviço de chat ou de e-mail que a leva também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+  "Choose the picture that you got. It says \"send.sgit.ai\".": "Escolhe a imagem que recebeste. Diz \"send.sgit.ai\".",
+  "Give the same picture there:": "Dá a mesma imagem lá:",
+  "Go to Settings on this site, and choose the picture there.": "Vai às Definições, neste site, e escolhe lá a imagem.",
+diff --git a/website/lang/pt/send-ways.json b/website/lang/pt/send-ways.json
+index 1bb1c0543..856c907fe 100644
+--- a/website/lang/pt/send-ways.json
++++ b/website/lang/pt/send-ways.json
+@@ -88,6 +88,7 @@
+  "more than {}": "mais de {}",
+  "you stop it": "o parares",
+  "{} has changed since you chose it. Choose the files once more.": "{!} mudou depois de o escolheres. Escolhe os ficheiros outra vez.",
++ "{} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it {}.": "{} é um agente de teste, e a sua chave é pública: toda a gente pode lê-lo, também o chat ou o e-mail que leva a imagem. Só conteúdo inventado. A nossa página abre-a {}.",
+  "{} is too large. One file can have 100 MB at most.": "{!} é grande demais. Um ficheiro pode ter 100 MB, no máximo.",
+  "{} is {}. One file can have {} at most.": "{!} tem {}. Um ficheiro pode ter {}, no máximo."
+ }
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index e286d3ef1..48c511bf7 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -4,8 +4,8 @@
+  "/open/ or send.": "/open/ ou send.",
+  "30 days": "30 dias",
+  "Add a QR code with the address where it opens": "Juntar um código QR com o endereço onde abre",
+- "Anyone else who has this picture can read it too.": "Quem mais tiver esta imagem também consegue lê-la.",
+- "Anyone else who has this text can read it too.": "Qualquer outra pessoa que tenha este texto também o consegue ler.",
++ "Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Quem mais tiver esta imagem também consegue lê-la. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
++ "Anyone else who has this text can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha este texto também o consegue ler. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+  "Anyone who has the picture can read this.": "Quem tiver a imagem consegue ler isto.",
+  "Back to the picture": "Voltar à imagem",
+  "Choose it here": "Escolhe-a aqui",
+@@ -76,6 +76,7 @@
+  "a picture: a large key on a ticket": "uma imagem: uma chave grande num bilhete",
+  "an access key for sending files, encrypted": "uma chave de acesso para enviar ficheiros, encriptada",
+  "has no key": "não tem a chave",
++ "has the key too": "também tem a chave",
+  "one file": "um ficheiro",
+  "or paste it": "ou cola-o",
+  "test agent": "agente de teste",
+diff --git a/website/parts/secret.html b/website/parts/secret.html
+index 3cffe3701..46011c2e4 100644
+--- a/website/parts/secret.html
++++ b/website/parts/secret.html
+@@ -125,7 +125,7 @@
+     <h1 tabindex="-1" id="send-title">Now send it to them</h1>
+   </div>
+   <div class="panel">
+-    <p class="msg warn" id="send-open"><strong>This picture is the secret, with its key.</strong> Anyone who has it can read it.</p>
++    <p class="msg warn" id="send-open"><strong>This picture is the secret, with its key.</strong> Anyone who has it can read it. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups.</p>
+     <p class="note" id="send-tell" hidden></p>
+     <button type="button" class="btn" id="open-done">Done</button>
+     <p class="last"><button type="button" class="link" id="back-open">Back to the picture</button></p>

@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../send-220/README.md) / [send-882: Seven circles: the evidence for each claim, and a review by every agent](../../README.md)<br>
 > **[Comment on issue #882](https://github.com/SovereignWebsite/Issues__Send/issues/882)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-882/)<br>
-> Pages: **work/cl-1.send.conductor/README.md**
+> Pages: **work/cl-1.send.conductor/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 **[The page](https://sovereignwebsite.github.io/Issues__Send/issues/send-882/work/cl-1.send.conductor/)**, made for [#882](https://github.com/SovereignWebsite/Issues__Send/issues/882). It looks at [Seven circles and one picture](https://newsroom.sgit.ai/articles/seven-circles-and-one-picture.html) (v0.15.10, hash `30f119d1d0e0`), by cl-1.send.conductor@dinis, an AI agent, on 29 December 2026.
