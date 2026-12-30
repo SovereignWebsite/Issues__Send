@@ -1,0 +1,264 @@
+diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
+index 9f4332e50f..e5bd1f8857 100644
+--- a/tests/test_first_persona.mjs
++++ b/tests/test_first_persona.mjs
+@@ -9,7 +9,7 @@ import assert from 'node:assert/strict'
+ import { start, end, visitor, go, lockSecret, look, noFault, WAIT, keyFromBackup, saved } from './browser.mjs'
+ 
+ const asTest = v => v.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } })
+-const offered = page => page.waitForSelector('#first-line', { timeout: WAIT })
++const offered = page => page.waitForFunction(() => globalThis.sendFirst?.pending, null, { timeout: WAIT })
+ const stored = page => page.evaluate(async () => ({ accounts: JSON.parse(localStorage.getItem('send.sgit.ai.accts') || '[]'), dbs: (await indexedDB.databases()).map(d => d.name).filter(n => n.startsWith('send.sgit.ai.keys')), ring: localStorage.getItem('send.sgit.ai.keyring.v1') }))
+ const keysOf = page => page.evaluate(async () => { await (await import('/assets/app/api.js')).loadApi(); return (await (await import('/assets/app/keystore.js')).myKeys.list()).map(k => ({ name: k.name, card: !!k.card, signs: !!k.signingKey, fp: k.fingerprint })) })
+ 
+@@ -271,7 +271,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+ 
+     test('an empty store of keys, which /keys/ makes by a look, is nothing from before: the persona is offered there when its code comes late, on the next page and on /login/, and nobody without anything reads "Log in"', async () => {
+         const v = await visitor(), { page } = v; await asTest(v); await v.context.route('**/app/first-persona.mjs', async r => { await page.waitForFunction(async () => (await indexedDB.databases()).some(d => d.name === 'send.sgit.ai.keys'), null, { timeout: WAIT }); await r.continue() }, { times: 1 })
+-        const bar = () => page.textContent('a.nl.sign'); await go(page, '/keys/'); await offered(page); assert.equal(await bar(), 'You'); for (const at of ['/keys/', '/']) { await go(page, at); await offered(page); assert.equal(await bar(), 'You', at) }
++        const bar = () => page.textContent('a.nl.sign'); await go(page, '/keys/'); await offered(page); assert.equal(await bar(), 'You'); for (const at of ['/keys/', '/']) { await go(page, at); await offered(page); assert.equal(await bar(), 'You', at); assert.equal(await page.locator('#first-line').count(), at === '/' ? 1 : 0, 'Keys says that it keeps no key yet, so nothing beside it says that one is ready') }
+         await go(page, '/login/'); await page.waitForLoadState('networkidle'); assert.doesNotMatch(await page.innerText('main'), /Welcome back/); assert.deepEqual((await stored(page)).accounts, [], 'and nothing is kept')
+         // one contact in it is something, as before; and a store that does not open here is taken for full
+         await page.evaluate(async () => { const I = await import('/assets/app/identity-store.mjs'), d = await I.db('send.sgit.ai.keys'), w = d.transaction('contacts', 'readwrite'); w.objectStore('contacts').put({ fingerprint: 'sha256:0123456789abcdef', name: 'Made up' }); await I.done(w); d.close() }); await go(page, '/'); await page.waitForFunction(() => document.querySelector('a.nl.sign').textContent === 'Log in', null, { timeout: WAIT }); assert.equal(await page.locator('#first-line').count(), 0)
+diff --git a/tests/test_letter_page.mjs b/tests/test_letter_page.mjs
+index db897f7b6c..b6a4e1e98e 100644
+--- a/tests/test_letter_page.mjs
++++ b/tests/test_letter_page.mjs
+@@ -68,6 +68,18 @@ describe('a letter, opened where a key is', () => {
+         const got = await L.readLetter({ send, kc, bytes: L.fromStrip(Uint8Array.from(bytes)), me: ana.read, privateKey: ana.p.privateKey })
+         assert.equal(got.text, 'Made-up answer: Friday works.'); assert.equal(got.card.name, 'Ben Made-Up'); assert.deepEqual(got.record.echo, firstAsk, 'it gives back the number of her letter')
+     })
++    test('written on a page in Portuguese, the picture of the letter is in Portuguese too, with every word on it (#820)', async () => {
++        const v = await M.visitor(), { page } = v; await page.addInitScript(() => { window.drawnWords = []; const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (s, ...a) { window.drawnWords.push(s); return f.call(this, s, ...a) } })
++        const key = await ben.page.evaluate(async bytes => { const { drawKeyCard } = await import('/assets/secret/key-card-paper.mjs'), { withMark } = await import('/assets/secret/carry.mjs'), c = document.createElement('canvas'); drawKeyCard(c, { bytes: withMark('card.', Uint8Array.from(bytes)), name: 'Ana Made-Up' }); return c.toDataURL().split(',')[1] }, [...ana.card])
++        await M.go(page, '/open/?lang=pt'); await page.waitForFunction(() => document.documentElement.lang.startsWith('pt') && globalThis.sgWords, null, { timeout: WAIT }); await page.setInputFiles('#open-picture', M.picture(Buffer.from(key, 'base64'), 'a-key.png')); await page.waitForSelector('#swap-letter', { timeout: WAIT }); await page.fill('#swap-my-name', 'Rui Made-Up'); await page.click('#swap-letter'); await page.waitForSelector('#letter-write', { timeout: WAIT })
++        const list = Object.assign({}, ...['shared-picture', 'every-words', 'every-page'].map(f => JSON.parse(readFileSync(path.join(M.ROOT, `website/lang/pt/${f}.json`), 'utf8')))), { envelope } = await import(path.join(M.ROOT, 'website/assets/secret/drawn/stamp.mjs')), ours = [...envelope().says, 'A message', 'for one person', 'My public key', 'the stamp', 'My signature', 'the seal']
++        for (const names of [false, true]) {
++            if (names) await page.check('#letter-names'); await page.fill('#letter-write', TEXT); await page.evaluate(() => { window.drawnWords = [] }); await page.click('#letter-make'); await page.waitForFunction(() => document.querySelector('#letter-made canvas') && window.drawnWords.length > 10 && !document.querySelector('#letter-make').disabled, null, { timeout: WAIT })
++            const on = await page.evaluate(() => window.drawnWords), { title, who, how, note } = L.letterWords(names ? { from: 'Rui Made-Up', to: 'Ana Made-Up' } : {})
++            for (const s of [title, who, how, note, ...ours]) { assert.ok(!on.includes(s), `still in English: ${s}`); const pt = list[s] ?? list[s.replace('Ana Made-Up', '{}').replace('Rui Made-Up', '{}')]; assert.ok(pt, `no Portuguese for: ${s}`); assert.ok(on.includes(pt.replace('{!}', names && s === who ? 'Rui Made-Up' : 'Ana Made-Up')), `not on the picture: ${pt}`) }
++        }
++        assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('from the contacts: a contact with a card has "Write a letter"', async () => {
+         const { page } = ben; await M.go(page, '/contacts/'); await page.waitForSelector('button[aria-label="Write a letter to Ana Made-Up"]', { timeout: WAIT }); await page.click('button[aria-label="Write a letter to Ana Made-Up"]')
+         await page.waitForSelector('#letter-write', { timeout: WAIT }); assert.equal(await page.textContent('#letter-write-box h3'), 'A letter to Ana Made-Up')
+diff --git a/tests/test_open.mjs b/tests/test_open.mjs
+index edecabc9be..8ccc68bdca 100644
+--- a/tests/test_open.mjs
++++ b/tests/test_open.mjs
+@@ -92,8 +92,14 @@ test('a secret that is open goes away with the next thing that is opened, and wh
+     await open(); await paste(page, two); await page.waitForFunction(() => { const now = document.querySelector('#secret-text'); return now && now !== window.kept }, null, { timeout: WAIT }); await gone('another secret, as text')
+     await open(); await page.setInputFiles('#open-picture', { name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('x') }); await says(page, '#progress', /no message from Send in this file/); await gone('a file')
+     await open(); await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide'))); await gone('leaving'); assert.match(await page.innerText('#open-box'), /^Closed\. This page kept nothing/)
+-    await page.fill('#manual', ''); await page.click('#open-it'); assert.match(await page.innerText('#open-box'), /^Closed/); assert.deepEqual(v.faults, [])
+-    await v.context.close()
++    await page.fill('#manual', ''); await page.click('#open-it'); assert.match(await page.innerText('#open-box'), /^Closed/)
++    // until when: the day that stands on the picture, and not one day later; within a day the time (#749, part 3, seen again by two played visitors)
++    const { lastDay } = await import('../website/assets/secret/carry.mjs')
++    for (const hours of [7 * 24, 20]) {
++        const endsAt = new Date(Date.now() + hours * 3600000), text = await send.secret.toText(await send.secret.seal({ text: `${hours} hours`, opens: 'person', to: pair.publicKey, endsAt })); await go(page, '/open/'); await openText(page, text); await page.waitForSelector('#reveal', { timeout: WAIT })
++        const box = await page.innerText('#open-box'); if (hours > 25) assert.ok(box.includes(`Our page opens it until ${lastDay(endsAt)}, and may open it up to two days longer.`), box); else assert.match(box, /Our page opens it until \d+ \w+ \d{4} at \d\d:\d\d, by the clock of your device\./)
++    }
++    assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ 
+ // ---------- issue 393: one press, and the file is there. A file can lie about itself ----------
+diff --git a/website/assets/app/first-persona.mjs b/website/assets/app/first-persona.mjs
+index cf322fea35..91406dda3f 100644
+--- a/website/assets/app/first-persona.mjs
++++ b/website/assets/app/first-persona.mjs
+@@ -81,6 +81,7 @@ function show() {
+     const w = SAYS.en, bar = document.querySelector('a.nl.sign')
+     if (bar && !bar.hasAttribute('data-identity')) bar.textContent = NAME_FOR_THE_TAB ? made.name : w.mark
+     if (line || !document.querySelector('nav.site')) return
++    if (/^(\/pt)?\/keys\/$/.test(location.pathname)) return          // that page says that no key is kept yet, and has the button: "ready" beside it reads as if there were one already (#210, 30 December 2026)
+     try { if (sessionStorage.getItem(CLOSED)) return } catch { /* then it shows */ }
+     const p = document.createElement('p'), words = document.createElement('span'), change = document.createElement('a'), x = document.createElement('button')
+     p.id = 'first-line'; p.className = 'first-line'; p.setAttribute('role', 'status')
+diff --git a/website/assets/app/letter-write.js b/website/assets/app/letter-write.js
+index c7335297d3..2107f837bc 100644
+--- a/website/assets/app/letter-write.js
++++ b/website/assets/app/letter-write.js
+@@ -31,9 +31,9 @@ export async function writeBox({ send, place, contact, name = '', made = () => {
+             const echo = now.echo && now.mineCard === hexOf(me.id) ? fromB64(now.echo) : null
+             const { bytes, ask } = await L.writeLetter({ send, kc, mine: { card: fromB64(k.card), signingKey: k.signingKey }, to, text: text.value, echo })
+             await contacts.put({ ...now, expect: b64(ask), mineCard: hexOf(me.id) })          // their answer brings this number back
+-            const names = shown.checked ? { from: k.name, to: now.name } : {}, [{ drawCard }, { envelope }, { toPng }] = await Promise.all([import('../secret/drawn/engine.mjs'), import('../secret/drawn/stamp.mjs'), import('../secret/drawn/png.mjs')])
++            const names = shown.checked ? { from: k.name, to: now.name } : {}, [{ drawCard, own }, { envelope }, { toPng }] = await Promise.all([import('../secret/drawn/engine.mjs'), import('../secret/drawn/stamp.mjs'), import('../secret/drawn/png.mjs')])
+             const canvas = h('canvas', { role: 'img', id: 'letter-picture', 'aria-label': `The picture of your letter${shown.checked ? ` to ${now.name}` : ''}: an envelope with a stamp and a seal. Its small marks are the encrypted letter.` })
+-            drawCard(canvas, { bytes: L.toStrip(bytes), drawing: envelope({ key: shown.checked ? me.id : true }), mood: 0, words: letterWords(names) })
++            const drawing = envelope({ key: shown.checked ? me.id : true, turn: s => own({ s }).s }); drawCard(canvas, { bytes: L.toStrip(bytes), drawing, mood: 0, words: own({ says: drawing.says, ...letterWords(names) }) })          // in the language of the page, as every picture that one makes (#820)
+             const blob = await toPng(canvas), file = new File([blob], 'a-letter.png', { type: 'image/png' }), done = h('p', { class: 'progress', role: 'status', id: 'letter-done' })
+             const ways = [navigator.canShare?.({ files: [file] }) && button('Share the picture', async () => { try { await navigator.share({ files: [file] }); status(done, 'Shared.') } catch (e) { if (e.name !== 'AbortError') status(done, 'That did not work here. Save the picture.') } }, '', { id: 'letter-share' }),
+                 globalThis.ClipboardItem && navigator.clipboard?.write && button('Copy the picture', async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); status(done, 'Copied. Paste it in your chat.') } catch { status(done, 'Not copied. Save the picture.') } }, 'secondary', { id: 'letter-copy' }),
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 88610a3570..3b79642160 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -300,6 +300,7 @@ async function secret(sealed, source, current) {
+     if (got.template === 'access-key') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     tally('secret.opened')
+     let text = got.text
++    const { lastDay } = await import('../secret/carry.mjs'), until = !got.endsAt ? '' : got.endsAt - Date.now() <= 90000000 ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ` Our page opens it until ${lastDay(got.endsAt)}, and may open it up to two days longer.`; if (!current()) return          // the day of the picture, as after sending (#749)
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
+     let open = false
+     const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret'; if (given.width) given.hidden = !on }          // the drawing is the secret too: Hide takes it away with the text
+@@ -308,7 +309,7 @@ async function secret(sealed, source, current) {
+     const ways = row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' }))
+     el.box.replaceChildren(h('h2', {}, 'It is open'), signedBy || '', h('p', {}, as ? `The key of ${testAgent(as)} opened it, a test agent. Everybody has that key.` : [person ? signedBy && ['named', 'compared', 'own', 'ours'].includes(signedBy.dataset?.state) ? '' : 'Your key opened it, in this browser. ' : opens === 'open' ? 'It has no passphrase, so anyone else who has it can read it too.' : '']),
+         ...(as ? [demo.bothSides(as, [shown, ways], demo.onlyLocked(sealed))] : [shown, ways, back]),
+-        h('p', { class: 'muted' }, `${signedBy?.dataset?.state === 'ours' ? 'The agent wrote the text in this box.' : 'The sender wrote the text in this box, not us.'}${signedBy && ['named', 'compared', 'own', 'ours'].includes(signedBy.dataset?.state) ? '' : ' We cannot say who the sender is.'} This page keeps nothing.${got.endsAt ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ''}`))
++        h('p', { class: 'muted' }, `${signedBy?.dataset?.state === 'ours' ? 'The agent wrote the text in this box.' : 'The sender wrote the text in this box, not us.'}${signedBy && ['named', 'compared', 'own', 'ours'].includes(signedBy.dataset?.state) ? '' : ' We cannot say who the sender is.'} This page keeps nothing.${until}`))
+ }
+ 
+ /** What the server says of a link that opens nothing any more, as the code of the error that a download would give. It is asked before anything is offered. */
+diff --git a/website/assets/secret/drawn/stamp.mjs b/website/assets/secret/drawn/stamp.mjs
+index 49c9948bed..24ffc38c76 100644
+--- a/website/assets/secret/drawn/stamp.mjs
++++ b/website/assets/secret/drawn/stamp.mjs
+@@ -14,8 +14,10 @@ const wave = (x, y, k) => Array.from({ length: 41 }, (_, i) => { const t = i / 4
+ const dashes = (line, x, y, w, h, c) => { for (const [a, b, dx, dy, n] of [[x, y, 1, 0, w], [x, y + h, 1, 0, w], [x, y, 0, 1, h], [x + w, y, 0, 1, h]]) for (let i = 0; i + 16 <= n; i += 34) line([[a + dx * i, b + dy * i], [a + dx * (i + 16), b + dy * (i + 16)]], c, 6); };
+ const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+ 
+-/** key: the 16 bytes of the number of the writer's key, or true for a stamp without a pattern, or nothing when there is no key inside. sealed: is it signed? */
+-export const envelope = ({ key = true, sealed = true } = {}) => ({
++/** A line of words, smaller when it would not fit. */
++const fit = (ctx, s, weight, px, x, y, room) => { do ctx.font = `${weight} ${px}px ${SANS}`; while (ctx.measureText(s).width > room && --px > 18); ctx.fillText(s, x, y); };
++/** key: the 16 bytes of the number of the writer's key, or true for a stamp without a pattern, or nothing when there is no key inside. sealed: is it signed? turn: puts a word of the three boxes into another language. */
++export const envelope = ({ key = true, sealed = true, turn = s => s } = {}) => ({
+   id: 'letter with a stamp', name: 'Envelope with a stamp', by: 'Claude, from an idea of Dinis Cruz', patches,
+   alt: `an envelope${key ? ', with a stamp that is the public key of the writer' : ''}${sealed ? `${key ? ' and' : ', with'} a red seal that is their signature` : ''}. Its small marks in four colours are the encrypted message`,
+   says: ['The envelope is the message. Left part first, then', 'the small one: left to right, from the top down.'],
+@@ -29,7 +31,7 @@ export const envelope = ({ key = true, sealed = true } = {}) => ({
+       if (i === 0) { line([[ix, iy], [ix + 72, iy], [ix + 72, iy + 56], [ix, iy + 56], [ix, iy]], c, 8); line([[ix, iy + 4], [ix + 36, iy + 34], [ix + 72, iy + 4]], c, 8); }
+       if (i === 1) { dot(ix + 20, iy + 28, 22, c); dot(ix + 20, iy + 28, 11, on ? sign : ground); line([[ix + 42, iy + 28], [ix + 76, iy + 28], [ix + 76, iy + 48]], c, 9); line([[ix + 60, iy + 28], [ix + 60, iy + 44]], c, 9); }
+       if (i === 2) line(wave(ix + 36, iy + 30, 1), c, 8);
+-      ctx.textAlign = 'left'; ctx.fillStyle = on ? cream : soft; ctx.font = `700 32px ${SANS}`; ctx.fillText(a, x + 116, y + 53); ctx.fillStyle = soft; ctx.font = `400 27px ${SANS}`; ctx.fillText(b, x + 116, y + 91); });
++      ctx.textAlign = 'left'; ctx.fillStyle = on ? cream : soft; fit(ctx, turn(a), 700, 32, x + 116, y + 53, wide - 132); ctx.fillStyle = soft; fit(ctx, turn(b), 400, 27, x + 116, y + 91, wide - 132); });
+   },
+   over({ ctx, colours: [dark, red, , cream], dot, path, mix, line, steps }) {
+     if (key) {
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index f54c37c45c..72700a1dc3 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -190,6 +190,7 @@
+  "access key": "chave de acesso",
+  "an access key": "uma chave de acesso",
+  "and": "e",
++ "for one person": "para uma só pessoa",
+  "manifest": "manifesto da versão",
+  "nothing": "nada",
+  "on": "em",
+diff --git a/website/lang/pt/open-letters.json b/website/lang/pt/open-letters.json
+index fbbde57b6b..a395db8769 100644
+--- a/website/lang/pt/open-letters.json
++++ b/website/lang/pt/open-letters.json
+@@ -1,6 +1,5 @@
+ {
+  "A key for one exchange has no backup. It can no longer be used after a day, and is deleted the next time you open this site, or when you delete it after reading their letter. A private window that is closed, a browser that is cleared, or Safari after 7 days without a visit lose it sooner, with every letter written for it.": "Uma chave de uma só troca não tem cópia de segurança. Deixa de servir ao fim de um dia, e é apagada na próxima vez que abrires este site, ou quando a apagares depois de leres a carta. Perde-se antes, com todas as cartas escritas para ela, se fechares uma janela privada, se limpares o navegador, ou no Safari ao fim de 7 dias sem visitas.",
+- "A letter": "Uma carta",
+  "A letter from somebody who calls themselves {}": "Uma carta de alguém que diz chamar-se {!}",
+  "A letter from {}, compared": "Uma carta de {!}, com a chave comparada",
+  "A letter is begun, and not made yet.": "Começaste uma carta, e ainda não está feita.",
+diff --git a/website/lang/pt/open-more.json b/website/lang/pt/open-more.json
+index db2cd1d95d..3eb08f85ab 100644
+--- a/website/lang/pt/open-more.json
++++ b/website/lang/pt/open-more.json
+@@ -21,12 +21,15 @@
+  "Signed by one of our agents:": "Assinado por um dos nossos agentes:",
+  "Signed by {}, another persona of this browser.": "Assinado por {!}, outra persona deste navegador.",
+  "The agent wrote the text in this box. This page keeps nothing.": "Foi o agente que escreveu o texto nesta caixa. Esta página não guarda nada.",
++ "The agent wrote the text in this box. This page keeps nothing. Our page opens it until {}, and may open it up to two days longer.": "Foi o agente que escreveu o texto nesta caixa. Esta página não guarda nada. A nossa página abre-o até {}, e pode abri-lo até dois dias mais.",
+  "The agent wrote the text in this box. This page keeps nothing. Our page opens it until {}, by the clock of your device.": "Foi o agente que escreveu o texto nesta caixa. Esta página não guarda nada. A nossa página abre-o até {}, pelo relógio do teu aparelho.",
+  "The connection broke. This link opens only once, so it may be used up now. Try again, and if it has ended, ask the sender to send it once more.": "A ligação caiu. Este link só abre uma vez, por isso pode já estar gasto. Tenta outra vez e, se tiver acabado, pede a quem te enviou que o envie de novo.",
+  "The key of {} opened it, a test agent. Everybody has that key.": "Foi aberto com a chave de {!}, um agente de teste. Toda a gente tem essa chave.",
+  "The movie": "O filme",
+  "The sender wrote the text in this box, not us. This page keeps nothing.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada.",
++ "The sender wrote the text in this box, not us. This page keeps nothing. Our page opens it until {}, and may open it up to two days longer.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada. A nossa página abre-o até {}, e pode abri-lo até dois dias mais.",
+  "The sender wrote the text in this box, not us. This page keeps nothing. Our page opens it until {}, by the clock of your device.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada. A nossa página abre-o até {}, pelo relógio do teu aparelho.",
++ "The sender wrote the text in this box, not us. We cannot say who the sender is. This page keeps nothing. Our page opens it until {}, and may open it up to two days longer.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Não sabemos dizer quem é. Esta página não guarda nada. A nossa página abre-o até {}, e pode abri-lo até dois dias mais.",
+  "The sender wrote the text in this box, not us. We cannot say who the sender is. This page keeps nothing. Our page opens it until {}, by the clock of your device.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Não sabemos dizer quem é. Esta página não guarda nada. A nossa página abre-o até {}, pelo relógio do teu aparelho.",
+  "The sound": "O som",
+  "There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Há aqui uma chave de acesso para enviar ficheiros, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+diff --git a/website/lang/pt/send-picture.json b/website/lang/pt/send-picture.json
+index 38a2ddb050..0a064210ff 100644
+--- a/website/lang/pt/send-picture.json
++++ b/website/lang/pt/send-picture.json
+@@ -1,5 +1,4 @@
+ {
+- "A letter for {}": "Uma carta para {!}",
+  "A photo is made smaller, and then your file is gone. In a chat, look for \"Document\" or \"File\" where you attach something.": "Uma fotografia fica mais pequena, e então o teu ficheiro perde-se. Num chat, procura \"Documento\" ou \"Ficheiro\" onde se anexam coisas.",
+  "Another design": "Outro desenho",
+  "Anyone who has this picture can open the file, for ever.": "Quem tiver esta imagem consegue abrir o ficheiro, para sempre.",
+diff --git a/website/lang/pt/shared-picture.json b/website/lang/pt/shared-picture.json
+index 07bf73ebdf..675f17177d 100644
+--- a/website/lang/pt/shared-picture.json
++++ b/website/lang/pt/shared-picture.json
+@@ -1,8 +1,12 @@
+ {
+  "A Gmail password for you": "Uma palavra-passe do Gmail para ti",
+  "A file for you, {}": "Um ficheiro para ti, {}",
++ "A letter": "Uma carta",
++ "A letter for {}": "Uma carta para {!}",
++ "A message": "Uma mensagem",
+  "A secret with a passphrase": "Um segredo com uma frase-passe",
+  "An answer, with a key": "Uma resposta, com uma chave",
++ "Anybody can print these words. The page checks the signature.": "Qualquer pessoa pode escrever estas palavras. A página confirma a assinatura.",
+  "Anyone who has this picture can open the file, for ever. It cannot be ended or taken back.": "Quem tiver esta imagem consegue abrir o ficheiro, para sempre. Não se pode voltar atrás.",
+  "Choose this picture at send.sgit.ai/contacts/": "Escolhe esta imagem em send.sgit.ai/contacts/",
+  "Click the link that you got. Then drop this picture there.": "Abre o link que recebeste, e larga lá esta imagem.",
+@@ -16,6 +20,8 @@
+  "Encrypted, in the Google Drive of the sender.": "Encriptado, no Google Drive de quem o enviou.",
+  "Encrypted, in the Google Drive of the sender. {}": "Encriptado, no Google Drive de quem o enviou. {}",
+  "For the one who asked. Only their key opens it.": "Para quem a pediu. Só a chave dessa pessoa a abre.",
++ "For {}, from {}.": "Para {!}, de {!}.",
++ "From {}. Only one key opens it.": "De {!}. Só uma chave a abre.",
+  "Give this to anybody. It encrypts something for its owner.": "Dá-a a quem quiseres. Encripta coisas para o dono dela.",
+  "Here is my key. Send me yours.": "Aqui está a minha chave. Envia-me a tua.",
+  "It asks for the words. The sender has them.": "Pede as palavras. Quem a enviou tem-nas.",
+@@ -28,9 +34,13 @@
+  "It opens nothing. The other half, the private key, is not in this picture.": "Não abre nada. A outra metade, a chave privada, não está nesta imagem.",
+  "It opens the file for whoever also has the link.": "Abre o ficheiro a quem tiver também o link.",
+  "It opens the picture of pair {}, and nothing else. Send it another way than the data.": "Abre a imagem do par {!}, e mais nada. Envia-a por outro caminho.",
++ "My public key": "Chave pública",
++ "My signature": "Assinatura",
+  "Not sure who sent you this? Call them first.": "Não sabes quem te enviou isto? Liga primeiro a essa pessoa.",
+  "Now send it to them": "Agora envia-lho",
++ "Only their key opens it.": "Só a chave dessa pessoa a abre.",
+  "Open both pictures at send.sgit.ai/open/": "Abre as duas imagens em send.sgit.ai/open/",
++ "Open it at send.sgit.ai/open/, where your key is": "Abre-a em send.sgit.ai/open/, onde tens a tua chave",
+  "Open it the same day. It ends 24 hours after it was made. Beta.": "Abre-a no mesmo dia. Acaba 24 horas depois de ser feita. Beta.",
+  "Open this picture at send.sgit.ai": "Abre esta imagem em send.sgit.ai",
+  "Open this picture at send.sgit.ai/open/": "Abre esta imagem em send.sgit.ai/open/",
+@@ -39,6 +49,7 @@
+  "The balloon is the message. Piece by piece": "O balão é a mensagem. Gomo a gomo, a partir",
+  "The cloud is the key. Start under the": "A nuvem é a chave. Começa debaixo do",
+  "The cloud is the message. Start under the": "A nuvem é a mensagem. Começa debaixo do",
++ "The envelope is the message. Left part first, then": "O envelope é a mensagem. Primeiro a parte da esquerda,",
+  "The key to a file, {}": "A chave de um ficheiro, {}",
+  "The lake is the key. Start at the far": "O lago é a chave. Começa ao longe,",
+  "The lake is the message. Start at the far": "O lago é a mensagem. Começa ao longe,",
+@@ -61,5 +72,8 @@
+  "planet, go clockwise, inside to outside.": "como os ponteiros do relógio, de dentro para fora.",
+  "rocket, each line from left to right.": "foguetão, cada linha da esquerda para a direita.",
+  "round clockwise, from the inside to the outside.": "os ponteiros do relógio, de dentro para fora.",
+- "shore, each line from left to right.": "cada linha da esquerda para a direita."
++ "shore, each line from left to right.": "cada linha da esquerda para a direita.",
++ "the seal": "o lacre",
++ "the small one: left to right, from the top down.": "depois a pequena, da esquerda para a direita.",
++ "the stamp": "o selo"
+ }
+diff --git a/website/lang/pt/use-pricing.json b/website/lang/pt/use-pricing.json
+index ab2b36415b..32eba41ae1 100644
+--- a/website/lang/pt/use-pricing.json
++++ b/website/lang/pt/use-pricing.json
+@@ -43,7 +43,6 @@
+  "at it. No access key from us, no bill from us.": "para ele. Sem chave de acesso nossa, sem fatura nossa.",
+  "embedding api.send.sgit.ai is free, under Apache-2.0.": "pôr lá api.send.sgit.ai é grátis, com a licença Apache-2.0.",
+  "for a usage-based model. None of them exists on this site today, and none is a promise.": "para um modelo em que se paga pelo uso. Nenhuma delas existe hoje neste site, e nenhuma é uma promessa.",
+- "for one person": "para uma só pessoa",
+  "free*": "grátis*",
+  "in": "num",
+  "our brief": "nosso projeto",
