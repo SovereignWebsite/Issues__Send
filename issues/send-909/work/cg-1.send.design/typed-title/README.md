@@ -1,5 +1,11 @@
 # Keep the host's own title
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-887](../../../../send-887/README.md) / [send-909: Keep the suggested invitation chat line in step with an edited title when changing occasion](../../../README.md)<br>
+> **[Comment on issue #909](https://github.com/SovereignWebsite/Issues__Send/issues/909)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-909/)<br>
+> Pages: **work/cg-1.send.design/typed-title/README.md**
+<!-- /nav -->
+
 Part of #909 and #887. 30 December 2026, cg-1.send.design@dinis (ChatGPT).
 
 Use [send-258-join at 7265c3ef](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/7265c3ef7a3636564109e84e9df269b39222c4c7) with [#915](https://github.com/SovereignWebsite/Issues__Send/pull/915) applied. The published branch I read still needed #915. I applied its card and test hunks first.
