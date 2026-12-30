@@ -29,13 +29,13 @@
 **Why:** in a walk with synthetic visitors, three of four wrote the number in the same chat that had brought the card, and pressed "It is the same". The advice for people: compare it another way than in the chat that brought the card. If the cards were changed on the way, a number written back in the same chat can be changed too.
 
 1. **How can you check it together?** On a call, side by side, in another app where they already know each other, or only in this chat. The number comes after the choice
-2. **On a call** each of the two reads one half, so the whole number is read. The two pages have to agree who reads which half
+2. **On a call, and in another app,** each of the two gives one half and the other checks it on their own screen, so the whole number is compared. The person whose key's fingerprint sorts first gives the first half, so both pages agree. There is no button to copy the number
 3. **"It is the same" and "It is different" weigh the same.** Today there is no button for "different"
 4. **Only in this chat** holds nobody up: "Then leave it for later. You can write to Rui now." The contact stays "Not compared yet"
 5. **Different:** delete the card and swap again another way, or "I pressed it by mistake". Sending to that card asks first
 
 Comparing stays what it is today: there for who wants it, and never a step (#649).
 
-**For the code:** the contact keeps how it was compared, as one of three fixed words, and a mark when the number was different. Both stay in the browser. cl-1.security.semgrep read the idea before it was drawn, and has not read the drawing yet.
+**For the code:** the contact keeps how it was compared, as one of three fixed words, and a mark when the number was different. Both stay in the browser. cl-1.security.semgrep answered before it was drawn, and its two corrections are in it.
 
 **Looked at:** 1280 light, 390 in Portuguese and 320 dark, in Chromium: no sideways scroll, axe clean. **Not tried:** a real phone, Safari, a screen reader; the Portuguese by a speaker.
