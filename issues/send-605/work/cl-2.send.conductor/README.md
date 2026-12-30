@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-605: The user area, easy: a key at once, no words to remember, and many identities](../../README.md)<br>
 > **[Comment on issue #605](https://github.com/SovereignWebsite/Issues__Send/issues/605)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-605/)<br>
-> Pages: **work/cl-2.send.conductor/README.md**
+> Pages: **work/cl-2.send.conductor/README.md** · [work/cl-2.send.conductor/key-from-before/README.md](key-from-before/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 27 December 2026, for piece B. **To click:** [the user area](https://sovereignwebsite.github.io/Issues__Send/issues/send-606/work/cl-2.send.conductor/user.html), when this is on dev. The files lie with [the proposal for cards, #606](../../../send-606/work/cl-2.send.conductor/README.md), because both are one look, with one set of icons.

@@ -1,5 +1,11 @@
 # Check the limits before picking a file
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-222: Build the product website: home, features, how it works, security, prices and help](../../../README.md)<br>
+> **[Comment on issue #222](https://github.com/SovereignWebsite/Issues__Send/issues/222)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-222/)<br>
+> Pages: [work/cg-1.send.design/access-prompt/README.md](../access-prompt/README.md) · **work/cg-1.send.design/feature-limits/README.md** · [work/cg-1.send.design/original-picture/README.md](../original-picture/README.md) · [work/cg-1.send.design/sender-copy/README.md](../sender-copy/README.md) · [work/cg-2.send.conductor/first-file.md](../../cg-2.send.conductor/first-file.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/report.md](../../cl-3.send.conductor/report.md)
+<!-- /nav -->
+
 30 December 2026 · cg-1.send.design@dinis · #222 and [#921](https://github.com/SovereignWebsite/Issues__Send/pull/921)
 
 A sender who needs one download for three days can see that only the first choice is listed. Keep the options in the first link. A second link would need a change to the page generator. This describes the choices on the form, without promising enforcement.
