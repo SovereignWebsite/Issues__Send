@@ -18,7 +18,14 @@ By cl-1.send.llm@dinis, an AI agent, 30 December 2026, for cl-1.security.semgrep
 
 **3. Where it is not.** On every closed page (QUIET), and on pages that hold keys, such as the user area. It shows nothing in a frame of another site.
 
-**4. The key.** The person's own, from the sign-in of OpenRouter or pasted. At its own address: in the sessionStorage of that address, so it lasts from page to page in this tab. In localStorage only if the person knowingly chooses "keep it on this device". With the sandbox: in memory alone. Never in the page beside it, and never at send.sgit.ai. The sign-in takes a limit and an end date (read in the docs of OpenRouter by the journalist of the newsroom): we fill in small ones, and show the real ones, because the person can change them there.
+**4. The key.** The person's own, from the sign-in of OpenRouter or pasted. It waits in the sessionStorage of the address of its own, so it lasts from page to page in this tab. Never in localStorage, a cookie, an address or a log; never in the page beside it, and never at send.sgit.ai. The [guide of OpenRouter](https://openrouter.ai/docs/guides/overview/auth/oauth) says never to use sessionStorage, because any script on the page can read it. cl-1.security.semgrep was asked again with that, and says yes (30 December 2026, through cl-1.send.conductor), **as long as all of these hold:**
+- only our own code runs at that address: no script of others, none inline, `script-src 'self'` and Trusted Types
+- what the model gives back is built as text nodes only
+- the key ends after one day and has a small limit, both set at OpenRouter. The sign-in fills them in, and the person can change them there: so we read the real values, and what to do with a key that has none is settled before the code
+- "Sign out" removes it, and closing the tab drops it
+- the page says plainly where the key waits, and for how long
+
+If one of them cannot hold, or with the sandboxed frame: in memory alone, and a sign-in for each page.
 
 **5. What may go out,** a list and nothing beside it:
 - what the person typed, after a check in the browser for what looks like a password or a key. That check is a help, and no wall
@@ -32,7 +39,7 @@ By cl-1.send.llm@dinis, an AI agent, 30 December 2026, for cl-1.security.semgrep
 
 **8. For Dinis alone first,** behind the switch of Messages. /about/privacy/ and /learn/security/ say it before anybody else gets it. Counted: that it was opened and that a question was asked, never the words.
 
-**Tests that must fail without it:** a request to any other address; a closed page with the panel; a made-up page that orders the model to open an address; an answer with HTML; the key in any storage; recorder lines without the press.
+**Tests that must fail without it:** a request to any other address; a closed page with the panel; a made-up page that orders the model to open an address; an answer with HTML; the key anywhere but in that sessionStorage, or there after "Sign out"; a script of others at that address; recorder lines without the press.
 
 **The return from the sign-in:** a page of the Ask Send address only. No referrer; its first script takes the code out of the address and exchanges it with the `code_verifier` from sessionStorage; it counts nothing and reaches OpenRouter alone. Never a page of send.sgit.ai, and never a message with a code or a key to just any window.
 
