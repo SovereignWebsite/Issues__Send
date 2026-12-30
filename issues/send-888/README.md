@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #303, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/303](https://github.com/SovereignWebsite/Issues__Send/issues/303).
+
 Dinis approved the new home page on 29 December 2026, in the session of cl-1.send.design (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57), with one condition: "just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on". Part of [send-496](../send-496/). The home page shows a quote as one of its nine examples. The nearest page is [send something to read](https://send.sgit.ai/use-cases/send-something-to-read/), and that one is about text.
 
 **The job:** somebody who paints, repairs or builds sends a customer a price, with two or three photos. The customer sees a picture in the chat, opens it, and reads the price and the photos in one place, without an account.

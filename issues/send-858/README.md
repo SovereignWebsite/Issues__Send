@@ -5,6 +5,8 @@
 > **[Comment on issue #858](https://github.com/SovereignWebsite/Issues__Send/issues/858)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-858/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #866, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/866](https://github.com/SovereignWebsite/Issues__Send/issues/866).
+
 > Dinis, 29 Dec 2026: "we already have a good example of trying to figure out the best way to leverage our G Drive and our APIs from another domain and another website, that I should be able to continue my work there, right? So let's now think about the best way to do this and how we can even navigate these multiple websites and multiple identities and multiple flows. In this case, is the video recording tool."
 
 **A proposal.** The first case is the [Video Recorder](https://video-recorder.tool.sovereignweb.site/), which has a site of its own since today ([#416](https://github.com/SovereignWebsite/Issues__Send/issues/416)). The other tools come after it ([#821](https://github.com/SovereignWebsite/Issues__Send/issues/821)).

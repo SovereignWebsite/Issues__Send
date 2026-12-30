@@ -5,6 +5,8 @@
 > **[Comment on issue #863](https://github.com/SovereignWebsite/Issues__Send/issues/863)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-863/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #821, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/821](https://github.com/SovereignWebsite/Issues__Send/issues/821).
+
 Part of [send-821](../send-821/), part 3. Related to the key pair work in [send-531](../send-531/).
 
 ## Reproduce

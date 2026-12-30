@@ -5,6 +5,8 @@
 > **[Comment on issue #909](https://github.com/SovereignWebsite/Issues__Send/issues/909)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-909/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #887, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/887](https://github.com/SovereignWebsite/Issues__Send/issues/887).
+
 Part of [send-887](../send-887/) and [send-496](../send-496/). Follow-up to [send-905](../send-905/). [send-632](../send-632/) keeps the typed title. This check concerns the suggested line that goes with it.
 
 ### Reproduction

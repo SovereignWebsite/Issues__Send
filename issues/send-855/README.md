@@ -5,6 +5,8 @@
 > **[Comment on issue #855](https://github.com/SovereignWebsite/Issues__Send/issues/855)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-855/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #206, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/206](https://github.com/SovereignWebsite/Issues__Send/issues/206).
+
 Dinis, 29 December 2026, about 16:08 UTC: "as you add new features, can you have almost like a recurring task, a recurring check to make sure that we are capturing the stats of what we are sending?"
 
 ## The check, at every build

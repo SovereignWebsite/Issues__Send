@@ -5,6 +5,8 @@
 > **[Comment on issue #853](https://github.com/SovereignWebsite/Issues__Send/issues/853)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-853/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #206, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/206](https://github.com/SovereignWebsite/Issues__Send/issues/206).
+
 **Dinis said yes on 29 December 2026, about 16:08 UTC:** "add a counter, and in fact, whenever possible, add those stats". And: "one of our KPIs should be files, number of files sent, but also size of files sent, right? And type of files sent. I think that's super important that we map here."
 
 ## The three KPIs

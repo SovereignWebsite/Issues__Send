@@ -5,6 +5,8 @@
 > **[Comment on issue #826](https://github.com/SovereignWebsite/Issues__Send/issues/826)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-826/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #824, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/824](https://github.com/SovereignWebsite/Issues__Send/issues/824).
+
 Part of [send-824](../send-824/).
 
 **Dinis, 29 December 2026,** about [the brief for a repository and a skill](https://newsroom.sgit.ai/articles/a-brief-for-a-repo-and-a-skill.html): "Can you look at that and get an agent to work on it and also add some tasks for it, because it's actually very relevant to what we do here. It's also something we should promote."

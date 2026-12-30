@@ -5,6 +5,8 @@
 > **[Comment on issue #825](https://github.com/SovereignWebsite/Issues__Send/issues/825)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-825/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #824, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/824](https://github.com/SovereignWebsite/Issues__Send/issues/824).
+
 Part of [send-824](../send-824/).
 
 **Dinis, 29 December 2026:** "that raises a very interesting question on whether we should not have, in addition to the tools at the top, we should have skills as a top level [...] what skills do you think we could add here that could be quite useful for users, in addition to the send us picture? Well, one of them is use send, right?"

@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
+
 For later, with no priority. Passed on by the journalist of newsroom.sgit.ai on 29 December 2026, who says that Dinis asked for it in their session. Nothing here is approved for a build.
 
 Content Credentials (C2PA) is an open format for a signed record inside a file: who made it, when, and what happened to it after. ChatGPT already puts one in its pictures.

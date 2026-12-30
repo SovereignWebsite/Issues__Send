@@ -5,6 +5,8 @@
 > **[Comment on issue #822](https://github.com/SovereignWebsite/Issues__Send/issues/822)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-822/)
 <!-- /nav -->
 
+> **Closed on 30 December 2026.** **Joined** Joined into #857, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/857](https://github.com/SovereignWebsite/Issues__Send/issues/857).
+
 > Dinis, 29 December 2026: "it would be quite cool that the same way that you can manipulate a zip file, we actually should be able to [...] treat the image as a zip. And that'd be actually quite powerful, but also adding stuff to images and adding data."
 
 It comes from his article [A picture that is also a ZIP](https://newsroom.sgit.ai/articles/a-picture-that-is-also-a-zip.html), which has the tries with 15 programs, and a first small tool.
