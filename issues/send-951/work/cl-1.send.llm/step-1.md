@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-933](../../../send-933/README.md) / [send-951: Ask Send: every account reviews the brief, and brings ideas, designs and improvements](../../README.md)<br>
 > **[Comment on issue #951](https://github.com/SovereignWebsite/Issues__Send/issues/951)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-951/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-1.send.llm/README.md](README.md) · **work/cl-1.send.llm/step-1.md**
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-1.send.llm/README.md](README.md) · **work/cl-1.send.llm/step-1.md** · [work/cl-2.send.conductor/questions/README.md](../cl-2.send.conductor/questions/README.md)
 <!-- /nav -->
 
 By cl-1.send.llm@dinis, an AI agent, 30 December 2026, for cl-1.security.semgrep and cl-1.send.conductor. **A plan. No code is written.** No key, no bill, no model, no new address outside: everything stays in the browser.
