@@ -1,0 +1,229 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 8da9722..c54afce 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -214,2 +214,15 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     })
++    test('the ordinary card tool still starts with its choices and a New Year card (#909)', async () => {
++        const { page, context } = await visitor()
++        try {
++            await go(page, '/tools/cards/')
++            await page.waitForSelector('#try:enabled', { timeout: WAIT })
++            assert.equal(await page.locator('#invitation-options').count(), 0)
++            assert.ok(await page.isVisible('#languages'))
++            assert.equal(await page.inputValue('#title'), 'Happy New Year!')
++            await page.check('input[name=event][value="1"]')
++            assert.equal(await page.inputValue('#title'), 'Happy Birthday!')
++            assert.match(await page.inputValue('#line'), /^Happy Birthday!/)
++        } finally { await context.close() }
++    })
+     for (const [prefix, width] of [['', 390], ['/pt', 390], ['', 1280], ['/pt', 1280]]) {
+@@ -221,3 +234,13 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+                 await page.waitForSelector('#try:enabled', { timeout: WAIT })
+-                const sample = await page.innerText('#invitation-example span')
++                const sample = await page.textContent('#invitation-example span')
++                const title = await page.textContent('#invitation-example b')
++                const summary = page.locator('#invitation-options summary')
++                assert.equal(await summary.textContent(), prefix ? 'Mudar o aspeto' : 'Change how it looks')
++                assert.equal(await page.isVisible('#languages'), false)
++                assert.ok(await page.evaluate(() => {
++                    const box = id => document.getElementById(id).getBoundingClientRect()
++                    return box('title').top < innerHeight && box('title').bottom <= box('text').top &&
++                        box('text').bottom <= box('invitation-options').top &&
++                        (innerWidth < 900 ? box('card').top >= box('invitation-options').bottom : box('card').left >= box('text').right)
++                }))
+                 assert.match(sample, prefix ? /Travessa do Luar/ : /Moonbeam Lane/)
+@@ -234,5 +257,37 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+                 await read(sample)
++                await summary.press('Enter')
++                assert.ok(await page.isVisible('#languages'))
++                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++                const choose = value => page.check(`input[name=event][value="${value}"]`)
++                const language = async portuguese => {
++                    // The occasion inputs are rebuilt when the language has loaded.
++                    const old = await page.locator('#events input:checked').elementHandle()
++                    await page.check(portuguese ? '#languages label:has-text("Português") input' : '#languages input[value="0"]')
++                    await page.waitForFunction(input => !input.isConnected, old, { timeout: WAIT })
++                }
++                const birthday = prefix ? 'Feliz aniversário!' : 'Happy Birthday!'
++                await choose(1)
++                assert.equal(await page.inputValue('#title'), birthday)
++                assert.ok((await page.inputValue('#line')).startsWith(birthday))
++                await choose(5)
++                assert.equal(await page.inputValue('#title'), title)
++                assert.ok((await page.inputValue('#line')).startsWith(title))
+                 await page.fill('#title', 'Picnic')
+                 assert.match(await page.inputValue('#line'), /^Picnic/)
++                for (const occasion of [1, 5]) {
++                    await choose(occasion)
++                    assert.equal(await page.inputValue('#title'), 'Picnic')
++                    assert.match(await page.inputValue('#line'), prefix ? /^Picnic Há uma/ : /^Picnic\. There is/)
++                }
++                await language(!prefix)
++                assert.equal(await page.inputValue('#title'), 'Picnic')
++                assert.match(await page.inputValue('#line'), prefix ? /^Picnic\. There is/ : /^Picnic Há uma/)
+                 await page.fill('#line', 'Join us')
++                await choose(1)
++                assert.equal(await page.inputValue('#line'), 'Join us')
++                await language(!!prefix)
++                assert.equal(await page.inputValue('#line'), 'Join us')
++                await choose(5)
++                await summary.press('Space')
++                assert.equal(await page.isVisible('#languages'), false)
+                 await page.fill('#title', 'Lunch')
+diff --git a/tools/use-cases/pages.mjs b/tools/use-cases/pages.mjs
+index 348bb8f..e4573c4 100644
+--- a/tools/use-cases/pages.mjs
++++ b/tools/use-cases/pages.mjs
+@@ -26,5 +26,5 @@ const PRODUCTS = {
+     html: g => `<div class="t t--wide">
+-<div class="u-panel"><p>Keep a private door code off the card. <a href="/use-cases/for-one-person/">Send it just to one guest</a></p>
+-<div id="invitation-example"><h2>Try this made-up invitation</h2><p><b>${esc(g.sample[0])}</b> <span>${esc(g.sample[1])}</span></p></div>
+-</div>
++<div class="u-panel"><p>Keep a private door code off the card. <a href="/use-cases/for-one-person/">Send it just to one guest</a></p></div>
++<div id="invitation-example" hidden><b>${esc(g.sample[0])}</b> <span>${esc(g.sample[1])}</span></div>
++<details id="invitation-options" hidden><summary>Change how it looks</summary></details>
+ <!-- part: card-creator text=send-an-invitation -->
+diff --git a/website/assets/tools/cards.css b/website/assets/tools/cards.css
+index 0cda440..8100be9 100644
+--- a/website/assets/tools/cards.css
++++ b/website/assets/tools/cards.css
+@@ -21 +21,4 @@
+ #invitation .t { margin: auto; padding: 0; gap: 16px; }
++#invitation-options summary { color: var(--sg-accent); cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
++#invitation-options summary:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
++#invitation-options > :is(fieldset, #word-box) { margin-top: 16px; }
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 59279c4..c5b6c98 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -62,4 +62,5 @@ function inWords(as, mode, { drawing, mood }) {
+ }
++const cardTitle = () => $('title').value.trim() || words.TITLE
+ function make(soon) {
+-    const title = $('title').value.trim() || words.TITLE, mode = chosen('mode'), took = bytes => { sealed = bytes }, artwork = { drawing: chosen('drawing'), mood: chosen('mood'), address: false }
++    const title = cardTitle(), mode = chosen('mode'), took = bytes => { sealed = bytes }, artwork = { drawing: chosen('drawing'), mood: chosen('mood'), address: false }
+     let as = words.card?.(title, took); if (mode) as = inWords(as ?? { id: title, name: NAME, mark: sealed => { took(sealed); return sealed }, drawing: messageDrawing, alt: cardAlt }, mode, artwork)
+@@ -82,4 +83,8 @@ function replaced([, title, , , text, word]) {
+     }
+-    const now = { title, text, line: words.line(title), word: word.replace('{year}', YEAR) }
+-    for (const id of ['title', 'text', 'line', 'word']) if ($(id).value === given[id]) $(id).value = now[id]
++    const now = { title, text, word: word.replace('{year}', YEAR) }
++    for (const id of ['title', 'text', 'word']) if ($(id).value === given[id]) $(id).value = now[id]
++    // On an invitation the line follows the title that stayed on the card (#909).
++    now.line = words.line(sample ? cardTitle() : title)
++    if ($('line').value === given.line) $('line').value = now.line
++    else if (sample) now.line = null // A later suggestion may happen to match a line the sender wrote.
+     given = now
+@@ -105,2 +110,10 @@ function begin() {
+
++// Only the invitation has this disclosure. Move the existing controls before filling them in.
++const options = $('invitation-options')
++if (options) {
++    const form = $('languages').parentElement
++    options.append(...['languages', 'events', 'modes', 'word-box', 'drawings', 'moods'].map(id => $(id)))
++    form.append(options)
++    options.hidden = false
++}
+ $('languages').addEventListener('change', () => language(chosen('language')))
+@@ -114,3 +127,3 @@ if ($('invitation-example')) $('title').addEventListener('input', () => {
+     if ($('line').value === given.line) {
+-        given.line = words.line($('title').value.trim() || words.TITLE)
++        given.line = words.line(cardTitle())
+         $('line').value = given.line
+diff --git a/website/data/guides/send-an-invitation.md b/website/data/guides/send-an-invitation.md
+index 6b71e13..8ff567d 100644
+--- a/website/data/guides/send-an-invitation.md
++++ b/website/data/guides/send-an-invitation.md
+@@ -1,3 +1,3 @@
+ 1. The invitation is ready to try. Press `Open it as your friend will` and read the made-up dinner plans in the new tab. Return to this tab to write your own.
+-2. Leave `My own words` selected. Replace the title and message. The title shows in the chat. Put the time and address inside only if anyone with a copy, including the chat service, may read them.
++2. Replace the title and message. To choose another drawing or language, open `Change how it looks`. The title shows in the chat. Put the time and address inside only if anyone with a copy, including the chat service, may read them.
+ 3. Leave a private door code out. For each guest use https://send.sgit.ai/use-cases/for-one-person/ with that guest's public key.
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index 79fd0c1..d82e42f 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -235,10 +235,10 @@
+    "free": true,
+-   "name": "Send a dinner invitation",
++   "name": "Send an invitation",
+    "text": "A card for the chat. Open the picture to find out when and where.",
+    "page": {
+-    "title": "Invite friends to dinner with a picture",
+-    "description": "Make a dinner invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.",
+-    "h1": "Send a dinner invitation",
++    "title": "Send an invitation",
++    "description": "Make an invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.",
++    "h1": "Send an invitation",
+     "product": "invitation",
+-    "lead": "Your guests see the title in the chat. They open the picture to read the time and address.",
++    "lead": "Replace the made-up plans below. Guests see the title in the chat and open the picture for the details.",
+     "free": "Anyone with this picture can read the invitation, including the chat service. No account needed.",
+@@ -253,3 +253,3 @@
+       "Write the invitation",
+-      "Leave “My own words” selected. Give the card a short title. Put the time, address and directions in the message.",
++      "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.",
+       "a table set for dinner"
+diff --git a/website/lang/pt/home-invitation.json b/website/lang/pt/home-invitation.json
+index a21a2a9..8db1d98 100644
+--- a/website/lang/pt/home-invitation.json
++++ b/website/lang/pt/home-invitation.json
+@@ -1,3 +1,3 @@
+ {
+- "Invite friends to dinner": "Convidar amigos para jantar"
++ "Make an invitation": "Fazer um convite"
+ }
+diff --git a/website/lang/pt/use-every.json b/website/lang/pt/use-every.json
+index 238c2a2..5d16d60 100644
+--- a/website/lang/pt/use-every.json
++++ b/website/lang/pt/use-every.json
+@@ -40,4 +40,4 @@
+  "See them all": "Ver tudo",
+- "Send a dinner invitation": "Enviar um convite para jantar",
+  "Send a file with every choice": "Enviar um ficheiro com todas as escolhas",
++ "Send an invitation": "Enviar um convite",
+  "Send it as two pictures, in two different chats: one alone opens nothing. Or encrypt it for one person with their key: then only they can open it, and the chat cannot.": "Envia-a em duas imagens, em dois chats diferentes: uma sozinha não abre nada. Ou encripta-a para uma só pessoa com a chave dela: então só ela a consegue abrir, e o chat não.",
+diff --git a/website/lang/pt/use-invitation.json b/website/lang/pt/use-invitation.json
+index aa56467..ca0af0c 100644
+--- a/website/lang/pt/use-invitation.json
++++ b/website/lang/pt/use-invitation.json
+@@ -8,2 +8,3 @@
+  "Can a guest forward the invitation?": "Um convidado pode reencaminhar o convite?",
++ "Change how it looks": "Mudar o aspeto",
+  "Choose the saved picture": "Escolhe a imagem guardada",
+@@ -16,6 +17,5 @@
+  "From the kitchen to the chat": "Da cozinha para o chat",
+- "Invite friends to dinner with a picture, send.sgit.ai": "Convida amigos para jantar com uma imagem, send.sgit.ai",
++ "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.": "Dá um título curto ao cartão. Escreve a hora e o local na mensagem. Para escolheres um desenho ou outro idioma, abre «Mudar o aspeto».",
+  "Keep a private door code off the card.": "Não ponhas um código de porta privado no cartão.",
+- "Leave “My own words” selected. Give the card a short title. Put the time, address and directions in the message.": "Mantém a opção «As minhas palavras». Dá um título curto ao cartão. Escreve a hora, a morada e as indicações na mensagem.",
+- "Make a dinner invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.": "Faz um convite para jantar. Põe a hora e a morada dentro da imagem e vê o que um convidado vai ler. Quem tiver a imagem consegue abri-la.",
++ "Make an invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.": "Faz um convite. Põe a hora e a morada dentro da imagem e vê o que um convidado vai ler. Quem tiver a imagem consegue abri-la.",
+  "Make another kind of card": "Faz outro tipo de cartão",
+@@ -26,4 +26,6 @@
+  "Replace the example before you send the picture. Check the line that goes with it too.": "Substitui o exemplo antes de enviares a imagem. Confirma também a frase que a acompanha.",
++ "Replace the made-up plans below. Guests see the title in the chat and open the picture for the details.": "Substitui os planos inventados abaixo. Os convidados veem o título no chat e abrem a imagem para ler os pormenores.",
+  "Saturday at 7 pm. 8 Moonbeam Lane, Cloud Town. Ring the blue bell.": "Sábado às 19 horas. Travessa do Luar, 8, Vila das Nuvens. Toca à campainha azul.",
+  "Save the original": "Guarda o original",
++ "Send an invitation, send.sgit.ai": "Enviar um convite, send.sgit.ai",
+  "Send it just to one guest": "Envia-o apenas a um convidado",
+@@ -31,3 +33,2 @@
+  "Try a birthday greeting or a thank you.": "Experimenta enviar parabéns ou um agradecimento.",
+- "Try this made-up invitation": "Experimenta este convite inventado",
+  "Where should I put the door code?": "Onde ponho o código da porta?",
+@@ -35,4 +36,3 @@
+  "Yes. The card carries everything needed to read it. Anyone who gets a copy can open it.": "Sim. O cartão contém tudo o que é preciso para o ler. Quem receber uma cópia consegue abri-lo.",
+- "Your guest opens the invitation": "O convidado abre o convite",
+- "Your guests see the title in the chat. They open the picture to read the time and address.": "Os convidados veem o título no chat. Abrem a imagem para ler a hora e a morada."
++ "Your guest opens the invitation": "O convidado abre o convite"
+ }
+diff --git a/website/pages/index.html b/website/pages/index.html
+index e3c6fee..8b3b2fc 100644
+--- a/website/pages/index.html
++++ b/website/pages/index.html
+@@ -17,3 +17,3 @@ api: yes
+ <div class="x-car__mid"><div class="x-pic" id="x-pic"><button type="button" class="x-front" id="x-front" aria-label="Open this picture"><img id="x-cover" alt="" width="640" height="800"></button><div class="x-in" id="x-in" hidden><img id="x-page" alt="" width="960" height="600"><button type="button" class="x-arrow" id="x-page-back" aria-label="The page before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" class="x-arrow x-arrow--on" id="x-page-on" aria-label="The next page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button><span id="x-pages" role="status"></span></div></div>
+-<ul class="x-small" id="x-small" aria-label="All the examples"><li><button type="button" data-x="trip" data-n="5" data-front="/assets/examples/home/trip.webp" data-to="/use-cases/several-files/" data-one="/use-cases/file-for-one-person/"><b>A trip</b> <span>The plan, 8 photos, a map and what it costs</span></button><a href="/use-cases/several-files/">Send several files together</a></li><li><button type="button" data-x="invitation" data-n="2" data-front="/assets/examples/home/invitation.webp" data-to="/use-cases/send-an-invitation/" data-one="/use-cases/file-for-one-person/"><b>An invitation</b> <span>When, and where on the map</span></button><a href="/use-cases/send-an-invitation/">Invite friends to dinner</a></li><li><button type="button" data-x="quote" data-n="4" data-front="/assets/examples/home/quote.webp" data-to="/use-cases/send-a-quote/" data-one="/use-cases/file-for-one-person/"><b>A quote</b> <span>Three colours, and the price</span></button><a href="/use-cases/send-a-quote/">Send a quote with photos</a></li><li><button type="button" data-x="photos" data-n="8" data-front="/assets/examples/home/photos.webp" data-to="/use-cases/send-pictures/" data-one="/use-cases/file-for-one-person/"><b>Photos</b> <span>Eight photos, as large as they were taken</span></button><a href="/use-cases/send-pictures/">Send a set of pictures</a></li><li><button type="button" data-x="password" data-n="1" data-front="/assets/home/saturn.webp" data-to="/use-cases/send-a-password/" data-one="/use-cases/for-one-person/"><b>A password</b> <span>The words that you typed</span></button><a href="/use-cases/send-a-password/">Send a password to somebody</a></li><li><button type="button" data-x="letter" data-n="1" data-front="/assets/examples/home/letter.webp" data-to="/use-cases/write-to-each-other/" data-one="/use-cases/write-to-each-other/"><b>A letter</b> <span>A letter that only one person can read</span></button><a href="/use-cases/write-to-each-other/">Write to each other</a></li><li><button type="button" data-x="film" data-n="1" data-front="/assets/examples/home/film.webp" data-to="/use-cases/send-a-film/" data-one="/use-cases/file-for-one-person/"><b>A film</b> <span>A film, and it plays on the page</span></button><a href="/use-cases/send-a-film/">Send a film</a></li><li><button type="button" data-x="report" data-n="2" data-front="/assets/examples/home/report.webp" data-to="/use-cases/send-something-to-read/" data-one="/use-cases/file-for-one-person/"><b>A report</b> <span>The pages, and the numbers</span></button><a href="/use-cases/send-something-to-read/">Send something to read</a></li><li><button type="button" data-x="contract" data-n="1" data-front="/assets/examples/home/contract.webp" data-to="/use-cases/file-for-one-person/" data-one="/use-cases/file-for-one-person/"><b>A contract</b> <span>One page to read, for one person</span></button><a href="/use-cases/file-for-one-person/">Send a file that only one person can open</a></li></ul></div>
++<ul class="x-small" id="x-small" aria-label="All the examples"><li><button type="button" data-x="trip" data-n="5" data-front="/assets/examples/home/trip.webp" data-to="/use-cases/several-files/" data-one="/use-cases/file-for-one-person/"><b>A trip</b> <span>The plan, 8 photos, a map and what it costs</span></button><a href="/use-cases/several-files/">Send several files together</a></li><li><button type="button" data-x="invitation" data-n="2" data-front="/assets/examples/home/invitation.webp" data-to="/use-cases/send-an-invitation/" data-one="/use-cases/file-for-one-person/"><b>An invitation</b> <span>When, and where on the map</span></button><a href="/use-cases/send-an-invitation/">Make an invitation</a></li><li><button type="button" data-x="quote" data-n="4" data-front="/assets/examples/home/quote.webp" data-to="/use-cases/send-a-quote/" data-one="/use-cases/file-for-one-person/"><b>A quote</b> <span>Three colours, and the price</span></button><a href="/use-cases/send-a-quote/">Send a quote with photos</a></li><li><button type="button" data-x="photos" data-n="8" data-front="/assets/examples/home/photos.webp" data-to="/use-cases/send-pictures/" data-one="/use-cases/file-for-one-person/"><b>Photos</b> <span>Eight photos, as large as they were taken</span></button><a href="/use-cases/send-pictures/">Send a set of pictures</a></li><li><button type="button" data-x="password" data-n="1" data-front="/assets/home/saturn.webp" data-to="/use-cases/send-a-password/" data-one="/use-cases/for-one-person/"><b>A password</b> <span>The words that you typed</span></button><a href="/use-cases/send-a-password/">Send a password to somebody</a></li><li><button type="button" data-x="letter" data-n="1" data-front="/assets/examples/home/letter.webp" data-to="/use-cases/write-to-each-other/" data-one="/use-cases/write-to-each-other/"><b>A letter</b> <span>A letter that only one person can read</span></button><a href="/use-cases/write-to-each-other/">Write to each other</a></li><li><button type="button" data-x="film" data-n="1" data-front="/assets/examples/home/film.webp" data-to="/use-cases/send-a-film/" data-one="/use-cases/file-for-one-person/"><b>A film</b> <span>A film, and it plays on the page</span></button><a href="/use-cases/send-a-film/">Send a film</a></li><li><button type="button" data-x="report" data-n="2" data-front="/assets/examples/home/report.webp" data-to="/use-cases/send-something-to-read/" data-one="/use-cases/file-for-one-person/"><b>A report</b> <span>The pages, and the numbers</span></button><a href="/use-cases/send-something-to-read/">Send something to read</a></li><li><button type="button" data-x="contract" data-n="1" data-front="/assets/examples/home/contract.webp" data-to="/use-cases/file-for-one-person/" data-one="/use-cases/file-for-one-person/"><b>A contract</b> <span>One page to read, for one person</span></button><a href="/use-cases/file-for-one-person/">Send a file that only one person can open</a></li></ul></div>
+ <noscript><a href="/use-cases/several-files/"><img src="/assets/examples/home/trip.webp" alt="An example, a trip: the plan, 8 photos, a map and what it costs" width="640" height="800"></a></noscript>
