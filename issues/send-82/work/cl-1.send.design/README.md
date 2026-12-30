@@ -8,6 +8,19 @@
 
 > **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b). The prices and the payment link still wait for his word, and the page is linked from nowhere until then
 
+## Built, and waiting for a look by Dinis (30 December 2026)
+
+Pull request 37 of the site. `built-1280.png` and `built-390.png` show it, with made-up entries. cl-1.security.semgrep read what is kept, and said yes. It is not on the site yet.
+
+**Four things differ from the drawing. Each needs one yes or no:**
+
+1. **Cards, letters and tools are always free.** The drawing had 2p for a card and 1p for a tool. Their pages note nothing, for the safety of what one writes there, so nothing can be counted. What costs: a file in a picture 5p, a file through your Google Drive 5p, a password or a short text 2p
+2. **No "Pay £5" yet.** It needs a payment link of our own at Stripe, made by Dinis. Until then one line says: "Paying is not open yet. Nothing waits for it: everything works." So the number would stand on every open page before anybody can pay
+3. **On a narrow phone the number is in the menu,** on the line of Prices: under 412 pixels, or under 390 with a persona. The version and both languages keep their place in the bar
+4. **A file sent through our server with an access key is not counted.** That key was paid for
+
+## The drawing
+
 `credit.html` is a page to click, by an AI agent: the number at the top, as on the newsroom, and the page behind it. In English and Portuguese, light and dark. Nothing is paid and nothing is kept.
 
 **The number:** "£4.86" in a small frame in the bar, left of one's own name, on a computer and on a phone. It starts at £5.00. Below zero it is amber, "-£0.27", and nothing else changes. A press leads to its page. Under 375 pixels there is no room for it: there it goes into the menu.
