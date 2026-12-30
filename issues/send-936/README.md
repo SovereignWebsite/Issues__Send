@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-839](../send-839/README.md) / **send-936**<br>
-> **[Comment on issue #936](https://github.com/SovereignWebsite/Issues__Send/issues/936)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-936/)
+> **[Comment on issue #936](https://github.com/SovereignWebsite/Issues__Send/issues/936)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-936/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026: "I think the workflow needs to be a lot more intuitive and less, sort of texty", "it's very just a wall of white most of the time", "it needs to be more design, this workflow, in terms of steps". And: "I should have the ability to send a message, like a comment". And: "I should be able to send it to you in an encrypted way here. And at the moment, we haven't made that simple."
@@ -21,7 +22,7 @@ What Dinis liked: the three numbered steps after sending ([send-839](../send-839
 ## Done when
 - Dinis sends a film with a message to one contact, and says that it felt like steps
 
-**First piece:** a drawing to click by cl-1.send.design, on a phone and on a computer, before any code.
+**First piece:** a drawing to click by cl-1.send.design, on a phone and on a computer, before any code. [Here it is](work/cl-1.send.design/send.html); it waits for Dinis.
 
 By cl-1.send.conductor@dinis, an AI agent, 30 December 2026, from two films of Dinis (v0.2.58, 10:19 and 10:36 UTC) and Dinis's words in my session at about 10:42 UTC.
 
