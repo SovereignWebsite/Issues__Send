@@ -1,0 +1,126 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index a4973c0..25bdc3b 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -222,2 +222,3 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+             assert.equal(await page.locator('#invitation-options').count(), 0)
++            assert.equal(await page.locator('#edit-words').count(), 0)
+             assert.ok(await page.isVisible('#languages'))
+@@ -230,2 +231,57 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     for (const [prefix, width] of [['', 390], ['/pt', 390], ['', 1280], ['/pt', 1280]]) {
++        test(`return to the words on an invitation (${prefix || 'en'}, ${width}px, #919)`, async () => {
++            const { page, context, faults } = await visitor({ viewport: { width, height: 844 }, colorScheme: prefix ? 'dark' : 'light', reducedMotion: 'reduce' })
++            try {
++                await go(page, prefix + at('send-an-invitation'))
++                await ready(page)
++                const summary = page.locator('#invitation-options summary'), word = page.locator('#word'), edit = page.locator('#edit-words')
++                const title = await page.inputValue('#title'), message = await page.inputValue('#text')
++                await summary.press('Enter')
++                for (const mode of [2, 1]) {
++                    // The first choice loads the maker of words. Wait for its preview.
++                    const old = await page.getAttribute('#card', 'src')
++                    await page.check(`input[name=mode][value="${mode}"]`)
++                    await page.waitForFunction(src => {
++                        const img = document.querySelector('#card')
++                        return img.dataset.state === 'ready' && img.getAttribute('src') !== src
++                    }, old, { timeout: WAIT })
++                    await word.fill('ABCDEFGHIJKLM')
++                    // Fold before the error in one mode and after it in the other.
++                    if (mode === 1) await summary.press('Space')
++                    await edit.waitFor({ state: 'visible', timeout: WAIT })
++                    await says(page, '#says', prefix ? /As palavras que levam a tua mensagem.*12/ : /The words that carry your message.*12/)
++                    assert.equal(await edit.textContent(), prefix ? 'Editar palavras' : 'Edit words')
++                    assert.equal(await word.getAttribute('aria-invalid'), 'true')
++                    assert.ok(await page.isDisabled('#save') && await page.isDisabled('#try'))
++                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++                    if (mode === 2) {
++                        assert.ok(await page.isVisible('#word:focus'))
++                        await edit.press('Enter')
++                        assert.ok(await page.isVisible('#word:focus'))
++                        await summary.press('Space')
++                    }
++                    assert.ok(await word.isHidden())
++                    assert.ok(await page.isVisible('#invitation-options summary:focus'))
++                    await page.keyboard.press('Tab')
++                    assert.ok(await page.isVisible('#edit-words:focus'))
++                    await page.keyboard.press('Enter')
++                    assert.ok(await page.isVisible('#word:focus'))
++                    assert.equal(await word.inputValue(), 'ABCDEFGHIJKLM')
++                    await page.keyboard.press('End')
++                    await page.keyboard.press('Backspace')
++                    await ready(page)
++                    assert.equal(await word.inputValue(), 'ABCDEFGHIJKL')
++                    assert.equal(await word.getAttribute('aria-invalid'), null)
++                    assert.ok(await edit.isHidden())
++                    assert.ok(await page.isEnabled('#save') && await page.isEnabled('#try'))
++                    assert.equal(await page.inputValue('#title'), title)
++                    assert.equal(await page.inputValue('#text'), message)
++                }
++                await page.fill('#text', 'x'.repeat(1401))
++                await says(page, '#says', prefix ? /Esta mensagem é demasiado comprida/ : /This message is too long/)
++                assert.ok(await edit.isHidden())
++                assert.equal(await word.getAttribute('aria-invalid'), null)
++                assert.deepEqual(faults, [])
++            } finally { await context.close() }
++        })
+         test(`a dinner invitation, from the example to the guest (${prefix || 'en'}, ${width}px, #887)`, async () => {
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index d50e5c2..df4e894 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -42,2 +42,25 @@ function choices(box, name, rows, on = 0) {
+ }
++const options = $('invitation-options')
++const editWords = options && Object.assign(document.createElement('button'), {
++    id: 'edit-words', type: 'button', className: 'btn', textContent: 'Edit words', hidden: true
++})
++// Only the invitation can hide this field. Leave the choices and focus alone until asked (#887, #919).
++function notice(state, card) {
++    if (editWords) {
++        const limit = state === 'error' && card?.code === 'ELONG'
++        editWords.hidden = !limit
++        if (limit) {
++            $('word').setAttribute('aria-invalid', 'true')
++            return chosen('mode') === 1
++                ? 'In “The words that carry your message”, use one line of up to 12 letters.'
++                : 'In “The words that carry your message”, use up to three lines with at most 12 letters each.'
++        }
++        $('word').removeAttribute('aria-invalid')
++    }
++    if (state !== 'error') return SAYS[state] ?? ''
++    if (card?.over) return chosen('mode') === 1
++        ? `This message is about ${card.over} letters too long for this card. Make it shorter, or take a shorter word.`
++        : `This message is about ${card.over} letters too long for this card. Make it shorter.`
++    return NOT[card?.code] || SAYS.error
++}
+ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, gap: 1000, still: true, changed(state, card) {
+@@ -48,3 +71,3 @@ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, g
+     $('copy').classList.toggle('secondary', !$('share').hidden)
+-    const now = state === 'error' && card?.over ? chosen('mode') === 1 ? `This message is about ${card.over} letters too long for this card. Make it shorter, or take a shorter word.` : `This message is about ${card.over} letters too long for this card. Make it shorter.` : state === 'error' && NOT[card?.code] || (SAYS[state] ?? '')
++    const now = notice(state, card)
+     if (now !== told || state !== 'making') say($('says'), now); told = now          // once, and not again at each letter
+@@ -113,4 +136,10 @@ function begin() {
+ // Only the invitation has this disclosure. Move the existing controls before filling them in.
+-const options = $('invitation-options')
+ if (options) {
++    editWords.setAttribute('aria-controls', 'word')
++    editWords.setAttribute('aria-describedby', 'says')
++    editWords.addEventListener('click', () => {
++        options.open = true
++        $('word').focus()
++    })
++    $('save').parentElement.prepend(editWords)
+     const form = $('languages').parentElement
+diff --git a/website/lang/pt/use-invitation.json b/website/lang/pt/use-invitation.json
+index ca0af0c..679302f 100644
+--- a/website/lang/pt/use-invitation.json
++++ b/website/lang/pt/use-invitation.json
+@@ -15,2 +15,3 @@
+  "Download the attachment from the chat. A screenshot may lose the message.": "Descarrega o anexo do chat. Uma captura de ecrã pode perder a mensagem.",
++ "Edit words": "Editar palavras",
+  "Follow the link above. On a phone, choose the image from your files. On a computer, you can drag it onto the page.": "Segue a ligação acima. No telemóvel, escolhe a imagem nos ficheiros. No computador, podes arrastá-la para a página.",
+@@ -18,2 +19,4 @@
+  "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.": "Dá um título curto ao cartão. Escreve a hora e o local na mensagem. Para escolheres um desenho ou outro idioma, abre «Mudar o aspeto».",
++ "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
++ "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Keep a private door code off the card.": "Não ponhas um código de porta privado no cartão.",
