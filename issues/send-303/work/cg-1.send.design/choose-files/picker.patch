@@ -1,0 +1,55 @@
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -283,6 +283,9 @@
+             text = self.words(f).strip('\n')
+             if twin and f.suffix == '.md': return hold(text)
+             if twin and 'text' in more: return hold(self.guide(more['text'], self.parts(body)))
++            # These two guides start by choosing several files together (#303, #888).
++            if m.group(1) == 'send' and more.get('text') in ('several-files', 'send-a-quote'):
++                text = text.replace('>Choose a file</span>', '>Choose files</span>')
+             if f.suffix == '.md': text = md_to_html(text)[0]
+             text = re.sub(PART, put, text, flags=re.M)              # a part can have a part in it
+             for n in range(5, 0, -1) if more.get('level') == '2' else (): text = re.sub(rf'(</?h){n}\b', rf'\g<1>{n + 1}', text)
+--- a/website/lang/pt/use-files.json
++++ b/website/lang/pt/use-files.json
+@@ -9,6 +9,7 @@
+  "Can I send a folder from my phone?": "Posso enviar uma pasta do telemóvel?",
+  "Check the files": "Confere os ficheiros",
+  "Check the list before you send. To limit who can open the zip, choose one person under More choices.": "Confere a lista antes de enviares. Para limitar quem pode abrir o zip, escolhe uma só pessoa em Mais escolhas.",
++ "Choose files": "Escolher ficheiros",
+  "Choose files or a folder": "Escolhe ficheiros ou uma pasta",
+  "Choose several files here. Send makes one zip in your browser. Share it in a picture up to 20 MB or through Google Drive up to 100 MB.": "Escolhe aqui vários ficheiros. O Send cria um zip no teu navegador. Partilha-o numa imagem até 20 MB ou pelo Google Drive até 100 MB.",
+  "Free. Anyone with the picture can open it by default.": "Grátis. Por defeito, quem tiver a imagem pode abrir o zip.",
+--- a/website/data/guides/several-files.md
++++ b/website/data/guides/several-files.md
+@@ -1,4 +1,4 @@
+-1. Press `Choose a file` and select several files at once. For a folder, use `or a folder` where available. You can also drop the files together.
++1. Press `Choose files` and select several files at once. For a folder, use `or a folder` where available. You can also drop the files together.
+ 2. Your browser makes one zip. Open `What is in it` to check the first 200 names. You can send up to 2,000 files together. If you missed a file, use `Change` and choose the full set again.
+ 3. The limit applies to the finished zip. Choose `In a picture` for up to 20 MB without an account. For up to 100 MB you can use your own Google Drive after signing in. If the zip is larger, send fewer files at a time.
+ 4. Anyone with the picture can open it by default. To send to one person, choose that option under `More choices` before sending.
+--- a/website/data/guides/send-a-quote.md
++++ b/website/data/guides/send-a-quote.md
+@@ -1,5 +1,5 @@
+ 1. Write the price as you always do, and make a photo or a screenshot of it. A plain text works too. A PDF or a Word file goes along, and can only be saved.
+-2. Press `Choose a file` and select the price and the photos at once. Your browser makes one zip. Open `What is in it` to check it.
++2. Press `Choose files` and select the price and the photos at once. Your browser makes one zip. Open `What is in it` to check it.
+ 3. Choose `In a picture`: up to 20 MB, no account, and nothing leaves the browser. Press the button, and then `Save the picture`.
+ 4. In the chat, attach the picture as a document or a file. As a photo the chat makes it smaller, and what is inside is lost.
+ 
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -197,9 +197,11 @@
+         for (const [i, file] of files.entries()) assert.equal(new TextDecoder().decode(await unpack(bytes, file)), bits[i])
+     })
+     test('several files: choose two at once and inspect the zip before sending', async () => {
+-        for (const prefix of ['', '/pt']) {
++        for (const id of ['several-files', 'send-a-quote']) for (const prefix of ['', '/pt']) {
+             const v = await visitor({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }), { page } = v
+-            await go(page, prefix + at('several-files'))
++            await go(page, prefix + at(id))
++            assert.equal(await page.innerText('#send-form .drop-btn'), prefix ? 'Escolher ficheiros' : 'Choose files')
++            assert.equal(await page.locator('#file').evaluate(input => input.multiple), true)
+             const names = ['boat.txt', 'pier.txt']
+             await page.setInputFiles('#file', names.map(name => ({ name, mimeType: 'text/plain', buffer: Buffer.from(name) })))
+             await page.waitForSelector('#several summary', { timeout: WAIT })
