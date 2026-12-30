@@ -1,0 +1,175 @@
+diff --git a/README.md b/README.md
+index d84f0d128b..7c85e4f79c 100644
+--- a/README.md
++++ b/README.md
+@@ -24,7 +24,8 @@ keyring on the device. It grew from [send.sgraph.ai](https://send.sgraph.ai) and
+ - **We say "encrypted", and not "locked"** (issue 386). `python3 tools/words.py` finds an old word in what people read, and the gate runs it. `--fix` changes what its rules know. Names in the code stay.
+ - **Contacts** are the public keys of other people, in this browser only: `people.js` has the rules, `keystore.js` the place, and `contacts.js` the page.
+   Who the page offers is [`website/data/people.json`](website/data/people.json): people and agents, by team, each on their own request. `python3 tools/people.py` reads every key again
+-  from the public repository of its owner. **Run it before each release**: it stops when a key changed or ended. A file of somebody else is only a list to choose from (`teamIn`).
++  from the public repository of its owner. **Run it before each release**: it stops when a key changed or ended. An agent of ours can have a key card there too, and then
++  Open says who signed: `node tools/people-cards.mjs --published` compares both keys of each card, whole, with the file in `site/keys/` that the agent published. Run it before a card goes in, and before each release. A file of somebody else is only a list to choose from (`teamIn`).
+ - **Test agents** are three made-up agents on `/test-agents/`. **Their private keys are published on purpose**, in one file, [`website/data/agents.json`](website/data/agents.json).
+   The gate accepts these three by fingerprint and refuses every other private key. `tools/agents.mjs` made them and draws their pictures; the prompt
+   is in `website/data/prompts/test-agent.md`, and the two programs are in `website/static/test-agents/`.
+diff --git a/tests/test_people_cards.mjs b/tests/test_people_cards.mjs
+index 46062c70b2..2918ff9156 100644
+--- a/tests/test_people_cards.mjs
++++ b/tests/test_people_cards.mjs
+@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import * as kc from '../website/assets/secret/key-card.mjs'
+-import { problems } from '../tools/people-cards.mjs'
++import { problems, unpublished, whole } from '../tools/people-cards.mjs'
+ const ROOT = path.resolve(import.meta.dirname, '..'), DATA = JSON.parse(readFileSync(path.join(ROOT, 'website/data/people.json'), 'utf8')), copy = () => structuredClone(DATA), RSA = { name: 'RSA-OAEP', modulusLength: 4096, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' }
+ const made = async (name, more = {}) => { const card = await kc.makeCard({ encryptKey: (await crypto.subtle.generateKey(RSA, true, ['encrypt', 'decrypt'])).publicKey, signing: await kc.makeSigningKey(), name, ...more }); return Buffer.from(card).toString('base64url') }
+ 
+@@ -17,10 +17,20 @@ test('the list that is on the page: each card holds the two keys of its entry, a
+ test('a card of other keys, a changed one, another name, a mailbox, a retired one and a list that is none are refused', async () => {
+     const first = d => d.people.find(p => p.card), says = async change => { const d = copy(); await change(first(d), d); return (await problems(d)).join('\n') }, { name } = first(DATA)
+     assert.match(await says(async p => { p.card = await made(name) }), /its card holds the key sha256:\w+, and the entry[^]*its card is signed by/); assert.match(await says(async p => { p.card = await made(name, { mailbox: 'https://example.com/x' }) }), /holds a mailbox/)
+-    assert.match(await says(p => { const b = Buffer.from(p.card, 'base64url'); b[b.length - 80] ^= 1; p.card = b.toString('base64url') }), /damaged|signature does not fit/); assert.match(await says(p => { p.name = 'Another name' }), /the name on its card is another one/); assert.match(await says(p => { p.signing = 'sha256:0000000000000000' }), /and the entry says sha256:0{16}/)
++    assert.match(await says(p => { const b = Buffer.from(p.card, 'base64url'); b[b.length - 80] ^= 1; p.card = b.toString('base64url') }), /damaged|signature does not fit/); assert.match(await says(p => { p.name = 'Another name' }), /the name on its card is another one/); assert.match(await says(p => { p.signing = p.signing.slice(0, 23) }), /and the entry says sha256:\w{16}$/, '16 letters are not enough'); assert.match(await says(p => { p.signing = p.signing.slice(0, 23) + '0'.repeat(48) }), /and the entry says sha256:/, 'nor a key that has the same 16'); assert.match(await says(p => { p.published.path = 'issues/x.json' }), /its key file is not the one of/)
+     const id = Buffer.from((await kc.readCard(new Uint8Array(Buffer.from(first(DATA).card, 'base64url')))).id).toString('hex'); assert.match(await says((p, d) => { d.retired = [id] }), /its card is retired/); assert.match(await says((p, d) => { d.retired = 'x' }), /not a list/); assert.match(await says((p, d) => { d.people.push({ ...p, id: 'twice' }) }), /the same card as/)
+ })
++test('a card counts only with the keys that the agent published itself, whole, and only while they are in use', async () => {
++    const p = DATA.people.find(x => x.card), c = await kc.readCard(new Uint8Array(Buffer.from(p.card, 'base64url'))), pem = der => `-----BEGIN PUBLIC KEY-----\n${Buffer.from(der).toString('base64').replace(/(.{64})/g, '$1\n')}\n-----END PUBLIC KEY-----\n`
++    const file = { agent: p.agent, status: 'active', bundle: { encrypt: pem(c.encSpki), sign: pem(c.signSpki) } }, says = async change => { const f = structuredClone(file); change(f); return (await unpublished({ people: [p] }, async at => { assert.deepEqual(at, p.published); return JSON.stringify(f) })).join('\n') }
++    assert.equal(await says(() => {}), ''); const other = new Uint8Array(await crypto.subtle.exportKey('spki', (await kc.makeSigningKey()).publicKey)), one = Uint8Array.from(c.encSpki); one[one.length - 9] ^= 1
++    assert.match(await says(f => { f.bundle.sign = pem(other); f.signing_fingerprint = c.signingFingerprint }), /the key that signs in its card is not the one that it published/, 'also when the file still says the old fingerprint'); assert.match(await says(f => { f.bundle.encrypt = pem(one) }), /the key that opens in its card/); assert.match(await says(f => { delete f.bundle.sign }), /the key that signs/)
++    assert.match(await says(f => { f.status = 'ended' }), /its key is ended/); assert.match(await says(f => { f.agent = 'somebody@else' }), /the key file is for somebody@else/); assert.match((await unpublished({ people: [p] }, async () => { throw new Error('its key file is not there (404)') })).join(), /not there/)
++    // people.py works out the same number from the key in the file, and not from what the file says of it
++    const run = f => spawnSync('python3', ['-c', 'import sys; sys.path.insert(0, "tools"); import people; print(people.signing_from(sys.stdin.read()))'], { cwd: ROOT, encoding: 'utf8', input: JSON.stringify(f) }), said = await whole(c.signSpki)
++    assert.equal(run({ ...file, signing_fingerprint: said.slice(0, 23) }).stdout.trim(), said); assert.equal(said, p.signing); assert.match(run({ ...file, signing_fingerprint: 'sha256:0000000000000000' }).stderr, /the file says another one/)
++})
+ test('people.py: a card is only for an agent of ours, and never without the key that signs', () => {
+     const dir = mkdtempSync(path.join(tmpdir(), 'people-')), f = path.join(dir, 'p.json'), run = change => { const d = copy(); change(d.people.find(p => p.card)); writeFileSync(f, JSON.stringify(d)); const r = spawnSync('python3', [path.join(ROOT, 'tools/people.py'), '--check', f], { encoding: 'utf8' }); return [r.status, r.stdout] }
+-    try { assert.equal(run(() => {})[0], 0); for (const change of [p => { delete p.signing }, p => { p.team = 'Another' }, p => { p.kind = 'person' }, p => { p.card = 'x' }]) { const [status, out] = run(change); assert.equal(status, 1); assert.match(out, /a card is only for an agent of ours/) } } finally { rmSync(dir, { recursive: true }) }
++    try { assert.equal(run(() => {})[0], 0); for (const change of [p => { delete p.signing }, p => { p.team = 'Another' }, p => { p.kind = 'person' }, p => { p.card = 'x' }, p => { p.signing = p.signing.slice(0, 23) }]) { const [status, out] = run(change); assert.equal(status, 1); assert.match(out, /a card is only for an agent of ours/) } } finally { rmSync(dir, { recursive: true }) }
+ })
+diff --git a/tools/people-cards.mjs b/tools/people-cards.mjs
+index 5486408fac..b613102e50 100644
+--- a/tools/people-cards.mjs
++++ b/tools/people-cards.mjs
+@@ -1,32 +1,51 @@
+ /* people-cards.mjs: the key cards of our agents in website/data/people.json (Issues__Send #963). A page counts a signature as that of one of our agents only when it is of a card in this list, so the list is checked.
+  *
+- *   node tools/people-cards.mjs --check [file]         each card is whole, signed by its own key, with the two keys that the entry says, under its name, and not retired. The gate runs it
+- *   node tools/people-cards.mjs --take <id> CARD.png   puts the card of a picture into the entry of an agent, when its keys are those. Then run --check, and people.py for the published file */
++ *   node tools/people-cards.mjs --check [file]         each card is whole, signed by its own key, with the two keys that the entry says, under its name, and not retired. The gate runs it, with no network
++ *   node tools/people-cards.mjs --published [file]     the same, and both keys of each card, whole, are the ones in the key file that the agent published itself, outside this list (cl-1.security.semgrep, round 365).
++ *                                                      It reads that file as it is now, so it also sees when a key ended. With the network. Run it before a card goes in, and before a release
++ *   node tools/people-cards.mjs --take <id> CARD.png   puts the card of a picture into the entry of an agent, when its keys are those of the entry and of the file that the agent published. Then run people.py for the published file */
+ import { readFileSync, writeFileSync } from 'node:fs'
+ import path from 'node:path'
+ import { readCard } from '../website/assets/secret/key-card.mjs'
+ 
+ const DATA = path.join(import.meta.dirname, '..', 'website/data/people.json'), [what, one, two] = process.argv.slice(2), hex = b => Buffer.from(b).toString('hex'), read = async text => readCard(new Uint8Array(Buffer.from(text, 'base64url')))
++/** The whole SHA-256 of a public key. 16 letters of it are for people to read, and too few to decide by. */
++export const whole = async spki => `sha256:${hex(await crypto.subtle.digest('SHA-256', spki))}`
+ /** What is wrong with the cards, one line each. */
+ export async function problems(data) {
+     const out = [], seen = new Map(), retired = data.retired ?? []; if (!Array.isArray(retired) || retired.some(x => !/^[0-9a-f]{32}$/.test(x))) return ['retired is not a list of the ids of cards']
+     for (const p of data.people) if (p.card) {
+         let c; try { c = await read(p.card) } catch (e) { out.push(`${p.id}: ${e.message}`); continue }
++        const signs = await whole(c.signSpki)
+         if (c.fingerprint !== p.fingerprint) out.push(`${p.id}: its card holds the key ${c.fingerprint}, and the entry ${p.fingerprint}`)
+-        if (c.signingFingerprint !== p.signing) out.push(`${p.id}: its card is signed by ${c.signingFingerprint}, and the entry says ${p.signing}`)
++        if (signs !== p.signing) out.push(`${p.id}: its card is signed by ${signs}, and the entry says ${p.signing}`)
++        if (p.published?.path !== `site/keys/${String(p.agent).split('@')[0]}.json`) out.push(`${p.id}: its key file is not the one of ${p.agent} in site/keys/`)          // and not any file of a repository of ours, that somebody else could write
+         if (c.name !== p.name) out.push(`${p.id}: the name on its card is another one`); if (c.mailbox) out.push(`${p.id}: its card holds a mailbox`)
+         const id = hex(c.id); if (retired.includes(id)) out.push(`${p.id}: its card is retired`); if (seen.has(id)) out.push(`${p.id}: the same card as ${seen.get(id)}`); seen.set(id, p.id)
+     }
+     return out
+ }
++/** The key file of an agent, as it stands now on its branch. */
++const onGitHub = async ({ repository, branch, path: file }) => { const r = await fetch(`https://raw.githubusercontent.com/${repository}/${branch}/${file.split('/').map(encodeURIComponent).join('/')}`, { redirect: 'error', signal: AbortSignal.timeout(30000) }); if (!r.ok) throw new Error(`its key file is not there (${r.status})`); return r.text() }
++/** Are both keys of each card, byte for byte, the ones that the agent published itself? get: gives the text of a key file. */
++export async function unpublished(data, get = onGitHub) {
++    const out = [], der = pem => Buffer.from(String(pem).split('-----')[2] ?? '', 'base64')
++    for (const p of data.people) if (p.card) try {
++        const c = await read(p.card), file = JSON.parse(await get(p.published))
++        if (file.agent !== p.agent) out.push(`${p.id}: the key file is for ${file.agent}, and the entry for ${p.agent}`); if (file.status !== 'active') out.push(`${p.id}: its key is ${file.status}. Take the card out, and put its id into retired`)
++        for (const [key, name, mine] of [['encrypt', 'the key that opens', c.encSpki], ['sign', 'the key that signs', c.signSpki]]) if (!der(file.bundle?.[key]).equals(Buffer.from(mine))) out.push(`${p.id}: ${name} in its card is not the one that it published`)
++    } catch (e) { out.push(`${p.id}: ${e.message}`) }
++    return out
++}
+ if (process.argv[1] === import.meta.filename) {
+-    const file = what === '--check' && one ? one : DATA, data = JSON.parse(readFileSync(file, 'utf8'))
++    const file = ['--check', '--published'].includes(what) && one ? one : DATA, data = JSON.parse(readFileSync(file, 'utf8')); let mine = data
+     if (what === '--take') {
+         const { main } = await import('../website/static/test-agents/send.mjs'), engine = await import('../website/assets/secret/drawn/engine.mjs'), paper = await import('../website/static/test-agents/paper.mjs'), kc = await import('../website/assets/secret/key-card.mjs'), { answer } = await main(['what', two]), p = data.people.find(x => x.id === one)
+         if (answer.is !== 'card' || !p) { console.error('Say the id of an entry, and the picture of its key card.'); process.exit(1) }
+         const found = engine.readCards(paper.smaller(paper.readPng(readFileSync(two)), 2000), { milliseconds: 60000 }).found.map(kc.fromStrip).find(x => x?.kind === 'card'), c = await kc.readCard(found.bytes)
+-        p.card = Buffer.from(found.bytes).toString('base64url'); p.signing = c.signingFingerprint
++        p.card = Buffer.from(found.bytes).toString('base64url'); p.signing = await whole(c.signSpki); mine = { people: [p] }
+     }
+-    const wrong = await problems(data); if (what === '--take' && !wrong.length) writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n')
+-    console.log(wrong.join('\n') || `the cards of our agents: ${data.people.filter(p => p.card).length}, each whole, signed, and with the keys of its entry`); process.exitCode = wrong.length ? 1 : 0
++    const wrong = await problems(data); if (['--take', '--published'].includes(what) && !wrong.length) wrong.push(...await unpublished(mine))
++    if (what === '--take' && !wrong.length) writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n')
++    console.log(wrong.join('\n') || `the cards of our agents: ${data.people.filter(p => p.card).length}, each whole, signed, and with the keys of its entry${what === '--check' ? '' : ', which the agent published itself'}`); process.exitCode = wrong.length ? 1 : 0
+ }
+diff --git a/tools/people.py b/tools/people.py
+index d8d4e65935..d297038977 100644
+--- a/tools/people.py
++++ b/tools/people.py
+@@ -11,15 +11,17 @@ An entry with a key is on the page: { id, name, kind, team, agent, line, publish
+ kind is "person" or "agent". The file is in a public repository of its owner, and it is one of two:
+   - a path that ends in .json: a key file like ours, with a status. agent is then the name in that file
+   - any other path: the text "to.…", as /keys/ gives it, or an older link to receive, and nothing else. Then there is no field agent
+-An agent of ours can have a key card too: card, the bytes of its picture as text, and signing, the fingerprint of the key that signs (Issues__Send #963). Its key is the one in
+-the entry, and both fingerprints are the ones in its published key file. tools/people-cards.mjs reads each card, with its signature; the gate runs it. retired, a list beside people:
+-the ids of cards that count no more, from the day when a key changed.
++An agent of ours can have a key card too: card, the bytes of its picture as text, and signing, the whole SHA-256 of the key that signs (Issues__Send #963). Both keys are the ones in
++its published key file: signing is worked out from the key there, and never from what the file or the card says of it. tools/people-cards.mjs reads each card, with its signature; the gate
++runs it. With --published it also compares both keys of each card, whole, with the file that the agent published. retired, a list beside people: the ids of cards that count no more, from
++the day when a key changed.
+ To add one, write all but the commit, the fingerprint and the key, and run this. Only on the request of the person, or of whoever runs the
+ agent. To take one off, delete the entry. An entry with "key": null is prepared and is not on the page: { id, name, key, waits }, and
+ waits says for what. Nobody makes a key here: it comes from the file that its owner published, or it is not there.
+ """
+ import base64
+ import binascii
++import hashlib
+ import json
+ import os
+ import re
+@@ -78,8 +80,12 @@ def key_from(text, agent=None):
+ 
+ 
+ def signing_from(text):
+-    """The fingerprint of the key that signs, as a published key file says it, or None."""
+-    file = json.loads(text); return file.get('signing_fingerprint') or file['bundle'].get('signing_fingerprint')
++    """The whole SHA-256 of the key that signs in a published key file, worked out from the key itself, or None. Its first 16 letters have to be the fingerprint that the file says."""
++    file = json.loads(text); pem = file['bundle'].get('sign')
++    if not pem: return None
++    found = 'sha256:' + hashlib.sha256(base64.b64decode(''.join(pem.split('-----')[2].split()), validate=True)).hexdigest()
++    if any(said and said != found[:23] for said in (file.get('signing_fingerprint'), file['bundle'].get('signing_fingerprint'))): raise ValueError(f'the key that signs has the fingerprint {found[:23]}, and the file says another one')
++    return found
+ 
+ 
+ def shown(data):
+@@ -124,7 +130,7 @@ def problems(raw):
+         if set(p) != want: out.append(f"{who}: the fields are not {', '.join(sorted(want))}"); continue
+         if not all(isinstance(v, str) and v.strip() == v != '' for k, v in p.items() if k not in ('key', 'published')): out.append(f'{who}: an empty field'); continue
+         if p['key'] is not None:
+-            if ('card' in p) != ('signing' in p) or 'card' in p and (p['team'] != OURS or p['kind'] != 'agent' or not re.fullmatch(r'[\w-]{700,1500}', p['card'], re.A) or not re.fullmatch(r'sha256:[0-9a-f]{16}', p['signing'])): out.append(f'{who}: a card is only for an agent of ours, and goes with signing, the fingerprint of the key that signs')
++            if ('card' in p) != ('signing' in p) or 'card' in p and (p['team'] != OURS or p['kind'] != 'agent' or not re.fullmatch(r'[\w-]{700,1500}', p['card'], re.A) or not re.fullmatch(r'sha256:[0-9a-f]{64}', p['signing'])): out.append(f'{who}: a card is only for an agent of ours, and goes with signing, the whole SHA-256 of the key that signs')
+             wrong = place_wrong(p)
+             if wrong: out.append(f'{who}: {wrong}')
+             elif not re.fullmatch(r'[0-9a-f]{40}', p['published'].get('commit', '')): out.append(f'{who}: published does not name the commit that the key was read at')
+diff --git a/website/data/people.json b/website/data/people.json
+index 814218ebd1..2f45c6c1b2 100644
+--- a/website/data/people.json
++++ b/website/data/people.json
+@@ -145,7 +145,7 @@
+       "fingerprint": "sha256:cb7dee615d2438df",
+       "key": "to.MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAmZHn4FnjSGThJC64pfRFRgAgY10xfwTbDSxXzyxJqN_JRLfhChlAMMUrWbIiB9t97JqH7nYKeol_4hsbSyjlyyq2jnwIY5b0BZ4F8gb0QxA6vpMf157Q0cpAm9fI-ZzYZ7WBmfXXl6Yo0E_OM-9MRkNuweYnIo6czOHobnu_smZye7MBG7nEGuJ5GYtcPnU7AADkKBf8rW8oJJpHnNAISNoqfxLYqGsPjTq7GsIYvC4J01VUfFZypykf0SyrJpB3sfODE_s9t4lt9C8G4wLwIZMTliU7aF2xh_W9d00NE5Z3iUKNRfyY3r1JghB_2gAyH1nuucKlNdIij4mgwyZL-wnahBkwwtCJNHu2JwHgH6do_3yZFQbvNuaEzZ2mVmB-YDdUg8smduRHgdwcfw5SLN_5WXz_rwytsPxUtW1nQPPdvubMKGL9cSVXkIFiScFpmEtxwCaJIIcXEaKTb4Rhasucb-QIISMkxM59x8nwz6aAZWuWftaYycKMxpQlaK9enqaImKXULi2XKkLpfOM22hxjVPfQr-FTX8PsUgil-IwxAvkwVSdPdxZXh0JIgTGdcuKUcJq-M24WbOJu7uPI7Oqn1DRox91vuxJ2tSry5Jz0PwG1qQ2gt1sUXGLKotpbu5TJIxR9ATgUkJOqF3fWvifUFdU1RNm7hp91JUlcRWcCAwEAAY_F",
+       "card": "AgACJjCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAJmR5-BZ40hk4SQuuKX0RUYAIGNdMX8E2w0sV88sSajfyUS34QoZQDDFK1myIgfbfeyah-52CnqJf-IbG0so5csqto58CGOW9AWeBfIG9EMQOr6TH9ee0NHKQJvXyPmc2Ge1gZn115emKNBPzjPvTEZDbsHmJyKOnMzh6G57v7JmcnuzARu5xBrieRmLXD51OwAA5CgX_K1vKCSaR5zQCEjaKn8S2KhrD406uxrCGLwuCdNVVHxWcqcpH9EsqyaQd7HzgxP7PbeJbfQvBuMC8CGTE5YlO2hdsYf1vXdNDROWd4lCjUX8mN69SYIQf9oAMh9Z7rnCpTXSIo-JoMMmS_sJ2oQZMMLQiTR7ticB4B-naP98mRUG7zbmhM2dplZgfmA3VIPLJnbkR4HcHH8OUizf-Vl8_68MrbD8VLVtZ0Dz3b7mzChi_XElV5CBYknBaZhLccAmiSCHFxGik2-EYWrLnG_kCCEjJMTOfcfJ8M-mgGVrln7WmMnCjMaUJWivXp6miJil1C4tlypC6XzjNtocY1T30K_hU1_D7FIIpfiMMQL5MFUnT3cWV4dCSIExnXLilHCavjNuFmzibu7jyOzqp9Q0aMfdb7sSdrUq8uSc9D8BtakNoLdbFFxiyqLaW7uUySMUfQE4FJCTqhd31r4n1BXVNUTZu4afdSVJXEVnAgMBAAEBBK-lQHT6j4_IdkFBDU3fyby87va15jvN4O1-i_ajpNuHgZtuJMoH1R0_F3CgFTDRFSNmZ_vHv75G8ISuGmvlS1trNVZhD1RoZSBTZW5kIHRlc3RlckiF6X0zsEe_gHKtLVhZX-hcNZmQ5tup6IR33TWbjYSKWJzSiSljFPjep4FpFZH7Tl0ZbrzekoE-sJ6V1f1umvY",
+-      "signing": "sha256:4cfaf44bab5554fe"
++      "signing": "sha256:4cfaf44bab5554fe6205ccc683ae3626e8ed621e1f7d8867d66833e64c297ae1"
+     },
+     {
+       "id": "send-security",
