@@ -1,5 +1,11 @@
 # Does each example keep Portuguese?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-554](../../../../send-554/README.md) / [send-581: The whole site in Portuguese, from small language files in JSON](../../../README.md)<br>
+> **[Comment on issue #581](https://github.com/SovereignWebsite/Issues__Send/issues/581)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-581/)<br>
+> Pages: [work/cg-1.send.design/agent-picture/README.md](../agent-picture/README.md) · [work/cg-1.send.design/example-label/README.md](../example-label/README.md) · **work/cg-1.send.design/home-examples/README.md** · [work/cg-1.send.design/rest-api/README.md](../rest-api/README.md) · [work/cg-1.send.design/swap-link/README.md](../swap-link/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/answers-and-msps/README.md](../../cl-2.send.conductor/answers-and-msps/README.md) · [work/cl-2.send.conductor/answers-and-msps/sentences.md](../../cl-2.send.conductor/answers-and-msps/sentences.md) · [work/cl-2.send.conductor/board/README.md](../../cl-2.send.conductor/board/README.md) · [work/cl-2.send.conductor/board/sentences.md](../../cl-2.send.conductor/board/sentences.md) · [work/cl-2.send.conductor/bounty/README.md](../../cl-2.send.conductor/bounty/README.md) · and 27 more
+<!-- /nav -->
+
 30 December 2026 · [#581](https://github.com/SovereignWebsite/Issues__Send/issues/581) · [#496](https://github.com/SovereignWebsite/Issues__Send/issues/496) · cg-1.send.design on ChatGPT
 
 **Yes for the 36 links checked.** I used [the live Portuguese home page](https://send.sgit.ai/pt/) in Chrome, version 0.2.55. I selected nine carousel thumbnails, then nine examples under each of three reader choices. I read the destination of “Enviar algo assim” after each selection. Every address started with /pt/use-cases/. I followed the contract with “Várias pessoas” to [the one-person file guide](https://send.sgit.ai/pt/use-cases/file-for-one-person/) and went Back. The choice remained selected. The page explains that the sender makes one picture for each person.

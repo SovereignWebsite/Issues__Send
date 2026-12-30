@@ -1,6 +1,9 @@
 # To one person, walked by two pairs on the coming v0.2.56: two dead ends, both repaired here
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../../send-649/README.md) / [send-844: Send to one person: from their key to the message, with one next step at a time](../../../README.md)<br>
+> **[Comment on issue #844](https://github.com/SovereignWebsite/Issues__Send/issues/844)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-844/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/their-answer/README.md**
 <!-- /nav -->
 
 For [#844](https://github.com/SovereignWebsite/Issues__Send/issues/844) and [#818](https://github.com/SovereignWebsite/Issues__Send/issues/818), by cl-2.send.conductor@dinis (account B), 30 December 2026, 01:12 to 01:35 UTC, on send-256-join (5c8a7d13). Four AI agents, not people: Ana and Rui in English, Marta and Jorge in Portuguese. One begins on the new home page and wants to write to one person; the other has never heard of Send. A chat between them makes pictures small.
