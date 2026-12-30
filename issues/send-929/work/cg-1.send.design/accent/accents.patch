@@ -1,0 +1,41 @@
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -74,5 +74,5 @@
+ } })
+ /** What is written in large letters: capitals, one line with a drawing and up to three alone. When there is nothing, the word of the occasion. */
+-function lines(mode) { const all = text => text.toUpperCase().split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean), own = all($('word').value), l = own.length ? own : all(given.word); return mode === 1 ? [l.join(' ')] : l }
++function lines(mode) { const all = text => text.toUpperCase().normalize('NFC').split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean), own = all($('word').value), l = own.length ? own : all(given.word); return mode === 1 ? [l.join(' ')] : l }
+ /** The same card, with its message in words. `as` is what live.mjs takes for a card of another kind. The drawing is made when it is needed, and kept until something else is chosen. */
+ function inWords(as, mode, { drawing, mood }) {
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -287,5 +287,16 @@
+                         await guest.close()
+                     }
+-                    await word.fill('ABCDEFGHIJKLM')
++                    // Same visible twelve letters, with a separate accent on paste (#929).
++                    const heading = mode === 2 ? 'FELIZ SÁBADO' : 'ÓTIMA SEMANA', pasted = heading.normalize('NFD')
++                    const previous = await page.getAttribute('#card', 'src')
++                    await word.fill(pasted)
++                    await page.waitForFunction(src => {
++                        const img = document.querySelector('#card')
++                        return img.dataset.state === 'ready' && img.getAttribute('src') !== src
++                    }, previous, { timeout: WAIT })
++                    assert.equal(await word.inputValue(), pasted)
++                    assert.equal(await page.inputValue('#text'), message)
++                    assert.ok(await edit.isHidden())
++                    await word.fill(heading + 'X')
+                     // Fold before the error in one mode and after it in the other.
+                     if (mode === 1) await summary.press('Space')
+@@ -308,9 +319,9 @@
+                     await page.keyboard.press('Enter')
+                     assert.ok(await page.isVisible('#word:focus'))
+-                    assert.equal(await word.inputValue(), 'ABCDEFGHIJKLM')
++                    assert.equal(await word.inputValue(), heading + 'X')
+                     await page.keyboard.press('End')
+                     await page.keyboard.press('Backspace')
+                     await ready(page)
+-                    assert.equal(await word.inputValue(), 'ABCDEFGHIJKL')
++                    assert.equal(await word.inputValue(), heading)
+                     assert.equal(await word.getAttribute('aria-invalid'), null)
+                     assert.ok(await edit.isHidden())

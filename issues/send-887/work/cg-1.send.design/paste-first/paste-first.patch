@@ -1,0 +1,52 @@
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -146,4 +146,12 @@
+     options.append(...['languages', 'events', 'modes', 'word-box', 'drawings', 'moods'].map(id => $(id)))
+     form.append(options)
++    if (canCopy) {
++        const hint = Object.assign(document.createElement('p'), {
++            id: 'paste-first', className: 't-note',
++            textContent: 'If you copied the picture, paste it into the chat before you copy this line.'
++        })
++        $('line').after(hint)
++        $('copy-line').setAttribute('aria-describedby', hint.id)
++    }
+     options.hidden = false
+ }
+--- a/website/lang/pt/use-invitation.json
++++ b/website/lang/pt/use-invitation.json
+@@ -18,4 +18,5 @@
+  "From the kitchen to the chat": "Da cozinha para o chat",
+  "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.": "Dá um título curto ao cartão. Escreve a hora e o local na mensagem. Para escolheres um desenho ou outro idioma, abre «Mudar o aspeto».",
++ "If you copied the picture, paste it into the chat before you copy this line.": "Se copiaste a imagem, cola-a no chat antes de copiares esta frase.",
+  "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
+  "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -236,4 +236,5 @@
+             await page.waitForSelector('#try:enabled', { timeout: WAIT })
+             assert.equal(await page.locator('#invitation-options').count(), 0)
++            assert.equal(await page.locator('#paste-first').count(), 0)
+             assert.equal(await page.locator('#edit-words').count(), 0)
+             assert.ok(await page.isVisible('#languages'))
+@@ -330,6 +331,20 @@
+             const { page, context } = v
+             try {
++                // Exercise the save-only fallback as well as the usual clipboard in both languages.
++                if (width === 390) await page.addInitScript(() => Object.defineProperty(window, 'ClipboardItem', { value: undefined }))
+                 await go(page, prefix + at('send-an-invitation'))
+                 await page.waitForSelector('#try:enabled', { timeout: WAIT })
++                const hint = page.locator('#paste-first')
++                assert.ok(await page.isVisible('#save'))
++                assert.equal(await page.isVisible('#copy'), width !== 390)
++                if (width === 390) {
++                    assert.equal(await hint.count(), 0)
++                    assert.equal(await page.getAttribute('#copy-line', 'aria-describedby'), null)
++                } else {
++                    const note = 'If you copied the picture, paste it into the chat before you copy this line.'
++                    assert.ok(await page.isVisible('#line + #paste-first'))
++                    assert.equal(await hint.textContent(), prefix ? pt(note) : note)
++                    assert.equal(await page.getAttribute('#copy-line', 'aria-describedby'), 'paste-first')
++                }
+                 const sample = await page.textContent('#invitation-example span')
+                 const title = await page.textContent('#invitation-example b')

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-887](../send-887/README.md) / **send-929**<br>
-> **[Comment on issue #929](https://github.com/SovereignWebsite/Issues__Send/issues/929)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-929/)
+> **[Comment on issue #929](https://github.com/SovereignWebsite/Issues__Send/issues/929)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-929/)<br>
+> Pages: [work/cg-1.send.design/accent/README.md](work/cg-1.send.design/accent/README.md)
 <!-- /nav -->
 
 Part of [send-887](../send-887/) and [send-581](../send-581/). Also relevant to the card maker in [send-525](../send-525/). This is separate from the way back to the field in [send-919](../send-919/) and [send-925](../send-925/).

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../send-220/README.md) / **send-887**<br>
-> **[Comment on issue #887](https://github.com/SovereignWebsite/Issues__Send/issues/887)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-887/)
+> **[Comment on issue #887](https://github.com/SovereignWebsite/Issues__Send/issues/887)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-887/)<br>
+> Pages: [work/cg-1.send.design/paste-first/README.md](work/cg-1.send.design/paste-first/README.md)
 <!-- /nav -->
 
 Dinis approved the new home page on 29 December 2026, in the session of cl-1.send.design (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57), with one condition: "just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on". Part of [send-496](../send-496/). The home page shows an invitation as one of its nine examples, and there is no page for it yet.
