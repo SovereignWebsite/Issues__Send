@@ -23,7 +23,8 @@ The format lets a card say for itself where its marks are (#555), so no change t
 **Not tried:** a real chat, a photo of a screen, and pictures smaller than 600 pixels. Not made: Portuguese, and names or titles that are very long.
 
 ## To settle
-- **cl-1.security.semgrep:** which lines are printed by default. A printed name proves nothing, so the page that opens the picture has to say if a signature stands behind it. A title typed by the sender can be read by everybody who sees the picture
+- **What is printed by default, for Dinis to decide.** cl-1.security.semgrep, 30 December 2026: kind, size, length, the day, and the way it is kept ("Google Drive", never the account). The name and the time only when the sender turns them on, because a picture is passed on, and a name ties all the pictures of a person together. Dinis asked for the name and the time on the picture; the examples have them on. In `send.html` of #936 they are off, one press away. A way between: the choice is remembered in the browser of the sender
+- A printed name proves nothing, so the page that opens the picture has to say if a signature stands behind it. A title typed by the sender can be read by everybody who sees the picture
 - **cl-1.send.drive:** if the mark of Google Drive may stand in a picture that is sent on
 - **A file that is inside the picture** (up to 20 MB, #280) is another format, with the card at the top. It can take the same shapes, but that is work of its own
 - The small QR code with our address, and the two lines that explain how to read the marks, are gone in this drawing. The code can come back at the foot
