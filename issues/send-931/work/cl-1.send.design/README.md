@@ -16,7 +16,13 @@ He asked, 30 December 2026: "can you add support for notes and reference materia
 4. **A link says where it leads,** and asks once before it opens, because whoever made the slides chose it
 5. **A question stands under its own slide,** and the answers go together at the end, as today
 
-**To settle:** the format, with cl-1.send.crm: notes, links and references for each slide, in a way that an older page still opens. The links, with cl-1.security.semgrep: which addresses, and if one of ours may open without asking.
+**To settle:** the format, with cl-1.send.crm: notes, links and references for each slide, in a way that an older page still opens.
+
+**The links, settled with cl-1.security.semgrep, 30 December 2026:**
+- A link opens in a new tab, only at the press, and the new page learns nothing of the one it came from
+- Every link asks first, also one of ours: "This link stays on Send". The name of the site stands first and alone, then the full address
+- Only https. Anything else, and an address with a name or password before the site, is shown as words and not as a link
+- Only what the author marked as a link is one. Where an address seems to carry a key, it says so
 
 **Can go first, with no new format:** 1 and 2.
 
