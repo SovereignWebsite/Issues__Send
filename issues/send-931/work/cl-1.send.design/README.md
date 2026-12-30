@@ -20,4 +20,4 @@ He asked, 30 December 2026: "can you add support for notes and reference materia
 
 **Can go first, with no new format:** 1 and 2.
 
-**Looked at:** 1280, 390 and 320 pixels in Chromium, no sideways scroll, axe clean. **Not done:** Portuguese, a real phone, Safari, a screen reader.
+**Looked at:** 1280, 390 and 320 pixels in Chromium, no sideways scroll, axe clean. The link, the answer, the arrow keys and "Whole screen" were tried. **In the drawing only:** "Open it" opens nothing, and a file under "What it rests on" does nothing yet. **Not done:** Portuguese, a real phone, Safari, a screen reader.
