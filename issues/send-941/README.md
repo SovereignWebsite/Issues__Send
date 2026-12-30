@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-824](../send-824/README.md) / **send-941**<br>
-> **[Comment on issue #941](https://github.com/SovereignWebsite/Issues__Send/issues/941)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-941/)
+> **[Comment on issue #941](https://github.com/SovereignWebsite/Issues__Send/issues/941)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-941/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026, about 11:26 UTC, on the sites for the skills: "can you put these skills sites on *.skill.send.sgit.ai", "and make it part of the main UI (which the designer and dev going to need to make it easy to reuse that top level navigation bar across multiple sites)". The same day about the two demos: "they should be part of the send.sgit.ai website (i.e. top menu should be the same)".
