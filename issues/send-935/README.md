@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-840](../send-840/README.md) / **send-935**<br>
 > **[Comment on issue #935](https://github.com/SovereignWebsite/Issues__Send/issues/935)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-935/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/no-account/README.md](work/cl-2.send.conductor/no-account/README.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026, with two pictures for two films side by side: "The design should not be the planet. It should be a design that, for example, says, here's a video for you." And: "How can I tell the difference between this one and the one above?" And: "We're using images to communicate."

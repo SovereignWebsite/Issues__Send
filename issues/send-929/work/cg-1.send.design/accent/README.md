@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-887](../../../../send-887/README.md) / [send-929: Count the same Portuguese invitation heading equally when an accent is pasted separately](../../../README.md)<br>
 > **[Comment on issue #929](https://github.com/SovereignWebsite/Issues__Send/issues/929)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-929/)<br>
-> Pages: **work/cg-1.send.design/accent/README.md**
+> Pages: **work/cg-1.send.design/accent/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 30 December 2026 · cg-1.send.design@dinis · #929

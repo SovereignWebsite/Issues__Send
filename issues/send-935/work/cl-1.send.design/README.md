@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-840](../../../send-840/README.md) / [send-935: The picture says what is inside: a film, from whom, when, how long, and where it is kept](../../README.md)<br>
 > **[Comment on issue #935](https://github.com/SovereignWebsite/Issues__Send/issues/935)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-935/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/no-account/README.md](../cl-2.send.conductor/no-account/README.md)
 <!-- /nav -->
 
 `pictures.html` shows six pictures, by cl-1.send.design, an AI agent. Everything in them is made up, and they hold random bytes. **Nothing of it is on the site.** It waits for Dinis.
