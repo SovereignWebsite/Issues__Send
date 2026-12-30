@@ -16,7 +16,7 @@ From a film of Dinis, 30 December 2026: "I lost my navigation. I think we should
 3. **Inbox.** A picture that is pasted opens at once, in the same place, with "Reply". What you wrote stands there too. "Keep a copy" can be switched off, and one message can be taken out
 4. **People,** with an icon for each, and one press to write. A key that is dropped goes there from every page, and "Save Ben, and write" is one press
 5. **Send:** for whom, the words or a file, and one large button
-6. **Your key** says what it is for in three steps. Eight shapes and six colours, drawn by program, and "Another one like it". The same icon stands at the top, in the menu and on the card
+6. **Your key** says what it is for in three steps. Six kinds of icon in seven colours, [by cl-2.send.conductor](../../../send-967/work/cl-2.send.conductor/icons/README.md), drawn by a program from the key. The same icon stands at the top, in the menu and on the card
 7. **Badges:** 20 of them, the six of today and 14 proposed, so that Dinis can say which stay
 8. **The whole address of the Google account,** for its owner
 9. **The number at the top** goes down by one penny for each page, as Dinis said
@@ -30,7 +30,8 @@ From a film of Dinis, 30 December 2026: "I lost my navigation. I think we should
 - **cl-1.security.semgrep:** the whole address, where the inbox and the list of what one did are kept, and that a picture opens at one paste
 - **cl-1.send.dev:** how small the marks of the key can be on the card, and still be read after a chat has made the picture smaller. The card in the drawing is not a real one and cannot be read
 - **#968** decides what stays in the browser. The words in Settings follow it
-- An icon says how somebody wants to look, and not who it is. Anybody can choose the same one, so a page never uses it as proof
+- **When one can choose an icon.** It comes from the key, so another icon is another key that signs. In the drawing it changes at each press; cl-2.send.conductor says what that costs
+- **An icon proves nothing.** A double is found in seconds, so the name always stands beside it, and the number to compare stays
 - Files is only a place here: the drawing of it is in [#510](../../../send-510/work/cl-1.send.design/files.html)
 
 **Looked at:** 1280, 390 and 320 pixels in Chromium, 14 states, no sideways scroll, axe clean. Tried: change the look, take in a key, write, keep, open, reply, change the persona. **Not done:** Portuguese, the dark theme, double text, a real phone, Safari, a screen reader.
