@@ -1,0 +1,83 @@
+diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
+index 3dcef95d5..395ef325e 100644
+--- a/tests/test_first_persona.mjs
++++ b/tests/test_first_persona.mjs
+@@ -6,7 +6,7 @@
+  * test (localStorage send.sgit.ai.first.test), as first-persona.mjs asks. One test leaves that out, and gets nothing. */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+-import { start, end, visitor, go, lockSecret, look, noFault, WAIT } from './browser.mjs'
++import { start, end, visitor, go, lockSecret, look, noFault, saved, WAIT } from './browser.mjs'
+ 
+ const asTest = v => v.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } })
+ const offered = page => page.waitForSelector('#first-line', { timeout: WAIT })
+@@ -134,6 +134,20 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+         assert.deepEqual(v.faults, [])
+     })
+ 
++    test('a message and a file for the key from before, opened in a persona: the page says that the key is here and how to reach it, never that it is not; after Sign out both open, in English and Portuguese', { timeout: 240000 }, async () => {
++        const you = await visitor({ viewport: { width: 390, height: 844 } }), them = await visitor(), P = you.page, Q = them.page, pic = b => ({ name: 'p.png', mimeType: 'image/png', buffer: b }), give = async (page, b, at = '/open/') => { await go(page, at); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', pic(b)) }, kept = async (page, s) => (await saved(page, () => page.click(s))).body
++        await go(P, '/use-cases/write-to-each-other/'); await P.click('#letter-start'); await P.fill('#swap-first-name', 'Elsa', { timeout: WAIT }); await P.click('#swap-make'); await P.waitForSelector('#swap-picture img', { timeout: WAIT }); const card = await kept(P, '#save-card')          // before personas: this browser is not offered one yet
++        const toElsa = async () => { await give(Q, card); await Q.click('#swap-write', { timeout: WAIT }); await Q.waitForURL('**/send/', { timeout: WAIT }); await Q.waitForFunction(() => /Elsa/.test(document.querySelector('#to-notice')?.textContent ?? ''), null, { timeout: WAIT }) }
++        await give(Q, card); await Q.fill('#swap-my-name', 'Bo', { timeout: WAIT }); await Q.click('#swap-answer'); await Q.waitForSelector('#save-answer', { timeout: WAIT })
++        await toElsa(); await Q.fill('#start-text', 'a message for Elsa'); await Q.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); const message = await kept(Q, '#live-save')
++        await toElsa(); await Q.setInputFiles('#file', { name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await Q.check('input[name=via][value=picture]'); await Q.click('#go'); await Q.waitForSelector('#give-save', { timeout: WAIT }); const file = await kept(Q, '#give-save')
++        await go(P, '/login/'); await P.click('#start', { timeout: WAIT }); const leave = P.locator('#leave'); await P.waitForSelector('#mine, #leave', { timeout: WAIT }); if (await leave.count()) await leave.click(); await P.waitForSelector('#mine', { timeout: WAIT })
++        for (const at of ['/open/', '/open/?lang=pt']) for (const b of [message, file]) { await give(P, b, at); await P.waitForSelector('#key-before', { timeout: WAIT }); assert.equal(await P.locator('#no-key').count(), 0, 'it never says that the key is not here'); if (at !== '/open/') assert.doesNotMatch(await P.innerText('#key-before'), /\b(your|key|the|and|this)\b/i) }
++        await go(P, '/login/'); await P.click('#sign-out', { timeout: WAIT }); await P.waitForSelector('#start, #welcome-back', { timeout: WAIT })
++        await give(P, message); await P.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await P.innerText('#secret-text'), 'a message for Elsa'); await give(P, file); await P.waitForSelector('#save-file', { timeout: WAIT })
++        assert.deepEqual([...you.faults, ...them.faults], []); await you.context.close(); await them.context.close()
++    })
++
+     test('two tabs: one is kept, and the other then is the same persona, never a second one', async () => {
+         const v = await visitor(); await asTest(v); const a = v.page, b = await v.context.newPage()
+         await go(a, '/send/'); await go(b, '/send/'); await offered(a); await offered(b)
+diff --git a/website/assets/app/letter-read.js b/website/assets/app/letter-read.js
+index 9e51a8cce..878be3198 100644
+--- a/website/assets/app/letter-read.js
++++ b/website/assets/app/letter-read.js
+@@ -42,7 +42,8 @@ export async function letterGiven({ send, bytes, place }) {
+     const says = h('p', { class: 'progress', role: 'status', id: 'letter-says' }); place.replaceChildren(says); status(says, 'Opening the letter, in this browser…')
+     const [L, kc, { drawPattern }] = await Promise.all([import('../secret/letter.mjs'), import('../secret/key-card.mjs'), import('../secret/drawn/stamp.mjs')])
+     const keys = (await myKeys.list().catch(() => [])).filter(k => k.card && k.privateKey)
+-    if (!keys.length) return place.replaceChildren(h('p', { class: 'sg-warn', id: 'letter-wrong' }, 'You have no key in this browser. This letter may be for somebody else. If it is for you, try the browser that holds the right key.'), await before(),
++    const old = keys.length ? '' : await before(); if (old) return place.replaceChildren(h('p', { class: 'sg-warn', id: 'letter-wrong' }, L.SAY.forOther), old, help('other'))          // never "You have no key in this browser" above "You have another key here"
++    if (!keys.length) return place.replaceChildren(h('p', { class: 'sg-warn', id: 'letter-wrong' }, 'You have no key in this browser. This letter may be for somebody else. If it is for you, try the browser that holds the right key.'),
+         h('p', { id: 'letter-no-backup' }, 'If the key for this letter has gone from every device, only a backup can bring it back. Without one, nobody can open this letter.'), h('p', {}, h('a', { href: '/keys/?backup', id: 'letter-backup' }, 'I have a backup of my key')), help('browser'))
+     let got = null, me = null, opened = null, wrong = L.SAY.forOther, code = 'forOther'
+     for (const k of keys) {
+diff --git a/website/assets/app/unlock.js b/website/assets/app/unlock.js
+index d1c11f812..d3ab7cc76 100644
+--- a/website/assets/app/unlock.js
++++ b/website/assets/app/unlock.js
+@@ -64,11 +64,16 @@ function withPassphrase({ send, box, noun, open }) {
+     })
+ }
+ 
++/** In a persona: whether the key that this needs is one of this browser's own from before personas, which stays outside of them. */
++const outside = to => import('./identity-store.mjs').then(m => m.keysIn('send.sgit.ai.keys')).then(l => l.some(k => k.fingerprint === to), () => false)
+ async function withKey({ send, box, sealed, noun, open, to }) {
+     const entry = await myKeys.get(to)
+     if (entry) return { got: await open({ privateKey: entry.privateKey }), asked: false }
+     const acct = accountNow(), inAcct = acct?.keys && await (await import('./open-sealed.js')).openSealed({ storage: acct.storage, box, noun, to, open })          // #507: the sealed key of an account
+     if (inAcct) return inAcct
++    if (acct && await outside(to)) return new Promise(() => box.replaceChildren(h('div', { class: 'sg-warn', id: 'key-before' },          // the page must not say that this key is not here (#843)
++        h('p', {}, h('strong', {}, 'This is for your key from before. It is in this browser, outside of your persona.')),
++        h('p', {}, 'Sign out on the page of your persona, and open it again. Nothing is lost.', ' ', h('a', { href: (/^pt/.test(document.documentElement.lang) ? '/pt' : '') + '/login/', id: 'key-before-way' }, 'The page of your persona')))))
+     const theirs = await contacts.get(to).catch(() => null), agent = testAgent(to), { asAgent, bothSides, onlyLocked, lockedFile } = agent ? await import('./as-agent.js') : {}          // only for a test agent, so it comes when it is needed
+     return new Promise((ok, no) => {
+         const place = h('div', { class: 'restore' })          // a test agent has no backup to bring back
+diff --git a/website/lang/pt/shared-examples.json b/website/lang/pt/shared-examples.json
+index 402286c49..7b64a2544 100644
+--- a/website/lang/pt/shared-examples.json
++++ b/website/lang/pt/shared-examples.json
+@@ -11,6 +11,8 @@
+  "Send a password": "Enviar uma palavra-passe",
+  "Send several files together": "Enviar vários ficheiros juntos",
+  "Send something to read": "Enviar algo para ler",
++ "Sign out on the page of your persona, and open it again. Nothing is lost.": "Sai da persona, na página dela, e abre outra vez. Nada se perdeu.",
+  "The page of your persona": "A página da tua persona",
+- "They save the picture": "Guarda a imagem"
++ "They save the picture": "Guarda a imagem",
++ "This is for your key from before. It is in this browser, outside of your persona.": "Isto é para a tua chave de antes. Essa chave está neste navegador, fora da tua persona."
+ }
