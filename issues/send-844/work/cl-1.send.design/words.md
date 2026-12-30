@@ -25,8 +25,6 @@ The page has to look whether there is a card, and only that, in this browser. So
 
 **3. One word for one thing: "card".** On this page and in the swap that it opens, the picture that one gives is "your card" on every screen. "Key" stays on Keys and Contacts, and in the explanations. The line "the next screens call it your key" then goes.
 
-**4. When an access key is asked for, it says for what.** "To send a file you need an access key" sounds like a rule for every file. Better: "To send through our server you need an access key. As a picture, or with your Google Drive, you need none."
-
 ## Portuguese, for a speaker to read first
 
 | English | Today | Proposal |
@@ -40,5 +38,5 @@ The page has to look whether there is a card, and only that, in this browser. So
 ## Not a matter of words
 
 - **The two dates:** a picture says 4 January, and the page that opens it says 6 January. The page that opens it can say why: "may open it up to two days longer", as Send does
-- **The number to compare "on a call", when nobody can call.** Three of four pressed "It is the same" after writing two groups of it in the same chat. That proves little, and needs a design and cl-1.security.semgrep, not other words
+- **Comparing the number** gets a drawing of its own
 - **The picture of a letter is in English on a Portuguese page:** #820
