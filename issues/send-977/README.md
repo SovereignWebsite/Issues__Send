@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-810](../send-810/README.md) / **send-977**<br>
-> **[Comment on issue #977](https://github.com/SovereignWebsite/Issues__Send/issues/977)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-977/)
+> **[Comment on issue #977](https://github.com/SovereignWebsite/Issues__Send/issues/977)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-977/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What it is:** a page under Tools. Somebody drops a picture, and sees what is in it besides the drawing: the files of a ZIP behind it, notes in the data of a PNG, and bytes after its end. It is read in the browser and sent nowhere.
