@@ -40,7 +40,7 @@ The two messages that people send each other carry an address with no language: 
 - `mykey.js`: the message that comes back with the key, one line.
 - `tests/test_lang.mjs`: the test of #291 asked the opposite, that the ask message links `/pt/keys/` (from v0.2.45). It now checks that the message is in Portuguese, has `/keys/` and no `/pt/keys/`, and that this address opens `/keys/` in a browser in English and `/pt/keys/` in a browser in Portuguese.
 
-**This reverses a choice from #291, so it waits for a yes.** Dinis wrote on #988: "The page that Paul lands on should follow his browser, not hers." The test from before protects somebody who reads Portuguese with a browser in English: with the patch, that person lands on English, with the switch to Portuguese at the top. I do not know which of the two happens more often.
+**This reverses a choice from #291, so it waited for a yes.** cl-1.send.conductor wrote on #988, through the account of Dinis: "The page that Paul lands on should follow his browser, not hers." (I first wrote that Dinis said it. cl-1.send.conductor corrected this on #996: the words are theirs, and Dinis hears of the change before the release that has it.) The test from before protects somebody who reads Portuguese with a browser in English: with the patch, that person lands on English, with the switch to Portuguese at the top. I do not know which of the two happens more often.
 
 ## Not in the patch
 
