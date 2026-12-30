@@ -1,0 +1,115 @@
+diff --git a/tests/test_letters_way.mjs b/tests/test_letters_way.mjs
+index 7916989c4..18ce9e65a 100644
+--- a/tests/test_letters_way.mjs
++++ b/tests/test_letters_way.mjs
+@@ -137,5 +137,28 @@ describe('letters, the whole way, as try.cjs went it', () => {
+         await v.page.fill('#swap-first-name', 'Gale Made-Up'); await v.page.click('#swap-make'); await v.page.waitForSelector('#swap-picture img', { timeout: WAIT })
+         await M.go(v.page, '/use-cases/write-to-each-other/'); await v.page.click('#letter-start'); await v.page.waitForSelector('#swap-picture img', { timeout: WAIT }); assert.equal(await v.page.locator('#swap-first-name').count(), 0, 'no second name step'); await v.context.close()
+     })
++    test('28b. the page that says "drop it here" takes their answer: dropped, pasted or chosen, in both languages; one press goes on to write to them (#844)', async () => {
++        const you = await M.visitor({ viewport: { width: 390, height: 844 } }), them = await M.visitor(), P = you.page, at = async pt => { await M.go(P, (pt ? '/pt' : '') + '/use-cases/write-to-each-other/'); await P.click('#letter-start'); if (!pt) { await P.fill('#swap-first-name', 'Ana', { timeout: WAIT }); await P.click('#swap-make') } await P.waitForSelector('#swap-picture img', { timeout: WAIT }) }
++        await at(); const card = (await M.saved(P, () => P.click('#save-card'))).body; await M.toOpen(them.page); await them.page.setInputFiles('#open-picture', M.picture(card)); await them.page.fill('#swap-my-name', 'Rui', { timeout: WAIT }); await them.page.click('#swap-answer'); await them.page.waitForSelector('#save-answer', { timeout: WAIT }); const answer = (await M.saved(them.page, () => them.page.click('#save-answer'))).body
++        const give = how => P.evaluate(([how, data]) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'my-answer.png', { type: 'image/png' })); const to = document.querySelector('#swap-title'); return !to.dispatchEvent(how === 'paste' ? new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: d }) : new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: d })) }, [how, answer.toString('base64')])
++        assert.ok(await P.isVisible('#swap-choose-answer'), 'on a phone there is something to press'); const [chooser] = await Promise.all([P.waitForEvent('filechooser', { timeout: WAIT }), P.click('#swap-step-answer')]); assert.equal(await chooser.element().getAttribute('id'), 'swap-answer-file')
++        await P.setInputFiles('#swap-answer-file', M.picture(await P.locator('h1').screenshot())); await P.waitForFunction(() => /This is not the answer to your key/.test(document.querySelector('#swap-answer-says')?.textContent ?? ''), null, { timeout: WAIT }); assert.ok(await P.isVisible('#swap-choose-answer'), 'and it still asks for the right one')
++        for (const [pt, how] of [[false, 'drop'], [true, 'paste']]) { if (pt) await at(pt); assert.ok(await give(how), `${how}: the page takes it`); await P.waitForSelector('#swap-keep', { timeout: WAIT }); assert.match(await P.innerText('#swap-title'), /Rui/) }
++        await at(true); await P.setInputFiles('#swap-answer-file', M.picture(answer)); await P.click('#swap-keep', { timeout: WAIT }); await P.waitForURL('**/pt/send/', { timeout: WAIT }); await P.waitForFunction(() => /Rui/.test(document.querySelector('#to-notice')?.textContent ?? ''), null, { timeout: WAIT })
++        assert.deepEqual([...you.faults, ...them.faults], []); assert.deepEqual(you.sent.filter(r => !/^(GET|HEAD) /.test(r)), [], 'nothing is sent'); await you.context.close(); await them.context.close()
++    })
++    test('28c. under a message from somebody in the contacts there is a way to answer, and the answer opens for them (#844)', async () => {
++        const you = await M.visitor(), them = await M.visitor({ viewport: { width: 390, height: 844 } }), P = you.page, Q = them.page
++        await M.go(P, '/use-cases/write-to-each-other/'); await P.click('#letter-start'); await P.fill('#swap-first-name', 'Ana', { timeout: WAIT }); await P.click('#swap-make'); await P.waitForSelector('#swap-picture img', { timeout: WAIT }); const card = (await M.saved(P, () => P.click('#save-card'))).body
++        await M.toOpen(Q); await Q.setInputFiles('#open-picture', M.picture(card)); await Q.fill('#swap-my-name', 'Rui', { timeout: WAIT }); await Q.click('#swap-answer'); await Q.waitForSelector('#save-answer', { timeout: WAIT }); const answer = (await M.saved(Q, () => Q.click('#save-answer'))).body
++        await P.setInputFiles('#swap-answer-file', M.picture(answer)); await P.click('#swap-keep', { timeout: WAIT }); await P.waitForURL('**/send/', { timeout: WAIT }); await P.waitForFunction(() => /Rui/.test(document.querySelector('#to-notice')?.textContent ?? ''), null, { timeout: WAIT })
++        await P.fill('#start-text', 'Can you come on Tuesday?'); await P.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); const message = (await M.saved(P, () => P.click('#live-save'))).body
++        await M.toOpen(Q); await Q.setInputFiles('#open-picture', M.picture(message)); await Q.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await Q.innerText('#secret-back'), 'Write back to Ana'); assert.ok(await Q.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        await Q.click('#secret-back'); await Q.fill('.letter-place textarea', 'Tuesday at ten is fine.', { timeout: WAIT }); await Q.getByRole('button', { name: 'Make the letter' }).click(); const save = Q.locator('.letter-place').getByRole('button', { name: 'Save the picture' }); await save.waitFor({ timeout: WAIT }); const back = (await M.saved(Q, () => save.click())).body
++        await M.toOpen(P); await P.setInputFiles('#open-picture', M.picture(back)); await P.waitForFunction(() => /Tuesday at ten is fine\./.test(document.querySelector('#open-box').innerText), null, { timeout: WAIT })
++        await Q.click('#close-secret'); assert.equal(await Q.locator('#secret-back').count(), 0, 'closed: the way back goes with the message')
++        const other = await M.visitor(); await M.toOpen(other.page); await other.page.setInputFiles('#open-picture', M.picture(message)); await other.page.waitForFunction(() => /their key is not in this browser/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); assert.equal(await other.page.locator('#secret-back').count(), 0)
++        assert.deepEqual([...you.faults, ...them.faults], []); for (const v of [you, them, other]) await v.context.close()
++    })
+     test('no faults on the console of either browser', () => { assert.deepEqual([...ana.faults ?? [], ...heron.faults ?? []], []) })
+ })
+diff --git a/website/assets/app/letter-case.js b/website/assets/app/letter-case.js
+index ff177b744..c4b192e9f 100644
+--- a/website/assets/app/letter-case.js
++++ b/website/assets/app/letter-case.js
+@@ -1,12 +1,24 @@
+ /* letter-case.js: the box of /use-cases/write-to-each-other/ (Issues__Send #576 P1). "Make my card" opens the swap of the home page (swap.js) in place:
+- * the name first, then the card to send. Letters are written from there and from the contacts; nothing is sent anywhere. */
++ * the name first, then the card to send. Their answer is taken here too, dropped, pasted or chosen, because the page says "drop it here" (#844): two of two
++ * people who began here gave it to this page, and nothing happened. Letters are written from there and from the contacts; nothing is sent anywhere. */
+ import { loadApi } from './api.js'
++import { leaveNote } from '../secret/pass-on.mjs'
+ 
+ const box = document.getElementById('letter-case'), start = document.getElementById('letter-start')
+ loadApi().catch(() => {})          // it comes at once, and a press before it is here waits for it: no press is lost (Issues__Send #534)
+ start.addEventListener('click', async () => {
+     start.disabled = true; start.classList.add('going')
+     const send = await loadApi().catch(() => null); if (!send) { start.disabled = false; start.classList.remove('going'); return }          // api.js said why
+-    try { await (await import('./swap.js')).showCard({ send, box }) } catch (e) { start.disabled = false; box.append(Object.assign(document.createElement('p'), { className: 'sg-warn', textContent: e.message })) }
++    /** Their answer, or their card: read in this browser, as /open/ does. false: it is neither, and the panel says so and stays. */
++    const sendTo = text => { if (leaveNote(text, 'to')) location.href = `${/^\/[a-z]{2}(?=\/)/.exec(location.pathname)?.[0] ?? ''}/send/` }          // in the language of this page, as in contacts.js
++    const given = async file => {
++        const found = await (await import('./picture.js')).look(file); if (found.kind !== 'card' && found.kind !== 'answer') return false
++        await (await import('./swap.js'))[found.kind === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: found.card, place: box, sendTo }); return true
++    }
++    document.addEventListener('paste', e => {          // only while the panel asks for it, and never a text
++        const choose = box.querySelector('#swap-answer-file'), files = [...e.clipboardData?.files ?? []]; if (!choose || !files.length) return
++        e.preventDefault(); const all = new DataTransfer(); for (const x of files) all.items.add(x); choose.files = all.files; choose.dispatchEvent(new Event('change'))
++    })
++    try { await (await import('./swap.js')).showCard({ send, box, given }) } catch (e) { start.disabled = false; box.append(Object.assign(document.createElement('p'), { className: 'sg-warn', textContent: e.message })) }
+     start.classList.remove('going')
+ })
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index a032edacd..0d7ecd8e1 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -293,8 +293,8 @@ async function secret(sealed, source, current) {
+     if (!ended) el.box.replaceChildren(h('h2', { class: 'o-given-only' }, 'Somebody sent you a secret'), h('p', {}, person ? 'It is encrypted for one person. ' : '', 'Not sure who it is from? Call the person you think sent it, before you open it.'), place)
+     let { got, as } = await unlockSecret({ send, box: place, sealed }), demo = as && await import('./as-agent.js')          // the two sides of a demo, only for a test agent
+     if (!current()) return
+-    let signedBy = null
+-    if (got.template === 'signed') { const m = await import('./signed.js'), s = await m.unwrap(send, got.text); if (!current()) return; got = { ...got, text: s.text, template: s.template }; signedBy = m.fromLine(h, s, 'Your key opened it, in this browser. ') }          // signed by its sender (issue 410): signed.js
++    let signedBy = null, back = ''
++    if (got.template === 'signed') { const m = await import('./signed.js'), s = await m.unwrap(send, got.text); if (!current()) return; got = { ...got, text: s.text, template: s.template }; signedBy = m.fromLine(h, s, 'Your key opened it, in this browser. '); back = m.writeBack(h, send, s) }          // signed by its sender (issue 410): signed.js
+     if (got.template === 'file') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is the key of a file in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     if (got.template === 'access-key') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     tally('secret.opened')
+@@ -306,7 +306,7 @@ async function secret(sealed, source, current) {
+     show(true)
+     const ways = row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' }))
+     el.box.replaceChildren(h('h2', {}, 'It is open'), signedBy || '', h('p', {}, as ? `The key of ${testAgent(as)} opened it, a test agent. Everybody has that key.` : [person ? signedBy && ['named', 'compared'].includes(signedBy.dataset?.state) ? '' : 'Your key opened it, in this browser. ' : opens === 'open' ? 'It has no passphrase, so anyone else who has it can read it too.' : '']),
+-        ...(as ? [demo.bothSides(as, [shown, ways], demo.onlyLocked(sealed))] : [shown, ways]),
++        ...(as ? [demo.bothSides(as, [shown, ways], demo.onlyLocked(sealed))] : [shown, ways, back]),
+         h('p', { class: 'muted' }, `The sender wrote the text in this box, not us.${signedBy && ['named', 'compared'].includes(signedBy.dataset?.state) ? '' : ' We cannot say who the sender is.'} This page keeps nothing.${got.endsAt ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ''}`))
+ }
+ 
+diff --git a/website/assets/app/signed.js b/website/assets/app/signed.js
+index 36a74e9b6..b27309bf4 100644
+--- a/website/assets/app/signed.js
++++ b/website/assets/app/signed.js
+@@ -90,7 +90,7 @@ async function verify(send, bytes, content, purpose) {
+     const together = !!contact.together || !!(got.echo && contact.expect && b64(got.echo) === contact.expect)
+     await contacts.put({ ...contact, echo: b64(got.ask), seen: [...(contact.seen ?? []), got.hash], last: Math.max(contact.last ?? 0, got.time), together }).catch(() => {})
+     const compared = !!contact.compared && contact.comparedCard === [...from.id].map(x => x.toString(16).padStart(2, '0')).join('')          // "compared" belongs to a card: only the card that was compared
+-    return { state: compared ? 'compared' : 'named', name: contact.name, together, repeat, odd, got }
++    return { state: compared ? 'compared' : 'named', name: contact.name, contact, together, repeat, odd, got }
+ }
+ 
+ /** For /open/: what a signed secret says, and who signed it. Gives { text, template, state, name, together, repeat, odd, problem }:
+@@ -101,6 +101,13 @@ export async function unwrap(send, sealedText) {
+     return { text, template, ...await verify(send, bytes, enc(`${template}\n${text}`), 'secret') }
+ }
+ 
++/** Under an opened secret from somebody in the contacts: "Write back to Ana", as under a letter (letter-read.js). Two of two who got a message had to look for a way to answer (#844). */
++export function writeBack(h, send, { state, contact }) {
++    if (state !== 'named' && state !== 'compared') return ''
++    const place = h('div', { class: 'letter-place' }), go = h('button', { type: 'button', class: 'btn secondary', id: 'secret-back' }, `Write back to ${contact.name}`)
++    go.addEventListener('click', () => { go.disabled = true; import('./letter-write.js').then(m => m.writeBox({ send, place, contact })).catch(e => { go.disabled = false; place.replaceChildren(h('p', { class: 'sg-danger' }, e.message)) }) })
++    return h('div', {}, h('p', { class: 'row-actions' }, go), place)
++}
+ /** The line above an opened secret, in words. h: ui.js's h. */
+ export function fromLine(h, s, opened = '') {          // opened: how it was opened, which goes under "What this means" too
+     const top = s.state === 'compared' ? `From ${s.name}, compared.` : s.state === 'named' ? `From somebody who calls themselves ${s.name}, not compared yet.` : s.state === 'unknown' ? 'Signed by a key that is not in your contacts. If you know who it is, swap keys with them again.' : `Not signed. ${s.problem ?? ''}`
