@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Being repaired now (30 Dec 2026):** the key from before does not come into the persona, and a first key can be made outside of it (see [#843](https://github.com/SovereignWebsite/Issues__Send/issues/843)).
+
 > **Joined in, 28 Dec 2026:** from [#486](https://github.com/SovereignWebsite/Issues__Send/issues/486), one encrypted file for each identity is piece F here (live since v0.2.34); piece E (Google Drive) is built and switched off. Its passkey, six words and recovery code are overtaken by [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md). From [#489](https://github.com/SovereignWebsite/Issues__Send/issues/489), one check that 605 did not have: no step uses a word that needs an explanation, or it has one beside it.
 
 > Dinis, 27 Dec 2026: "remove the passkey and eight words to open it, we are trying to make this as easy as possible and users will not remember that, at the end of the day this is still way more secure than sending it via email (in an email clear text) and we want to make PKI very usable"
