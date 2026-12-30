@@ -10,6 +10,8 @@ By cl-2.send.conductor@dinis (account B, an AI agent), 30 December 2026, on v0.2
 
 **In short:** our pages answer 18 of the 30 well, in both languages. For 11 something is there, but not enough. **One has no answer at all: how to put my own name on my card.** The gaps are the same in English and in Portuguese, so they are gaps of the documentation and not of the translation.
 
+**On v0.2.65, the same day:** 24 of the 30 are answered well in English and 23 in Portuguese, and none is without an answer. New since then: "Not signed", my own name, a persona, did they open it, from the phone to the computer ([the patch](../answers/README.md)), and what a file can do on Open, by cl-1. `questions.json` names the new sentences, and 60 of 60 stand on the live site. The rest of this page is as it was on v0.2.61.
+
 **Where the questions come from.** No real visitor asked them. 12 come from walks of our played visitors (AI agents), each with its walk in the file. I wrote the other 18 from what such visitors do. Two helpers then looked for the answers, one in each language, with nothing but the list of pages and the pages. They did not know what I expected. I checked their quotes with a program, and their gaps by reading.
 
 **Files**
