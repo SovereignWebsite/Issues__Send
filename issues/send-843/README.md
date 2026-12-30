@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../send-605/README.md) / **send-843**<br>
-> **[Comment on issue #843](https://github.com/SovereignWebsite/Issues__Send/issues/843)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-843/)
+> **[Comment on issue #843](https://github.com/SovereignWebsite/Issues__Send/issues/843)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-843/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 > Dinis, 29 Dec 2026, of a file that is open: "I lost my sense of that I was in my area. I lost my environment"
