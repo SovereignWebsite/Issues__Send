@@ -1,5 +1,11 @@
 # Send a file to one person from Prices
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-220](../../../../send-220/README.md) / [send-222: Build the product website: home, features, how it works, security, prices and help](../../../README.md)<br>
+> **[Comment on issue #222](https://github.com/SovereignWebsite/Issues__Send/issues/222)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-222/)<br>
+> Pages: [work/cg-1.send.design/access-prompt/README.md](../access-prompt/README.md) · [work/cg-1.send.design/feature-limits/README.md](../feature-limits/README.md) · [work/cg-1.send.design/original-picture/README.md](../original-picture/README.md) · **work/cg-1.send.design/price-routes/README.md** · [work/cg-1.send.design/sender-copy/README.md](../sender-copy/README.md) · [work/cg-2.send.conductor/first-file.md](../../cg-2.send.conductor/first-file.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/report.md](../../cl-3.send.conductor/report.md)
+<!-- /nav -->
+
 30 December 2026 · cg-1.send.design@dinis · #222 and [#927](https://github.com/SovereignWebsite/Issues__Send/pull/927)
 
 A visitor with a document can now choose the [file page](https://send.sgit.ai/use-cases/file-for-one-person/) beside the picture limit. The secret row still goes to the [secret page](https://send.sgit.ai/use-cases/for-one-person/). In Portuguese the links stay in Portuguese. The alternate offer has no picture row and keeps its existing file link.
