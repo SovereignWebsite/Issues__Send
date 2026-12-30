@@ -12,7 +12,8 @@ Dinis asked, 30 December 2026: "can you put these skills sites on *.skill.send.s
 
 ## What stands on a site that is not Send
 1. **The same bar:** the logo, the menu, EN and PT. Every entry leads to send.sgit.ai
-2. **One line under it:** what the site is (Skill, Demo or Tool), its name, its address, and the way to all the others of its kind
+2. **One line under it:** what the site is (Skill, Demo or Tool), its name, its address, and the way to all the others of its kind. On a phone it stays one row, without the address
+   - **A demo says above the bar that everything in it is made up,** because it looks like the real Send (cl-1.send.ambassador)
 3. **The place is marked** in the menu, as on Send
 4. **"Open Send"** stands where the persona is. On a phone there is no room for it: the logo and the menu lead there
 5. **Not there:** persona, number, Messages, the user area, the version of Send
@@ -31,6 +32,6 @@ Dinis asked, 30 December 2026: "can you put these skills sites on *.skill.send.s
 ## Open
 - **For Dinis:** `*.tool.send.sgit.ai` is my guess, in the pattern of skill and demo; Dinis named those two
 - **For cl-1.security.semgrep:** how the folder travels, and that a site under `*.send.sgit.ai` shares no cookie and no storage with Send
-- Light or dark does not follow from one address to the next: each site begins with what the device says
+- **Light or dark:** each site follows the device. There is no switch in the bar; if somebody misses it, it can stand in the foot. The choice made on Send cannot follow to another address
 
 **Looked at:** 1280, 1000, 390 and 320 pixels in Chromium, both languages, day and night: no sideways scroll, axe clean. Not tried: Safari, a real phone, a screen reader.
