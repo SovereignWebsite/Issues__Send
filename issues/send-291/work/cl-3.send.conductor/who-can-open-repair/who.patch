@@ -1,3 +1,16 @@
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index d2f68e891..bb9b4a3b7 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -116,7 +116,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     test('between agents: a person encrypts something for Crumb and sees it opened, and the warning is there before', async () => {
+         const v = await visitor(), { page } = v; await go(page, at('between-agents')); await says(page, '#their-key-says', /Everybody can read this\. Made-up content only/); assert.equal(await page.locator('#open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+         for (const decided of ['#their-key', '#contact-row', '#no-contacts', '#their-picture-button', '#keep-them']) assert.ok(await page.isHidden(decided), decided + ' is decided')
+-        await page.fill('#secret-text', 'tulip-ladder-42 <b>x</b>'); await result(page); await page.click('#open-as'); await says(page, '#agent-text', /tulip-ladder-42 <b>x<\/b>/); await says(page, '#others-side', /cannot read it/); await quiet(v, 'tulip-ladder-42')
++        await page.fill('#secret-text', 'tulip-ladder-42 <b>x</b>'); await result(page); await page.click('#open-as'); await says(page, '#agent-text', /tulip-ladder-42 <b>x<\/b>/); await says(page, '#others-side', /They can read it too\. The key of a test agent is public/); await quiet(v, 'tulip-ladder-42')
+         await page.click('#again'); assert.equal(await page.locator('#agent-text, #open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+     })
+     test('where it is narrow, "Save the picture" stays in sight when the picture is copied and step 1 is folded: for a person who wants the file too, and for a script, however quick the copy was (#839)', async () => {
 diff --git a/tests/test_demo.mjs b/tests/test_demo.mjs
 index 2ef1c55e4..0796b4ef4 100644
 --- a/tests/test_demo.mjs
@@ -43,15 +56,10 @@ index 16b5a6d3a..6e5918ed1 100644
  }
  /** Makes a secret on /send/: { text, png, words }. */
 diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
-index 05dac3aa0..6e4760006 100644
+index 05dac3aa0..287607512 100644
 --- a/tests/test_secret.mjs
 +++ b/tests/test_secret.mjs
-@@ -550,13 +550,13 @@ describe('the page: what it says, refuses and forgets, and old links', { concurr
-     test('no passphrase to choose (#522 e): the picture with its key from the start, security\'s sentence with the last day before the picture goes, and it opens with nothing more', async () => {
-         const a = await visitor(), b = await visitor(); await a.page.goto(base); await on(a.page, 'open'); await a.page.click(TO_MAKE); await on(a.page, 'make')
-         assert.equal(await a.page.locator('[role=switch], label[for=lock]').count(), 0, 'no switch'); assert.ok(await a.page.isHidden('#words')); assert.equal(await a.page.isChecked('#lock'), false)
--        const says = /^Anyone who gets this picture can read it, also after \d+ \w+ \d{4}, when our pages stop opening it\. Send it only where the right person alone will see it\.$/
-+        const says = /^Anyone who gets this picture can read it, also after \d+ \w+ \d{4}, when our pages stop opening it\. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups\. Send it only where the right person alone will see it\.$/
+@@ -554,9 +554,9 @@ describe('the page: what it says, refuses and forgets, and old links', { concurr
          { const [warn, take] = await a.page.evaluate(() => ['#lock-off', '#ways'].map(q => document.querySelector(q).getBoundingClientRect())); assert.ok(warn.bottom <= take.top, 'who can read it stands before the buttons that take the picture') }
          assert.match(await a.page.innerText('#lock-off'), says); const seven = await a.page.innerText('#lock-off'); await more(a.page); await a.page.getByLabel('30 days', { exact: true }).check(); assert.match(await a.page.innerText('#lock-off'), says); assert.notEqual(await a.page.innerText('#lock-off'), seven, 'the day follows the choice')
          await a.page.fill('#secret', 'tulip-ladder-42'); const png = await save(a.page)
@@ -59,10 +67,19 @@ index 05dac3aa0..6e4760006 100644
 +        assert.match(await a.page.innerText('#send-open'), /This picture is the secret, with its key\. Anyone who has it can read it\. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups\.$/); assert.ok(await a.page.isVisible('#send-open')); assert.ok(await a.page.isHidden('#say')); assert.equal(await a.page.locator('#lock-it').count(), 0)
          await b.page.goto(base); await choose(b.page, png); await on(b.page, 'read')
 -        assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42'); assert.equal(await b.page.innerText('#read-open'), 'Anyone else who has this picture can read it too.'); assert.ok(await b.page.isVisible('#given'))
-+        assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42'); assert.equal(await b.page.innerText('#read-open'), 'Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.'); assert.ok(await b.page.isVisible('#read-open')); assert.doesNotMatch(await body(b.page), /cannot read it/, 'an open picture: nothing says it cannot be read (#950)'); assert.ok(await b.page.isVisible('#given'))
++        assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42'); assert.equal(await b.page.innerText('#read-open'), 'Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.'); assert.ok(await b.page.isVisible('#read-open')); assert.doesNotMatch(await body(b.page), /service that carrie[sd] (the picture|it) keeps it encrypted, and cannot read it|They cannot read it/, 'an open picture: nothing says the chat cannot read it (#950)'); assert.ok(await b.page.isVisible('#given'))
          await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); assert.ok(!(await body(b.page)).includes('tulip')); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), 'tulip-ladder-42')
          await clean(b, 'tulip-ladder-42', 's.E')
      })
+@@ -991,7 +991,7 @@ describe('given: a picture from another window, and what one sees then (issue 40
+         await letGo(b, data, async () => { await b.page.waitForSelector('body.dropping'); assert.match(await b.page.evaluate(() => getComputedStyle(document.body, '::after').content), /Drop the picture here/) })
+         await on(b.page, 'read'); await shows(b.page, TEXT); assert.ok(await b.page.isVisible('#given')); assert.equal(await b.page.locator('.h-hand:visible').count(), 0); assert.equal(await b.page.locator('body.dropping').count(), 0)
+         if (!AWAY) { const p = await b.page.locator('#given').boundingBox(), t = await b.page.locator('#read-text').boundingBox(); assert.ok(p.x + p.width < t.x && p.height > 500 && p.y >= 0 && p.y + p.height <= 800 && t.y + t.height < 800, JSON.stringify([p, t])) }
+-        assert.match(await b.page.innerText('#read'), /Anyone else who has this picture can read it too\. Not sure who it is from\?/); await b.page.click('#hide'); assert.ok(!(await body(b.page)).includes('tulip')); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), TEXT)
++        assert.match(await b.page.innerText('#read'), /Anyone else who has this picture can read it too\. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups\. Not sure who it is from\?/); await b.page.click('#hide'); assert.ok(!(await body(b.page)).includes('tulip')); assert.equal(await b.page.textContent('#read-text'), 'Hidden'); await b.page.click('#hide'); assert.equal(await b.page.textContent('#read-text'), TEXT)
+         await clean(b, TEXT); await b.page.evaluate(() => dispatchEvent(new Event('pagehide'))); assert.equal(await b.page.evaluate(() => document.getElementById('given').width), 0)
+     })
+     test('each part of what is dragged is enough by itself: the file, the picture in the HTML, its address in this browser, and the encrypted text', async () => {
 diff --git a/tests/test_who_reads.mjs b/tests/test_who_reads.mjs
 index 0dca8c7ad..2c6e23b74 100644
 --- a/tests/test_who_reads.mjs
@@ -190,7 +207,7 @@ index 174503284..b4546359a 100644
  }
  $$('input[name=who]').forEach(r => r.addEventListener('change', e => { if (e.isTrusted || e.detail) whoChosen = true }))          // detail: photo-in.js
 diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
-index 51f41341e..665e77c83 100644
+index 51f41341e..95a84de05 100644
 --- a/website/assets/secret/secret.mjs
 +++ b/website/assets/secret/secret.mjs
 @@ -212,7 +212,7 @@ function drawLock() {
@@ -198,7 +215,7 @@ index 51f41341e..665e77c83 100644
      say('lock-state', on ? 'ON' : 'OFF'); show($('lock-on'), on)
      $('lock-off').replaceChildren(); show($('lock-off'), !on)
 -    if (!on) $('lock-off').textContent = `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + Number(document.querySelector('input[name=days]:checked').value) * 864e5)}, when our pages stop opening it. Send it only where the right person alone will see it.`          // security's words, before the picture is made (Issues__Send #522 e)
-+    if (!on) $('lock-off').textContent = `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + Number(document.querySelector('input[name=days]:checked').value) * 864e5)}, when our pages stop opening it. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups. Send it only where the right person alone will see it.`          // security's words, and the home page's for the chat (Issues__Send #950), before the picture is made (Issues__Send #522 e)
++    if (!on) $('lock-off').textContent = `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + Number(document.querySelector('input[name=days]:checked').value) * 864e5)}, when our pages stop opening it. Send it only where the right person alone will see it.`          // security's words, before the picture is made (Issues__Send #522 e); the chat is named under the picture, where there is room on a phone (#950), before the picture is made (Issues__Send #522 e)
  }
  function drawWords() {
      const own = tidy($('words').value)
@@ -295,27 +312,14 @@ index 71014fd98..70163a98e 100644
   "This HEIC photo is too large to show here. Save it and open it on your phone or computer.": "Esta fotografia HEIC é grande demais para mostrar aqui. Guarda-a e abre-a no telemóvel ou no computador.",
   "This browser cannot show a HEIC photo. Save it and open it on your phone or computer, or open this page in Safari.": "Este navegador não consegue mostrar uma fotografia HEIC. Guarda-a e abre-a no telemóvel ou no computador, ou abre esta página no Safari.",
   "This file is not there, or it is not shared any more. The sender may have taken it back. Ask them to send it again.": "Este ficheiro não está lá, ou já não está partilhado. Quem te enviou pode tê-lo retirado. Pede-lhe que envie outra vez.",
-diff --git a/website/lang/pt/secret-page.json b/website/lang/pt/secret-page.json
-index 6eb9fef39..89d376e1e 100644
---- a/website/lang/pt/secret-page.json
-+++ b/website/lang/pt/secret-page.json
-@@ -4,6 +4,7 @@
-  "A message for you": "Uma mensagem para ti",
-  "A part of its code did not arrive. Nothing was opened, and nothing was sent. Load the page again.": "Falta uma parte do código. Nada foi aberto, e nada foi enviado. Carrega a página outra vez.",
-  "A picture that you save stays on your device until you remove it. This page counts that it was opened, through a small sealed frame of ours that cannot read it, and nothing that you write. It saves nothing but one word: its last button, \"What to do next\", leaves \"made\" or \"opened\" in this tab for": "Uma imagem que guardas fica no teu aparelho até a apagares. Esta página conta que foi aberta, através de uma pequena moldura nossa que não a consegue ler, e nada do que escreves. Só guarda uma palavra: o último botão, \"O que fazer a seguir\", deixa \"made\" ou \"opened\" neste separador para",
-+ "Anyone else who has this {} can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha esta {} também a pode ler. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
-  "Anyone who gets this picture can read it, also after {}, when our pages stop opening it. Send it only where the right person alone will see it.": "Quem receber esta imagem pode lê-la, também depois de {}, quando as nossas páginas deixarem de a abrir. Envia-a só para onde apenas a pessoa certa a vai ver.",
-  "Anyone who has it can read it.": "Quem a tiver pode lê-lo.",
-  "Back works, for a while": "Podes voltar atrás, durante um tempo",
 diff --git a/website/lang/pt/secret-wrong.json b/website/lang/pt/secret-wrong.json
-index 5c14c937b..5093f3c86 100644
+index 5c14c937b..ca02fb4aa 100644
 --- a/website/lang/pt/secret-wrong.json
 +++ b/website/lang/pt/secret-wrong.json
-@@ -1,6 +1,8 @@
+@@ -1,6 +1,7 @@
  {
   "A part may be missing, or the picture may be too small. Open the picture large in your chat, save it, and choose it here. If that does not help, ask the sender to send it again, as a file if the chat can do that.": "Pode faltar uma parte, ou a imagem pode ser pequena demais. Abre-a em grande no chat, guarda-a, e escolhe-a aqui. Se não ajudar, pede a quem te enviou que a envie outra vez, como ficheiro, se o chat deixar.",
   "A part of it was lost on the way. Nothing was opened.": "Perdeu-se uma parte pelo caminho. Nada foi aberto.",
-+ "Anyone who gets this picture can read it, also after {}, when our pages stop opening it. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups. Send it only where the right person alone will see it.": "Quem receber esta imagem pode lê-la, também depois de {}, quando as nossas páginas deixarem de a abrir. O serviço de chat ou de e-mail que a leva também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também. Envia-a só para onde apenas a pessoa certa a vai ver.",
 + "Anyone who has it can read it. So can the chat or e-mail service that carries it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Quem a tiver pode lê-la. O serviço de chat ou de e-mail que a leva também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
   "Choose the picture that you got. It says \"send.sgit.ai\".": "Escolhe a imagem que recebeste. Diz \"send.sgit.ai\".",
   "Give the same picture there:": "Dá a mesma imagem lá:",
@@ -333,9 +337,20 @@ index 1bb1c0543..856c907fe 100644
   "{} is {}. One file can have {} at most.": "{!} tem {}. Um ficheiro pode ter {}, no máximo."
  }
 diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
-index e286d3ef1..e65170167 100644
+index e286d3ef1..48c511bf7 100644
 --- a/website/lang/pt/shared.json
 +++ b/website/lang/pt/shared.json
+@@ -4,8 +4,8 @@
+  "/open/ or send.": "/open/ ou send.",
+  "30 days": "30 dias",
+  "Add a QR code with the address where it opens": "Juntar um código QR com o endereço onde abre",
+- "Anyone else who has this picture can read it too.": "Quem mais tiver esta imagem também consegue lê-la.",
+- "Anyone else who has this text can read it too.": "Qualquer outra pessoa que tenha este texto também o consegue ler.",
++ "Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Quem mais tiver esta imagem também consegue lê-la. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
++ "Anyone else who has this text can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha este texto também o consegue ler. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+  "Anyone who has the picture can read this.": "Quem tiver a imagem consegue ler isto.",
+  "Back to the picture": "Voltar à imagem",
+  "Choose it here": "Escolhe-a aqui",
 @@ -76,6 +76,7 @@
   "a picture: a large key on a ticket": "uma imagem: uma chave grande num bilhete",
   "an access key for sending files, encrypted": "uma chave de acesso para enviar ficheiros, encriptada",
