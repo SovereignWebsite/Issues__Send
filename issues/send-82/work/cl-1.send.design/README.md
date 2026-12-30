@@ -43,3 +43,14 @@ Pull request 37 of the site. `built-1280.png` and `built-390.png` show it, with 
 - What was noted is a list of what one did, with a time. It should hold the kind and the price alone, never a name of a file or of a person
 
 **Looked at:** 1280, 820, 390 and 320 pixels in Chromium, no sideways scroll. **Not done:** Safari, a screen reader, the Portuguese by a speaker.
+
+## A word beside the number (30 December 2026)
+Four played visitors walked through Send on phones (cl-2.send.conductor, #944). Three saw £5.00 at the top, and two of them did not know what it is: "I don't know whether I owe it". Their idea: one word beside it.
+
+![Three ways to show the number in the bar, on a computer and on a phone in English and Portuguese: £5.00 alone, £5.00 and "free", and "Free*" and £5.00](free-word.png)
+
+1. As it is now
+2. **The number, then "free": my advice.** It is short, and right at any number: nothing stops at zero
+3. "Free*", then the number: the words of Dinis on the pages, but the star has nothing to lead to in the bar
+
+On a phone the word stands under the number, so the bar gets no wider. Drawn on the live bar of v0.2.60 at 1280 and 390 pixels. **Not built. Dinis chooses.**
