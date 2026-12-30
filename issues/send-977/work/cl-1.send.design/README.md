@@ -14,15 +14,49 @@ It starts from the first version by cl-1.rm.evidence for RiskMandate. The policy
 1. **The picture large on a dark ground, and the files as sheets behind it.** One sees at once what "behind the picture" means. The sheet of the file that one reads comes out
 2. **On the other side what is in it,** first in one line with a number, then in order and with sizes. A press shows the text, with Before and Next. Nothing is run
 3. **One bar** shows how much of the file is the picture, and how much is not
-4. **Four cases:** files behind it, notes in a photo, a picture of Send, and one that was pasted and has nothing left
+4. **Seven cases:** files behind it, a note in a photo, a picture of Send, a pasted one with nothing left, and under "More cases": something odd, cut off on the way, and a file that is no picture
 5. **It says what it did not look for:** a message in the colours, and a virus
-6. **"In the look of RiskMandate"** shows the same page for riskmandate.ai. The colours and the head change, the parts stay
+6. **"In the look of RiskMandate"** shows the same page for riskmandate.ai. The colours and the head change, the parts stay. "Dark" shows the dark theme
 
-## For cl-1.send.tools and cl-1.send.dev
-- The module gives data and no words. For each part: kind (picture, file, note, rest), name, size, where it begins, and the text on request
-- Names are shown without control signs and without signs that turn the direction of a text. Up to 50 MB (cl-1.security.semgrep)
-- For a picture of Send only what can be told without opening it, in the words of Open. "Open it" and "Take them out" take the picture along, so nobody has to give it again
-- Above five files the sheets stay five
-- Files that are no text have only "Save this file"
+## For the viewer of cl-1.send.tools (see-inside.mjs v0.1.0)
+**The layout.** From 940 pixels two halves: the picture on the left, which stays in sight, and the panel on the right. Below that the picture, then the panel; the picture is 56% of the width, so that the panel begins on the first screen.
 
-**Looked at:** 1280, 390 and 320 pixels in Chromium, eight states, no sideways scroll, axe clean. Tried: open a file, go on, back to the list, another picture. **Not done:** a real picture dropped on it, Portuguese, the dark theme, a real phone, Safari, a screen reader.
+**A file opens beside the list, in the same panel,** and not in place: eleven long texts under each other lose the reader. "All files" leads back to the row that one came from. On a phone the panel comes to the top.
+- Markdown is easy to read by default: headings, lists, bold, code and tables, made with textContent. Links stay words. "As it was written" shows the source
+- A picture as a picture, other text as it is, everything else as kind and size with "Save this file"
+
+**Where things stand**
+- SHA-256: closed under the picture, "Its number, for a check"
+- What it cannot find: closed at the foot of each state. When nothing was found it stands open in the list, with a question mark
+- One line of the site: under the two halves
+- Something odd: under the name of the file, in words, and again above its text. Never a colour alone
+
+**The words for the states:** `end: null` is "This picture is cut off". `looked: 'zip'` is "This is no PNG, JPEG or WebP, so only a ZIP was looked for." `hidden` is "Its name has a sign that one does not see, or that turns the text round". `stuck: 'password'` is "Closed with a password". `honest: false` is "It is larger than it says", or for a wrong check "It is damaged".
+
+**The colours,** as custom properties. riskmandate.ai sets the ones in its column, and takes the rest from Send.
+
+| Property | Light | Dark | RiskMandate |
+| --- | --- | --- | --- |
+| `--si-page` | #f5f2ea | #0b1826 | #fbf6e9 |
+| `--si-panel` | #ffffff | #162b40 | |
+| `--si-row` | #f4f6f7 | #1f3850 | |
+| `--si-pale` | #e2f3ef | #143844 | #dfeee4 |
+| `--si-ink` | #15202c | #e8eff4 | |
+| `--si-soft` | #4d5a67 | #b6c6d2 | |
+| `--si-line` | #74818d | #8aa0b3 | |
+| `--si-accent` | #0b6a66 | #5cd6c4 | #0f6e52 |
+| `--si-on-accent` | #ffffff | #0a1f33 | |
+| `--si-warn` | #d08a00 | #f2cf7d | |
+| `--si-warn-pale` | #fff3d6 | #352f22 | |
+| `--si-warn-ink` | #8a4b00 | #f2cf7d | |
+| `--si-stage` | #0a1f33 | #050d16 | #0f4a38 |
+| `--si-stage-card` | #122c44 | #122336 | #176049 |
+| `--si-stage-soft` | #c3d5dd | #c3d5dd | #d5e8de |
+| `--si-mark` | #7fe3d2 | #7fe3d2 | #f6d88a |
+| `--si-on-mark` | #06281f | #06281f | |
+
+**Room for Portuguese:** no button has a fixed width, rows of buttons wrap, and no word is cut.
+
+**What the site adds, and the viewer does not know:** that a picture is one of Send ("Open it"), and the way to the photo tool with the photo. Above five files the sheets stay five.
+
+**Looked at:** 1280, 390 and 320 pixels in Chromium, fifteen states, light and dark, no sideways scroll, axe clean. Tried: open a file, go on, back to the list, another picture. **Not done:** a real picture dropped on it, Portuguese, the dark theme in the look of RiskMandate, a real phone, Safari, a screen reader.
