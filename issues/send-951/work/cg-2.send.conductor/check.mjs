@@ -1,0 +1,62 @@
+// Run beside index.html with a local installation of Playwright and Chromium.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire(import.meta.url)('playwright')
+const browser = await chromium.launch()
+try {
+    for (const width of [390, 1280]) for (const pt of [false, true]) {
+        const page = await browser.newPage({ viewport: { width, height: 844 },
+            colorScheme: pt ? 'dark' : 'light', reducedMotion: 'reduce' })
+        const faults = []
+        page.on('pageerror', e => faults.push(e.message))
+        await page.route(/^https?:/, route => { faults.push('external request'); return route.abort() })
+        await page.goto(new URL('index.html', import.meta.url).href)
+        const el = id => page.locator('#' + id)
+        const key = k => page.keyboard.press(k)
+        const focus = async id => assert.equal(await page.evaluate(() => document.activeElement.id), id)
+        const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+        const choose = async value => {
+            if (!await el('scenario').isVisible()) await el('settings').press('Enter')
+            await el('scenario').selectOption(value)
+            await el('back').press('Enter')
+            await focus('run')
+        }
+        if (pt) await el('language').press('Enter')
+        await fits()
+        assert.equal(await page.locator('[role=status]').count(), 1)
+        await el('run').press('Enter')
+        await el('read').waitFor({ state: 'visible', timeout: 8000 })
+        await focus('run')
+        assert.equal(await page.locator('#log li').count(), 2)
+        await key('Tab'); await focus('read')
+        await key('Enter'); await focus('answerTitle')
+        await key('Tab'); await focus('show')
+        await key('Enter'); await focus('source'); await fits()
+        await key('Tab'); await focus('launch')
+        await key('Enter'); await focus('read')
+        assert.equal(await page.locator('#log li').count(), 2)
+        await choose('pause')
+        await key('Enter'); await el('resume').waitFor({ state: 'visible', timeout: 5000 })
+        await key('Tab'); await focus('resume')
+        await key('Escape'); await focus('run')
+        assert.ok(await el('read').isHidden())
+        await key('Escape'); await focus('launch')
+        await key('Enter'); await focus('run')
+        await choose('fail')
+        await key('Enter')
+        await page.locator('#status.fault').waitFor({ state: 'visible', timeout: 8000 })
+        await focus('run'); await key('Enter')
+        await el('read').waitFor({ state: 'visible', timeout: 8000 })
+        await focus('run')
+        await choose('empty')
+        await key('Enter')
+        await page.waitForFunction(() => !document.getElementById('scenario').disabled)
+        assert.ok(await el('result').isHidden())
+        await el('stepLabel').press('Space')
+        await el('history').press('Space')
+        await fits()
+        assert.deepEqual(faults, [])
+        await page.close()
+        console.log(width, pt ? 'pt' : 'en', 'passed')
+    }
+} finally { await browser.close() }
