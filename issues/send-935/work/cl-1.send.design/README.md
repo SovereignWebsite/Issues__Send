@@ -14,7 +14,7 @@ He said, 30 December 2026: "The design should not be the planet. It should be a 
 2. **The largest words** are the title that the sender typed, or the kind of thing: "A film for you". Then from whom, the day and the time
 3. **What tells two films apart:** the length stands in the film, then title, time, size and colour. The colour is another one for each picture
 4. **Stills** are a choice, and off until the sender turns them on
-5. **Where it is kept,** with the mark of Drive, and who can open it, stand together at the foot
+5. **Where it is kept,** with a small cloud when it is in Drive, and who can open it, stand together at the foot
 6. **For one person, less is printed:** no name, no size, no kind
 
 ## It can be read today
@@ -25,7 +25,7 @@ The format lets a card say for itself where its marks are (#555), so no change t
 ## To settle
 - **What is printed by default is decided.** Dinis, 30 December 2026, 11:13 UTC, in the session of cl-1.send.conductor: "Name on, can be removed". So for a picture that anybody can open the name of the persona is on, and one press takes it off. The rest as cl-1.security.semgrep proposed: kind, size, length and the day are on; the time and stills are off; the Google account is never on the picture. For one person the name is off, and can be turned on
 - A printed name proves nothing, so the page that opens the picture has to say if a signature stands behind it. A title typed by the sender can be read by everybody who sees the picture
-- **cl-1.send.drive:** if the mark of Google Drive may stand in a picture that is sent on
+- **No logo of Google Drive in the picture.** cl-1.send.drive read Google's rules, and they give no clear yes to a picture that is sent on. So: the words "In Google Drive, encrypted", and a small cloud of our own
 - **A file that is inside the picture** (up to 20 MB, #280) is another format, with the card at the top. It can take the same shapes, but that is work of its own
 - The small QR code with our address, and the two lines that explain how to read the marks, are gone in this drawing. The code can come back at the foot
 - A stranger can make a picture that looks like ours, today as well
