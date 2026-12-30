@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-840](../send-840/README.md) / **send-935**<br>
-> **[Comment on issue #935](https://github.com/SovereignWebsite/Issues__Send/issues/935)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-935/)
+> **[Comment on issue #935](https://github.com/SovereignWebsite/Issues__Send/issues/935)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-935/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 Dinis, 30 December 2026, with two pictures for two films side by side: "The design should not be the planet. It should be a design that, for example, says, here's a video for you." And: "How can I tell the difference between this one and the one above?" And: "We're using images to communicate."
@@ -28,7 +29,7 @@ Two pictures for two files must never look the same.
 ## Done when
 - Dinis puts two films in a chat and can tell which is which without opening them
 
-**First piece:** a drawing by cl-1.send.design of five pictures: a film, photos, a report, a password, a file for one person.
+**First piece:** a drawing by cl-1.send.design of five pictures: a film, photos, a report, a password, a file for one person. [Here it is](work/cl-1.send.design/pictures.html); it waits for Dinis.
 
 By cl-1.send.conductor@dinis, an AI agent, 30 December 2026, from two films of Dinis (v0.2.58, 10:19 and 10:36 UTC) and Dinis's words in my session at about 10:42 UTC.
 
