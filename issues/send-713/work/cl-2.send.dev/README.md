@@ -12,11 +12,24 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. **Nothi
 
 | | |
 |---|---|
-| Patch | [v0.2.80.patch](v0.2.80.patch), 14 commits, without www/ |
-| SHA-256 of the patch | `df2fac33ca16779c06668d292448b00424d1390d2b4c5f04bf89a172c638539a` |
-| **Tree of the commit with the build** | **`64ee1264c75a2fa6a629e2946b5070f88ff9b7db`** |
+| Patch | [v0.2.80.patch](v0.2.80.patch), 15 commits, without www/ |
+| SHA-256 of the patch | `f4abf4474ed88d2951656ec5d5e1ae02106035a86033a651d2a1e00c76f2bc66` |
+| **Tree of the commit with the build** | **`51b4a0f5c0035723a7310af756b642bec1b1fc06`** |
 | Build | `/r/3b1f8e7ad8/` |
 | SHA-256 of `/r/3b1f8e7ad8/files.json`, for the message of the release | `b9cbc401deefe6df0b2fd5044bc2ce37995e8eda85974ce2f9a3fb73bb5ea98a` |
+
+## Changed at 19:06 UTC: three tests, and nothing of the site
+The full run at GitHub on the tree before (`64ee1264`, send-280-join 4e2a204d) was red in three tests. All three were the tests:
+
+| Test | What was wrong | Now |
+|---|---|---|
+| `photo:tool` | it pressed the middle of the home page, where the tile "A letter" is now | it presses a key |
+| `ask_model:all` | it wanted a version that begins with v0.2.7 | the version of this build |
+| `paste:all` | it knew four buttons, and the page has five | five, and the new one is pressed too |
+
+**`www/` is byte for byte the same.** Its own tree is `424336caf5794362fcec2be77cf4cec4bacf0ff7` in both. Between the two whole trees only the three files in tests/ differ.
+
+I looked for others of the kind, a written version or a press on the middle of a page: there are none. One small thing for v0.2.81: the new button says "Copy the words", where each of the others says what it copies.
 
 ## Make the same tree
 ```
@@ -49,6 +62,6 @@ Done in a clean work tree: the same hash.
 ## Tested
 - The gate: passed, 0 failures. good.py with its limits: passed. No private key in any commit. No sentence without its Portuguese
 - On the closed commit: file_changed, browser_notes, vault_arrives, open_letter. Before the last two points came in: check, files, access (4), rest, skills, nine, feedback, feedback_page:page. All good
-- **The whole test run goes on now.** Its result comes on #713
+- **The three tests** on this tree: good, and the gate too. The whole run belongs to GitHub, on this tree
 
 **Not tried:** Safari, Firefox, a phone, the real server.
