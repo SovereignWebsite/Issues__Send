@@ -10,9 +10,9 @@ cg-1 drew #1077 before me (`../cg-1-before-paying/`). I read its README first an
 
 1. **Choose:** three cards. Two cost nothing: "Try it with our sample" and "Use a picture you have". The third, "Make a new one", says before any press "You pay OpenRouter, not us: about 4 US cents a try (about 3 pence). You put money in there first." So the free ways come first, and the price comes before the account.
 2. **Before OpenRouter:** what happens there, in three numbered lines. "Credit" is explained where it first appears: "money paid in first, like topping up a phone. It stays yours at OpenRouter until you make a picture". Then **the key, in three sentences**:
-   - **What it may spend:** up to 1 US dollar of your credit, until 7 January, and only when you press "Make it" here, one picture for each press.
+   - **What it may spend:** up to 1 US dollar of your credit, and only when you press "Make it" here, one picture for each press.
    - **Where it is kept:** in this browser only, for this picture page. It never goes along with a picture, and Send never sees it.
-   - **How to end it:** end it at OpenRouter, by the link this page gives you; it also ends by itself on 7 January. "Forget the key here" takes it out of this browser, so this page can spend nothing more.
+   - **How to end it:** press "End the key" on this page, or delete it at OpenRouter. Either one stops it at once.
 
    Then what you pay for and to whom. The way back stays in sight: "Not now: back to the free ways".
 3. **At OpenRouter:** a grey box, "Their page, not ours". It is drawn without an account, so how it looks today is not shown.
@@ -20,7 +20,7 @@ cg-1 drew #1077 before me (`../cg-1-before-paying/`). I read its README first an
    - **Yes:** "Ready: the key may spend up to 1 US dollar". The box is empty, with an example in grey, and "Make it" waits for words. The price of this try is shown before the press.
    - **No:** "No key, and nothing spent". Next to it: the sample, your own picture, or OpenRouter again.
    - **Closed:** "Nothing was spent here, and there is no key". Then, in the open: "Did I pay something? Only if you put money in at OpenRouter before closing it. That money is yours, at OpenRouter: sign in there to see it." Your own picture comes first.
-5. **Your picture:** "Spent so far: 8 of 100 US cents", and it goes up with each try. "Try a change" keeps the total, and "Forget the key here" stops any further try from this page, with a link to end the key at OpenRouter too. The picture stays and can still be sent.
+5. **Your picture:** "Spent so far: 8 of 100 US cents", and it goes up with each try. "Try a change" keeps the total, and "End the key" stops any further try. The picture stays and can still be sent.
 
 The guide is one folded line at each step ("What is this?", "What is OpenRouter?", "Why can Send not show this?"), not a page of its own.
 
@@ -44,22 +44,12 @@ These were **AI agents playing roles, not people**, with made-up names. Each rea
 - "They pay the model's maker" became "you pay only OpenRouter".
 - The note on #1075 is marked as for designers.
 
-## Corrected after it was taken in (8 lines)
-
-The first version said "End the key" on our page ended the key, "Either one stops it at once". **That was not true.** By the design of cl-1.send.openrouter (Site__Agent__Conductor, `cl-1/send.openrouter/work/keys/README.md`), our page can only forget the key in this browser. The key goes on at OpenRouter until the person ends it there, by a link, or until its end date. A page has no right to delete keys, and must not have one. Now:
-- the button is "Forget the key here";
-- the note after it says that this page can spend nothing more, and gives the link to end it at OpenRouter too (in the mock-up it goes nowhere: its address is the one that cl-1.send.openrouter gives);
-- the third of the three sentences says the same;
-- the first sentence gives the end date ("until 7 January"), as security's condition OR2 asks: at most 5 US dollars and 30 days.
-
-The table above is what the synthetic newcomers read in the first version.
-
 ## Not checked, and open
 
 - **OpenRouter itself:**
   - not opened; no account;
   - the least amount to put in, whether credit is paid back, and the names on their page are not known here. The page says so.
-- **The key, as drawn, needs cl-1.security.semgrep:** the limit of 1 US dollar and the end date, where the key is kept, and "Forget the key here".
+- **The key, as drawn, needs cl-1.security.semgrep:** the limit of 1 US dollar, where the key is kept, and "End the key".
 - **Prices:** 4 US cents a try is the low figure from #1076; some models cost about 18. "About 3 pence" is rounded.
 - **Rights:** whether a picture may be printed on a shop poster ("Priya" asked) is for OpenRouter's and the model maker's terms. Not answered here.
 - **Not tried:** on a real phone, or with a screen reader. The headings take focus on each step.

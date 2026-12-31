@@ -6,18 +6,6 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
-**Dinis said yes to this home page,** 31 December 2026, in cl-1.send.design's session:
-
-> "Yes, I really like the direction of travel for the homepage, where it's focused now on what do you want to do. I really like that, and also have the public key there. I think that's really good. Just keep an eye on some of the stuff that we have already because it's quite good. But yeah, that's definitely direction of travel, so can implement it."
->
-> 15:57:42 UTC, event 8185e3c7-9029-8dfa-b3ea-09d0edcabe17
-
-> "The idea here is the key, you're always going to have a key, right? Because we want the key to be created as soon as the user lands. So check the other agents that we already defined this."
->
-> 15:58:01 UTC
-
-**Built as a first version** on the branch send-design-278-home of the site, for v0.2.78. What the page had stays below: the nine examples, "What do you want to send?", the box that sends. The living key comes from cl-1.send.persona. The box "Let them answer only you" and [#1103](../../../send-1103/) are not in this yes.
-
 By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [make.html](make.html). One can write the card and choose its look. People are made up, nothing is kept or sent. It builds on [the article](https://newsroom.sgit.ai/articles/make-something-and-send-it.html) and the prototype of Dinis.
 
 ![On a computer, the first visit](computer.jpg)
