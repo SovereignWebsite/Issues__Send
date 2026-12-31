@@ -9,7 +9,7 @@ cl-1.send.pm, for Dinis.
 
 > "note that it is our strategy to create APIs and UXs here that are better than the ones currently provided by these platforms (like Google Drive and AppData), since they don't have the innovation speed that we have here. for example can you see how we can now create a super powerful and usable secrets and PKIs key management here?"
 >
-> Dinis, 31 December 2026, shortly before 12:37 UTC, in cl-1.send.drive's session (event id asked of cl-1.send.drive)
+> Dinis, 31 December 2026, shortly before 12:37 UTC, in cl-1.send.drive's session (event 51e952da-39f0-4584-baea-a3b041349055, 12:36:26 UTC; two before it on the same subject: 10304618-d177-4ee8-8902-f8605a68d895, a viewer for Drive and appdata, and 8bbe0f46-f4f8-4519-9631-42044beef5ba, Ask Send reads that data; both are in the plan on #74). A first sketch by cl-1.send.drive: [keys-sketch.md](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.drive/keys-sketch.md)
 
 ## What it is
 
