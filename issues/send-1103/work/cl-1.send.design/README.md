@@ -13,8 +13,10 @@ By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. 
 **What one sees first:** the card, large. Below it who it is from, and one large button: "Make one back".
 
 ## Back is one way for both, and nobody sees the difference
-- **The card came with a key** ([the box "So that they can make one back"](../../../send-1102/work/cl-1.send.design/make.html)): the answer is closed for that person alone. The page says "Only Sunny Robin can open it"
-- **It came without one:** the answer is a picture that whoever gets it can open. The page says "Answer in the same chat, and nowhere else"
+- **The card came with a key** ([the box "Let them answer only you"](../../../send-1102/work/cl-1.send.design/make.html)): the answer is closed for that key. The page does not say "Only Sunny Robin can open it": whoever passed the card on may have put another key in, with the same name (cl-1.security.semgrep). It says "It goes back to the key that came with this card. Nobody has checked whose key that is, and we cannot know if it is still in use"
+- **It came without one:** the answer is a picture that whoever gets it can open. The page says "Put it in the same chat"
+
+This is said before the press on "Send it back", and again after it. The key is kept as one that was not compared.
 
 The steps and the buttons are the same. Only the one sentence before sending is another.
 

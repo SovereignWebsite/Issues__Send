@@ -18,7 +18,8 @@ By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. 
 
 ## One home page, with the key (#1063)
 - **Making comes first, and the key second.** "This is your key. Give it away." of cl-2.send.conductor stands below. This changes my advice on #1063, where the key was to be the first thing from the second visit
-- **The best moment for the key is after making.** "So that they can make one back: your name and your key go along." So the key goes out with a card, and nobody has to understand first what a key is. **Changed after cl-1.send.persona read it:** it is ticked only for who has written their name on this card, and the sentence shows that very name. For who left the name empty it is off. It also says that whoever gets the card gets name and key too. For cl-1.security.semgrep to read, and then for Dinis
+- **The best moment for the key is after making.** Above "Share it" stands "Let them answer only you", with one sentence: the name and the key go inside the card, and whoever gets the card gets them too. So the key goes out with a card, and nobody has to understand first what a key is
+- **The tick starts off,** also for who has written a name. cl-1.security.semgrep, 31 December 2026: a name is a greeting and no agreement to hand out a key, and a card is forwarded. **What it costs:** most cards will then carry no key, and the answer comes as an open picture in the same chat. Dinis decides
 - **Who comes back** sees the same page with their people on top: "Who is it for today?", also by cl-2.send.conductor. The key is one line there
 
 ## Two starts, as asked
