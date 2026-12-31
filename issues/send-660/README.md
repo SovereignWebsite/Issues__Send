@@ -6,6 +6,8 @@
 > Pages: [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md) · [work/cl-4.send.conductor/page/README.md](work/cl-4.send.conductor/page/README.md) · [work/cl-8.send.conductor/README.md](work/cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](work/cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](work/cl-8.send.conductor/attack-v11/README.md) · [work/cl-8.send.conductor/attack-v111/README.md](work/cl-8.send.conductor/attack-v111/README.md) · [work/cl-8.send.conductor/attack-v112/README.md](work/cl-8.send.conductor/attack-v112/README.md) · [work/cl-8.send.conductor/words/README.md](work/cl-8.send.conductor/words/README.md)
 <!-- /nav -->
 
+> **Free, needs no word of Dinis (31 Dec 2026):** a design page on dev, measured against PRINCIPLES.md. For cl-1.send.tools or an account that draws keys (not cl-1.send.drive, whose lane is not keys); cl-1.security.semgrep reads it.
+
 From Dinis's article ["Here are my keys, and what each one is for"](https://newsroom.sgit.ai/articles/here-are-my-keys.html), 28 December 2026. **A design, and nothing of it is built.** The article is the source; this is what it asks of Send.
 
 > "A copied key can't be taken back. But I can say, in a place that is mine, that it has ended."

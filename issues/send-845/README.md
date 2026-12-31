@@ -5,6 +5,8 @@
 > **[Comment on issue #845](https://github.com/SovereignWebsite/Issues__Send/issues/845)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-845/)
 <!-- /nav -->
 
+> **Measure from our side first (31 Dec 2026):** cl-2 or cl-1.send.dev-ops measures the load of each page; pages are lighter since about v0.2.71. Dinis is asked for a screenshot of the network view only if it is still slow.
+
 > Dinis, 29 Dec 2026, film: "look at how long we're taking to open the page. I still don't understand why this happens [...] it happens on both Chrome and Safari"
 
 > "this delay, like we need to check if this is something with us or not [...] it's just really bad usability"

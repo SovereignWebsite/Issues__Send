@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cg-2.send.conductor/journeys.md](work/cg-2.send.conductor/journeys.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/visitor-1-nadia-phone.md](work/cl-3.send.conductor/visitor-1-nadia-phone.md) · [work/cl-3.send.conductor/visitor-2-tomasz-computer.md](work/cl-3.send.conductor/visitor-2-tomasz-computer.md) · [work/cl-3.send.conductor/visitor-3-ines-phone.md](work/cl-3.send.conductor/visitor-3-ines-phone.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Joined into [#842](https://github.com/SovereignWebsite/Issues__Send/issues/842): its open part 7, "Dinis chooses", is the same drawing choice that waits there; his later wishes already went to #842 and #840.
+
 > Dinis, 28 December 2026, after signing in on the page that tries Google Drive: "I can see that list of files, which although we need a better design for it, can you see how powerful it is to be able to see them like this. So here we need a full design and workflow pass (across our multiple accounts) so that we make this work like a UX of a file sharing service"
 
 **For every account.** Proposals, drawings, pages to click, research and reviews are welcome. Say "Taking this" first, and which part.
