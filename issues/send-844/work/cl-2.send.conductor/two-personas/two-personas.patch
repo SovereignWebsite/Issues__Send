@@ -1,0 +1,512 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index f767f7f45..1c9d43ced 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -32,6 +32,7 @@
+   {"file": "examples", "part": "all", "seconds": 99, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
+   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
++  {"file": "open_other", "part": "all", "seconds": 24, "about": "a message for another persona of the same browser, and a message is called one (Issues__Send #844)"},
+   {"file": "lang", "part": "way", "seconds": 73, "about": "/open/, /secret/ and /secret/share/ in Portuguese, and no English word on the way (Issues__Send #554)"},
+   {"file": "lang", "part": "picture", "seconds": 25, "about": "the words on a picture made on a Portuguese page, and for who cannot see it (Issues__Send #581)"},
+   {"file": "lang", "part": "list", "seconds": 94, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
+diff --git a/tests/test_contacts.mjs b/tests/test_contacts.mjs
+index 1ee090d05..9301b5d35 100644
+--- a/tests/test_contacts.mjs
++++ b/tests/test_contacts.mjs
+@@ -163,7 +163,7 @@ describe('contacts', { concurrency: 3 }, () => {
+     test('a chosen contact closes the question; a message typed into the box for a key, or before Start again, is never lost; and from them to everybody there is a question that names them (Issues__Send #844)', async () => {
+         const v = await visitor(), { page } = v, TEXT = 'Hello Maren, the made-up code is 4071.'; await open(v); await added(page, maren.text, NAME)
+         await page.click(card(maren.print) + ' button:text("Send to them")'); await page.waitForSelector('#for-change', { timeout: WAIT })
+-        assert.match(await page.innerText('#to-notice'), new RegExp(`^For ${NAME} \\(not compared\\)\\. Type a secret or choose a file\\. Only they can open it\\.`), 'a key never compared says so beside the name (security, #844, #867)'); assert.equal(await page.innerText('#stage-title'), `Write to ${NAME}: a secret or a file`)
++        assert.match(await page.innerText('#to-notice'), new RegExp(`^For ${NAME} \\(not compared\\)\\. Write a message or choose a file\\. Only they can open it\\.`), 'a key never compared says so beside the name (security, #844, #867)'); assert.equal(await page.innerText('#stage-title'), `Write to ${NAME}`)
+         assert.equal(await page.evaluate(() => document.activeElement.id), 'start-text', 'one can write at once'); assert.ok(await page.evaluate(() => { const b = document.querySelector('#start-text').getBoundingClientRect(); return scrollY === 0 && b.top > 0 && b.bottom < innerHeight }), 'the box to write in is on the first screen, and the page is at its top (fault 3)')
+         for (const s of ['#who-box', '#where-box', '#token-notice', '#go-row']) assert.ok(await page.isHidden(s), `nothing else is asked yet: ${s}`)
+         assert.equal(await page.textContent('#to-name'), NAME); for (const s of ['#their-key', '#their-picture-button', '#contact', '#ask-text']) assert.ok(await page.isHidden(s), `no box for a key while a contact is chosen: ${s}`)
+diff --git a/tests/test_open_other.mjs b/tests/test_open_other.mjs
+new file mode 100644
+index 000000000..0d61ebbec
+--- /dev/null
++++ b/tests/test_open_other.mjs
+@@ -0,0 +1,48 @@
++/* test_open_other.mjs: somebody tries Send alone, with two personas in one browser (Issues__Send #844, from #966). What was made for the one is opened in a tab of the other: Open says whose it is, and one press
++ * goes on as them. A message to a person is called a message, on the way out and on the way in.
++ *   SEND_API=<checkout> node --test tests/test_open_other.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { start, end, visitor, go, saved, picture, says, look, WAIT, toOpen } from './browser.mjs'
++import { pt } from './lang.mjs'
++
++const TEXT = 'Made up: dinner at eight on Friday'
++const chip = page => page.evaluate(async () => (await import('/assets/app/accounts.mjs')).current()?.name ?? null)
++const persona = async (page, ends = 'never') => { await go(page, '/login/?new'); await page.waitForSelector('#start', { timeout: WAIT }); if (ends !== 'never') { await page.click('#how-long summary'); await page.check(`input[name=ends][value=${ends}]`) } await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); return chip(page) }
++const cardOf = async page => { await go(page, '/keys/'); await page.waitForSelector('#my-key', { timeout: WAIT }); return (await saved(page, () => page.getByRole('button', { name: 'Save the picture' }).first().click())).body }
++const know = async (page, card, name) => { await go(page, '/contacts/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#key-picture', picture(card)); await page.waitForSelector('main input[type=text]:visible', { timeout: WAIT }); await page.locator('main input[type=text]:visible').first().fill(name); await page.getByRole('button', { name: /^Save this contact/ }).click(); await page.getByText(`Write to ${name}`).first().click(); await page.waitForURL('**/send/**'); await page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }) }
++
++describe('for another persona of this browser', () => {
++    let v, page, ana, bruno, message
++    before(async () => { await start(); v = await visitor(); page = v.page; ana = await persona(page); const card = await cardOf(page); bruno = await persona(page); assert.notEqual(ana, bruno); await know(page, card, 'Ana Made-Up') }, { timeout: 2 * WAIT }); after(end)
++
++    test('on the way out it is a message, and with nobody chosen the words of the page come back', async () => {
++        assert.match(await page.innerText('#to-notice'), /Write a message or choose a file/); assert.equal(await page.innerText('#stage-title'), 'Write to Ana Made-Up'); assert.equal(await page.getAttribute('#start-text', 'placeholder'), 'or write a message')
++        await page.fill('#start-text', TEXT); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT }); assert.equal(await page.innerText('label[for=secret-text]'), 'Your message'); await page.waitForSelector('#live-save:visible', { timeout: WAIT }); await page.waitForTimeout(500)
++        message = (await saved(page, () => page.click('#live-save'))).body; await page.waitForSelector('#sent-name', { timeout: WAIT }); assert.match(await page.innerText('#sent-name'), /^Your message is encrypted/); assert.match(await page.inputValue('#message'), /^I sent you a message as a picture/); await look(page, 'other-sent')
++        await page.evaluate(() => location.assign('/send/')); await page.waitForSelector('#start-text', { timeout: WAIT }); await page.waitForLoadState('networkidle'); assert.equal(await page.getAttribute('#start-text', 'placeholder'), 'or type a secret')
++    })
++    test('a message in a picture: whose it is, by name, and after one press it is open, in this tab as them', async () => {
++        await toOpen(page); await page.setInputFiles('#open-picture', picture(message)); await says(page, '#other-persona', new RegExp(`This is for ${ana}, another persona of this browser`)); assert.equal(await page.locator('#no-key').count(), 0); assert.match(await page.innerText('main'), /Somebody sent you a message/)
++        assert.ok(!(await page.innerText('main')).includes(TEXT), 'nothing is opened before the change'); await look(page, 'other-open')
++        await page.click('#go-on-as'); await page.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await page.innerText('#secret-text'), TEXT); assert.equal(await chip(page), ana); assert.equal(await page.evaluate(() => sessionStorage.getItem('send.sgit.ai.pass-on')), null, 'the note is gone')
++    })
++    test('signed out: the same, for a persona of this browser', async () => {
++        await page.evaluate(async () => { const a = await import('/assets/app/accounts.mjs'); a.leave(a.current().id) }); await toOpen(page); await page.setInputFiles('#open-picture', picture(message)); await says(page, '#other-persona', new RegExp(`This is for ${ana}, a persona of this browser`)); await page.click('#go-on-as'); await page.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await chip(page), ana)
++    })
++    test('a file for the other persona, whole in its picture: the change, and the picture once more', async () => {
++        await page.evaluate(b => import('/assets/app/accounts.mjs').then(a => a.use(a.list().find(x => x.name === b).id)), bruno); await go(page, '/contacts/'); await page.waitForLoadState('networkidle'); await page.evaluate(() => { for (const d of document.querySelectorAll('main details')) d.open = true }); await page.click('main button[aria-label="Send to Ana Made-Up"]'); await page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT })
++        await page.setInputFiles('#file', { name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('a made-up list') }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]'); await page.waitForSelector('#go:visible:not([disabled])', { timeout: WAIT }); await page.click('#go'); await page.waitForSelector('#file-picture', { timeout: WAIT }); const file = (await saved(page, () => page.click('#give-save'))).body
++        await toOpen(page); await page.setInputFiles('#open-picture', picture(file)); await says(page, '#other-persona', new RegExp(`This is for ${ana}[^]*give the picture again`)); await page.click('#go-on-as'); await page.waitForLoadState('networkidle'); await page.waitForFunction(() => !document.querySelector('#other-persona'), null, { timeout: WAIT }); assert.equal(await chip(page), ana)
++        await page.setInputFiles('#open-picture', picture(file)); await says(page, 'main', /list\.txt/)
++    })
++    test('a persona of one tab keeps its tab: the other opens in a new one, and nothing of it ends', async () => {
++        const t = await v.context.newPage(), cleo = await persona(t, 'tab'); await toOpen(t); await t.setInputFiles('#open-picture', picture(message)); await says(t, '#other-persona', /It opens in a new tab, because the persona of this tab would end/)
++        const [next] = await Promise.all([v.context.waitForEvent('page'), t.click('#go-on-as')]); await next.waitForLoadState('networkidle'); assert.equal(await chip(next), ana); assert.equal(await chip(t), cleo); await next.setInputFiles('#open-picture', picture(message)); await next.waitForSelector('#secret-text', { timeout: WAIT }); await next.close(); await t.close()
++    })
++    test('in Portuguese too, and a stranger still reads that the key is not in this browser', async () => {
++        await page.evaluate(b => import('/assets/app/accounts.mjs').then(a => a.use(a.list().find(x => x.name === b).id)), bruno); await go(page, '/open/?lang=pt'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', picture(message)); await says(page, '#other-persona', new RegExp(`${pt('This is for {}, another persona of this browser.', ana)}[^]*${pt('Go on as {}', ana)}`)); await look(page, 'other-pt')
++        const s = await visitor(); await toOpen(s.page); await s.page.setInputFiles('#open-picture', picture(message)); await says(s.page, '#no-key', /This message is encrypted for one person, and their key is not in this browser/); assert.equal(await s.page.locator('#other-persona').count(), 0)
++        assert.deepEqual([...v.faults, ...s.faults], []); await s.context.close()
++    })
++})
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 13c9568c0..0f7da704f 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -270,7 +270,7 @@ describe('two browsers side by side: three messages, two drags', () => {
+         assert.match(wanted, /^(\d{5} ){7}\d{5}$/); assert.equal(await number(ana, benName), wanted); assert.equal(await number(ben, 'Ana Made-Up'), wanted)
+         await ana.page.click(`button[aria-label="Send to ${benName}"]`); await ana.page.waitForFunction(w => document.querySelector('#their-key-says .compare')?.textContent === w, wanted, { timeout: WAIT })
+         await home(ana.page); await give(ana.page, 'my-answer.png', answer); await ana.page.click('#swap-keep', { timeout: WAIT })
+-        await ana.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); assert.equal(await ana.page.innerText('#to-notice'), `For ${benName} (not compared). Type a secret or choose a file. Only they can open it.`)
++        await ana.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); assert.equal(await ana.page.innerText('#to-notice'), `For ${benName} (not compared). Write a message or choose a file. Only they can open it.`)
+         await ana.page.evaluate(() => { const r = document.querySelector('input[name=who][value=open]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) }); await ana.page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // the line goes with the person
+     })
+     test('the backup is offered with the card already, and stays when the name changes; a name that is too long says so; a key card given to another page is named', async () => {
+@@ -420,10 +420,10 @@ describe('Alex on a computer, Bea on a phone: the answer dropped where step 1 sa
+     })
+     test('"Keep Bea and write to them": the writer says "Write to Bea", Bea is the one person chosen, and the secret opens only for Bea', async () => {
+         const { page } = alex; await home(page); await give(page, 'my-answer.png', answer); await page.click('#swap-keep', { timeout: WAIT })          // given to the box, so that this step stands alone
+-        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea: a secret or a file', null, { timeout: WAIT })
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea', null, { timeout: WAIT })
+         assert.ok(await page.isChecked('input[name=who][value=person]'), 'one person, with their key'); assert.equal(await page.inputValue('#contact'), await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).find(c => c.name === 'Bea')?.fingerprint), 'and that person is Bea')
+         assert.ok(await page.isVisible('#to-notice')); assert.match(await page.innerText('#to-notice'), /^For Bea \(not compared\)\./)
+-        await page.fill('#start-text', BEA_SECRET); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT }); assert.equal(await page.innerText('#stage-title'), 'Write to Bea: a secret or a file', 'while she stays chosen')
++        await page.fill('#start-text', BEA_SECRET); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT }); assert.equal(await page.innerText('#stage-title'), 'Write to Bea', 'while she stays chosen')
+         await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT }); secret = await saved(page, '#live-save')
+         await home(bea.page); await give(bea.page, 'send-secret.png', secret); await bea.page.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await bea.page.innerText('#secret-text'), BEA_SECRET)
+         const carl = await visitor(); await home(carl.page); await give(carl.page, 'send-secret.png', secret); await carl.page.waitForFunction(() => /encrypted for one person, and their key is not in this browser/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); await carl.context.close()
+@@ -431,11 +431,11 @@ describe('Alex on a computer, Bea on a phone: the answer dropped where step 1 sa
+     test('the answer read on /open/: "Keep Bea and write to them" goes to the writer, which says "Write to Bea"', async () => {
+         const { page } = alex; await page.goto(origin + '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: 'my-answer.png', mimeType: 'image/png', buffer: answer })
+         await page.click('#swap-keep', { timeout: WAIT }); await page.waitForURL('**/send/', { timeout: WAIT })
+-        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea: a secret or a file', null, { timeout: WAIT })
+-        assert.ok(await page.isChecked('input[name=who][value=person]')); assert.ok(await page.isVisible('#to-notice'), 'the line is in sight, and not only on the page'); assert.match(await page.innerText('#to-notice'), /^For Bea \(not compared\)\. Type a secret or choose a file\. Only they can open it\./)
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent === 'Write to Bea', null, { timeout: WAIT })
++        assert.ok(await page.isChecked('input[name=who][value=person]')); assert.ok(await page.isVisible('#to-notice'), 'the line is in sight, and not only on the page'); assert.match(await page.innerText('#to-notice'), /^For Bea \(not compared\)\. Write a message or choose a file\. Only they can open it\./)
+         await page.evaluate(() => { const c = document.querySelector('#contact'); c.dataset.bea = c.value; c.value = ''; c.dispatchEvent(new Event('change', { bubbles: true })) }); await page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // nobody, or somebody else: never the name of Bea over the box
+         await page.evaluate(() => { const r = document.querySelector('input[name=who][value=open]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })) })
+-        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent !== 'Write to Bea: a secret or a file', null, { timeout: WAIT }); await page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // another way: the title and the line go with her
++        await page.waitForFunction(() => document.querySelector('#stage-title')?.textContent !== 'Write to Bea', null, { timeout: WAIT }); await page.waitForSelector('#to-notice', { state: 'hidden', timeout: WAIT })          // another way: the title and the line go with her
+         assert.deepEqual(alex.faults, []); assert.deepEqual(bea.faults, [])
+     })
+ })
+diff --git a/website/assets/app/identity-store.mjs b/website/assets/app/identity-store.mjs
+index c257cbb7b..773531feb 100644
+--- a/website/assets/app/identity-store.mjs
++++ b/website/assets/app/identity-store.mjs
+@@ -18,6 +18,9 @@ export async function contactsIn(name) { const d = name && await db(name); if (!
+ /** How many keys of its own a store holds, without reading them: a count, so that no private part comes into the page for it (security, 30 Dec). */
+ export async function keysCount(name) { const d = name && await db(name); if (!d) return 0; try { return d.objectStoreNames.contains('mine') ? await ask(d.transaction('mine').objectStore('mine').count()) : 0 } finally { d.close() } }
+ 
++/** Whether a store holds the private key of this fingerprint: counted too, and not read. */
++export async function holdsKey(name, print) { const d = name && await db(name); if (!d) return false; try { return d.objectStoreNames.contains('mine') && await ask(d.transaction('mine').objectStore('mine').count(print)) > 0 } finally { d.close() } }
++
+ /** Whether the old store holds anything: two counts, and nothing of what is in it. A page such as /keys/ makes the store by a look, so that it is there says nothing about somebody. One that does not open here counts as full: never tell
+  *  somebody with keys that there is nothing. */
+ export async function oldIsFull() {
+diff --git a/website/assets/app/open-other.js b/website/assets/app/open-other.js
+new file mode 100644
+index 000000000..588a655af
+--- /dev/null
++++ b/website/assets/app/open-other.js
+@@ -0,0 +1,26 @@
++/* open-other.js: what came is for another persona of this browser (Issues__Send #844, from #966). It loads only when the key is not with the persona of this tab. Open said then that the key is not in this
++ * browser, and asked for a backup, to somebody who tried Send with two personas of their own.
++ *
++ *   await otherPersona({ box, to, pass })   -> true when `box` now says whose it is and offers to go on as them, else false
++ *       pass()   leaves what came for the page after the change, and says if it could (pass-on.mjs). Without it a link opens again by itself, and a picture is given again
++ *
++ * Nothing is opened with the key of another persona: the tab changes first, as by its menu, so what follows, an answer too, is theirs. The key is counted and not read (security, 30 December). */
++import { h } from './ui.js'
++import { list, current, use, startNext } from './accounts.mjs'
++import { holdsKey } from './identity-store.mjs'
++
++export async function otherPersona({ box, to, pass = null }) {
++    const here = current(); let whose = null
++    for (const a of list()) if (a.id !== here?.id && a.ends !== 'tab' && await holdsKey(`send.sgit.ai.keys.${a.id}`, to)) { whose = a; break }
++    if (!whose) return false
++    const name = whose.name || 'Without a name', alone = here?.ends === 'tab'
++    const go = () => {          // a persona of one tab ends when its tab takes another, so that one keeps its tab (accounts.mjs, use)
++        if (alone) { startNext(whose.id); return open(location.origin + location.pathname, '_blank', 'noopener') }
++        pass?.(); use(whose.id); location.reload()
++    }
++    box.replaceChildren(h('div', { class: 'sg-note', id: 'other-persona' },
++        h('p', {}, h('strong', {}, here ? `This is for ${name}, another persona of this browser.` : `This is for ${name}, a persona of this browser.`)),
++        h('p', {}, alone ? 'It opens in a new tab, because the persona of this tab would end with the change. Give the picture again there.' : pass ? 'Go on as this persona, and it opens. Your other tabs stay as they are.' : 'Go on as this persona. If it does not open by itself then, give the picture again. Your other tabs stay as they are.'),
++        h('p', { class: 'row-actions' }, h('button', { class: 'btn', type: 'button', id: 'go-on-as', onclick: go }, `Go on as ${name}`))))
++    return true
++}
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 3b7964216..d39a7dabc 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -290,9 +290,10 @@ async function secret(sealed, source, current) {
+         history.replaceState(null, '', location.pathname)       // an old link is not in the history either
+         return toSecretPage('It opens on our page for secrets, which can talk to nobody. Going there…', opens, source === 'example')
+     }
+-    head('Somebody sent you a secret', '')
+-    if (!ended) el.box.replaceChildren(h('h2', { class: 'o-given-only' }, 'Somebody sent you a secret'), h('p', {}, person ? 'It is encrypted for one person. ' : '', 'Not sure who it is from? Call the person you think sent it, before you open it.'), place)
+-    let { got, as } = await unlockSecret({ send, box: place, sealed }), demo = as && await import('./as-agent.js')          // the two sides of a demo, only for a test agent
++    const it = person && !testAgent(send.secret.inspect(send.secret.fromText(sealed)).to) ? 'message' : 'secret'          // for one person it is a message, whatever it says (#966)
++    head(`Somebody sent you a ${it}`, '')
++    if (!ended) el.box.replaceChildren(h('h2', { class: 'o-given-only' }, `Somebody sent you a ${it}`), h('p', {}, person ? 'It is encrypted for one person. ' : '', 'Not sure who it is from? Call the person you think sent it, before you open it.'), place)
++    let { got, as } = await unlockSecret({ send, box: place, sealed, noun: it, pass: () => location.hash.length < 2 && leaveNote(sealed, 'person', noun === 'picture' && small(given)) }), demo = as && await import('./as-agent.js')          // the two sides of a demo, only for a test agent
+     if (!current()) return
+     let signedBy = null, back = ''
+     if (got.template === 'signed') { const m = await import('./signed.js'), s = await m.unwrap(send, got.text, as); if (!current()) return; got = { ...got, text: s.text, template: s.template }; signedBy = m.fromLine(h, s, 'Your key opened it, in this browser. ', as); back = m.writeBack(h, send, s) }          // signed by its sender (issue 410): signed.js
+@@ -301,9 +302,9 @@ async function secret(sealed, source, current) {
+     tally('secret.opened')
+     let text = got.text
+     const { lastDay } = await import('../secret/carry.mjs'), until = !got.endsAt ? '' : got.endsAt - Date.now() <= 90000000 ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ` Our page opens it until ${lastDay(got.endsAt)}, and may open it up to two days longer.`; if (!current()) return          // the day of the picture, as after sending (#749)
+-    const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The secret' })
++    const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': `The ${it}` })
+     let open = false
+-    const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : 'Show the secret'; if (given.width) given.hidden = !on }          // the drawing is the secret too: Hide takes it away with the text
++    const reveal = button('', () => show(!open), '', { id: 'reveal' }), show = on => { open = on; shown.textContent = on ? text : 'Hidden'; reveal.textContent = on ? 'Hide' : `Show the ${it}`; if (given.width) given.hidden = !on }          // the drawing is the secret too: Hide takes it away with the text
+     forget = () => { forget = () => {}; text = ''; shown.textContent = ''; showGiven(); el.box.replaceChildren(h('p', { class: 'sg-note' }, 'Closed. This page kept nothing. What you got still opens it, until its end date.')) }
+     show(true)
+     const ways = row(reveal, button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' }), button('Close it', () => forget(), 'secondary', { id: 'close-secret' }))
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index aff33b209..7a1682082 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -61,7 +61,12 @@ function along() { const on = what() === 'file' && files.length > 0 && who.opens
+ function withFiles() { try { return what() === 'secret' && who.opens() === 'person' } catch { return false } }          // who is made below, and may draw while it is made
+ function both() { return withFiles() && !!added && added.files().length > 0 }
+ let writing = null          // a contact chosen by the swap, or by a note from /open/: { name, print }. The title says "Write to …" while they are chosen (a visitor saw no sign of them)
+-const titleOf = to => writing && to !== 'open' ? `Write to ${writing.name}: a secret or a file` : TITLES[to]          // text, never HTML: the name is the contact's own
++const titleOf = to => writing && to !== 'open' ? `Write to ${writing.name}` : TITLES[to]          // text, never HTML: the name is the contact's own
++/** What goes to a person whom one chose is a message, and not a secret (Dinis, Issues__Send #966). Nobody: the words of the page come back. */
++function writeTo(them) {
++    if (!them && !writing) return; writing = them
++    $('label[for=start-text]').textContent = startText.placeholder = them ? 'or write a message' : 'or type a secret'; $('label[for=secret-text]').textContent = them ? 'Your message' : 'Your secret'
++}
+ /** start: only the box. file, secret: that journey and nothing of the others. open: what was given is ours, and opens elsewhere. */
+ function toStage(to) {
+     if (!el.form.dataset) return
+@@ -245,7 +250,7 @@ function draw() {
+     el.go.textContent = both() ? 'Make the picture' : secret ? canCopy ? 'Copy the picture' : 'Save the picture' : pic ? 'Make the picture' : 'Encrypt and send'
+     $('#live-share').classList.toggle('hidden', !secret || !canShare); $('#live-save').classList.toggle('hidden', !secret || !canCopy); if (secret) feed(true)
+     messagesWay().catch(() => {})          // no button is the answer to anything that fails here
+-    if (writing && who.now().person?.print !== writing.print) { writing = null; if (!el.form.dataset.sending && stageNow() !== 'open') $('#stage-title').textContent = TITLES[stageNow()] }          // another person, or another way: the title goes with them
++    if (writing && who.now().person?.print !== writing.print) { writeTo(null); if (!el.form.dataset.sending && stageNow() !== 'open') $('#stage-title').textContent = TITLES[stageNow()] }          // another person, or another way: the title goes with them
+     const person = who.opens() === 'person'; if (!person) shut = false; else if (!shut) more.open = true      // somebody's key is chosen: it stays in sight, unless the swap chose them and says so above
+     $('#send-form').dataset.empty = !secret && !files.length && (!person || shut) ? 'yes' : 'no'; $('#send-form').dataset.what = secret ? 'secret' : 'file'      // first only the box: the rest comes with the file (issue 385)
+     const noKey = secret || drive || pic || free ? '' : !cfg.token ? 'To send a file via the Send server, you need an access key.' : canBeKey(cfg.token) ? '' : 'Your access key has a letter or a sign that cannot be right. Paste the whole key again.'
+@@ -344,7 +349,7 @@ $$('input[name=who]').forEach(r => r.addEventListener('change', () => { if (r.ch
+ /** Start again: everything goes, and only the box is there. A text that was typed and not sent waits beside the box (Issues__Send #844). */
+ function begin() {
+     if (el.secret.value.trim() && el.result.classList.contains('hidden')) keep(kept ? kept + '\n' + el.secret.value : el.secret.value)
+-    counted = false; writing = null; added?.clear?.(); line?.clear?.(); whoBack(); maker?.abort(); maker = null; bundle = null; latest++; several.className = 'several hidden'; several.replaceChildren(); live?.clear(); if (waking) liveBox.classList.remove('hidden')
++    counted = false; writeTo(null); added?.clear?.(); line?.clear?.(); whoBack(); maker?.abort(); maker = null; bundle = null; latest++; several.className = 'several hidden'; several.replaceChildren(); live?.clear(); if (waking) liveBox.classList.remove('hidden')
+     newBadges(); bundle = null; list([]); el.input.value = ''; viaChosen = false; el.picture.replaceChildren(); openCard.replaceChildren(); openCard.classList.add('hidden'); status(pasteSays, '')
+     el.secret.value = ''; startText.value = ''; count(); access.classList.add('hidden'); access.replaceChildren(); el.result.classList.add('hidden'); el.result.replaceChildren(); el.form.classList.remove('hidden'); status(el.prog, '')
+     const r = $(`input[name=what][value=${job.what || 'file'}]`); r.checked = true; r.dispatchEvent(new Event('change')); toStage(job.what === 'secret' ? 'secret' : 'start'); fill(); draw()      // a page for one job starts where it started
+@@ -352,7 +357,7 @@ function begin() {
+ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+ const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
+-const sendTo = async (text, how = 'choose') => { begin(); startText.focus(); shut = true; more.open = false; const to = await who[how](text); if (to?.known && to.label) { writing = { name: to.label, print: to.fingerprint }; $('#stage-title').textContent = titleOf(stageNow()) } return to }
++const sendTo = async (text, how = 'choose') => { begin(); startText.focus(); shut = true; more.open = false; const to = await who[how](text); if (to?.known && to.label) { writeTo({ name: to.label, print: to.fingerprint }); $('#stage-title').textContent = titleOf(stageNow()) } return to }
+ /** Their answer, dropped on the panel of the swap or chosen there: read in this browser as the box reads a picture, and only a key card or an answer goes on. Gives false for anything else. */
+ async function swapGiven(file) {
+     const found = isPicture(file) ? await glance(file) : null; if (found?.kind !== 'card' && found?.kind !== 'answer') return false
+@@ -364,7 +369,7 @@ function forContact(to) {
+     if (!to?.known) return; const line = $('#to-notice')
+     if (testAgent(to.fingerprint) || $('#their-key-says .sg-warn, #their-key-says .sg-danger')) { shut = false; more.open = true }
+     line.classList.add('one-to'); line.dataset.letter = [...to.label.trim()][0]?.toUpperCase() ?? '?'
+-    line.replaceChildren(h('strong', {}, to.compared || testAgent(to.fingerprint) ? `For ${to.label}.` : `For ${to.label} (not compared).`), testAgent(to.fingerprint) ? ' Type a secret or choose a file. Everybody can read it: made-up content only.' : ' Type a secret or choose a file. Only they can open it.', ' ', button('Change', () => { line.classList.add('hidden'); shut = false; more.open = true; $('#to-change').click() }, 'secondary', { id: 'for-change' }))          // the name is the contact's own: h() makes text of it
++    line.replaceChildren(h('strong', {}, to.compared || testAgent(to.fingerprint) ? `For ${to.label}.` : `For ${to.label} (not compared).`), testAgent(to.fingerprint) ? ' Type a secret or choose a file. Everybody can read it: made-up content only.' : ' Write a message or choose a file. Only they can open it.', ' ', button('Change', () => { line.classList.add('hidden'); shut = false; more.open = true; $('#to-change').click() }, 'secondary', { id: 'for-change' }))          // the name is the contact's own: h() makes text of it
+     line.classList.remove('hidden')
+     const still = () => { if ($('#contact').value === to.fingerprint && $('input[name=who][value=person]').checked) return; line.classList.add('hidden'); el.form.removeEventListener('change', soon) }, soon = () => setTimeout(still, 50); el.form.addEventListener('change', soon)          // also when another contact is chosen: never a wrong name over the box
+ }
+@@ -605,7 +610,8 @@ async function makeSecret(how, gone) {
+     const says = h('p', { class: 'progress', role: 'status', id: 'picture-says' }), heading = h('h2', { tabindex: '-1' }, made.wrong ? 'Your secret is encrypted. Send it as text' : opens === 'passphrase' ? 'Now say these words to them' : 'Now send it to them')
+     if (kept) status(says, went?.ok ? { copy: 'Picture copied. Paste it in the chat.', share: 'Picture shared.', save: 'Picture saved. Send it in any chat.', drag: 'You dragged the picture out of this page.' }[gone.way] : gone.way === 'copy' ? 'Not copied. Press Copy once more, or save the picture.' : gone.way === 'share' ? 'The picture is ready now. Press Share once more.' : 'Not saved. Press Save once more.', went?.ok ? 'ok' : 'error')
+     const message = h('textarea', { id: 'message', rows: '5', readonly: true }), text = h('textarea', { id: 'locked-text', class: 'mono', rows: '4', readonly: true, translate: 'no', spellcheck: 'false' })
+-    message.value = forFriend(`I sent you a secret as a ${made.wrong ? 'block of encrypted text. Copy all of it, and paste it here' : 'picture. Save the picture, then open it here'}: ${page}\n${MESSAGE[opens]}`); text.value = sealed
++    const withThem = how.opens === 'person' && how.to.known && !name && how.to.label          // the name that this person gave them, in their contacts (#844)
++    message.value = forFriend(`I sent you a ${withThem ? 'message' : 'secret'} as a ${made.wrong ? 'block of encrypted text. Copy all of it, and paste it here' : 'picture. Save the picture, then open it here'}: ${page}\n${MESSAGE[opens]}`); text.value = sealed
+     if (made.canvas) made.canvas.id = 'secret-picture'
+     let given = () => {}          // the steps go on, once they are there
+     const ways = made.canvas && handOut(made, says, { share: 'share-picture', copy: 'copy-picture', save: 'save-picture' }, by => { out(); given(by) })
+@@ -617,7 +623,6 @@ async function makeSecret(how, gone) {
+     // ---------- the picture is made: three steps, as after a file (#839). Without their code the page below is there, whole, and with no steps ----------
+     const S = made.canvas && await Promise.all([import('./after-steps.js'), import('./send-look.js').then(m => m.styled())]).then(([m]) => m, () => null)
+     if (S) {
+-        const withThem = how.opens === 'person' && how.to.known && how.to.label          // the name that this person gave them, in their contacts (#844)
+         const chat = S.inChat(), show = () => { const u = URL.createObjectURL(made.file); chat.img.onload = chat.img.onerror = () => URL.revokeObjectURL(u); chat.img.src = u }, sentOne = S.sentIt(() => { steps.to(3); heading.focus({ preventScroll: true }) }), turn = h('p', { id: 'their-turn', class: 'hidden' }, 'This page does not learn when they open it. Ask them, in the chat.')
+         const steps = S.giveSteps((n, by) => {
+             heading.textContent = n === 3 ? 'Done. Now it is their turn' : n === 1 ? 'One thing left: give them the picture' : by === 'copy' ? withThem ? `Now paste it in your chat with ${withThem}` : 'Now paste it in your chat' : withThem ? `Now send it in your chat with ${withThem}` : 'Now send it in your chat'
+@@ -627,8 +632,8 @@ async function makeSecret(how, gone) {
+         const drawings = otherDrawings(made, card, says, ways[0]), redrawn = card.redrawn; card.redrawn = (...x) => { show(); steps.to(1); return redrawn?.(...x) }
+         steps.fill(1, ways[0].querySelector('.btn').textContent, h('div', { class: 'as-picture' }, made.canvas), ...ways, says)
+         steps.fill(2, 'Paste it in your chat with them', chat.node, h('label', { for: 'message' }, 'A message to go with it'), message, row(copyButton(message.value, 'Copy the message', 'secondary', { id: 'copy-message' })), sentOne)
+-        steps.fill(3, 'They open it', S.theirPage(null, 'Your secret'), h('p', {}, h('strong', {}, 'They open it here:'), ' ', h('span', { class: 'mono', id: 'opens-at' }, page)), turn)
+-        el.result.replaceChildren(h('div', { class: 'sent-top' }, h('div', {}, heading, h('p', { id: 'sent-name' }, 'Your secret is encrypted, and in this picture. This page kept no copy.'))), whoLine(how, 'picture'), steps.node, againRow(), sides ? sides.box : '',
++        steps.fill(3, 'They open it', S.theirPage(null, withThem ? 'Your message' : 'Your secret'), h('p', {}, h('strong', {}, 'They open it here:'), ' ', h('span', { class: 'mono', id: 'opens-at' }, page)), turn)
++        el.result.replaceChildren(h('div', { class: 'sent-top' }, h('div', {}, heading, h('p', { id: 'sent-name' }, `Your ${withThem ? 'message' : 'secret'} is encrypted, and in this picture. This page kept no copy.`))), whoLine(how, 'picture'), steps.node, againRow(), sides ? sides.box : '',
+             h('div', { class: 'after-two' }, h('section', { class: 'after-box', id: 'result-main' }, h('h3', {}, 'Change how it goes'), drawings, h('details', { class: 'as-text' }, h('summary', {}, 'They cannot see a picture, or it is for an AI agent?'), asText)),
+                 h('section', { class: 'after-box how-long' }, h('h3', {}, 'How long it works'), h('p', {}, long, ' Nobody can take it back. This page kept no copy.'))))
+         show(); steps.to(went?.ok ? gone.way === 'share' ? 3 : 2 : 1, gone?.way); taken = !!went?.ok; askFirst(heading, () => taken); return showIt(heading)
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 79ef4a627..ef0144a1c 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -334,7 +334,7 @@ export async function answerOld({ send, text, place }) {
+ /** The box chooses them, and a line above it says for whom it is, until another person or another way is chosen. */
+ async function writeTo(sendTo, c) {
+     await sendTo(c.publicText); const line = document.querySelector('#to-notice'), form = document.querySelector('#send-form'); if (!line || !form) return
+-    line.replaceChildren(h('strong', {}, c.compared ? `For ${c.name}.` : `For ${c.name} (not compared).`), ' Type a secret or choose a file. Only they can open it.'); line.classList.remove('hidden')          // only if the key is theirs: the two words say so until they compared (security, #844, #867)
++    line.replaceChildren(h('strong', {}, c.compared ? `For ${c.name}.` : `For ${c.name} (not compared).`), ' Write a message or choose a file. Only they can open it.'); line.classList.remove('hidden')          // only if the key is theirs: the two words say so until they compared (security, #844, #867)
+     const still = () => { if (form.querySelector('#contact').value === c.fingerprint && form.querySelector('input[name=who][value=person]').checked) return; line.classList.add('hidden'); form.removeEventListener('change', soon) }, soon = () => setTimeout(still, 50)
+     form.addEventListener('change', soon)
+ }
+diff --git a/website/assets/app/unlock.js b/website/assets/app/unlock.js
+index 0fa87b13d..84b816e73 100644
+--- a/website/assets/app/unlock.js
++++ b/website/assets/app/unlock.js
+@@ -23,14 +23,14 @@ export async function unlockKeyPart({ send, box, keyPart }) {
+ }
+ 
+ /** The same for a whole secret: { got: { text, template, endsAt }, asked }. */
+-export function unlockSecret({ send, box, sealed, noun = 'secret' }) {
+-    return unlock({ send, box, sealed, noun, open: how => send.secret.open(send.secret.fromText(sealed), how) })
++export function unlockSecret({ send, box, sealed, noun = 'secret', pass = null }) {          // pass: open-other.js
++    return unlock({ send, box, sealed, noun, pass, open: how => send.secret.open(send.secret.fromText(sealed), how) })
+ }
+ 
+-async function unlock({ send, box, sealed, noun, open }) {
++async function unlock({ send, box, sealed, noun, open, pass }) {
+     const label = send.secret.inspect(send.secret.fromText(sealed))
+     if (label.ended || label.opens === 'open') return { got: await open({}), asked: false }        // when it has ended, this says so
+-    return label.opens === 'passphrase' ? withPassphrase({ send, box, noun, open }) : withKey({ send, box, sealed, noun, open, to: label.to })
++    return label.opens === 'passphrase' ? withPassphrase({ send, box, noun, open }) : withKey({ send, box, sealed, noun, open, pass, to: label.to })
+ }
+ 
+ const says = id => h('p', { id, class: 'field-says', role: 'alert' })
+@@ -68,7 +68,7 @@ function withPassphrase({ send, box, noun, open }) {
+ 
+ /** In a persona: whether the key that this needs is one of this browser's own from before personas, which stays outside of them. */
+ const outside = to => import('./identity-store.mjs').then(m => m.keysIn('send.sgit.ai.keys')).then(l => l.some(k => k.fingerprint === to), () => false)
+-async function withKey({ send, box, sealed, noun, open, to }) {
++async function withKey({ send, box, sealed, noun, open, pass, to }) {
+     const entry = await myKeys.get(to)
+     if (entry) return { got: await open({ privateKey: entry.privateKey }), asked: false }
+     const acct = accountNow(), inAcct = acct?.keys && await (await import('./open-sealed.js')).openSealed({ storage: acct.storage, box, noun, to, open })          // #507: the sealed key of an account
+@@ -76,6 +76,7 @@ async function withKey({ send, box, sealed, noun, open, to }) {
+     if (acct && await outside(to)) return new Promise(() => box.replaceChildren(h('div', { class: 'sg-warn', id: 'key-before' },          // the page must not say that this key is not here (#843)
+         h('p', {}, h('strong', {}, 'This is for your key from before. It is in this browser, outside of your persona.')),
+         h('p', {}, 'Sign out on the page of your persona, and open it again. Nothing is lost.', ' ', h('a', { href: (/^pt/.test(document.documentElement.lang) ? '/pt' : '') + '/login/', id: 'key-before-way' }, 'The page of your persona')))))
++    if (!testAgent(to) && await import('./open-other.js').then(m => m.otherPersona({ box, to, pass })).catch(() => false)) return new Promise(() => {})
+     const theirs = await contacts.get(to).catch(() => null), agent = testAgent(to), { asAgent, bothSides, onlyLocked, lockedFile } = agent ? await import('./as-agent.js') : {}          // only for a test agent, so it comes when it is needed
+     return new Promise((ok, no) => {
+         const place = h('div', { class: 'restore' })          // a test agent has no backup to bring back
+diff --git a/website/lang/pt/open-more.json b/website/lang/pt/open-more.json
+index e93d330e8..e40d541eb 100644
+--- a/website/lang/pt/open-more.json
++++ b/website/lang/pt/open-more.json
+@@ -6,10 +6,14 @@
+  "Already in your keys.": "Já está nas tuas chaves.",
+  "Android app": "Aplicação Android",
+  "From you: a key of this persona signed it.": "De ti: assinou-a uma chave desta persona.",
++ "Go on as this persona, and it opens. Your other tabs stay as they are.": "Continua como esta persona, e abre-se. Os teus outros separadores ficam como estão.",
++ "Go on as this persona. If it does not open by itself then, give the picture again. Your other tabs stay as they are.": "Continua como esta persona. Se depois não se abrir sozinho, dá outra vez a imagem. Os teus outros separadores ficam como estão.",
++ "Go on as {}": "Continuar como {!}",
+  "It did not open.": "Não abriu.",
+  "It holds an access key for sending files, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Tem uma chave de acesso para enviar ficheiros, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "It holds the key of a file, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Tem a chave de um ficheiro, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "It is larger than {} MB, and this page does not unpack more than that.": "Tem mais de {} MB, e esta página não abre mais do que isso.",
++ "It opens in a new tab, because the persona of this tab would end with the change. Give the picture again there.": "Abre num separador novo, porque a persona deste separador acabaria com a mudança. Dá outra vez a imagem lá.",
+  "Its key card is in the list that comes with this page. An agent is a program: check what it says before you rely on it.": "O cartão com a chave dele está na lista que vem com esta página. Um agente é um programa: confirma o que ele diz antes de confiares nisso.",
+  "Java program": "Programa em Java",
+  "Keynote slides": "Apresentação do Keynote",
+@@ -17,6 +21,7 @@
+  "Numbers sheet": "Folha do Numbers",
+  "Pages document": "Documento do Pages",
+  "Select and copy": "Seleciona e copia",
++ "Show the message": "Mostrar a mensagem",
+  "Signed by a key that is not in your contacts ({}). If you know who it is, swap keys with them again.": "Assinado por uma chave que não está nos teus contactos ({!}). Se sabes de quem é, troca outra vez de chaves com essa pessoa.",
+  "Signed by another persona of this browser, without a name.": "Assinado por outra persona deste navegador, sem nome.",
+  "Signed by one of our agents:": "Assinado por um dos nossos agentes:",
+@@ -26,6 +31,7 @@
+  "The agent wrote the text in this box. This page keeps nothing. Our page opens it until {}, by the clock of your device.": "Foi o agente que escreveu o texto nesta caixa. Esta página não guarda nada. A nossa página abre-o até {}, pelo relógio do teu aparelho.",
+  "The connection broke. This link opens only once, so it may be used up now. Try again, and if it has ended, ask the sender to send it once more.": "A ligação caiu. Este link só abre uma vez, por isso pode já estar gasto. Tenta outra vez e, se tiver acabado, pede a quem te enviou que o envie de novo.",
+  "The key of {} opened it, a test agent. Everybody has that key.": "Foi aberto com a chave de {!}, um agente de teste. Toda a gente tem essa chave.",
++ "The message": "A mensagem",
+  "The movie": "O filme",
+  "The sender wrote the text in this box, not us. This page keeps nothing.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada.",
+  "The sender wrote the text in this box, not us. This page keeps nothing. Our page opens it until {}, and may open it up to two days longer.": "Quem escreveu o texto desta caixa foi quem te enviou, e não nós. Esta página não guarda nada. A nossa página abre-o até {}, e pode abri-lo até dois dias mais.",
+@@ -36,6 +42,8 @@
+  "There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Há aqui uma chave de acesso para enviar ficheiros, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "There is the key of a file in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Há aqui a chave de um ficheiro, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "This access key is for another server,": "Esta chave de acesso é para outro servidor,",
++ "This is for {}, a persona of this browser.": "Isto é para {!}, uma persona deste navegador.",
++ "This is for {}, another persona of this browser.": "Isto é para {!}, outra persona deste navegador.",
+  "This is not the key of a file that our page can take.": "Esta não é a chave de um ficheiro que a nossa página possa usar.",
+  "This link carries a": "Este link leva uma",
+  "We cannot say who the sender is.": "Não conseguimos dizer quem o enviou.",
+diff --git a/website/lang/pt/open-people.json b/website/lang/pt/open-people.json
+index 54d4f5f4b..6fe38b969 100644
+--- a/website/lang/pt/open-people.json
++++ b/website/lang/pt/open-people.json
+@@ -20,8 +20,8 @@
+  "This name looks like {}, who is in your contacts already.": "Este nome é parecido com {!}, que já está nos teus contactos.",
+  "This one is": "Esta é",
+  "Type a name first, so that you know whose key it is.": "Escreve primeiro um nome, para saberes de quem é a chave.",
+- "Type a secret or choose a file. Only they can open it.": "Escreve um segredo ou escolhe um ficheiro. Só essa pessoa o consegue abrir.",
+  "What should people call you?": "Como te devem chamar?",
++ "Write a message or choose a file. Only they can open it.": "Escreve uma mensagem ou escolhe um ficheiro. Só essa pessoa o consegue abrir.",
+  "You have another key for {} already.": "Já tens outra chave para {!}.",
+  "You have not compared this key with them yet.": "Ainda não comparaste esta chave com essa pessoa.",
+  "You have this key already. It is the key of {}.": "Já tens esta chave. É a chave de {!}.",
+diff --git a/website/lang/pt/open-swap.json b/website/lang/pt/open-swap.json
+index ab2402afc..10736e783 100644
+--- a/website/lang/pt/open-swap.json
++++ b/website/lang/pt/open-swap.json
+@@ -71,7 +71,6 @@
+  "Whoever has the file and the words can open what is sent to you, and sign in your name.": "Quem tiver o ficheiro e as palavras consegue abrir o que te enviam, e assinar em teu nome.",
+  "Write the name that they know you by.": "Escreve o nome pelo qual te conhecem.",
+  "Write these words down, and keep them apart from the file:": "Escreve estas palavras num papel, e guarda-as longe do ficheiro:",
+- "Write to {}: a secret or a file": "Escrever a {!}: um segredo ou um ficheiro",
+  "You have a contact called {} with another key.": "Tens um contacto chamado {!} com outra chave.",
+  "You have them already.": "Já tens esta pessoa.",
+  "You have {} from before, with no key that signs. This card brings one.": "Já tinhas {!}, sem chave de assinar. Este cartão traz uma.",
+diff --git a/website/lang/pt/problems-got.json b/website/lang/pt/problems-got.json
+index f7c4b8908..cf0388427 100644
+--- a/website/lang/pt/problems-got.json
++++ b/website/lang/pt/problems-got.json
+@@ -7,7 +7,7 @@
+  "\"There is no picture in what you copied. Take a screenshot of the picture, and choose the screenshot here. Or hold your finger on the picture and choose Copy, and press Paste once more.\"": "\"Não há nenhuma imagem no que copiaste. Faz uma captura de ecrã da imagem, e escolhe-a aqui. Ou carrega na imagem com o dedo, escolhe Copiar, e carrega outra vez em Colar.\"",
+  "\"These two pictures do not belong together: their marks are not the same.\"": "\"Estas duas imagens não são do mesmo par: as marcas não são iguais.\"",
+  "\"This browser did not let the page read what you copied. Take a screenshot of the picture, or save it, and choose that here.\"": "\"Este navegador não deixou a página ler o que copiaste. Faz uma captura de ecrã da imagem, ou guarda-a, e escolhe-a aqui.\"",
+- "\"This file is encrypted for one person, and their key is not in this browser.\" For a secret it says \"This secret\".": "\"Este ficheiro está encriptado para uma só pessoa, e a chave dela não está neste navegador.\" Quando é um segredo, diz \"Este segredo\".",
++ "\"This file is encrypted for one person, and their key is not in this browser.\" For a message it says \"This message\".": "\"Este ficheiro está encriptado para uma só pessoa, e a chave dela não está neste navegador.\" Quando é uma mensagem, diz \"Esta mensagem\".",
+  "\"This is one half of a pair: the picture with the data. It needs its key picture too.\"": "\"Isto é uma metade de um par: a imagem com os dados. Precisa também da imagem com a chave.\"",
+  "\"This is the key picture of a pair. It opens nothing alone: give the picture with the data too.\"": "\"Esta é a imagem com a chave de um par. Sozinha não abre nada: dá também a imagem com os dados.\"",
+  "\"This key does not open the file. EDECRYPT\"": "\"Esta chave não abre o ficheiro. EDECRYPT\"",
+diff --git a/website/lang/pt/send-after.json b/website/lang/pt/send-after.json
+index 09cba4ae6..6e7e49999 100644
+--- a/website/lang/pt/send-after.json
++++ b/website/lang/pt/send-after.json
+@@ -59,6 +59,7 @@
+  "What stands on the picture": "O que está escrito na imagem",
+  "Your Google Drive, encrypted": "No teu Google Drive, encriptado",
+  "Your file": "O teu ficheiro",
++ "Your message is encrypted, and in this picture. This page kept no copy.": "A tua mensagem está encriptada, e nesta imagem. Esta página não guardou cópia.",
+  "Your secret is encrypted, and in this picture. This page kept no copy.": "O teu segredo está encriptado, e nesta imagem. Esta página não guardou cópia.",
+  "Your words and one file": "As tuas palavras e um ficheiro",
+  "Your words and {} files": "As tuas palavras e {} ficheiros",
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 64b856e85..d6f420c81 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -81,6 +81,7 @@
+  "You have no contacts yet. There are": "Ainda não tens contactos. Há",
+  "Your access key works.": "A tua chave de acesso funciona.",
+  "Your browser encrypts the file, then saves it in your Google Drive. Google holds the encrypted file. We never have it.": "O teu navegador encripta o ficheiro, e depois guarda-o no teu Google Drive. O Google fica com o ficheiro encriptado. Nós nunca o temos.",
++ "Your message": "A tua mensagem",
+  "a new vault": "um cofre novo",
+  "agents that you can add now": "agentes que podes juntar já",
+  "as often as they like": "as vezes que quiserem",
+@@ -98,6 +99,7 @@
+  "only files that were made with this sign-in, and nothing else there. Google asks you to agree to this. Send asks Google for your name, e-mail address and photo, to show them to you on this page only. We never get them, and the page forgets them when it closes.": "só ficheiros feitos com esta entrada no Google, e mais nada de lá. O Google pede-te que aceites isto. O Send pede ao Google o teu nome, o endereço de e-mail e a fotografia, só para tos mostrar nesta página. Nunca os recebemos, e a página esquece-os quando fecha.",
+  "or a folder": "ou uma pasta",
+  "or type a secret": "ou escreve um segredo",
++ "or write a message": "ou escreve uma mensagem",
+  "set": "definido",
+  "the simplest way. Phones often keep pictures from a chat in the gallery and its backup": "a maneira mais simples. Os telemóveis guardam muitas vezes as imagens de um chat na galeria, e a galeria nas cópias de segurança",
+  "with an access key": "com uma chave de acesso",
+diff --git a/website/lang/pt/send-done.json b/website/lang/pt/send-done.json
+index c09414dca..72aef246e 100644
+--- a/website/lang/pt/send-done.json
++++ b/website/lang/pt/send-done.json
+@@ -20,6 +20,7 @@
+  "For one person": "Para uma só pessoa",
+  "How do you give it to them?": "Como lho dás?",
+  "How long it works": "Quanto tempo funciona",
++ "I sent you a message as a block of encrypted text. Copy all of it, and paste it here: {}": "Enviei-te uma mensagem num bloco de texto encriptado. Copia-o todo, e cola-o aqui: {}",
+  "I sent you a secret as a block of encrypted text. Copy all of it, and paste it here: {}": "Enviei-te um segredo num bloco de texto encriptado. Copia-o todo, e cola-o aqui: {}",
+  "It did not come. Check your connection, and press once more. Your file is safe.": "Não chegou. Vê a tua ligação, e carrega outra vez. O teu ficheiro está seguro.",
+  "It has no end date.": "Não tem data de fim.",
+diff --git a/website/lang/pt/shared-wrong.json b/website/lang/pt/shared-wrong.json
+index f809b2b0c..78ed285b2 100644
+--- a/website/lang/pt/shared-wrong.json
++++ b/website/lang/pt/shared-wrong.json
+@@ -9,6 +9,7 @@
+  "Go to the home page.": "Vai à página inicial.",
+  "Go to the page that opens it": "Ir para a página que o abre",
+  "Is it not yours? Then this file is not for you, and we cannot open it either.": "Não é tua? Então este ficheiro não é para ti, e nós também não o conseguimos abrir.",
++ "Is it not yours? Then this message is not for you, and we cannot open it either.": "Não é tua? Então esta mensagem não é para ti, e nós também não a conseguimos abrir.",
+  "Is it not yours? Then this secret is not for you, and we cannot open it either.": "Não é tua? Então este segredo não é para ti, e nós também não o conseguimos abrir.",
+  "It did not open. Check each word, and the order, with the sender. If all of it is right, it was changed on the way: ask for a new one.": "Não abriu. Confirma cada palavra, e a ordem, com quem te enviou. Se está tudo certo, foi alterado pelo caminho: pede um novo.",
+  "It did not open. Check each word, and the order.": "Não abriu. Confirma cada palavra, e a ordem.",
+@@ -54,6 +55,7 @@
+  "This is the picture of a public key, and not of a secret.": "Esta é a imagem de uma chave pública, e não de um segredo.",
+  "This is {} bytes too long. Make it shorter until the count is {} or less, or share it in parts. Nothing was made.": "Tem {} bytes a mais. Encurta-o até a conta ser {} ou menos, ou partilha-o em partes. Nada foi feito.",
+  "This is {} bytes too long. Make it shorter until the count is {} or less. Nothing was made.": "Tem {} bytes a mais. Encurta-o até a conta ser {} ou menos. Nada foi feito.",
++ "This message is encrypted for one person, and their key is not in this browser.": "Esta mensagem está encriptada para uma só pessoa, e a chave dela não está neste navegador.",
+  "This page did not load well, so nothing happens. Load it again.": "Esta página não carregou bem, por isso nada acontece. Carrega-a outra vez.",
+  "This page kept nothing. The two pictures may still be on this device, and in the chats and mails that you sent them by.": "Esta página não guardou nada. As duas imagens podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste.",
+  "This page kept nothing. The two pictures of pair {} may still be on this device, and in the chats and mails that you sent them by.": "Esta página não guardou nada. As duas imagens do par {} podem ainda estar neste aparelho, e nos chats e e-mails por onde as enviaste.",
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index d1bc8c6c8..0bc2f9b9c 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -24,6 +24,7 @@
+  "Got it. One moment…": "Já cá está. Um momento…",
+  "Hidden": "Escondido",
+  "Hide": "Esconder",
++ "I sent you a message as a picture. Save the picture, then open it here: {}": "Enviei-te uma mensagem numa imagem. Guarda a imagem, e abre-a aqui: {}",
+  "I sent you a secret as a picture. Save the picture, then open it here: {}": "Enviei-te um segredo numa imagem. Guarda a imagem, e abre-a aqui: {}",
+  "It asks for a passphrase. I will tell you that another way.": "Pede umas palavras secretas. Digo-tas de outra maneira.",
+  "It is": "É",
+@@ -60,6 +61,7 @@
+  "Save it where you keep passwords. Our page opens this link for anyone who also has the passphrase.": "Guarda-o onde guardas as palavras-passe. A nossa página abre este link a quem também tiver as palavras secretas.",
+  "Save it where you keep passwords. Our page opens this picture for anyone who has it.": "Guarda-o onde guardas as palavras-passe. A nossa página abre esta imagem a quem a tiver.",
+  "Somebody sent you a file": "Alguém te enviou um ficheiro",
++ "Somebody sent you a message": "Alguém te enviou uma mensagem",
+  "Somebody sent you a secret": "Alguém te enviou um segredo",
+  "Someone sent you a secret": "Alguém te enviou um segredo",
+  "That is the key of {}, a test agent.": "É a chave de {!}, um agente de teste.",
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index 6bcf3b8bb..a24b355cb 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -167,7 +167,7 @@ Without the key nobody can open the file. We do not have it.
+ 
+ ### It is for me, and this browser does not have my key {#other-key}
+ 
+-**You see:** "This file is encrypted for one person, and their key is not in this browser." For a secret it says "This secret".
++**You see:** "This file is encrypted for one person, and their key is not in this browser." For a message it says "This message".
+ 
+ **Why:** the sender encrypted it for one key. A key lives in the browser where it was made. This is another browser, another device, or a browser that was cleared.
+ 
