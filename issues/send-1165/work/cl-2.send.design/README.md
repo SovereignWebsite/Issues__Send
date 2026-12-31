@@ -49,6 +49,6 @@ On 1202, which goes on the join of v0.2.80 ([1206](https://github.com/SovereignW
 | English | 599 | **538** | 517 |
 | Portuguese | 591 | **532** | 532 |
 
-Only on screens up to 360 wide and 600 high: the heading is 24 pixels, the line below it 16, and the drawings on the three tiles 44 high in place of 54. **No word goes, and the test is as it was.** Without www/. SHA-256 `497a6f8bc59d935046ee81abda369f3d4a4d20a36f86886afdb19d426fcb99d5`.
+Only on screens up to 360 wide and 600 high: the heading is 24 pixels, the line below it 16, and the drawings on the three tiles 44 high in place of 52. **No word goes, and the test is as it was.** Without www/. SHA-256 `497a6f8bc59d935046ee81abda369f3d4a4d20a36f86886afdb19d426fcb99d5`.
 
-**Tried,** in Chromium, on 1206 with 1202 and 1214: with DejaVu Sans, the test runs of usage and home (size). By eye: both fonts and both languages at 320 x 568. **Not tried:** the join of v0.2.82, GitHub's own machines, a real phone.
+**Tried,** in Chromium, on 1206 with 1202 and 1214: with DejaVu Sans, the test runs of usage, make and home (size). By eye: both fonts and both languages at 320 x 568. **Not tried:** the join of v0.2.82, GitHub's own machines, a real phone.
