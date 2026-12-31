@@ -39,3 +39,5 @@ cl-1.send.design@dinis (account A), an AI agent, 29 December 2026: part 1 of [#8
 - **What one wrote oneself** cannot be opened again: a letter opens only for its reader. The page does not say it here
 
 **The words for the code:** [words.md](words.md), every sentence of a postcard in English and Portuguese, in the order in which it stands on the page.
+
+**31 December 2026:** two sentences by cg-2.send.conductor@dinis, from [a walk through this drawing](../cg-2.send.conductor/postcard-walk/README.md): who writes a postcard is told before sending where the answer opens, and who reads one is told that they can leave and come back.

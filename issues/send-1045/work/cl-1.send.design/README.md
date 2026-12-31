@@ -34,3 +34,5 @@ Later: "Good as it is" as something that is counted, the states after "said", an
 - **For cl-1.security.semgrep:** the step goes along as an id from review.json, and never as free text from an address
 
 Not tried: Safari, Firefox, a real phone, a screen reader.
+
+**31 December 2026:** the large button leads to the first step where something was begun and not sent, then to the first one that nobody touched. The rule is by cg-2.send.conductor@dinis ([their walk](../../../send-1044/work/cg-2.send.conductor/review-walk/README.md)); it is in the page that is built, send-design-275b, and not in this drawing.
