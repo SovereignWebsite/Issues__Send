@@ -1,0 +1,561 @@
+From 1fcba0f2082bb8c31d4f259caeefa0b3f355adb6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 23:16:33 +0000
+Subject: [PATCH] A run on our own machines ends as at GitHub, its last words
+ are every red line, and --short takes ten minutes (#535)
+
+Agent: cl-2.send.dev-ops@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwFhvfe36Xzb8nmUEci
+---
+ tests/chromium.mjs      | 22 ++++++++++++++--
+ tests/found.json        | 33 ++++++++++++++++++++++++
+ tests/parts.json        | 37 ++++++++++++++-------------
+ tests/progress.mjs      | 18 +++++++++++--
+ tests/quick.mjs         | 18 +++++++++++++
+ tests/run.mjs           | 47 ++++++++++++++++++++++++++--------
+ tests/same.mjs          | 40 +++++++++++++++++++++++++++++
+ tests/test_progress.mjs |  2 +-
+ tests/test_same.mjs     | 56 +++++++++++++++++++++++++++++++++++++++++
+ 9 files changed, 239 insertions(+), 34 deletions(-)
+ create mode 100644 tests/found.json
+ create mode 100644 tests/quick.mjs
+ create mode 100644 tests/same.mjs
+ create mode 100644 tests/test_same.mjs
+
+diff --git a/tests/chromium.mjs b/tests/chromium.mjs
+index 0acad45646..fbb9df1422 100644
+--- a/tests/chromium.mjs
++++ b/tests/chromium.mjs
+@@ -3,16 +3,34 @@
+ import { execSync } from 'node:child_process'
+ import { appendFileSync } from 'node:fs'
+ import path from 'node:path'
++import { same } from './same.mjs'
+ import { stop } from './stop.mjs'
+ 
++Object.assign(process.env, same().env)          // before a browser starts: the letters and the zone of GitHub, also for a test that is started alone
++
+ export const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
+ const begin = () => process.env.ONLY_CHROMIUM ? chromium.launch({ executablePath: process.env.ONLY_CHROMIUM }).catch(e => stop(`ONLY_CHROMIUM does not start: ${String(e.message).split('\n')[0]}`)) : chromium.launch().catch(() => chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })).catch(() => stop('chromium is not available'))
+ export const launch = async () => { const b = await begin(); keepHere(b); if (process.env.TALKS && !/test_policy/.test(process.argv[1])) listen(b); return b }
+ 
+-/** The server that our live pages send their notes and messages to is never asked by a browser that a test or a look starts here, also when the page is the live one: it is answered on this machine, with nothing. A test that needs an answer of its own sets its own route, and that one comes first. */
++/** No page of a test asks another machine for anything. What a page asks of a host that is not here is answered here, with nothing, also when the page is the live one: the server that our live pages send their notes and messages to is never asked,
++ *  and a test does not end in another way because a machine cannot reach a site, or because that site says something else today (home:look asked conductor.agents.sovereignweb.site, 31 December 2026). A test that needs an answer sets its own route, and that one comes first.
++ *  LATE=<milliseconds> (run.mjs --late): the code of each page of ours comes that much later, as on a slow machine. A test that looks too early is red then every time, and not now and then at GitHub. */
++export const here = u => !/^(https?|wss?):$/.test(u.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)
++const LATE = Number(process.env.LATE) || 0, ANY = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
+ function keepHere(b) {
+     const was = b.newContext.bind(b)
+-    b.newContext = async (...a) => { const c = await was(...a); await c.route('https://dev.send.sgraph.ai/**', r => r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } })); return c }
++    b.newContext = async (...a) => {
++        const c = await was(...a); await c.route(u => !here(u), r => r.fulfill({ status: 204, headers: ANY }))
++        if (LATE) {
++            const since = new WeakMap()          // for each frame: its page, and when that asked for its first code. All of its code is held until one moment, and not file after file, which would add up to minutes
++            await c.route(u => here(u) && /\.m?js$/.test(u.pathname), async r => {
++                let f, at; try { f = r.request().frame(); at = f.url() } catch { return r.fallback() }          // a worker has no frame
++                let s = since.get(f); if (!s || s.at !== at) since.set(f, s = { at, from: Date.now() })
++                await new Promise(ok => setTimeout(ok, Math.max(0, s.from + LATE - Date.now()))); await r.fallback().catch(() => {})
++            })
++        }
++        return c
++    }
+     b.newPage = async o => { const c = await b.newContext(o), p = await c.newPage(); p.on('close', () => c.close().catch(() => {})); return p }
+ }
+ 
+diff --git a/tests/found.json b/tests/found.json
+new file mode 100644
+index 0000000000..40f85d75b9
+--- /dev/null
++++ b/tests/found.json
+@@ -0,0 +1,33 @@
++{
++ "about": "What the red runs at GitHub really found: one line for each, with the parts that were red. run.mjs --short takes from it the parts that find most in the time that there is, so the short set changes by itself with each line (Issues__Send #535). Whoever repairs a red run adds its line. kind: letters (the width of a font), early (a test or a page that did not wait), words (the page had changed and the test had not), page (a true fault of a page or a program), list (parts.json or a frame), browser. Written from #535, #713 and the notes of cl-1.send.conductor and cl-1.send.dev-ops, not from the runs themselves: those before 31 December whose part nobody wrote down are missing.",
++ "reds": [
++  {"day": "2026-12-25", "version": "v0.1.68", "run": 51814175080, "parts": ["google:google"], "kind": "letters", "what": "the menu stood off the screen at 320 px with wider letters"},
++  {"day": "2026-12-25", "version": "v0.1.80", "run": 51849941945, "parts": ["problems:problems"], "kind": "words", "what": "the page of the problems and the messages of the pages differed"},
++  {"day": "2026-12-26", "version": "v0.2.17", "run": 51999500788, "parts": ["problems:problems"], "kind": "words", "what": "an old name of our host"},
++  {"day": "2026-12-27", "version": "v0.2.20", "run": 52028967779, "parts": ["pair:all"], "kind": "words", "what": "the test took an older release of the API than the page needs"},
++  {"day": "2026-12-27", "version": "v0.2.22", "run": 52031873445, "parts": ["examples:all"], "kind": "page", "what": "an example did not do what it says"},
++  {"day": "2026-12-27", "version": "v0.2.30", "run": 52101281269, "parts": ["letters_page:all"], "kind": "early", "what": "a button was taken away while somebody used it"},
++  {"day": "2026-12-27", "version": "v0.2.32", "run": 52127040339, "parts": ["file:going"], "kind": "early", "what": "a picture was lost on its way to the next page"},
++  {"day": "2026-12-27", "version": "v0.2.32", "run": 52140223271, "parts": ["examples:all"], "kind": "early", "what": "a page was asked for while the one before was still going"},
++  {"day": "2026-12-27", "version": "v0.2.33", "run": 52144842622, "parts": ["file:going"], "kind": "early", "what": "a slow machine looked like a page that stands still"},
++  {"day": "2026-12-27", "version": "v0.2.33", "run": 52145273272, "parts": ["access:take"], "kind": "browser", "what": "Chromium 141 hung when it measured a text"},
++  {"day": "2026-12-28", "version": "v0.2.36", "run": 52187983485, "parts": ["agents:agents"], "kind": "letters", "what": "a field stood too low at 320 px in Portuguese, and a picture was not read"},
++  {"day": "2026-12-28", "version": "v0.2.37", "run": 52249507497, "parts": ["feedback_page:page"], "kind": "words", "what": "the test looked for an old word"},
++  {"day": "2026-12-28", "version": "v0.2.37", "run": 52256109634, "parts": ["lang:looks"], "kind": "letters", "what": "the bar at the top fell onto two lines"},
++  {"day": "2026-12-28", "version": "v0.2.38", "run": 52283805617, "parts": ["designs:designs"], "kind": "early", "what": "where the focus goes after Escape"},
++  {"day": "2026-12-28", "version": "v0.2.39", "run": 52314914571, "parts": ["agents:agents"], "kind": "page", "what": "our program did not read one picture"},
++  {"day": "2026-12-28", "version": "v0.2.42", "run": 52376785828, "parts": ["next:", "persona:all"], "kind": "early", "what": "two tests did not wait for the page"},
++  {"day": "2026-12-29", "version": "v0.2.48", "run": 52504871604, "parts": ["try_example:all", "inside:all", "lock:lock"], "kind": "words", "what": "two old words, and a press that was lost while the page moved"},
++  {"day": "2026-12-29", "version": "v0.2.50", "run": 52571398671, "parts": ["photo:pages"], "kind": "early", "what": "a button was asked for while the page still looked at the picture"},
++  {"day": "2026-12-30", "version": "v0.2.59", "run": 52718719302, "parts": ["first_persona:all"], "kind": "early", "what": "the test read before the key was there"},
++  {"day": "2026-12-30", "version": "v0.2.63", "run": 52768369712, "parts": ["first_persona:all"], "kind": "page", "what": "an empty store was taken for keys from before"},
++  {"day": "2026-12-30", "version": "v0.2.66", "run": 52805162719, "parts": ["file:going"], "kind": "early", "what": "a time was measured on a machine that stood still"},
++  {"day": "2026-12-30", "version": "v0.2.69", "run": 52830396845, "parts": ["secret:send"], "kind": "early", "what": "the test took a button that comes while the page still looks"},
++  {"day": "2026-12-30", "version": "v0.2.70", "run": 52856240588, "parts": ["file:strangers"], "kind": "words", "what": "the test did not know the newer version of a picture"},
++  {"day": "2026-12-31", "version": "v0.2.72", "run": 52918313236, "parts": ["lang:list"], "kind": "words", "what": "a drawing that is in English on purpose"},
++  {"day": "2026-12-31", "version": "v0.2.74", "run": 52965830034, "parts": ["own:all", "feedback_page:page"], "kind": "list", "what": "a frame was kept too early, and the list had an old time for a part"},
++  {"day": "2026-12-31", "version": "v0.2.76", "run": 52981975605, "parts": ["feedback_page:page"], "kind": "page", "what": "the page sent another picture than the one that it kept"},
++  {"day": "2026-12-31", "version": "v0.2.80", "run": 53019853569, "parts": ["photo:tool", "ask_model:all", "paste:all"], "kind": "words", "what": "a press on the middle of the page, a version written out, and a fifth button"},
++  {"day": "2026-12-31", "version": "v0.2.81", "run": 53035758259, "parts": ["login:all"], "kind": "early", "what": "the test read an element that was not there yet"}
++ ]
++}
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cdd18..d4999c2e11 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -1,9 +1,9 @@
+ {
+- "about": "Every part of the tests in Chromium, and the only list of them. tests/run.mjs runs it, here and at GitHub, and fails when a test file or a part that a suite declares is missing. seconds: measured at GitHub with two parts at a time, the middle of the runs 52103426064, 52104779888 and 52105593795, used only to share the parts between the machines. pip: what a part needs from Python. where: the page, when it is not the usual one.",
++ "about": "Every part of the tests in Chromium, and the only list of them. tests/run.mjs runs it, here and at GitHub, and fails when a test file or a part that a suite declares is missing. seconds: measured at GitHub with two parts at a time, the middle of the runs 52103426064, 52104779888 and 52105593795, used only to share the parts between the machines. here: only where a part has grown to more than double since then: its seconds on a machine of ours, 31 December 2026, for the short set alone. pip: what a part needs from Python. where: the page, when it is not the usual one.",
+  "apart": {"app": "a job of its own in ci.yml", "storyboards": "the same job as app: it needs the checkout of the storyboard kit"},
+  "chromium": "153.0.8010.12",
+  "parts": [
+-  {"file": "secret", "part": "drawings", "seconds": 29},
++  {"file": "secret", "part": "drawings", "seconds": 29, "here": 61},
+   {"file": "secret", "part": "pages", "seconds": 38},
+   {"file": "secret", "part": "screens-light", "seconds": 33},
+   {"file": "secret", "part": "screens-dark", "seconds": 27},
+@@ -29,7 +29,7 @@
+   {"file": "photo", "part": "module", "seconds": 7, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "the hidden data of a photo comes off before it is encrypted, read by Pillow (Issues__Send #450)"},
+   {"file": "photo", "part": "pages", "seconds": 29, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"]},
+   {"file": "photo", "part": "tool", "seconds": 14, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/tools/photo-data/: see and remove what a photo says (Issues__Send #451)"},
+-  {"file": "sent", "part": "all", "seconds": 18, "about": "/sent/, what this browser sent (Issues__Send #448)"},
++  {"file": "sent", "part": "all", "seconds": 18, "here": 61, "about": "/sent/, what this browser sent (Issues__Send #448)"},
+   {"file": "examples", "part": "all", "seconds": 99, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
+   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
+@@ -50,9 +50,9 @@
+   {"file": "files_layer", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
+   {"file": "places", "part": "all", "seconds": 60, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
+   {"file": "persona", "part": "all", "seconds": 14, "about": "the menu of the personas and their looks, with made-up ones (Issues__Send #665)"},
+-  {"file": "paint", "part": "all", "seconds": 12, "about": "the colour of the persona of a tab before the first paint, and what it reads (Issues__Send #665)"},
++  {"file": "paint", "part": "all", "seconds": 12, "here": 35, "about": "the colour of the persona of a tab before the first paint, and what it reads (Issues__Send #665)"},
+   {"file": "switch", "part": "all", "seconds": 35, "about": "changing the persona of a tab from the bar, on the real pages (Issues__Send #665)"},
+-  {"file": "login", "part": "all", "seconds": 16, "about": "/login/, the first screen of Your Send (Issues__Send #507)"},
++  {"file": "login", "part": "all", "seconds": 16, "here": 133, "about": "/login/, the first screen of Your Send (Issues__Send #507)"},
+   {"file": "accounts", "part": "all", "seconds": 1, "about": "which account a page is in, and its end (Issues__Send #507, step 2)"},
+   {"file": "lang_links", "part": "all", "seconds": 1, "about": "on a Portuguese page, a link to an English-only page of ours says so: hreflang en and (em inglês), written by tools/lang.py (Issues__Send #617)"},
+   {"file": "who_reads", "part": "all", "seconds": 1, "about": "who can read a picture: the pages say that the chat can read one picture with its key, and \"cannot read it\" stands only where everything goes to a key (Issues__Send #522, #222)"},
+@@ -60,6 +60,7 @@
+   {"file": "open_tabs", "part": "all", "seconds": 8, "about": "a page that is open keeps its code after a release: the builds of the last day go along by themselves, and without the live one nothing is published (Issues__Send #528)"},
+   {"file": "short", "part": "all", "seconds": 1, "about": "a failure about two long runs of bytes is a short line, and does not take the memory of the machine"},
+   {"file": "memory", "part": "all", "seconds": 5, "about": "a test that takes too much memory is stopped and named, before it takes the machine"},
++  {"file": "same", "part": "all", "seconds": 5},
+   {"file": "progress", "part": "all", "seconds": 5, "about": "a part that was stopped names the test that was running, and says slow or hanging; one near its limit gives a warning"},
+   {"file": "later_run", "part": "all", "seconds": 1, "about": "the weekly run of the tests with a later date: the machines of ci.yml, every part, no right to write, and never the green run of a release (Issues__Send #535)"},
+   {"file": "missing", "part": "all", "seconds": 10, "about": "a part of our own code that does not load is counted once, with the age of the page and nothing else (Issues__Send #528)"},
+@@ -88,13 +89,13 @@
+   {"file": "viewers", "part": "markdown", "seconds": 4, "about": "a Markdown file as a page, built from elements (Issues__Send #467)"},
+   {"file": "viewers", "part": "looks", "seconds": 74},
+   {"file": "file_changed", "part": "all", "seconds": 30, "about": "A file that was saved again or moved after it was chosen: said in our words, and it can be chosen again (Issues__Send #749)"},
+-  {"file": "file", "part": "look", "seconds": 20, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
++  {"file": "file", "part": "look", "seconds": 20, "here": 72, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
+   {"file": "file", "part": "going", "seconds": 34},
+   {"file": "file", "part": "ways", "seconds": 29},
+   {"file": "file", "part": "open", "seconds": 49},
+-  {"file": "file", "part": "strangers", "seconds": 20},
++  {"file": "file", "part": "strangers", "seconds": 20, "here": 50},
+   {"file": "file", "part": "looks", "seconds": 36},
+-  {"file": "speed", "part": "speed", "seconds": 62, "about": "a page works soon after it is painted"},
++  {"file": "speed", "part": "speed", "seconds": 62, "here": 147, "about": "a page works soon after it is painted"},
+   {"file": "free", "part": "free", "seconds": 33},
+   {"file": "contacts", "part": "contacts", "seconds": 54},
+   {"file": "skills", "part": "all", "seconds": 3, "about": "the skills that agents load: each zip is its folder, and what a skill names is there (Issues__Send #824)"},
+@@ -109,8 +110,8 @@
+   {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
+   {"file": "drive_page", "part": "all", "seconds": 25, "about": "what is in your Google Drive, and the hidden folder (Issues__Send #509, #74); every name is made up"},
+   {"file": "drive_list", "part": "all", "seconds": 15, "about": "the files of one Google Drive as a list (Issues__Send #657)"},
+-  {"file": "policy", "part": "policy", "seconds": 30},
+-  {"file": "obs", "part": "counting", "seconds": 15, "about": "what send.sgit.ai counts (Issues__Send #206); no note leaves the runner"},
++  {"file": "policy", "part": "policy", "seconds": 30, "here": 64},
++  {"file": "obs", "part": "counting", "seconds": 15, "here": 34, "about": "what send.sgit.ai counts (Issues__Send #206); no note leaves the runner"},
+   {"file": "problems", "part": "problems", "seconds": 46},
+   {"file": "bounty", "part": "bounty", "seconds": 8},
+   {"file": "demo", "part": "send", "seconds": 9},
+@@ -118,7 +119,7 @@
+   {"file": "demo", "part": "keys", "seconds": 5},
+   {"file": "device", "part": "device", "seconds": 25},
+   {"file": "vault_arrives", "part": "all", "seconds": 20, "about": "A vault that somebody got opens in Vaults, and may be kept (Issues__Send #1046, 9)"},
+-  {"file": "browser_notes", "part": "all", "seconds": 12, "about": "Keys shows what this browser keeps, by purpose and size, and no value (Issues__Send #509)"},
++  {"file": "browser_notes", "part": "all", "seconds": 12, "here": 29, "about": "Keys shows what this browser keeps, by purpose and size, and no value (Issues__Send #509)"},
+   {"file": "inside", "part": "all", "seconds": 21},
+   {"file": "paste", "part": "all", "seconds": 40, "about": "\"Paste picture\" where people open one (Issues__Send #448)"},
+   {"file": "modes", "part": "data", "seconds": 1},
+@@ -180,7 +181,7 @@
+   {"file": "send_program", "part": "file", "seconds": 30, "about": "a file in a picture by the same program, and a name from a stranger that stays in its folder"},
+   {"file": "send_program", "part": "across", "seconds": 116, "about": "made by the program and opened on the page, and the other way round; and its page, /agents/send/"},
+   {"file": "nine", "part": "all", "seconds": 45, "about": "made on the page, by send.mjs or from the description alone, and opened by each of the three (Issues__Send #713)"},
+-  {"file": "letters_program", "part": "all", "seconds": 15, "about": "the program for agents writes, opens and compares letters by code alone (Issues__Send #574 A5)"},
++  {"file": "letters_program", "part": "all", "seconds": 15, "here": 33, "about": "the program for agents writes, opens and compares letters by code alone (Issues__Send #574 A5)"},
+   {"file": "letters_way", "part": "all", "seconds": 70, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
+   {"file": "open_letter", "part": "all", "seconds": 30, "about": "/use-cases/write-to-each-other/: a letter written at once, that whoever has the picture opens, the draft kept in the tab, and \"Write one back\" on /open/ (Issues__Send #1127)"},
+   {"file": "two_tabs", "part": "all", "seconds": 27, "about": "two identities of one person in two tabs of one browser: they swap keys and write to each other, both ways (the principles of Send, 1, 2, 4 and 8; Issues__Send #605)"},
+@@ -188,12 +189,12 @@
+   {"file": "files", "part": "all", "seconds": 10, "about": "/files.json and the list of each build: every file with its size and SHA-256, held by the gate (Issues__Send #528, point 4)"},
+   {"file": "identity_file", "part": "all", "seconds": 10, "about": "an identity leaves as one file and another browser takes it in; a damaged or strange file is refused whole (the principles of Send, 7; Issues__Send #605 piece F)"},
+   {"file": "backup_restore", "part": "all", "seconds": 15, "about": "a backup saved in a swap comes back on /keys/ and opens what was sent to that key (Issues__Send #574)"},
+-  {"file": "feedback_page", "part": "page", "seconds": 65, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
++  {"file": "feedback_page", "part": "page", "seconds": 65, "here": 147, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
+   {"file": "feedback_page", "part": "tabs", "seconds": 85, "about": "Messages with two personas, in a window of its own, and in two tabs: each message goes once (Issues__Send #848)"},
+-  {"file": "ask_panel", "part": "all", "seconds": 12, "about": "Ask Send in the drawer: the sandboxed frame, who gets an answer from the page, the steps, and a phone (Issues__Send #951)"},
++  {"file": "ask_panel", "part": "all", "seconds": 12, "here": 28, "about": "Ask Send in the drawer: the sandboxed frame, who gets an answer from the page, the steps, and a phone (Issues__Send #951)"},
+   {"file": "ask_model", "part": "all", "seconds": 25, "about": "Ask Send with a model: what the page tells https://ask.send.sgit.ai, and what not (Issues__Send #933)"},
+   {"file": "ask", "part": "all", "seconds": 1, "about": "Ask Send, step 1: the ready answers against our own pages, the list of tools, and the search. No browser and no model (Issues__Send #951)"},
+-  {"file": "answers_back", "part": "all", "seconds": 40, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
++  {"file": "answers_back", "part": "all", "seconds": 40, "here": 103, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
+   {"file": "credit", "seconds": 40, "about": "the number at the top: what it keeps, where, and that nothing of it leaves the browser (Issues__Send #82)"},
+   {"file": "usage", "part": "all", "seconds": 60, "about": "what somebody uses: off for everybody, the list, the bill, the number that follows, and a job that is charged once (cl-1.send.billing)"},
+   {"file": "briefing", "seconds": 5, "about": "a picture with several signed files in it: read strictly, and the reply that comes out (Issues__Send #857)"},
+@@ -204,7 +205,7 @@
+   {"file": "letters_page", "part": "all", "seconds": 49, "about": "/learn/letters/: 17 pictures out of a vault, their words, the PDF in parts and a real card (Issues__Send #571)"},
+   {"file": "try_example", "part": "all", "seconds": 73, "about": "no file at hand: three made-up examples in the box that sends, sent whole and opened again (Issues__Send #605)"},
+   {"file": "own", "part": "all", "seconds": 20, "about": "tools/own.mjs: a copy of the site for an address and a server of one's own; a file goes with it, and nothing asks ours (Issues__Send #882)"},
+-  {"file": "timeline", "part": "all", "seconds": 25, "about": "the recorder of /admin/timeline/: off for everybody, every request and press when on, and nothing private in it; and the menu of the persona with no request after the press (Issues__Send #655)"},
++  {"file": "timeline", "part": "all", "seconds": 25, "here": 52, "about": "the recorder of /admin/timeline/: off for everybody, every request and press when on, and nothing private in it; and the menu of the persona with no request after the press (Issues__Send #655)"},
+   {"file": "stored", "part": "all", "seconds": 26, "about": "no stored picture and no stored text has an end that is still to come, so that no test runs out in the middle of a release (Issues__Send #534)"},
+   {"file": "files_count", "part": "all", "seconds": 1, "about": "what is counted when files are sent: four events apart, each from a fixed list, each at its own moment; never a name, an ending or a size (Issues__Send #853)"},
+   {"file": "chosen", "part": "all", "seconds": 15, "about": "a file that somebody chooses is counted once while the page is open, also when it is not sent; an example of ours and a picture that somebody sent are not (Issues__Send #1108)"},
+@@ -212,8 +213,8 @@
+   {"file": "persona_keys", "part": "all", "seconds": 3, "about": "the keys of a persona made in memory, with nothing stored and nothing sent while they are made (Issues__Send #843)"},
+   {"file": "frame", "part": "all", "seconds": 5, "about": "the bar and the foot of Send for the other sites of Send: the folder that tools/frame.py writes, and frame-put.mjs in made-up sites (Issues__Send #941)"},
+   {"file": "twins_pt", "part": "all", "seconds": 2, "about": "every page in Portuguese has its own text copy beside it, points to it, and stands in /pt/llms.txt (Issues__Send #951)"},
+-  {"file": "words", "part": "all", "seconds": 15, "about": "words and files in one zip for one person: the words first, by security's rules; hostile zips give none (Issues__Send #844)"},
+-  {"file": "first_persona", "part": "all", "seconds": 40, "about": "a persona with a key from the first visit, in memory and kept only at the first act; nothing stored or sent before; none for robots or things from before; one for two tabs (Issues__Send #843)"},
++  {"file": "words", "part": "all", "seconds": 15, "here": 81, "about": "words and files in one zip for one person: the words first, by security's rules; hostile zips give none (Issues__Send #844)"},
++  {"file": "first_persona", "part": "all", "seconds": 40, "here": 151, "about": "a persona with a key from the first visit, in memory and kept only at the first act; nothing stored or sent before; none for robots or things from before; one for two tabs (Issues__Send #843)"},
+   {"file": "person", "part": "all", "seconds": 20, "about": "the main pages on small phones in a browser that looks like a person's, on a first visit: nothing lies over the main button, and nothing goes out"},
+   {"file": "counted", "part": "all", "seconds": 1, "about": "a new feature that does not say what is counted stops the gate, and so does a step that the page about the counting does not say (Issues__Send #855)"},
+   {"file": "says", "part": "all", "seconds": 1, "about": "what is inside says what it is: the strict reader and the writer (Issues__Send #538)"},
+diff --git a/tests/progress.mjs b/tests/progress.mjs
+index 0865894641..d9857b625e 100644
+--- a/tests/progress.mjs
++++ b/tests/progress.mjs
+@@ -1,13 +1,27 @@
+ /* progress.mjs: what a part of the tests was doing when run.mjs stopped it. It said "something hangs" for every one, and on 31 December 2026 that was wrong: 19 of the 20 tests of
+  * feedback_page had passed, one after the other, and only the time in parts.json was old. As a reporter of node it writes one line when a test begins and one when it ends, to a file that is still there after the stop. */
+ export default async function* reporter(source) {
+-    for await (const { type, data } of source) if ((type === 'test:dequeue' || type === 'test:complete') && !(data.nesting === 0 && /\.mjs$/.test(data.name))) yield JSON.stringify({ at: Date.now(), ends: type === 'test:complete', suite: type === 'test:complete' && data.details?.type === 'suite', id: `${data.nesting} ${data.line}:${data.column} ${data.name}`, name: data.name }) + '\n'
++    for await (const { type, data } of source) if (type === 'test:fail') { const r = redLine(data); if (r) yield JSON.stringify({ red: r }) + '\n' } else if ((type === 'test:dequeue' || type === 'test:complete') && !(data.nesting === 0 && /\.mjs$/.test(data.name))) yield JSON.stringify({ at: Date.now(), ends: type === 'test:complete', suite: type === 'test:complete' && data.details?.type === 'suite', id: `${data.nesting} ${data.line}:${data.column} ${data.name}`, name: data.name }) + '\n'
++}
++/** One red test as { name, says, at }: what it says, and the line of the test file where it stopped. Nothing for a test that is only red because one inside it is, or because one around it ended. */
++function redLine({ name, file, line, details }) {
++    const e = details?.error, kind = e?.failureType; if (kind === 'subtestsFailed' || kind === 'cancelledByParent' || kind === 'parentAlreadyFinished') return null
++    const c = e?.cause ?? e, says = String(c?.message ?? c ?? 'it says nothing').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 6).join(' / '), stack = [...String(c?.stack ?? '').matchAll(/(test_\w+\.mjs):(\d+)(?::\d+)?/g)][0]
++    return { name: /\.mjs$/.test(name) ? 'the end of the file, after its tests' : name, says: says.length > 400 ? says.slice(0, 399) + '…' : says, at: stack ? `tests/${stack[1]}:${stack[2]}` : file ? `tests/${file.split(/[\\/]/).pop()}:${line}` : '' }
++}
++/** Every red test that the reporter wrote down, also of a part that was stopped later. */
++export const reds = text => text.split('\n').flatMap(l => { try { return JSON.parse(l).red ?? [] } catch { return [] } })
++/** All red lines of a run, the last thing that it says. Until 31 December 2026 only the first of each part was named, and two of three were found a run later (Issues__Send #535). bad: [{ name, why, reds, again }]. */
++export function redList(bad) {
++    if (!bad.length) return ''
++    const n = bad.reduce((n, r) => n + Math.max(1, r.reds.length), 0), one = r => [...r.reds.map(x => `    ${x.at ? `${x.at}  ` : ''}${x.name}${x.says && `\n        ${x.says}`}`), ...r.reds.length && !r.stopped ? [] : [`    ${r.why}`]].join('\n')
++    return `ALL THAT IS RED: ${n} line${n > 1 ? 's' : ''} in ${bad.length} part${bad.length > 1 ? 's' : ''}\n${bad.map(r => `\n  ${r.name}\n${one(r)}\n    again: ${r.again}`).join('\n')}`
+ }
+ /** { ended, quiet, running }: how many tests had ended, for how many seconds none had, and [name, seconds] of those that were running. text: what the reporter wrote. */
+ export function progress(text, now = Date.now()) {
+     const going = new Map(); let ended = 0, last = 0
+     for (const line of text.split('\n')) {
+-        let e; try { e = JSON.parse(line) } catch { continue }          // the last line can be cut off
++        let e; try { e = JSON.parse(line) } catch { continue } if (e.red) continue          // the last line can be cut off
+         last ||= e.at; if (!e.ends) going.set(e.id, e); else { going.delete(e.id); if (!e.suite) { ended++; last = e.at } }
+     }
+     const s = at => Math.round((now - at) / 1000)
+diff --git a/tests/quick.mjs b/tests/quick.mjs
+new file mode 100644
+index 0000000000..0accb53381
+--- /dev/null
++++ b/tests/quick.mjs
+@@ -0,0 +1,18 @@
++/* quick.mjs: which parts run.mjs --short takes: those that found most red runs for their seconds, from found.json, until the time is full (Issues__Send #535). It is a look before a push. A release runs every part. */
++/** What a part costs on a machine of ours: over all parts it is 1.2 times slower than GitHub (31 December 2026). */
++export const cost = p => p.here ?? p.seconds * 1.2
++export const key = p => `${p.file}:${p.part ?? ''}`
++/** parts: the list of parts.json. reds: the lines of found.json. seconds: what there is on a machine of ours, added up over all parts. Returns { parts, found, of }: how many of these runs would have been red with the set. */
++export function quick(parts, reds, seconds) {
++    const all = parts.filter(p => !p.where), take = []; let left = seconds, open = [...reds]
++    for (;;) {
++        const best = all.filter(p => !take.includes(p) && cost(p) <= left).map(p => ({ p, n: open.filter(r => r.parts.includes(key(p))).length })).filter(x => x.n).sort((a, b) => b.n / cost(b.p) - a.n / cost(a.p) || (key(a.p) < key(b.p) ? -1 : 1))[0]
++        if (!best) break
++        take.push(best.p); left -= cost(best.p); open = open.filter(r => !r.parts.includes(key(best.p)))
++    }
++    // what is left of the time goes to the other parts of those runs: a run was red in two or three places
++    for (const p of all.filter(p => !take.includes(p) && reds.some(r => r.parts.includes(key(p)))).sort((a, b) => cost(a) - cost(b))) if (cost(p) <= left) { take.push(p); left -= cost(p) }
++    return { parts: take, found: reds.length - open.length, of: reds.length }
++}
++/** A line that names a part which is not there any more would never be found again. */
++export const unknown = (parts, reds) => [...new Set(reds.flatMap(r => r.parts))].filter(k => !parts.some(p => key(p) === k))
+diff --git a/tests/run.mjs b/tests/run.mjs
+index d73207b292..349084207a 100644
+--- a/tests/run.mjs
++++ b/tests/run.mjs
+@@ -8,11 +8,14 @@
+  *   node tests/run.mjs google --in usual,/path/to/chrome     each part once in each of these browsers. `usual` is the one that the tests take by themselves. Two versions can differ: 153 remembers for ever that an
+  *                                            import() failed, and 158 asks again. The first line of a run says the version, and when it is not the one of GitHub (`chromium` in parts.json)
+  *   node tests/run.mjs --go-on --later 30    the same tests, thirty days from now: a date that somebody wrote into a test or into a stored file shows itself before its day (later.cjs). Needs `faketime`, for Python
++ *   node tests/run.mjs --short               before a push, about ten minutes: the gate, and the parts that found most in the red runs until now (found.json, quick.mjs). --short 15 takes fifteen. All parts still run at GitHub
++ *   node tests/run.mjs home --late 1500      the code of each page comes 1.5 seconds late, as on a slow machine: a test that looks too early is red every time, and not now and then (chromium.mjs)
+  *   node tests/run.mjs --group 3/10          what machine 3 of 10 runs: ci.yml. Every part is in exactly one group
+  *   node tests/run.mjs --list                only says what would run;  --pip  says what it needs from Python
+  *   node tests/run.mjs --install <folder>    puts there what each part needs from Python, apart for each set; run again with TOOLS=<folder>. A part then finds
+  *                                            what its own line in parts.json names, and nothing that is there for another part. Without TOOLS it finds what this machine has
+  *
++ * The last thing that a run says is every red line, of every part. It draws with the letters of GitHub and in UTC: same.mjs.
+  * SEND_API and AXE as in browser.mjs. A part that skips, that ran no test, or that takes five times as long as it does at GitHub (never under three minutes), or that holds more than 3 GB of memory (memory.mjs), is a failure. So is a list that is not complete: it is checked first, each time. */
+ import { spawn, spawnSync } from 'node:child_process'
+ import { createHash } from 'node:crypto'
+@@ -20,10 +23,13 @@ import { appendFileSync, chmodSync, existsSync, mkdtempSync, readdirSync, readFi
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { watch } from './memory.mjs'
+-import { nearLimit, progress, tooLong } from './progress.mjs'
++import { nearLimit, progress, redList, reds, tooLong } from './progress.mjs'
++import { key, quick, unknown } from './quick.mjs'
++import { same } from './same.mjs'
+ 
+ const HERE = import.meta.dirname, end = why => { console.error(`::error::${why}`); process.exit(1) }
+ const { parts: all, apart, chromium: AT_GITHUB } = JSON.parse(readFileSync(path.join(HERE, 'parts.json'), 'utf8'))
++const { reds: BEFORE } = JSON.parse(readFileSync(path.join(HERE, 'found.json'), 'utf8'))
+ const name = p => [p.file, p.part, p.where].filter(Boolean).join(', ')
+ 
+ /** The folder with the Python tools of a part, below TOOLS. A part that names none gets one that does not exist, so that a test never changes with the parts beside it. */
+@@ -55,7 +61,7 @@ function later(days, env) {
+ 
+ /** The page that a part runs on, for a part that the list has for more than one page. */
+ const page = p => p.where ?? (all.some(x => x.where && x.file === p.file && x.part === p.part) ? `/${p.file}/` : undefined)
+-const again = p => `node tests/run.mjs ${p.file}:${p.part}${page(p) ? ` --where ${page(p)}` : ''}`
++const again = p => `node tests/run.mjs ${p.file}${p.part ? `:${p.part}` : ''}${page(p) ? ` --where ${page(p)}` : ''}`
+ 
+ /** The list against the test files: every suite, and every part that a suite declares with parts() of stop.mjs. */
+ function complete() {
+@@ -74,6 +80,7 @@ function complete() {
+     // a comment in the middle of a long line switches off all that follows, and nothing else tells: it happened twice (Issues__Send #534)
+     for (const f of readdirSync(HERE).filter(f => f.endsWith('.mjs'))) readFileSync(path.join(HERE, f), 'utf8').split('\n').forEach((l, i) => { if (/(?:^|\s)\/\/ .*[;)] *(?:await [\w.]+\(|assert[.(])/.test(l.replace(/"(?:[^"\\]|\\.)*"/g, '""'))) wrong.push(`tests/${f}:${i + 1}: a check stands behind a comment and does not run`) })
+     for (const f of [...new Set(all.map(p => p.file)), ...Object.keys(apart)]) if (!files.includes(f)) wrong.push(`there is no tests/test_${f}.mjs`)
++    for (const k of unknown(all, BEFORE)) wrong.push(`tests/found.json names ${k}, and there is no such part`)
+     if (wrong.length) end(`tests/parts.json: ${wrong.join('; ')}`)
+ }
+ /** The longest first, each to the machine that has the least to do. The same list gives the same groups on every machine. */
+@@ -88,23 +95,32 @@ function chosen(args) {
+     for (let i = 0; i < args.length; i++) {
+         const a = args[i]
+         if (a === '--go-on') o.goOn = true
++        else if (a === '--short') { o.short = /^\d+$/.test(args[i + 1] ?? '') ? Number(args[++i]) : 10; if (o.short < 3) end('--short needs at least 3 minutes: the gate alone takes more than one') }
+         else if (a === '--list') o.list = true
+         else if (a === '--pip') o.pip = true
+         else if (a === '--where') { o.where = args[++i]; if (!o.where?.startsWith('/')) end('--where needs a page like /secret/') }
+         else if (a === '--install') { o.install = args[++i]; if (!o.install || o.install.startsWith('-')) end('--install needs a folder') }
+         else if (a === '--in') { o.in = (args[++i] ?? '').split(',').filter(Boolean); if (!o.in.length || o.in.some(b => b !== 'usual' && !existsSync(b))) end('--in needs browsers with a comma between them: usual, or the path of one') }
+         else if (a === '--later') { o.later = Number(args[++i]); if (!(Number.isInteger(o.later) && o.later > 0)) end('--later needs a number of days') }
++        else if (a === '--late') { o.late = Number(args[++i]); if (!(Number.isInteger(o.late) && o.late > 0)) end('--late needs a number of milliseconds, like 1500') }
+         else if (a === '--at-once') { o.atOnce = Number(args[++i]); if (!(o.atOnce >= 1)) end('--at-once needs a number') }
+         else if (a === '--group') { const m = /^(\d+)\/(\d+)$/.exec(args[++i] ?? ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) end('--group needs a number like 3/10'); o.parts = groups(+m[2])[m[1] - 1] }
+         else if (a.startsWith('-')) end(`${a} is not known`)
+         else { const [f, p] = a.split(':'), found = all.filter(x => x.file === f && (!p || x.part === p)); if (!found.length) end(`there is no part ${a}`); want.push(...found) }
+     }
+     if (o.parts && (want.length || o.where)) end('--group runs all of its parts: no names and no --where with it')
++    if (o.short) {
++        if (o.parts || want.length || o.where) end('--short chooses the parts by itself: no names, no --where and no --group with it')
++        const set = quick(all, BEFORE, (o.short * 60 - GATE) * 2); o.parts = set.parts; o.goOn = true; o.atOnce = Math.max(2, o.atOnce)
++        o.says = `The short set: the gate, and ${set.parts.length} of ${all.length} parts. It has a part that was red in ${set.found} of the ${set.of} red runs of tests/found.json. The next fault is often in another part, so this is a look before a push and takes the place of nothing: all parts run at GitHub`
++    }
+     const parts = (o.parts ?? (want.length ? [...new Set(want)] : all)).filter(p => !o.where || page(p) === o.where)
+     if (!parts.length) end(`nothing of that runs on ${o.where}`)
+     return { ...o, parts }
+ }
+-const running = new Set()
++/** For --short: the seconds of the gate, measured on 31 December 2026. */
++const GATE = 80
++const running = new Set(), ALIKE = same()
+ /** The version of a browser, '' when there is none: asked in a process of its own, as each part starts it. */
+ function versionOf(browser) {
+     const r = spawnSync(process.execPath, ['--input-type=module', '-e', `const { launch } = await import(${JSON.stringify(new URL('chromium.mjs', import.meta.url).href)}); const b = await launch(); process.stdout.write('VERSION ' + b.version()); await b.close()`], { encoding: 'utf8', timeout: 60000, env: { ...process.env, ...browser !== 'usual' && { ONLY_CHROMIUM: browser } } })
+@@ -112,34 +128,42 @@ function versionOf(browser) {
+ }
+ function run(p) {
+     return new Promise(ok => {
+-        const began = Date.now(), env = later(days, { ...process.env, ...alone(p), PART: p.part, WHERE: p.where ?? '', ...p.browser && p.browser !== 'usual' && { ONLY_CHROMIUM: p.browser } }), notes = path.join(mkdtempSync(path.join(tmpdir(), 'part-')), 'notes'); let out = ''
++        const began = Date.now(), env = later(days, { ...process.env, ...ALIKE.env, ...alone(p), PART: p.part, WHERE: p.where ?? '', ...late && { LATE: String(late) }, ...p.browser && p.browser !== 'usual' && { ONLY_CHROMIUM: p.browser } }), notes = path.join(mkdtempSync(path.join(tmpdir(), 'part-')), 'notes'); let out = ''
+         const child = spawn(process.execPath, ['--test', '--test-reporter=tap', '--test-reporter-destination=stdout', `--test-reporter=${new URL('progress.mjs', import.meta.url).href}`, `--test-reporter-destination=${notes}`, path.join('tests', `test_${p.file}.mjs`)], { cwd: path.join(HERE, '..'), env, detached: true })
+-        const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* it has ended */ } }, limit = Math.max(180, 5 * p.seconds), clock = setTimeout(() => { late = true; stop() }, limit * 1000); let late = false, heavy = ''
++        const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* it has ended */ } }, limit = Math.max(180, 5 * p.seconds) * (late ? 2 : 1), clock = setTimeout(() => { over = true; stop() }, limit * 1000); let over = false, heavy = ''
+         const unwatch = watch(child.pid, held => { heavy = held; stop() })
+         running.add(stop); child.stdout.on('data', d => { out += d }); child.stderr.on('data', d => { out += d })
+         child.on('close', code => {
+             clearTimeout(clock); unwatch(); running.delete(stop)
+-            const count = w => Number(out.match(new RegExp(`^# ${w} (\\d+)`, 'm'))?.[1] ?? 0), skip = out.match(/^(?:# )?SKIP.*/m)?.[0], did = progress(existsSync(notes) ? readFileSync(notes, 'utf8') : ''), seconds = Math.round((Date.now() - began) / 1000); rmSync(path.dirname(notes), { recursive: true, force: true })
+-            const why = heavy ? `it was stopped, because it held ${heavy} of memory, and a machine of GitHub ends when it has no more` : late ? tooLong(did, limit, p.seconds) : skip ? `it skipped: ${skip}` : code !== 0 ? (out.match(/^ *not ok \d+ - .*/m)?.[0].trim() ?? `it ended with ${code}`) : count('pass') < 1 ? 'no test ran' : ''
+-            ok({ name: `${name(p)}${p.version ? `, Chromium ${p.version}` : ''}`, again: `${again(p)}${p.browser ? ` --in ${p.browser}` : ''}${days ? ` --later ${days}` : ''}`, why, out, pass: late || heavy ? did.ended : count('pass'), seconds, near: why ? '' : nearLimit(seconds, limit, p.seconds) })
++            const count = w => Number(out.match(new RegExp(`^# ${w} (\\d+)`, 'm'))?.[1] ?? 0), skip = out.match(/^(?:# )?SKIP.*/m)?.[0], noted = existsSync(notes) ? readFileSync(notes, 'utf8') : '', did = progress(noted), red = reds(noted), seconds = Math.round((Date.now() - began) / 1000); rmSync(path.dirname(notes), { recursive: true, force: true })
++            const why = heavy ? `it was stopped, because it held ${heavy} of memory, and a machine of GitHub ends when it has no more` : over ? tooLong(did, limit, p.seconds) : skip ? `it skipped: ${skip}` : code !== 0 ? (out.match(/^ *not ok \d+ - .*/m)?.[0].trim() ?? `it ended with ${code}`) : count('pass') < 1 ? 'no test ran' : ''
++            ok({ name: `${name(p)}${p.version ? `, Chromium ${p.version}` : ''}`, again: `${again(p)}${p.browser ? ` --in ${p.browser}` : ''}${days ? ` --later ${days}` : ''}${late ? ` --late ${late}` : ''}`, why, reds: why ? red : [], stopped: over || !!heavy, out, pass: over || heavy ? did.ended : count('pass'), seconds, near: why ? '' : nearLimit(seconds, limit, p.seconds) })
+         })
+     })
+ }
+ 
+ complete()
+-let { parts, list, pip, goOn, atOnce, install: folder, in: browsers, later: days } = chosen(process.argv.slice(2))
++let { parts, list, pip, goOn, atOnce, install: folder, in: browsers, later: days, late, short, says } = chosen(process.argv.slice(2))
+ if (pip) console.log([...new Set(parts.flatMap(p => p.pip ?? []))].join(' '))
+ else if (folder) install(parts, folder)
+ else if (list) for (const p of parts) console.log(name(p))
+ else await runAll()
+ 
+ async function runAll() {
++    const gate = []
+     if (process.env.TOOLS) for (const p of parts) if (p.pip?.length && !existsSync(path.join(toolsOf(p, process.env.TOOLS), 'installed'))) end(`${name(p)} needs ${p.pip.join(' ')}: first node tests/run.mjs --install ${process.env.TOOLS}`)
+     const versions = (browsers ?? ['usual']).map(b => [b, versionOf(b)]); for (const [b, v] of versions) console.log(!v ? `No Chromium was found${b === 'usual' ? '' : ` at ${b}`}` : `Chromium ${v}${v === AT_GITHUB ? ', as at GitHub' : `, and GitHub tests with ${AT_GITHUB}: a test can end in another way there`}`)
+     if (process.env.GITHUB_ACTIONS && versions[0][1] && versions[0][1] !== AT_GITHUB) console.log(`::warning::GitHub tests with Chromium ${versions[0][1]} now: write it at "chromium" in tests/parts.json`)
+     if (browsers) { if (versions.some(([, v]) => !v)) end('one of the browsers of --in does not start'); parts = parts.flatMap(p => versions.map(([browser, version]) => ({ ...p, browser, version }))) }
++    if (ALIKE.says) console.log(ALIKE.says)
++    if (says) console.log(says)
++    if (late) console.log(`The code of each page comes ${late} ms late`)
+     if (days) console.log(`For the tests it is ${new Date(Date.now() + days * 86400000).toUTCString()}`)
+     const todo = [...parts], done = []; let stopped = false
++    if (short) for (const c of [['tools/check.py'], ['tools/good.py', '.', '--limits', 'tools/limits.json']]) {          // before the tests and not beside them, because the gate looks at the built pages too
++        const began = Date.now(), g = spawnSync('python3', c, { cwd: path.join(HERE, '..'), encoding: 'utf8', env: { ...process.env, ...ALIKE.env }, maxBuffer: 1 << 28 }), lines = `${g.stdout}\n${g.stderr}`.split('\n').filter(l => /^(FAIL|gate: FAILED|Traceback|\w*Error)/.test(l)), seconds = Math.round((Date.now() - began) / 1000)
++        console.log(`${g.status === 0 ? 'ok' : 'FAILED'}  python3 ${c.join(' ')}  (${seconds} s)`); if (g.status !== 0) gate.push({ name: c[0], why: `it ended with ${g.status}`, reds: lines.map(l => ({ name: l, says: '', at: '' })), again: `python3 ${c.join(' ')}` })
++    }
+     for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const stop of running) stop(); process.exit(1) })
+     await Promise.all(Array.from({ length: atOnce }, async (_, lane) => {
+         while (todo.length && !stopped) {
+@@ -147,12 +171,13 @@ async function runAll() {
+             if (stopped && r.why) continue
+             done.push(r); console.log(`::group::${r.why ? 'FAILED' : 'ok'}  ${r.name}  (${r.pass} tests, ${r.seconds} s)\n${r.out}\n::endgroup::`)
+             if (r.near && process.env.GITHUB_ACTIONS) console.log(`::warning title=${r.name}::${r.near}`)          // a machine of one's own is often slower, and says nothing about it
+-            if (r.why) { console.log(`::error title=${r.name}::${r.why.replace(/%/g, '%25')}  Again, on your own machine: ${r.again}`); if (!goOn) { stopped = true; for (const stop of running) stop() } }
++            if (r.why) { console.log(`::error title=${r.name}::${r.why.replace(/%/g, '%25')}${r.reds.length > 1 ? `  And ${r.reds.length - 1} more red in this part: the end of the run has all.` : ''}  Again, on your own machine: ${r.again}`); if (!goOn) { stopped = true; for (const stop of running) stop() } }
+         }
+     }))
+     const bad = done.filter(r => r.why), rest = parts.length - done.length
+     const table = ['| | Part | Tests | Seconds |', '|---|---|---|---|', ...done.map(r => `| ${r.why ? 'FAILED' : 'ok'} | ${r.name} | ${r.pass} | ${r.seconds} |`)].join('\n')
+     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${table}\n\n${rest ? `Not run after the first failure: ${rest}\n` : ''}`)
+     console.log(`\n${done.length - bad.length} of ${parts.length} parts are good${bad.length ? `, ${bad.length} failed: ${bad.map(r => r.name).join('; ')}` : ''}${rest ? `, ${rest} not run` : ''}`)
+-    if (bad.length || rest || !done.length) process.exitCode = 1
++    const list = redList([...gate, ...bad]); if (list) { console.log(`\n${list}`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n~~~~text\n${list}\n~~~~\n`) }
++    if (bad.length || gate.length || rest || !done.length) process.exitCode = 1
+ }
+diff --git a/tests/same.mjs b/tests/same.mjs
+new file mode 100644
+index 0000000000..672ae3b39a
+--- /dev/null
++++ b/tests/same.mjs
+@@ -0,0 +1,40 @@
++/* same.mjs: a run on one's own machine ends as it does at GitHub (Issues__Send #535). On 24 to 31 December 2026 five versions were red there and green here, because GitHub draws with DejaVu Sans, which is
++ * wide, and most of our machines with Inter, which is narrow. Two of us had a list of fonts for themselves, and nobody else knew it. chromium.mjs and run.mjs take this, so each test has it, also one that is started alone.
++ *   fonts     only the files below: what stood on 178 of our pages at GitHub was drawn with DejaVu, Liberation and our own fonts (measured there, #534). GitHub itself is left as it is: it is what we compare with, and ci.yml looks at its fonts
++ *   the time  UTC, and the language of the machine C.UTF-8. A page has the zone that its test gives it. Another day: run.mjs --later
++ *   network   chromium.mjs answers by itself what a page asks of any other machine
++ * SAME=no leaves this machine as it is: to see the pages with other letters. */
++import { spawnSync } from 'node:child_process'
++import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import path from 'node:path'
++
++const four = (name, plain, slanted) => [plain, 'Bold', slanted, `Bold${slanted}`].map(k => `${name}${k && `-${k}`}.ttf`)
++export const FONTS = [...['Sans', 'Serif'].flatMap(n => [`DejaVu${n}.ttf`, `DejaVu${n}-Bold.ttf`]), ...four('DejaVuSansMono', '', 'Oblique'), ...['Sans', 'Serif', 'Mono'].flatMap(n => four(`Liberation${n}`, 'Regular', 'Italic'))]
++/** The rules of Ubuntu that choose a font, by name, and none that a machine added for itself: here one prefers Inter. */
++const RULES = ['10-hinting-slight', '10-yes-antialias', '11-lcdfilter-default', '30-metric-aliases', '45-latin', '49-sansserif', '57-dejavu-sans', '57-dejavu-sans-mono', '57-dejavu-serif', '60-latin', '90-synthetic']
++const xml = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
++
++/** { env, says }: what a test gets on top of its own environment, and one line for the person who runs it. fonts: the files of this machine, for the test of this file. */
++export function same(was = process.env, { fonts = installed } = {}) {
++    if (was.SAME === 'no') return { env: {}, says: 'SAME=no: the letters and the time of this machine, and GitHub has others' }
++    const env = { TZ: 'UTC', LANG: 'C.UTF-8', LC_ALL: 'C.UTF-8' }
++    if (was.GITHUB_ACTIONS || was.SAME_FONTS) return { env, says: '' }          // SAME_FONTS: run.mjs has done it for its parts
++    const here = fonts(was); if (!here) return { env, says: 'This machine has no fontconfig, so its letters are not those of GitHub: a width can end in another way there' }
++    const missing = FONTS.filter(f => !here.has(f)); if (missing.length) return { env, says: `The letters are not those of GitHub, so a width can end in another way there. Missing: ${missing.join(', ')}. On Ubuntu: apt-get install fonts-dejavu-core fonts-liberation` }
++    return { env: { ...env, FONTCONFIG_FILE: folder(here), SAME_FONTS: 'yes' }, says: 'Letters, zone and language as at GitHub' }
++}
++/** Map of file name to path: every font of this machine, whatever list of its own somebody has set. */
++function installed(was) {
++    const env = { ...was }; delete env.FONTCONFIG_FILE; delete env.FONTCONFIG_PATH
++    const r = spawnSync('fc-list', [':', 'file'], { encoding: 'utf8', env }); if (r.status !== 0) return null
++    return new Map(r.stdout.split('\n').map(l => l.replace(/:\s*$/, '')).filter(Boolean).map(f => [path.basename(f), f]))
++}
++/** One folder for this user and these files, made once and put in place in one step, because several parts begin at the same moment. */
++function folder(here) {
++    const at = path.join(tmpdir(), `send-fonts-2-${process.getuid?.() ?? ''}`), list = path.join(at, 'fonts.conf'); if (existsSync(list) && FONTS.every(f => existsSync(path.join(at, 'files', f)))) return list
++    const made = mkdtempSync(path.join(tmpdir(), 'send-fonts-')); mkdirSync(path.join(made, 'files')); for (const f of FONTS) symlinkSync(here.get(f), path.join(made, 'files', f))
++    writeFileSync(path.join(made, 'fonts.conf'), `<?xml version="1.0"?>\n<!DOCTYPE fontconfig SYSTEM "fonts.dtd">\n<fontconfig>\n<dir>${xml(path.join(at, 'files'))}</dir>\n${RULES.map(r => `<include ignore_missing="yes">/etc/fonts/conf.d/${r}.conf</include>`).join('\n')}\n<cachedir>${xml(path.join(at, 'cache'))}</cachedir>\n</fontconfig>\n`)
++    try { renameSync(made, at) } catch { if (!existsSync(list)) { rmSync(at, { recursive: true, force: true }); renameSync(made, at) } else rmSync(made, { recursive: true, force: true }) }
++    return list
++}
+diff --git a/tests/test_progress.mjs b/tests/test_progress.mjs
+index 35a6b13341..85828b5ab8 100644
+--- a/tests/test_progress.mjs
++++ b/tests/test_progress.mjs
+@@ -23,4 +23,4 @@ test('slow and hanging are told apart; nothing at all, and a line that is cut of
+     assert.deepEqual(progress(''), { ended: 0, quiet: 0, running: [] }); assert.match(tooLong(progress(''), 180, 7), /something may hang$/)
+     assert.equal(nearLimit(90, 180, 7), ''); assert.match(nearLimit(113, 180, 7), /^it took 113 of the 180 seconds .* says 7/)
+ })
+-test('run.mjs uses both', () => { const run = readFileSync(path.join(import.meta.dirname, 'run.mjs'), 'utf8'); assert.match(run, /late \? tooLong\(did, limit, p\.seconds\)/); assert.match(run, /r\.near && process\.env\.GITHUB_ACTIONS/) })
++test('run.mjs uses both', () => { const run = readFileSync(path.join(import.meta.dirname, 'run.mjs'), 'utf8'); assert.match(run, /over \? tooLong\(did, limit, p\.seconds\)/); assert.match(run, /r\.near && process\.env\.GITHUB_ACTIONS/) })
+diff --git a/tests/test_same.mjs b/tests/test_same.mjs
+new file mode 100644
+index 0000000000..8e4f09dd70
+--- /dev/null
++++ b/tests/test_same.mjs
+@@ -0,0 +1,56 @@
++/* test_same.mjs: a run here ends as at GitHub (same.mjs, chromium.mjs), its last words are every red line (progress.mjs), and the short set is what found most (quick.mjs, found.json). Issues__Send #535.
++ *   node --test tests/test_same.mjs */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { spawnSync } from 'node:child_process'
++import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import http from 'node:http'
++import os from 'node:os'
++import path from 'node:path'
++import { launch } from './chromium.mjs'
++import { redList, reds } from './progress.mjs'
++import { cost, key, quick, unknown } from './quick.mjs'
++import { FONTS, same } from './same.mjs'
++
++const HERE = import.meta.dirname, read = f => JSON.parse(readFileSync(path.join(HERE, f), 'utf8')), clean = () => { const e = { ...process.env }; for (const k of ['NODE_TEST_CONTEXT', 'SAME', 'SAME_FONTS', 'GITHUB_ACTIONS', 'LATE']) delete e[k]; return e }
++
++test('the letters: a page here is drawn with those of GitHub, and with no other, whatever list of fonts this machine has', async t => {
++    if (process.env.SAME === 'no') return t.skip('SAME=no')
++    const b = await launch(), p = await b.newPage(); await p.setContent('<p id=a style="font:20px system-ui,Roboto,sans-serif">Identidade</p><p id=b style="font:20px Arial">Identidade</p><p id=c style="font:20px Georgia,serif">Identidade</p><p id=d style="font:20px Menlo,monospace">Identidade</p>')
++    const s = await p.context().newCDPSession(p); await s.send('DOM.enable'); await s.send('CSS.enable'); const { root } = await s.send('DOM.getDocument'), used = []
++    for (const id of 'abcd') { const { nodeId } = await s.send('DOM.querySelector', { nodeId: root.nodeId, selector: `#${id}` }); used.push((await s.send('CSS.getPlatformFontsForNode', { nodeId })).fonts.map(f => f.familyName).join()) }
++    await b.close(); assert.deepEqual(used, ['DejaVu Sans', 'Liberation Sans', 'Liberation Serif', 'DejaVu Sans Mono'])
++    assert.equal(process.env.TZ, 'UTC'); assert.equal(new Date(2026, 6, 1).getTimezoneOffset(), 0)
++})
++test('a machine without these fonts, one without fontconfig, GitHub itself, and SAME=no: it says what is so, and changes nothing that it cannot', () => {
++    const some = same({}, { fonts: () => new Map([['DejaVuSans.ttf', '/x/DejaVuSans.ttf']]) }); assert.equal(some.env.FONTCONFIG_FILE, undefined); assert.match(some.says, /Missing: .*LiberationSans-Regular\.ttf.*apt-get install fonts-dejavu-core fonts-liberation/); assert.equal(some.env.TZ, 'UTC')
++    assert.match(same({}, { fonts: () => null }).says, /no fontconfig/); assert.equal(same({ GITHUB_ACTIONS: 'true' }, { fonts: () => assert.fail('not asked') }).env.FONTCONFIG_FILE, undefined)
++    assert.deepEqual(same({ SAME: 'no' }).env, {}); assert.equal(new Set(FONTS).size, 20); const ci = readFileSync(path.join(HERE, '../.github/workflows/ci.yml'), 'utf8'); for (const m of ci.matchAll(/(?:sans-serif|serif|monospace):(DejaVu\w+\.ttf)/g)) assert.ok(FONTS.includes(m[1]), `ci.yml wants ${m[1]}`)
++})
++test('no page of a test reaches another machine, a route of the test comes first, and --late makes code of ours late', async () => {
++    const s = http.createServer((q, r) => { r.writeHead(200, { 'content-type': q.url.endsWith('.js') ? 'text/javascript' : 'text/html' }); r.end(q.url.endsWith('.js') ? 'window.came = performance.now()' : '<title>x</title><script src="/a.js"></script>') }); await new Promise(ok => s.listen(0, '127.0.0.1', ok))
++    const at = `http://localhost:${s.address().port}/`, ask = "const { launch } = await import(process.argv[1]); const b = await launch(), p = await b.newPage(); await p.context().route('https://mine.example/**', r => r.fulfill({ body: 'mine', headers: { 'access-control-allow-origin': '*' } })); await p.goto(process.argv[2]); console.log(JSON.stringify(await p.evaluate(async () => ({ other: (await fetch('https://conductor.agents.sovereignweb.site/x.json')).status, mine: await (await fetch('https://mine.example/')).text(), came: window.came })))); await b.close()"
++    const go = env => new Promise(async ok => { const { spawn } = await import('node:child_process'), c = spawn(process.execPath, ['--input-type=module', '-e', ask, new URL('chromium.mjs', import.meta.url).href, at], { env: { ...clean(), ...env } }); let out = ''; c.stdout.on('data', d => { out += d }); c.stderr.on('data', d => { out += d }); c.on('close', () => ok(out)) })
++    try { const [plain, late] = (await Promise.all([go({}), go({ LATE: '900' })])).map(t => JSON.parse(t)); assert.equal(plain.other, 204); assert.equal(plain.mine, 'mine'); assert.ok(late.came >= 900, `the code came after ${late.came} ms`) } finally { s.closeAllConnections(); s.close() }
++})
++test('every red line of a part is kept, with its place and what it says, and one that is only red because of another is not', () => {
++    const dir = mkdtempSync(path.join(os.tmpdir(), 'reds-')), file = path.join(dir, 'test_made_up.mjs'), notes = path.join(dir, 'notes'), env = clean()
++    writeFileSync(file, `import { after, describe, test } from 'node:test'\nimport assert from 'node:assert/strict'\ntest('good', () => {})\ndescribe('a suite', () => {\n  test('one', () => assert.equal(1, 2, 'one is not two'))\n  test('two', async t => { await t.test('inside', () => { throw new Error('first\\nsecond') }) })\n})\ntest('three', () => assert.ok(false, 'no'))\nafter(() => { throw new Error('the policy refused it') })`)
++    try {
++        spawnSync(process.execPath, ['--test', `--test-reporter=${new URL('progress.mjs', import.meta.url).href}`, `--test-reporter-destination=${notes}`, file], { env }); const r = reds(readFileSync(notes, 'utf8'))
++        assert.deepEqual(r.map(x => x.name), ['one', 'inside', 'three', 'the end of the file, after its tests']); assert.deepEqual(r.map(x => x.at), ['tests/test_made_up.mjs:5', 'tests/test_made_up.mjs:6', 'tests/test_made_up.mjs:8', 'tests/test_made_up.mjs:9'])
++        assert.match(r[0].says, /^one is not two/); assert.equal(r[1].says, 'first / second')
++        const text = redList([{ name: 'made up, all', why: 'x', reds: r, again: 'node tests/run.mjs made_up:all' }, { name: 'other', why: 'it was stopped after 180 seconds', reds: [r[0]], stopped: true, again: 'y' }]); assert.match(text, /^ALL THAT IS RED: 5 lines in 2 parts\n/); for (const x of r) assert.ok(text.includes(x.name)); assert.match(text, /it was stopped after 180 seconds\n {4}again: y$/)
++        assert.equal(redList([]), ''); assert.match(redList([{ name: 'z', why: 'it skipped', reds: [], again: 'a' }]), /1 line in 1 part\n\n {2}z\n {4}it skipped/)
++    } finally { rmSync(dir, { recursive: true, force: true }) }
++})
++test('run.mjs says them all at its end, and a hint for a suite without parts is a command that works', () => {
++    const run = readFileSync(path.join(HERE, 'run.mjs'), 'utf8'); assert.match(run, /redList\(\[\.\.\.gate, \.\.\.bad\]\)/); assert.match(run, /p\.part \? `:\$\{p\.part\}` : ''/); assert.ok(existsSync(path.join(HERE, 'found.json')))
++})
++test('the short set fits its time, takes what found most for its seconds, and every line of found.json names parts that exist', () => {
++    const { parts } = read('parts.json'), { reds: before } = read('found.json'); assert.deepEqual(unknown(parts, before), [], 'found.json names a part that is not there'); assert.equal(new Set(before.map(r => r.run)).size, before.length, 'a run is there twice')
++    for (const r of before) { assert.match(r.day, /^20\d\d-\d\d-\d\d$/); assert.match(r.version, /^v\d+\.\d+\.\d+$/); assert.ok(r.parts.length && r.what); assert.ok(['letters', 'early', 'words', 'page', 'list', 'browser'].includes(r.kind), r.kind) }
++    const s = quick(parts, before, 800); assert.ok(s.parts.reduce((n, p) => n + cost(p), 0) <= 800); assert.equal(new Set(s.parts.map(key)).size, s.parts.length); assert.ok(s.found > quick(parts, before, 200).found)
++    assert.equal(cost({ seconds: 10 }), 12); assert.equal(cost({ seconds: 10, here: 40 }), 40); const made = [['a', 10], ['b', 100], ['c', 10], ['d', 10]].map(([file, seconds]) => ({ file, part: 'all', seconds })), was = [['a:all', 'c:all'], ['b:all'], ['b:all'], ['a:all'], ['c:all']].map(p => ({ parts: p })), q = quick(made, was, 40)
++    assert.deepEqual(q.parts.map(p => p.file), ['a', 'c']); assert.equal(q.found, 3); assert.equal(q.of, 5); assert.deepEqual(unknown(made, [{ parts: ['x:all'] }]), ['x:all'])
++})
+-- 
+2.43.0
+
