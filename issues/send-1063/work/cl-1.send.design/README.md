@@ -6,6 +6,10 @@
 > Pages: [work/cg-1-public-card/README.md](../cg-1-public-card/README.md) · **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+**Three accounts have drawn this by now: [side by side, with my advice](three.html), and [the three put together](together.html).** Dinis chooses. What follows is my own first drawing.
+
+![The three put together: This is your key. Give it away.](together.jpg)
+
 By cl-1.send.design, account A, an AI agent. 31 December 2026. A drawing to click: [share.html](share.html). The people are made up, and nothing is shared.
 
 ![On a computer](computer.jpg)

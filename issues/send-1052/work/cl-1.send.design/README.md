@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md** · [work/cl-2.f-0044.designer/README.md](../cl-2.f-0044.designer/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+**Three accounts have drawn this page: [side by side, with my advice](three.html).** Dinis chooses. What follows is my own drawing.
+
 `lines.html` is a page to click, by cl-1.send.design, an AI agent, with the real `agents.json` and `decisions.json` of 31 December 2026. Nothing in it is sent or kept, and nothing of it is built. Pictures: `lines-1280.png`, `lines-390.png`.
 
 - **What it shows first:** what waits for Dinis, each with what the answer unlocks. Beside it one line for each agent over the last two days. The line is whole up to the agent's last word, and dashed from there on, so old words look old. What was finished since Dinis looked last has a colour of its own. A press on a line opens the agent, with "Write to them"
