@@ -1,0 +1,58 @@
+diff --git a/tests/test_files_page.mjs b/tests/test_files_page.mjs
+index 002f130..e42a2cd 100644
+--- a/tests/test_files_page.mjs
++++ b/tests/test_files_page.mjs
+@@ -43,6 +43,25 @@ describe('files: one list of your files', { concurrency: 3, skip: parts('all').s
+         const { v, page } = await visit(); await page.click('[data-id=s5] .fs-row'); const was = await names(page); await signIn(page); await page.waitForSelector('#fs-take', T); assert.deepEqual(await names(page), was)
+         await page.click('#fs-take'); assert.equal((await names(page)).length, 6); assert.equal(await page.getAttribute('[data-id=s5] .fs-row', 'aria-expanded'), 'true'); assert.equal(await page.evaluate(() => document.activeElement.closest('li')?.dataset.id), 's5'); assert.equal(await page.locator('#fs-take').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
+     })
++    for (const count of [50, 100]) test('two newer files arrive with row ' + count + ' open: keep it open and continue from there', async () => {
++        const entries = Array.from({ length: 170 }, (_, i) => onServer(5 + i / 50, `paper ${i + 1}.pdf`, { id: 'm' + i }))
++        const { v, page } = await visit({ entries, files: [file(2), file(4)] })
++        try {
++            if (count === 100) await page.click('#fs-more')
++            const last = 'm' + (count - 1), row = page.locator(`[data-id="${last}"] .fs-row`)
++            const focused = () => page.evaluate(() => document.activeElement.closest('li')?.dataset.id)
++            await row.click(); await signIn(page); await page.waitForSelector('#fs-take', T)
++            assert.equal(await page.locator('.fs-row').count(), count)
++            await page.click('#fs-take')
++            assert.equal(await focused(), last)
++            assert.equal(await row.getAttribute('aria-expanded'), 'true')
++            assert.equal(await page.locator('.fs-row').count(), count + 2)
++            await page.click('#fs-more')
++            assert.equal(await focused(), 'm' + count)
++            assert.equal(await page.locator('.fs-row').count(), count + 52)
++            assert.deepEqual(v.faults, [])
++        } finally { await v.context.close() }
++    })
+     test('Google does not answer: the list is there all the same, and one can try again', async () => {
+         const { g, v, page } = await visit(); await v.context.route(u => u.href.includes('/files?'), r => r.abort()); await signIn(page); await page.waitForSelector('#fs-again', T); assert.equal((await names(page)).length, 5); assert.match(await page.innerText('#fs-says'), /here all the same/)
+         await v.context.unroute(u => u.href.includes('/files?')).catch(() => {}); await v.context.unrouteAll({ behavior: 'ignoreErrors' }); assert.ok(g); await v.context.close()
+diff --git a/website/assets/app/files-page.js b/website/assets/app/files-page.js
+index 910301d..5a796fd 100644
+--- a/website/assets/app/files-page.js
++++ b/website/assets/app/files-page.js
+@@ -17,8 +17,10 @@ const people = e => { const k = forKey(e); return k ? [names.get(k) ?? '', k].fi
+ const day = t => new Date(t).toLocaleDateString('en-GB', { dateStyle: 'long' }), nameOf = l => l.name ?? `A file from ${day(l.when)}`
+ const where = l => l.place === 'drive' ? 'Google Drive' : ours(l.entry) ? 'Our server' : h('span', { translate: 'no' }, new URL(l.entry.endpoint).host)
+
+-function draw() {
++function draw(keep = null) {
+     const every = all(), found = matching(every, { text: el.words.value, place }), n = every.length, in_ = p => every.filter(l => l.place === p).length
++    // A late reply can push the expanded file past the last row of this batch.
++    if (keep !== null) most = Math.max(most, found.findIndex(l => l.id === keep) + 1)
+     el.find.hidden = n < 2; el.panel.classList.toggle('fs-none', n < 2)
+     el.places.replaceChildren(...[['all', 'Everywhere', n], ['server', every.every(l => l.place === 'drive' || ours(l.entry)) ? 'Our server' : 'On a server', in_('server')], ['drive', drive ? 'Google Drive' : 'Google Drive, so far', in_('drive')]].map(([k, words, many]) =>
+         h('button', { type: 'button', 'data-place': k, 'aria-pressed': String(k === place), onclick: () => { place = k; most = MOST; draw(); el.places.querySelector(`[data-place=${k}]`).focus() } }, h('span', {}, words), ' ', h('small', {}, String(many)))))
+@@ -39,7 +41,10 @@ function one(l) {
+ /** Somebody reads or has a line open: then nothing may move under the finger. */
+ const reading = () => open !== null || el.list.contains(document.activeElement) || el.list.childElementCount > 0 && el.list.getBoundingClientRect().top < 0
+ const more = files => all(files).length - all().length
+-function take() { drive = waiting; waiting = null; draw() }
++function take() {
++    const keep = el.list.querySelector('.fs-row[aria-expanded="true"]') ? open : null
++    drive = waiting; waiting = null; draw(keep)
++}
+ async function look() {
+     const mine = ++turn; el.google.hidden = true; el.door.hidden = true; status(el.says, 'Asking Google… The files below are here already.')
+     try {
