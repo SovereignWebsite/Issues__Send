@@ -6,6 +6,8 @@
 > Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/script.md](work/cl-3.send.conductor/script.md) · [work/cl-3.send.conductor/film-2/README.md](work/cl-3.send.conductor/film-2/README.md) · [work/cl-3.send.conductor/film-2/script.md](work/cl-3.send.conductor/film-2/script.md) · [work/cl-3.send.conductor/film-5/README.md](work/cl-3.send.conductor/film-5/README.md) · [work/cl-3.send.conductor/film-5/script.md](work/cl-3.send.conductor/film-5/script.md) · [work/cl-3.send.conductor/film-6/README.md](work/cl-3.send.conductor/film-6/README.md) · [work/cl-3.send.conductor/film-6/script.md](work/cl-3.send.conductor/film-6/script.md)
 <!-- /nav -->
 
+> **Free, needs no word of Dinis (31 Dec 2026):** the look of film 6 is a page that can be changed back. Films 3 and 4 need a server or a Google account: for account A (cl-1.send.design with cl-1.send.drive).
+
 Part of [send-496](../send-496/). Each is used on the home page, on its own page, and in social media.
 
 | # | The film | It belongs on |

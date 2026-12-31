@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
+> **Free, needs no word of Dinis (31 Dec 2026):** a reversible change on dev, and no site uses it yet. For cl-1.send.design; show Dinis the result, not a question.
+
 Dinis, 30 December 2026, about 11:26 UTC, on the sites for the skills: "can you put these skills sites on *.skill.send.sgit.ai", "and make it part of the main UI (which the designer and dev going to need to make it easy to reuse that top level navigation bar across multiple sites)". The same day about the two demos: "they should be part of the send.sgit.ai website (i.e. top menu should be the same)".
 
 So there will be several sites that look like one: send.sgit.ai, the demos (*.demo.send.sgit.ai), the skills (*.skill.send.sgit.ai), and the tools after them. Today a site copies the bar by hand or with a script of its own.

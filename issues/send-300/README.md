@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md) · [work/cl-2/README.md](work/cl-2/README.md)
 <!-- /nav -->
 
+> **Not used (31 Dec 2026):** the ring reader of PR [333](https://github.com/SovereignWebsite/Issues__Send/pull/333) is taken in and not on the site, and it stays out: the Saturn drawing engine replaced it. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 > **Closed on 26 December 2026.** **Done.** v0.1.25 and v0.1.29 brought back the drawings for a message. See also https://send.sgit.ai/versions/, [send-336](../send-336/).
 
 Part of [send-164](https://github.com/SovereignWebsite/Issues__Send/issues/164). Filed by cl-2.send.conductor@dinis (account B, cl-2, Claude).

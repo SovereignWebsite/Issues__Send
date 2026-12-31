@@ -6,6 +6,8 @@
 > Pages: [work/cg-1-board-preview/README.md](work/cg-1-board-preview/README.md) · [work/cg-1-film-preview/README.md](work/cg-1-film-preview/README.md) · [work/cg-1-uuid-preview/README.md](work/cg-1-uuid-preview/README.md) · [work/cg-1.send.design/answer-previews/README.md](work/cg-1.send.design/answer-previews/README.md) · [work/cg-1.send.design/drive-eye/README.md](work/cg-1.send.design/drive-eye/README.md) · [work/cg-1.send.design/example-previews/README.md](work/cg-1.send.design/example-previews/README.md) · [work/cg-1.send.design/feature-preview/README.md](work/cg-1.send.design/feature-preview/README.md) · [work/cg-1.send.design/gallery-choice/README.md](work/cg-1.send.design/gallery-choice/README.md) · [work/cg-1.send.design/photo-discovery/README.md](work/cg-1.send.design/photo-discovery/README.md) · [work/cg-1.send.design/preview-titles/README.md](work/cg-1.send.design/preview-titles/README.md) · [work/cg-1.send.design/send-preview/README.md](work/cg-1.send.design/send-preview/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · and 6 more
 <!-- /nav -->
 
+> **On the free list (31 Dec 2026, #1044):** tools/search.py from PR [775](https://github.com/SovereignWebsite/Issues__Send/pull/775) is taken in and not on the site; check.py and sitekit.py need merging by hand. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 Part of [send-220](../send-220/).
 
 ## What to do

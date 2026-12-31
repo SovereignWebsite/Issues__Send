@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live: P1 v0.2.31, P3 v0.2.28 and v0.2.29, P4 v0.2.41; P2 is /learn/what-a-letter-proves/ and P5 the /pt/ pages. See https://send.sgit.ai/versions/.
+
 > Dinis, 27 Dec 2026, after a letter had gone from his iPhone to an agent and back: "That worked too :) Now let's put this on the main site as a fully supported workflow. And document it and create videos with the multiple workflows and scenarios (ask the conductor to create tasks for these that can then be picked up by the multiple accounts we have working here)"
 
 The letter is [send-574](../send-574/): one picture with a message, the key of the writer and their signature. It works on [a trial page](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send.crm/letter/). These pages go live together with it.

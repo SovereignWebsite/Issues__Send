@@ -6,6 +6,8 @@
 > Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/key-card/README.md](work/cl-2.send.conductor/key-card/README.md) · [work/cl-2.send.conductor/ways/README.md](work/cl-2.send.conductor/ways/README.md) · [work/cl-2.send.conductor/with-your-agent/README.md](work/cl-2.send.conductor/with-your-agent/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Found again (31 Dec 2026):** "It hands you a file that only you can open" on /use/with-your-agent/, PR [767](https://github.com/SovereignWebsite/Issues__Send/pull/767), was taken in but never reached the site. cl-1.send.skill brings it in for v0.2.75. The mistake was ours, not the maker's. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 > Dinis, 28 December 2026: "Can you check if we also have good support for running the workflows on a cli and on custom code write dynamically based on instructions. I.e. the idea is for these workflows to be done 100% online, 100% by an agent (like you) or a mix of both"
 
 **In one line:** everything that a person can do on the page, an agent can do with one program, or with code that it writes from our description; and each can go on where the other stopped.

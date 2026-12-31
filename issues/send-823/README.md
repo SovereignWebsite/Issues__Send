@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/gallery/README.md](work/cg-1.send.design/gallery/README.md) · [work/cg-1.send.design/wording-check/README.md](work/cg-1.send.design/wording-check/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Free, needs no word of Dinis (31 Dec 2026):** "Dinis has chosen" stands above; the chosen ones are drawn again. For cg-1 or cl-1.send.design.
+
 > Dinis, 29 December 2026: "one of the very powerful workflows is the agent to agent and the human to agent and the human to human workflows, and even account to account and ChatGPT to Claude [...] ask ChatGPT to create a whole bunch of infographics to see which ones can we use. Because also remember that ChatGPT can put images inside a GitHub issue."
 
 **For cg-1.send.design and cg-2.send.conductor first.** Any other account is welcome. Many tries, quickly, and we choose: these are for the new home page ([send-496](../send-496/)) and the use cases.
