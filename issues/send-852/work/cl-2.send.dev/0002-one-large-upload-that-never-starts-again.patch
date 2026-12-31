@@ -1,0 +1,223 @@
+From 5d61b46862e34d1e1c66a0f008ac7ae0391458ae Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:27:47 +0000
+Subject: [PATCH] One large upload that never starts again: the engine, with a
+ made-up server (#852); no page uses it yet
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/parts.json                    |  1 +
+ tests/pretend-parts.mjs             | 20 +++++++
+ tests/test_parts_upload.mjs         | 61 ++++++++++++++++++++
+ website/assets/app/parts-upload.mjs | 89 +++++++++++++++++++++++++++++
+ 4 files changed, 171 insertions(+)
+ create mode 100644 tests/pretend-parts.mjs
+ create mode 100644 tests/test_parts_upload.mjs
+ create mode 100644 website/assets/app/parts-upload.mjs
+
+diff --git a/tests/parts.json b/tests/parts.json
+index 2c652509..6d57c839 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -47,6 +47,7 @@
+   {"file": "lang", "part": "list", "seconds": 276, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
+   {"file": "lang", "part": "looks", "seconds": 258},
+   {"file": "files_layer", "part": "memory", "seconds": 2, "about": "the layer for files: one list over all places, and what goes wrong (Issues__Send #508)"},
++  {"file": "parts_upload", "part": "all", "seconds": 5, "about": "a large upload that never starts again, with a made-up server that fails on purpose (Issues__Send #852)"},
+   {"file": "parts_gcm", "part": "node", "seconds": 4, "about": "a large file encrypted part by part gives the bytes of one call: the official vectors, every size and cut (Issues__Send #852)"},
+   {"file": "parts_gcm", "part": "browser", "seconds": 6, "about": "a large file encrypted part by part gives the bytes of one call, in Chromium (Issues__Send #852)"},
+   {"file": "files_layer", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
+diff --git a/tests/pretend-parts.mjs b/tests/pretend-parts.mjs
+new file mode 100644
+index 00000000..bed92937
+--- /dev/null
++++ b/tests/pretend-parts.mjs
+@@ -0,0 +1,20 @@
++/* pretend-parts.mjs: a made-up server for large uploads, and a made-up memory of the device. Nothing leaves the test. trouble(part, try) says what goes wrong: 'refuse' | 'hang' | 'ended' | 'lost' (it arrived, the receipt did not) | 'gone'. */
++const fault = code => Object.assign(new Error(code), { code })
++export function pretendServer({ part = 100, trouble = () => null, slow = 1, renews = true, loseFinish = 0 } = {}) {
++    const ups = new Map(), seen = [], most = { now: 0, ever: 0 }; let ids = 0, age = 0
++    return { asked: 0, ups, seen, most, trouble: f => trouble = f,
++        async begin({ size }) { const id = 'up' + ++ids, n = Math.ceil(size / part); ups.set(id, { size, n, parts: [], tries: {}, state: 'open' }); return { upload: id, part, addresses: Array.from({ length: n }, (_, i) => `${id}/${i}/${age}`) } },
++        async put(address, bytes, { signal, onBytes }) {
++            const [id, k] = address.split('/'), i = +k, u = ups.get(id), t = u.tries[i] = (u.tries[i] ?? 0) + 1, copy = bytes.slice(), what = trouble(i, t); seen.push({ id, i, bytes: copy }); most.ever = Math.max(most.ever, ++most.now)
++            try {
++                if (what === 'gone') { u.state = 'gone'; throw fault('EGONE') } if (what === 'ended') { age++; throw fault('EADDRESS') } if (what === 'refuse') throw fault('ENETWORK')
++                onBytes(Math.floor(copy.length / 2)); if (what === 'hang') await new Promise((_, no) => signal.addEventListener('abort', () => no(fault('ENETWORK'))))
++                await new Promise((ok, no) => { const c = setTimeout(ok, slow); signal.addEventListener('abort', () => { clearTimeout(c); no(fault('ENETWORK')) }) }); if (u.state !== 'open') throw fault('EGONE'); u.parts[i] = copy; if (what === 'lost') throw fault('ENETWORK'); onBytes(copy.length); return `r${i}`
++            } finally { most.now-- }
++        },
++        async renew(id) { this.asked++; await new Promise(ok => setTimeout(ok, 5)); if (!renews) throw fault('EADDRESS'); return Array.from({ length: ups.get(id).n }, (_, i) => `${id}/${i}/${age}`) },
++        async finish(id, receipts) { const u = ups.get(id); if (u.state === 'gone') throw fault('EGONE'); if (receipts.length !== u.n || receipts.some((r, i) => r !== `r${i}`)) throw fault('EPROTOCOL'); u.state = 'whole'; u.whole = Buffer.concat(u.parts); if (loseFinish-- > 0) throw fault('ENETWORK') },
++        async cancel(id) { ups.get(id).state = 'gone' },
++    }
++}
++export function pretendKeep() { let kept = null, held = false; const writes = []; return { writes, get kept() { return kept }, set kept(v) { kept = v }, async read() { return structuredClone(kept) }, async write(r) { const c = structuredClone(r); await new Promise(ok => setTimeout(ok, 1)); kept = c; writes.push(kept) }, async forget() { kept = null }, async lock() { if (held) return null; held = true; return () => { held = false } } } }
+diff --git a/tests/test_parts_upload.mjs b/tests/test_parts_upload.mjs
+new file mode 100644
+index 00000000..fe9f3a4f
+--- /dev/null
++++ b/tests/test_parts_upload.mjs
+@@ -0,0 +1,61 @@
++/* test_parts_upload.mjs: one large upload that never starts again (Issues__Send #852): parts-upload.mjs with a made-up server that fails on purpose. Every byte is made up.
++ *   node --test tests/test_parts_upload.mjs */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import crypto from 'node:crypto'
++import { upload } from '../website/assets/app/parts-upload.mjs'
++import { pretendServer, pretendKeep } from './pretend-parts.mjs'
++const random = n => new Uint8Array(crypto.randomBytes(n)), fast = { pause: 1, round: 5, stuck: 40 }, code = c => e => e.code === c
++const opens = (whole, raw) => { const d = crypto.createDecipheriv('aes-256-gcm', raw, whole.subarray(0, 12)); d.setAuthTag(whole.subarray(-16)); return Buffer.concat([d.update(whole.subarray(12, -16)), d.final()]) }
++const until = async (f, what) => { for (let i = 0; i < 2000; i++) { if (f()) return; await new Promise(r => setTimeout(r, 1)) } assert.fail('never: ' + what) }
++const good = (server, r, plain) => assert.ok(opens(server.ups.get(r.upload).whole, r.raw).equals(Buffer.from(plain)), 'today\'s format, and the same file')
++/** Under one key, no part was ever sent with other bytes. */
++const oneText = server => { const m = new Map(); for (const { id, i, bytes } of server.seen) { const k = id + '/' + i, h = Buffer.from(bytes).toString('hex'); assert.equal(m.get(k) ?? h, h, `${k} went with two texts`); m.set(k, h) } }
++const times = (server, id) => { const n = {}; for (const s of server.seen) if (s.id === id) n[s.i] = (n[s.i] ?? 0) + 1; return n }
++
++test('a file goes in parts, five at a time at the most, the part with the tag last; the file opens, and nothing of it stays on the device', async () => {
++    for (const size of [0, 1, 71, 72, 73, 171, 172, 188, 1500]) { const plain = random(size), server = pretendServer({ slow: 15 }), keep = pretendKeep(), u = upload({ file: new Blob([plain]), server, keep, ...fast }), r = await u.start(); good(server, r, plain); assert.equal(keep.kept, null); assert.equal(u.state().phase, 'done'); assert.equal(u.state().sent, size + 28); assert.ok(server.most.ever <= 5); assert.equal(server.seen.length, Math.ceil((size + 28) / 100)); if (size === 1500) { assert.equal(server.most.ever, 5); assert.equal(server.seen.at(-1).i, 15) } }
++})
++test('pause and resume: what is there does not go again; pressing twice begins nothing twice', async () => {
++    const plain = random(3000), server = pretendServer({ slow: 3 }), keep = pretendKeep(), u = upload({ file: new Blob([plain]), server, keep, ...fast }), first = u.start(); assert.equal(u.start(), first)
++    await until(() => u.state().parts.filter(p => p === 'there').length > 6, 'seven parts'); u.pause(); assert.equal(u.state().phase, 'paused'); assert.equal(await first, null); assert.equal(server.most.now, 0, 'nothing moves'); assert.equal(u.state().phase, 'paused', 'and it still says so')
++    const there = u.state().parts.flatMap((p, i) => p === 'there' ? [i] : []), n = server.seen.length; await new Promise(r => setTimeout(r, 20)); assert.equal(server.seen.length, n); const r = await u.resume(); good(server, r, plain); for (const i of there) assert.equal(times(server, r.upload)[i], 1); assert.equal(server.ups.size, 1); oneText(server)
++})
++test('a pause and a resume at once, many times: it ends well and never says failed', async () => {
++    const plain = random(2500), said = [], server = pretendServer({ slow: 2 }), u = upload({ file: new Blob([plain]), server, keep: pretendKeep(), tell: s => said.push(s.phase), ...fast }); let run = u.start(); for (let i = 0; i < 8; i++) { await new Promise(r => setTimeout(r, i)); u.pause(); run = u.resume() } good(server, await run, plain); assert.ok(!said.includes('failed')); assert.equal(server.ups.size, 1); oneText(server)
++})
++test('one part is refused, one hangs, one arrives without its receipt: only these go again', async () => {
++    const plain = random(1500), server = pretendServer({ trouble: (i, t) => t === 1 ? { 2: 'refuse', 5: 'hang', 7: 'lost', 15: 'refuse' }[i] : null }), u = upload({ file: new Blob([plain]), server, keep: pretendKeep(), ...fast }), r = await u.start(); good(server, r, plain); const n = times(server, r.upload); assert.deepEqual(Object.keys(n).filter(i => n[i] > 1), ['2', '5', '7', '15']); oneText(server)
++})
++test('no network for a long time: it waits, says so, and goes on by itself without a new upload', async () => {
++    let down = true; const plain = random(800), said = [], server = pretendServer({ trouble: () => down ? 'refuse' : null }), u = upload({ file: new Blob([plain]), server, keep: pretendKeep(), tell: s => said.push(s.phase), ...fast }), run = u.start(); await until(() => server.seen.length > 60, 'more than six tries'); assert.ok(said.includes('waiting')); down = false; good(server, await run, plain); assert.equal(server.ups.size, 1); oneText(server)
++})
++test('the page closes in the middle: another page with the same file goes on; the hash was written before the first byte left', async () => {
++    let device = pretendKeep(); const early = [], plain = random(3000), keep = device, server = pretendServer({ slow: 3 }), a = upload({ file: new Blob([plain]), server, keep, ...fast }), put = server.put; server.put = (at, ...x) => { if (!device.kept.parts[+at.split('/')[1]].hash) early.push(at); return put(at, ...x) }
++    a.start(); await until(() => a.state().parts.filter(p => p === 'there').length > 8, 'nine parts'); const cut = structuredClone(keep.kept); a.pause(); const other = device = pretendKeep(); other.kept = cut
++    const r = await upload({ file: new Blob([plain]), server, keep: other, ...fast }).start(); good(server, r, plain); assert.equal(server.ups.size, 1); cut.parts.forEach((p, i) => { if (p.receipt) assert.equal(times(server, r.upload)[i], 1) }); assert.deepEqual(early, [], 'sent before its hash was written'); oneText(server)
++})
++test('another file of the same size, or one byte changed in a part that is there already: a new upload with a new key, and nothing of it under the old one', async () => {
++    const plain = random(3000), keep = pretendKeep(), server = pretendServer({ slow: 3 }), a = upload({ file: new Blob([plain]), server, keep, ...fast }), run = a.start(); await until(() => a.state().parts[0] === 'there' && a.state().parts.filter(p => p === 'there').length > 5, 'six parts'); a.pause(); await run; const old = keep.kept, n = server.seen.length, changed = plain.slice(); changed[3] ^= 1
++    const other = pretendKeep(); other.kept = old; const r = await upload({ file: new Blob([changed]), server, keep: other, ...fast }).start(); good(server, r, changed); assert.notEqual(r.upload, old.upload); assert.notDeepEqual(r.raw, old.raw); assert.equal(server.ups.get(old.upload).state, 'gone'); assert.ok(server.seen.slice(n).every(s => s.id === r.upload)); oneText(server)
++})
++test('the file changes between two tries of one part: that part does not go under the old key', async () => {
++    const plain = random(900), after = plain.slice(); after[250] ^= 1; let now = plain; const file = { size: 900, slice: (a, b) => new Blob([now.subarray(a, b)]) }, server = pretendServer({ trouble: (i, t) => i === 2 && t === 1 && now === plain ? (now = after, 'refuse') : null }), r = await upload({ file, server, keep: pretendKeep(), ...fast }).start(); good(server, r, after); assert.equal(server.ups.size, 2); oneText(server)
++})
++test('the addresses end: new ones are asked for once, for all; when the server has none, it fails, says why, and keeps what it has', async () => {
++    const plain = random(1500), trouble = (i, t) => i < 5 && t === 1 ? 'ended' : null, server = pretendServer({ trouble }); good(server, await upload({ file: new Blob([plain]), server, keep: pretendKeep(), ...fast }).start(), plain); assert.equal(server.ups.size, 1); assert.equal(server.asked, 1, 'five parts, one question')
++    const keep = pretendKeep(), none = pretendServer({ renews: false, trouble: i => i > 7 ? 'ended' : null }), u = upload({ file: new Blob([plain]), server: none, keep, ...fast }); await assert.rejects(u.start(), code('EADDRESS')); assert.equal(u.state().code, 'EADDRESS'); assert.ok(keep.kept.parts.some(p => p.receipt)); assert.ok(await keep.lock(), 'the lock is free')
++})
++test('the server threw the upload away: a new one, with a new key; a record of a day ago: the same', async () => {
++    const plain = random(900); let once = true; const server = pretendServer({ trouble: i => i === 4 && once ? (once = false, 'gone') : null }), r = await upload({ file: new Blob([plain]), server, keep: pretendKeep(), ...fast }).start(); good(server, r, plain); assert.equal(r.upload, 'up2'); assert.equal(new Set([...server.ups.keys()]).size, 2)
++    const keep = pretendKeep(), s2 = pretendServer({ slow: 3 }), a = upload({ file: new Blob([plain]), server: s2, keep, ...fast }), run = a.start(); await until(() => a.state().parts.includes('there'), 'one part'); a.pause(); await run; const late = pretendKeep(); late.kept = keep.kept; good(s2, await upload({ file: new Blob([plain]), server: s2, keep: late, now: () => Date.now() + 25 * 3600e3, ...fast }).start(), plain); assert.equal(s2.ups.size, 2)
++})
++test('the answer to the end is lost: asked again, and no second upload', async () => { const plain = random(500), server = pretendServer({ loseFinish: 2 }); good(server, await upload({ file: new Blob([plain]), server, keep: pretendKeep(), ...fast }).start(), plain); assert.equal(server.ups.size, 1) })
++test('stop: nothing moves, the server throws it away, and the key is gone from the device; also after a pause, and by a page that only finds the record', async () => {
++    for (const how of ['moving', 'paused', 'found']) { const plain = random(3000), keep = pretendKeep(), server = pretendServer({ slow: 3 }), u = upload({ file: new Blob([plain]), server, keep, ...fast }), run = u.start(); await until(() => u.state().parts.includes('there'), 'one part'); if (how !== 'moving') { u.pause(); await run } let k = keep, w = u; if (how === 'found') { k = pretendKeep(); k.kept = keep.kept; w = upload({ file: new Blob([plain]), server, keep: k, ...fast }) } await w.stop(); if (how === 'moving') assert.equal(await run, null); assert.equal(k.kept, null, how); assert.equal(server.ups.get('up1').state, 'gone'); assert.equal(w.state().phase, 'stopped'); assert.equal(server.most.now, 0) }
++})
++test('two tabs: the second one sends nothing and does not touch the record', async () => { const plain = random(2000), keep = pretendKeep(), server = pretendServer({ slow: 3 }), a = upload({ file: new Blob([plain]), server, keep, ...fast }), run = a.start(); await until(() => a.state().parts.includes('there'), 'one part'); const b = upload({ file: new Blob([plain]), server, keep, ...fast }); await assert.rejects(b.start(), code('EOTHERTAB')); await b.stop(); assert.ok(keep.kept); good(server, await run, plain); assert.equal(server.ups.size, 1) })
++test('what the engine says never holds the key, a sum, an address or a hash; a file that cannot be read any more has its own word', async () => {
++    const said = [], keep = pretendKeep(), plain = random(900), server = pretendServer(); await upload({ file: new Blob([plain]), server, keep, tell: s => said.push(s), ...fast }).start(); for (const s of said) { assert.deepEqual(Object.keys(s).sort(), ['code', 'moving', 'parts', 'phase', 'sent', 'speed', 'total']); assert.ok(s.parts.every(p => ['waits', 'moves', 'again', 'there'].includes(p))); assert.ok(s.sent <= s.total || !s.total); assert.ok([s.sent, s.speed, s.moving].every(Number.isFinite)) }
++    const u = upload({ file: { size: 900, slice: () => ({ arrayBuffer: async () => { throw new Error('NotReadable') } }) }, server, keep: pretendKeep(), ...fast }); await assert.rejects(u.start(), code('EFILE')); assert.equal(u.state().phase, 'failed')
++})
+diff --git a/website/assets/app/parts-upload.mjs b/website/assets/app/parts-upload.mjs
+new file mode 100644
+index 00000000..03029950
+--- /dev/null
++++ b/website/assets/app/parts-upload.mjs
+@@ -0,0 +1,89 @@
++/* parts-upload.mjs: one large upload that never starts again: start, pause, resume, stop, state (Issues__Send #852). No page uses it yet, and security reads it before one does.
++ *
++ *   const u = upload({ file, server, keep, tell })
++ *   await u.start()     a new upload, or the one that `keep` knows, when this is the same file. Gives { upload, raw } at the end, raw being the key for the link, and null when it was paused or stopped
++ *   u.pause(), u.resume(), await u.stop()          resume() gives what start() gives
++ *   u.state()           { phase, sent, total, speed, moving, parts, code }; tell(state) is called when it changes. Never a key, an address or a sum in it
++ *     phase: 'ready' | 'checking' | 'running' | 'waiting' (nothing moves, and it tries again by itself) | 'finishing' | 'paused' | 'stopped' | 'done' | 'failed'
++ *     parts: for each one 'waits' | 'moves' | 'again' | 'there'
++ *
++ * server, five functions, so that the engine knows no address of Send:
++ *   begin({ size }) -> { upload, part, addresses }     put(address, bytes, { signal, onBytes }) -> receipt     renew(upload) -> addresses
++ *   finish(upload, receipts), and a second time for the same upload is well too: its answer can be lost               cancel(upload)
++ *   An error with code 'EADDRESS' means that the address has ended; 'EGONE' that the server has thrown the upload away. Any other is tried again
++ * keep: read() -> record or null, write(record), forget(), lock() -> a function that lets go, or null when another tab has it. One record, on this device only.
++ *   THE RECORD HOLDS THE KEY AND THE SUMS (parts-gcm.mjs says why a sum is as secret as the key). It goes at the end, on stop, and after a day.
++ *
++ * The rule that everything here serves: under one key and one IV a part is encrypted from one text only. So the hash of a part is written down before its first byte leaves,
++ * and every time a part is read again it has to have that hash. If not, the file has changed: nothing of it is encrypted under that key, and a new upload begins with a new one. */
++import { partSealer } from './parts-gcm.mjs'
++const DAY = 24 * 3600e3, fault = (code, words) => Object.assign(new Error(words), { code }), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
++const hash = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b))
++
++export function upload({ file, server, keep, tell = () => {}, atOnce = 5, stuck = 45e3, tries = 6, pause = 1000, round = 30e3, now = Date.now }) {
++    let phase = 'ready', code = null, rec = null, sealer = null, going = null, letGo = null, run = null, base = 0, since = 0; const moving = new Map(), again = new Set()
++    const there = i => !!rec?.parts[i]?.receipt, sizeAt = i => Math.min(rec.part, sealer.total - i * rec.part), arrived = () => rec && sealer ? rec.parts.reduce((n, p, i) => n + (p.receipt ? sizeAt(i) : 0), 0) : 0
++    const state = () => { const sent = arrived() + [...moving.values()].reduce((a, b) => a + b, 0), t = (now() - since) / 1000; return { phase, code, sent, total: sealer?.total ?? 0, moving: moving.size, speed: phase === 'running' && t > 0 ? Math.max(0, (sent - base) / t) : 0, parts: rec && sealer ? rec.parts.map((_, i) => there(i) ? 'there' : moving.has(i) ? 'moves' : again.has(i) ? 'again' : 'waits') : [] } }
++    let asked = false          // the person pressed pause or stop. The run that goes on has to end, and from here on it says nothing about the state
++    const to = (p, c = null) => { if (asked && !['paused', 'stopped'].includes(p)) return; phase = p; code = c; tell(state()) }
++    const halt = s => { if (s.aborted) throw fault('EHALT', 'paused or stopped') }
++    const sleep = (ms, s) => new Promise(ok => { const t = setTimeout(done, ms); function done() { clearTimeout(t); s.removeEventListener('abort', done); ok() } s.addEventListener('abort', done); if (s.aborted) done() })
++    let writing = Promise.resolve(); const write = () => writing = writing.catch(() => {}).then(() => keep.write(rec))          // one after the other, so that an older record never lies over a newer one
++    const read = async i => { const { from, to: end } = sealer.reads(i); try { return new Uint8Array(await file.slice(from, end).arrayBuffer()) } catch { throw fault('EFILE', 'this file cannot be read any more: choose it again') } }
++
++    async function fresh(s) {
++        const { upload: id, part, addresses } = await server.begin({ size: 12 + file.size + 16 }); const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12))
++        try { sealer = await partSealer(raw, iv, { size: file.size, part }); if (addresses?.length !== sealer.parts) throw fault('EPROTOCOL', 'the server did not give an address for each part'); rec = { v: 1, at: now(), size: file.size, upload: id, part, addresses, raw, iv, parts: Array.from({ length: sealer.parts }, () => ({})) }; await write() } catch (e) { rec = null; await server.cancel(id).catch(() => {}); throw e }
++        halt(s)
++    }
++    async function drop() { const id = rec?.upload; rec = null; sealer = null; await writing.catch(() => {}); await keep.forget(); if (id !== undefined) await server.cancel(id).catch(() => {}) }
++    /** The upload that this device knows, if it is young and every part that was ever encrypted still has the same bytes. All of them are looked at before anything is encrypted. */
++    async function known(s) {
++        rec = rec ?? await keep.read(); if (!rec) return false
++        to('checking'); if (rec.v !== 1 || rec.size !== file.size || !(now() - rec.at < DAY)) { await drop(); return false }
++        sealer = await partSealer(rec.raw, rec.iv, { size: rec.size, part: rec.part }); for (let i = 0; i < rec.parts.length; i++) if (rec.parts[i].hash) { halt(s); if (!same(await hash(await read(i)), rec.parts[i].hash)) { await drop(); return false } }
++        return true
++    }
++    async function seal(i) {
++        const bytes = await read(i), h = await hash(bytes), p = rec.parts[i]; if (p.hash && !same(h, p.hash)) throw fault('ECHANGED', 'the file has changed')
++        const made = await sealer.seal(i, bytes); if (!p.hash) { p.hash = h; p.sum = made.sum; await write() } return made.bytes
++    }
++    let renewing = null; const renew = () => renewing ??= (async () => { try { const a = await server.renew(rec.upload); if (a?.length !== rec.parts.length) throw fault('EADDRESS', 'no new addresses'); rec.addresses = a; await write() } catch (e) { throw e.code === 'EGONE' ? e : fault('EADDRESS', 'the addresses have ended, and the server gave no new ones') } finally { renewing = null } })()
++    async function put(i, bytes, s) {
++        const one = new AbortController(), stop = () => one.abort(); let t, last = 0; const alive = () => { clearTimeout(t); t = setTimeout(stop, stuck) }; s.addEventListener('abort', stop); moving.set(i, 0); again.delete(i); alive(); to('running')
++        try { return await new Promise((ok, no) => { one.signal.addEventListener('abort', () => no(fault('ESTUCK', 'this part did not move'))); server.put(rec.addresses[i], bytes, { signal: one.signal, onBytes: n => { if (one.signal.aborted) return; if (n > last) { last = n; alive() } moving.set(i, Math.min(n, bytes.length)); tell(state()) } }).then(ok, no) }) }
++        finally { clearTimeout(t); one.abort(); s.removeEventListener('abort', stop); moving.delete(i) }
++    }
++    async function send(i, s) {
++        for (let n = 1, renewed = 0; ; n++) {
++            halt(s); let bytes = await seal(i); if (sealer.waits(i)) { for (let k = 0; k < rec.parts.length; k++) if (!rec.parts[k].sum) await seal(k); const end = sealer.end(i, rec.parts.map(p => p.sum)), all = new Uint8Array(bytes.length + end.length); all.set(bytes); all.set(end, bytes.length); bytes = all }
++            halt(s); const at = rec.addresses
++            try { const receipt = await put(i, bytes, s); if (!receipt) throw fault('EPROTOCOL', 'no receipt'); rec.parts[i].receipt = receipt; await write(); to('running'); return }
++            catch (e) {
++                halt(s); if (['ECHANGED', 'EGONE'].includes(e.code)) throw e
++                if (e.code === 'EADDRESS') { if (renewed++ > 2) throw e; if (rec.addresses === at) await renew(); n--; continue }
++                again.add(i); to(moving.size ? 'running' : 'waiting', e.code ?? 'ENETWORK'); await sleep(n % tries ? pause * 2 ** (n % tries - 1) : round, s)
++            }
++        }
++    }
++    async function all(s) {
++        const lanes = async list => { let next = 0, bad = null; await Promise.all(Array.from({ length: Math.min(atOnce, list.length) }, async () => { while (next < list.length && !bad) try { await send(list[next++], s) } catch (e) { bad ??= e; going.abort() } })); if (bad) throw bad }
++        const left = rec.parts.map((_, i) => i).filter(i => !there(i)); base = arrived(); since = now(); to('running'); await lanes(left.filter(i => !sealer.waits(i))); await lanes(left.filter(i => sealer.waits(i)))
++        halt(s); to('finishing'); const id = rec.upload; for (let n = 1; ; n++) try { await server.finish(id, rec.parts.map(p => p.receipt)); break } catch (e) { halt(s); if (e.code === 'EGONE' || n >= tries) throw e; await sleep(pause * 2 ** (n - 1), s); halt(s) }; halt(s)
++        const raw = rec.raw; await writing.catch(() => {}); await keep.forget(); to('done'); return { upload: id, raw }
++    }
++    async function go() {
++        try {
++            letGo ??= await keep.lock(); if (!letGo) throw fault('EOTHERTAB', 'another tab sends this file')
++            for (let turn = 0; ; turn++) {
++                const s = (going = new AbortController()).signal; if (asked) return null
++                try { if (!await known(s)) { halt(s); await fresh(s) } return await all(s) }
++                catch (e) { if (asked) return null; if (!['ECHANGED', 'EGONE'].includes(e.code) || turn >= 2) throw e; await drop() }
++            }
++        } catch (e) { to('failed', e.code ?? 'ENETWORK'); throw e }
++        finally { if (['done', 'failed'].includes(phase)) { letGo?.(); letGo = null } }
++    }
++    const begin = () => { if (run && !['paused', 'failed'].includes(phase)) return run; const before = run; phase = 'checking'; code = null; tell(state()); return run = (async () => { await before?.catch(() => {}); asked = false; return go() })() }
++    return { state, start: begin, resume: begin, pause() { if (!['checking', 'running', 'waiting'].includes(phase)) return; asked = true; to('paused'); going?.abort() },
++        async stop() { if (phase === 'done') return; asked = true; to('stopped'); going?.abort(); await run?.catch(() => {}); letGo ??= await keep.lock(); if (!letGo) return; rec ??= await keep.read(); await drop(); letGo?.(); letGo = null; to('stopped') } }
++}
+-- 
+2.43.0
+
