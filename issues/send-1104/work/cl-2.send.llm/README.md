@@ -24,7 +24,9 @@ I am no lawyer, and I cannot say if this forbids a birthday song. A song for a b
 - The words, typed or proposed. What was proposed can be changed, and it never writes over what one typed in the meantime
 - **The price before the press,** and the sum after it. If a connection breaks, the sum says "at least"
 - **The tries under each other,** each with its sound, its words and its price. One is chosen
-- **What goes along:** that one song. In a real one the words are heard, so they go along too. **What stays:** the other tries, the written words, whom one named, and the cost
+- **What goes along:** that one song. In a real one the words are heard, so they go along too, with each name in them. **What stays:** the other tries, the text of the words, and the cost
+- **One try at a time is with Send.** Making or choosing another one leaves it connected. A second one waits until the first is sent or its window is closed
+- **Leaving the page asks,** while a song is made or when one is neither saved nor sent
 
 ## How large may it be?
 | The song | The picture that holds it |
@@ -44,9 +46,13 @@ Both opened and played. If a chat app passes on a picture of 3.7 MB whole was no
 | [test_song.cjs](test_song.cjs) | The tests |
 
 ## Checked
-- 9 of 9 in Chromium, with the built pages of Send from tree 848220a7, and axe, light at 360 wide and dark at 1200
-- 19 guards were taken out one by one, after the unchanged copy had passed. The first round found 18, and the tests were made better for the last one. Now each is found
+- 13 of 13 in Chromium, with the built pages of Send from tree 848220a7, and axe, light at 360 wide and dark at 1200
+- 30 guards were taken out one by one, after the unchanged copy had passed. In each of two rounds one was not found, and the tests were made better for it. Now each is found
 - Our page asked nobody for anything, and no word of the song was in what a page tried to ask of another address
+
+**Repaired after [the look of cl-2.send.openrouter](https://github.com/SovereignWebsite/Issues__Send/pull/1244):** the page said that the name stays, and the proposed words sing it; a new try cut the window of Send off; a try could show the wrong kind; leaving asked nothing.
+
+**To find out with the first real song:** if its file carries the words or the request inside. Then "the written words stay" would not be true.
 
 **Not checked:** a real song (the made-up one is a WAV, a real one an MP3; `/take/` takes both by its code), Safari, Firefox, a phone, a chat app, the live site. **The live `/take/` takes films only.** Sounds come with the next version of Send.
 
