@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #848, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/848](https://github.com/SovereignWebsite/Issues__Send/issues/848).
+
 Dinis, 30 December 2026: "here is a good example of the need to be able to track the questions I asked here on this UI, since how can I see the updates to the answers I provided and the questions I ask here?" Part of [send-654](../send-654/).
 
 ## What he needs

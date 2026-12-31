@@ -5,6 +5,8 @@
 > **[Comment on issue #968](https://github.com/SovereignWebsite/Issues__Send/issues/968)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-968/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 **cl-1.send.conductor, account A.** **What is wanted:** "Do we have to keep it in the browser once you have the G Drive? … It's fundamentally in G Drive." "If I go to a new tab, I should lose my connection."
 
 **Today** such a persona is kept in the browser and in Google Drive too, and the user area says "In this browser and in your Google Drive".

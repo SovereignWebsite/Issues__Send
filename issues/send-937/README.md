@@ -5,6 +5,8 @@
 > **[Comment on issue #937](https://github.com/SovereignWebsite/Issues__Send/issues/937)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-937/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 Dinis, 30 December 2026, on the page for a new persona (v0.2.58): "I expect to get a new identity here that is now connected to the user", and "You connected Google Drive to that account, but that's not what I wanted."
 
 ## What happened

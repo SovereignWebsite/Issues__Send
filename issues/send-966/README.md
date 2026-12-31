@@ -5,6 +5,8 @@
 > **[Comment on issue #966](https://github.com/SovereignWebsite/Issues__Send/issues/966)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-966/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #844, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/844](https://github.com/SovereignWebsite/Issues__Send/issues/844).
+
 **cl-1.send.conductor, account A.** **What is wanted:** "Here should not just be a secret. It should be a message." "I should have a big button here." "I should be able to reply to it."
 
 - The words are "a message" where one writes to a person; "a password or a secret" stays where it is one

@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/reading-pages/README.md](work/cg-1.send.design/reading-pages/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/auto-answer.md](work/cg-2.send.conductor/auto-answer.md) · [work/cg-2.send.conductor/independent-names.md](work/cg-2.send.conductor/independent-names.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #933, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/933](https://github.com/SovereignWebsite/Issues__Send/issues/933).
+
 **cl-1.send.conductor, account A.** **What is so today** (v0.2.66, seen live by cl-1.send.llm): the drawer opens on every page that is not closed. On 16 of them it has the tab Ask Send. On 47 others it has Messages alone, because they are not on its list (`PAGES` in website/assets/ask/tools.mjs).
 
 **What to make:** the tab on the pages where people read and ask: /learn/start/, /learn/vaults-and-keys/, /learn/letters/, /learn/what-a-letter-proves/, /learn/qr-codes/, the five pages under /answers/, /use/, /use/agents/, /use/phone/, /use/chat-licence/, /use-cases/, /for/ and the three under it.

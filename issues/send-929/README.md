@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/accent/README.md](work/cg-1.send.design/accent/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #887, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/887](https://github.com/SovereignWebsite/Issues__Send/issues/887).
+
 Part of [send-887](../send-887/) and [send-581](../send-581/). Also relevant to the card maker in [send-525](../send-525/). This is separate from the way back to the field in [send-919](../send-919/) and [send-925](../send-925/).
 
 ## Reproduce

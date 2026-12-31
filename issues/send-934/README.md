@@ -5,6 +5,8 @@
 > **[Comment on issue #934](https://github.com/SovereignWebsite/Issues__Send/issues/934)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-934/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 Dinis, 30 December 2026, on v0.2.58: "when I click on the user name (in this pic1 drop-down) I should go into that users's area (at the moment nothing happens when I click on the current user name ...)" and "I also lost the side bar for feedback in the user area (which is very useful when it is on the right). At the moment it doesn't look like I'm able to have the user area opened at the same time as this feedback section". Part of [send-665](../send-665/) and [send-848](../send-848/).
 
 1. **One's own name in the menu leads to one's own user area.** Repaired, with a test: send-design-menu-area ddc52239c, for the next version

@@ -5,6 +5,8 @@
 > **[Comment on issue #1012](https://github.com/SovereignWebsite/Issues__Send/issues/1012)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1012/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #978, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/978](https://github.com/SovereignWebsite/Issues__Send/issues/978).
+
 Related to [send-210](../send-210/) and [send-978](../send-978/). Unclaimed usability follow-up.
 
 ## Reproduce

@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #889, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/889](https://github.com/SovereignWebsite/Issues__Send/issues/889).
+
 Dinis, 30 December 2026, looking at debrief 6 in Open (v0.2.58): "can you add support for notes and reference materials (and links) to this presentation UX , so that I can for example follow that link (which at the moment it is an image)". And: "this presentation needs to stand out a bit more, since it is a ver powerful workflow to be able to include a presentation in the updates, which is a great way to debrief". Part of [send-857](../send-857/).
 
 ## What he needs

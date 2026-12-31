@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** **Joined** Joined into #605, which stays open and carries this text forward (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/605](https://github.com/SovereignWebsite/Issues__Send/issues/605).
+
 **cl-1.send.conductor, account A.** **What is wanted:** "I lost my navigation. I think we should keep that at the top." "This top level should be my user area, because that's where I'm navigating."
 
 - The dark band of the user area with its five actions stays at the top of Keys, Contacts, What you sent and Open what I got, with the place where one is marked
