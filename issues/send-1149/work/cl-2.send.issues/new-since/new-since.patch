@@ -1,0 +1,202 @@
+diff --git a/tests/test_issues.mjs b/tests/test_issues.mjs
+index 222785af..51bc5189 100644
+--- a/tests/test_issues.mjs
++++ b/tests/test_issues.mjs
+@@ -28,7 +28,7 @@ describe('Issues in Admin', { concurrency: 3 }, () => {
+ 
+     test('the open ones first, the newest at the top; each button has its number and shows those; it reads two files and says from when they are', async () => {
+         const v = await open(), { page } = v; await page.waitForSelector('.a-row'); assert.deepEqual(await seen(page), [30, 5, 4, 3, 1]); assert.deepEqual(v.read.sort(), ['GET graph.json', 'GET issues.json'])
+-        assert.match(await page.innerText('.a-from'), /^From sovereignwebsite\.github\.io, not signed yet\. Later changes are on GitHub\. When you open an issue, this page asks GitHub for its comments: GitHub then sees your address and which issue\.$/); assert.deepEqual(v.asked, [], 'GitHub is not asked before an issue is open'); assert.match(await page.innerText('#i-line'), /^5 open, 1 marked for you\. As of \d+ \w+ at \d\d:\d\d UTC$/); assert.equal(await page.locator('.a-old').count(), 0)
++        assert.match(await page.innerText('.a-from'), /^From sovereignwebsite\.github\.io, not signed yet\. Later changes are on GitHub\. When you open an issue, this page asks GitHub for its comments: GitHub then sees your address and which issue\. This browser keeps which issues were here when you looked last, and sends that to nobody\.$/); assert.deepEqual(v.asked, [], 'GitHub is not asked before an issue is open'); assert.match(await page.innerText('#i-line'), /^5 open, 1 marked for you\. As of \d+ \w+ at \d\d:\d\d UTC$/); assert.equal(await page.locator('.a-old').count(), 0)
+         for (const [name, want] of [['Marked for you 1', [4]], ['Ready 1', [3]], ['Next 1', [3]], ['Closed 1', [2]], ['All 6', [30, 5, 4, 3, 2, 1]], ['Open 5', [30, 5, 4, 3, 1]]]) { await press(page, name); assert.deepEqual(await seen(page), want, name); assert.equal(await page.getByRole('button', { name, exact: true }).getAttribute('aria-pressed'), 'true') }
+         assert.equal(await page.locator('.a-choice').first().locator('[aria-pressed=true]').count(), 1); assert.deepEqual(v.faults, []); await v.context.close()
+     })
+@@ -73,6 +73,27 @@ describe('Issues in Admin', { concurrency: 3 }, () => {
+         for (const [talk, words] of [[403, /60 questions an hour, and they are used up for now/], [429, /used up for now/], [500, /GitHub did not answer/], [{}, /GitHub did not answer/]]) { const v = await open('/admin/issues/?issue=3', { talk }), { page } = v; await page.waitForSelector('.i-comments a'); assert.match(await page.innerText('.i-comments'), words, String(talk)); assert.deepEqual(await page.$$eval('.i-comments a', a => a.map(x => [x.href, x.rel])), [[HUB + 3, 'noreferrer']]); assert.match(await page.innerText('#i-one h2'), /A made-up leaf/); await v.context.close() }
+         const v = await open('/admin/issues/?issue=3'); await v.page.waitForFunction(() => /Comments: none/.test(document.querySelector('.i-comments').textContent)); await v.context.close()
+     })
++    const KEPT = 'send.sgit.ai.issues-looked', kept = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEPT)
++    const later = () => { const all = files()['issues.json']; for (const i of all.issues) if (i.number === 1) i.status = 'closed'; else if (i.number === 2) i.status = 'open'; all.issues.push(issue(31, 'Came after')); return all }
++    const answers = (v, all) => v.context.route(AT + 'issues.json', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(all) }))
++    test('new since you looked: not at the first visit; then what came, what was closed and what is open again, also after a reload, until one says that one has seen them', async () => {
++        const v = await open(), { page } = v, news = n => page.getByRole('button', { name: `New since you looked ${n}`, exact: true }); await page.waitForSelector('.a-row'); assert.equal(await page.getByRole('button', { name: /^New since/ }).count(), 0)
++        const first = await kept(page); assert.deepEqual(Object.keys(first), ['at', 'open', 'closed']); assert.deepEqual([first.open.sort((a, b) => a - b), first.closed], [[1, 3, 4, 5, 30], [2]])
++        await page.reload(); await news(0).click(); assert.match(await page.innerText('#i-rows'), /^You looked just now\.\s+Nothing is new since then\.$/); assert.equal(await page.getByRole('button', { name: 'I have seen them' }).count(), 0)
++        await page.evaluate(k => { const x = JSON.parse(localStorage.getItem(k)); x.at = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 19) + 'Z'; localStorage.setItem(k, JSON.stringify(x)) }, KEPT); await answers(v, later())
++        for (const again of [1, 2]) { await page.reload(); await news(3).click(); assert.deepEqual(await seen(page), [31, 2, 1], `load ${again}`) }
++        assert.match(await page.innerText('#i-rows'), /^You looked 3 hours ago\.\s+I have seen them/); assert.deepEqual(await page.$$eval('.a-tag-news', a => a.map(x => x.textContent)), ['New', 'Open again', 'Closed since']); await look(page, 'issues-new-since')
++        for (const width of [320, 390]) { await page.setViewportSize({ width, height: 844 }); await look(page, `issues-new-since-${width}`); for (const size of ['100%', '200%']) { await page.evaluate(x => { document.documentElement.style.fontSize = x }, size); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, `${width} ${size}`) } await page.evaluate(() => { document.documentElement.style.fontSize = '' }) } await page.setViewportSize({ width: 1280, height: 900 })
++        await page.selectOption('#i-how', 'map'); assert.ok((await seen(page)).includes(31)); assert.ok(await page.getByRole('button', { name: 'I have seen them' }).isVisible()); await page.selectOption('#i-how', 'list')
++        await press(page, 'I have seen them'); await news(0).waitFor(); assert.equal(await page.locator('.a-tag-news').count(), 0); assert.deepEqual(await seen(page), [31, 30, 5, 4, 3, 2]); assert.equal(await page.evaluate(() => document.activeElement.id), 'i-find'); await page.reload(); await news(0).waitFor()
++        assert.ok(!v.sent.some(x => x.includes(first.at) || x.includes('issues-looked')), 'nothing of it is sent'); const keys = await v.context.newPage(); await go(keys, '/keys/'); await keys.click('#browser-notes > summary'); await keys.waitForFunction(() => /Which issues you saw last in Admin/.test(document.querySelector('#browser-notes').innerText), null, { timeout: WAIT })
++        assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('what was kept in another form is not used, and a browser that keeps nothing shows the issues all the same', async () => {
++        for (const bad of ['no json', '{}', '{"at":"now","open":[],"closed":[]}', '{"at":"2026-12-31T10:00:00Z","open":["<b>"],"closed":[]}']) { const v = await visitorWith(k => localStorage.setItem(k[0], k[1]), [KEPT, bad]); assert.equal(await v.page.getByRole('button', { name: /^New since/ }).count(), 0, bad); assert.equal((await kept(v.page)).open.length, 5); await v.context.close() }
++        const v = await visitorWith(() => { Storage.prototype.getItem = Storage.prototype.setItem = () => { throw new Error('no storage') } }); assert.deepEqual(await seen(v.page), [30, 5, 4, 3, 1]); assert.equal(await v.page.getByRole('button', { name: /^New since/ }).count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    async function visitorWith(before, arg) { const v = await open('/about/'); await v.context.addInitScript(before, arg); await go(v.page, '/admin/issues/'); await v.page.waitForSelector('.a-row'); return v }
+     test('data older than a day is said at the top, in the colour of a warning; and on a phone the first issue is seen without scrolling', async () => {
+         const v = await open('/admin/issues/', { from: new Date(Date.now() - 2 * 86400000), viewport: { width: 390, height: 844 } }), { page } = v; await page.waitForSelector('.a-row'); assert.match(await page.innerText('#i-line .a-old'), /^It can be old: as of /)
+         const y = await page.locator('.a-row').first().evaluate(e => e.getBoundingClientRect().top); assert.ok(y < 560, `the first issue begins at ${y}`); await v.context.close()
+diff --git a/website/assets/admin.css b/website/assets/admin.css
+index 82e7cc8d..5f5227b8 100644
+--- a/website/assets/admin.css
++++ b/website/assets/admin.css
+@@ -31,7 +31,7 @@
+ .a-rows{background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;overflow:hidden}.a-rows>li+li{border-top:1px solid var(--sg-border)}.a-rows ul{margin-left:14px;border-left:2px solid var(--sg-border)}
+ .a-row{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:2px 8px;padding:10px 14px;color:var(--sg-text);text-decoration:none;overflow-wrap:anywhere}.a-row:hover,.a-row[aria-current]{background:var(--sg-tint)}.a-row[aria-current]{box-shadow:inset 4px 0 var(--sg-accent)}
+ .a-row b{color:var(--sg-text-heading);font-weight:600}.a-row small{grid-column:2}.a-row>span{color:var(--sg-text-muted)}.a-over b{color:var(--sg-text-muted);font-weight:400}
+-.a-tag{display:inline-block;margin:2px 6px 0 0;padding:0 8px;border:1px solid var(--sg-control-border);border-radius:7px;font-size:.88rem;color:var(--sg-text)}.a-tag-you{border-color:var(--sg-warn);color:var(--sg-warn);font-weight:650}.a-tag-ready{background:var(--sg-tint);border-color:var(--sg-accent)}
++.a-tag{display:inline-block;margin:2px 6px 0 0;padding:0 8px;border:1px solid var(--sg-control-border);border-radius:7px;font-size:.88rem;color:var(--sg-text)}.a-tag-you{border-color:var(--sg-warn);color:var(--sg-warn);font-weight:650}.a-tag-news{border-color:var(--sg-accent);font-weight:650}.i-since{padding-bottom:10px}.a-tag-ready{background:var(--sg-tint);border-color:var(--sg-accent)}
+ @media(max-width:899px){.a-both>:first-child{display:none}}
+ @media(min-width:900px){.a-in .a-head{grid-template-columns:minmax(0,1fr) minmax(0,26rem);align-items:end}.a-choice{flex-wrap:wrap}.a-both{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.a-both .a-one{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow:auto}.a-back{display:none}}
+ .a-one{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:18px;overflow-wrap:anywhere;scroll-margin-top:80px}.a-one[hidden]{display:none}.a-one:focus{outline:none}.a-one h2,.a-one h3{margin:0}.a-page .a-one h2{display:block;font-size:1.3rem}.a-one h3{font-size:1.02rem}.a-one li a{display:inline-block;padding:4px 0}.a-back,.a-more{justify-self:start}
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 12fd9da4..1fa027ae 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -130,6 +130,7 @@ function browserNotes(counted, identity, tabOnly) {
+         ['send.sgit.ai.feedback-on', 'Messages is set up'],
+         ['send.sgit.ai.messages-look', 'Messages beside the page: open or closed, and its width'],
+         ['send.sgit.ai.answered', 'Questions in Admin that were answered from here'],
++        ['send.sgit.ai.issues-looked', 'Which issues you saw last in Admin'],
+         ['send.sgit.ai.recorder', 'The timeline in Admin records'],
+         ['send.secret.done', 'Step to count after making or opening a secret'],
+         ['sg.obs.off', 'Pause for counting visits'],
+diff --git a/website/assets/app/issues.js b/website/assets/app/issues.js
+index f2274133..19af8a4a 100644
+--- a/website/assets/app/issues.js
++++ b/website/assets/app/issues.js
+@@ -4,7 +4,8 @@
+  * And it asks GitHub for the comments of the one that is open, with no token: GitHub allows 60 such requests an hour for each address. Nothing is copied, so what somebody deletes there is gone here too.
+  * A comment can be by anybody with an account at GitHub. So the name in its first line is only what it says, and the text is shown as it was written: no markdown, no link, no picture (cl-1.security.semgrep, 31 December 2026).
+  * Whoever can write to that place can change them, and they are not signed. So, as in admin.js: what comes from there is text and never markup, each file has the form that FORMS says or is refused whole,
+- * and an address is made here from the number and never taken from a file. Nothing is kept, and what one searches for stays on the page. */
++ * and an address is made here from the number and never taken from a file. What one searches for stays on the page.
++ * One thing is kept in this browser: the numbers of the issues that were there when somebody looked last, open and closed apart, and when that was. So it can say what is new since then (#1149). It is never sent. */
+ import { el, words, list, has, time, read, ago, asOf, choice, lost } from './admin-parts.js'
+ const AT = 'https://sovereignwebsite.github.io/Issues__Send/', HUB = 'https://github.com/SovereignWebsite/Issues__Send/issues/'
+ const $ = s => document.querySelector(s), box = $('#issues')
+@@ -13,7 +14,8 @@ const SHORT = words(400), number = x => Number.isInteger(x) && x > 0 && x < 1000
+ const FORMS = {
+     issues: has({ issues: list(has({ number, title: SHORT, status: SHORT, waiting_for: x => x === null || SHORT(x), labels: list(SHORT, 60), source: SHORT }), 20000) }),
+     graph: has({ edges: list(has({ from: SHORT, verb: SHORT, to: SHORT }), 100000) }),
+-    one: has({ description: x => x === undefined || words(5000)(x) })
++    one: has({ description: x => x === undefined || words(5000)(x) }),
++    looked: has({ at: time, open: list(number, 20000), closed: list(number, 20000) })
+ }
+ const COMMENTS = 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/', MOST = 100, FIRST = 5, asked = new Map()
+ const COMMENT = has({ body: x => typeof x === 'string' && x.length <= 65536, created_at: time, user: has({ login: x => typeof x === 'string' && /^[A-Za-z0-9-]{1,39}$/.test(x) }) })
+@@ -22,11 +24,23 @@ const COMMENT = has({ body: x => typeof x === 'string' && x.length <= 65536, cre
+ const said = s => s.replace(/\r\n?/g, '\n').replace(/\s*-{3,}\s*_Generated by \[Claude Code\]\([^)\s]*\)_\s*$/, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '\ufffd')
+     .replace(/!\[([^\]\n]{0,200})\]\([^()\s]{1,2000}\)/g, '(picture: $1)').replace(/\[([^\]\n]{1,300})\]\([^()\s]{1,2000}\)/g, '$1').replace(/(?<!\w)\*\*(?=\S)([^*\n]{0,499}[^*\s])\*\*/g, '$1').replace(/^#{1,6} +/gm, '').trim()
+ const speaks = s => /\b(c[lg]-\d{1,2}(\.[a-z0-9-]{1,30}){1,4})(@dinis)?\b/i.exec(s.trim().split('\n', 3).join('\n').slice(0, 300))?.[1]
+-const WHICH = [['you', 'Marked for you', i => i.open && i.you], ['open', 'Open', i => i.open], ['ready', 'Ready', i => i.open && i.ready], ['next', 'Next', i => i.open && i.next], ['shut', 'Closed', i => !i.open], ['all', 'All', () => true]]
++const WHICH = [['since', 'New since you looked', i => i.news], ['you', 'Marked for you', i => i.open && i.you], ['open', 'Open', i => i.open], ['ready', 'Ready', i => i.open && i.ready], ['next', 'Next', i => i.open && i.next], ['shut', 'Closed', i => !i.open], ['all', 'All', () => true]]
+ const HOW = [['list', 'Newest first'], ['map', 'By what it belongs to']], ALL = new Map(); let which = 'open', how = 'list', shown = 0
+ const AHEAD = { blocks: 'Has to come before', affects: 'Affects', 'found-in': 'Found in', 'worked-around-by': 'Worked around by', 'closed-following': 'Closed following' }
+ const BACK = { blocks: 'Waits for', affects: 'Affected by', 'found-in': 'Found here', 'worked-around-by': 'Works around', 'closed-following': 'Closed after this' }
+ 
++const LOOKED = 'send.sgit.ai.issues-looked'; let looked = null          // what was there at the last look; null when there was none, or the browser keeps nothing
++const last = () => { try { const x = JSON.parse(localStorage.getItem(LOOKED)); return FORMS.looked(x) ? x : null } catch { return null } }
++/** Keeps what is there now as the last look. Only at the first visit, and when somebody presses "I have seen them": so nothing is missed because the page was loaded again. */
++function look() {
++    const of = open => [...ALL.values()].filter(i => i.open === open).map(i => i.number), now = { at: new Date().toISOString().slice(0, 19) + 'Z', open: of(true), closed: of(false) }
++    try { localStorage.setItem(LOOKED, JSON.stringify(now)) } catch { /* it keeps nothing: then there is no such list */ }
++}
++/** What happened to each issue since the last look: 'New', 'Closed since' or 'Open again'. */
++function compare() {
++    const open = new Set(looked?.open), closed = new Set(looked?.closed)
++    for (const i of ALL.values()) i.news = !looked ? '' : !open.has(i.number) && !closed.has(i.number) ? 'New' : i.open && !open.has(i.number) ? 'Open again' : !i.open && !closed.has(i.number) ? 'Closed since' : ''
++}
+ function take(issues, edges) {
+     ALL.clear(); const num = id => Number(/^send-(\d{1,6})$/.exec(id)?.[1]) || 0
+     for (const i of issues) ALL.set(i.number, { number: i.number, title: i.title, open: i.status !== 'closed', waits: i.waiting_for || '', you: !!i.waiting_for || i.labels.some(l => l.startsWith('dinis:')), ready: i.labels.includes('ready'), next: i.labels.includes('next'), security: i.labels.includes('security'), folder: i.source === 'folder', text: `${i.number} ${i.title} ${i.labels.join(' ')}`.toLowerCase(), parent: 0, kids: [], ahead: [], back: [] })
+@@ -36,21 +50,22 @@ function take(issues, edges) {
+     }
+ }
+ const tag = (text, kind) => el('span', { className: 'a-tag' + (kind ? ' a-tag-' + kind : '') }, text)
+-const tags = i => [i.open && i.you && tag(i.waits ? `Waits for ${i.waits}` : 'Marked for you', 'you'), i.open && i.ready && tag('Ready', 'ready'), i.open && i.next && tag('Next'), i.security && tag('Security'), !i.open && tag('Closed')].filter(Boolean)
++const tags = i => [i.news && tag(i.news, 'news'), i.open && i.you && tag(i.waits ? `Waits for ${i.waits}` : 'Marked for you', 'you'), i.open && i.ready && tag('Ready', 'ready'), i.open && i.next && tag('Next'), i.security && tag('Security'), !i.open && i.news !== 'Closed since' && tag('Closed')].filter(Boolean)
+ const row = i => el('a', { className: i.open ? 'a-row' : 'a-row a-over', href: '?issue=' + i.number, 'aria-current': i.number === shown && 'true' }, el('span', {}, String(i.number)), el('b', {}, i.title), tags(i).length ? el('small', {}, tags(i)) : null)
+ const link = n => { const i = ALL.get(n); return el('a', { href: '?issue=' + n }, `${n}: ${i.title}${i.open ? '' : ' (closed)'}`) }
+ 
+ function rows() {
+     const typed = $('#i-find').value.trim().toLowerCase().replace(/^\D(?=\d+$)/, '').split(/\s+/).filter(Boolean), keep = WHICH.find(w => w[0] === which)[2], one = typed.length === 1 && /^\d+$/.test(typed[0])
+     // A number finds its issue in every list, also a closed one
+-    const hits = [...ALL.values()].filter(i => one ? String(i.number).startsWith(typed[0]) || i.title.includes(typed[0]) : keep(i) && typed.every(w => i.text.includes(w))).sort((a, b) => b.number - a.number), out = $('#i-rows')
++    const hits = [...ALL.values()].filter(i => one ? String(i.number).startsWith(typed[0]) || i.title.includes(typed[0]) : keep(i) && typed.every(w => i.text.includes(w))).sort((a, b) => b.number - a.number)
++    const seen = which === 'since' && !one && el('p', { className: 'i-since' }, 'You looked ', ago(new Date(looked.at)), '. ', many('since') ? el('button', { type: 'button', className: 'a-more', onclick: () => { look(); looked = last(); compare(); which = 'open'; draw(); $('#i-find').focus() } }, 'I have seen them') : null), put = (...kids) => $('#i-rows').replaceChildren(...[seen, ...kids].filter(Boolean))
+     $('#i-count').textContent = hits.length === 1 ? '1 issue' : `${hits.length} issues`
+-    if (!hits.length) return out.replaceChildren(el('p', {}, 'None fits. Take away a word, or press All.'))
+-    if (how === 'list') return out.replaceChildren(el('ul', { className: 'a-rows' }, hits.map(i => el('li', {}, row(i)))))
+-    const want = new Set(), seen = new Set(); for (const h of hits) for (let i = h; i && !want.has(i.number); i = ALL.get(i.parent)) want.add(i.number)          // those above a hit are shown too, so that the way to it is seen
+-    const branch = n => { if (seen.has(n)) return null; seen.add(n); const i = ALL.get(n), kids = i.kids.filter(k => want.has(k)).map(branch).filter(Boolean); return el('li', {}, row(i), kids.length ? el('ul', {}, kids) : null) }
++    if (!hits.length) return put(el('p', {}, which === 'since' && !typed.length ? 'Nothing is new since then.' : 'None fits. Take away a word, or press All.'))
++    if (how === 'list') return put(el('ul', { className: 'a-rows' }, hits.map(i => el('li', {}, row(i)))))
++    const want = new Set(), done = new Set(); for (const h of hits) for (let i = h; i && !want.has(i.number); i = ALL.get(i.parent)) want.add(i.number)          // those above a hit are shown too, so that the way to it is seen
++    const branch = n => { if (done.has(n)) return null; done.add(n); const i = ALL.get(n), kids = i.kids.filter(k => want.has(k)).map(branch).filter(Boolean); return el('li', {}, row(i), kids.length ? el('ul', {}, kids) : null) }
+     const tops = [...want].filter(n => !ALL.has(ALL.get(n).parent)).sort((a, b) => ALL.get(b).kids.length - ALL.get(a).kids.length || b - a)
+-    out.replaceChildren(el('ul', { className: 'a-rows' }, tops.map(branch), [...want].map(branch)))          // the last part: a ring of issues that are part of each other has no top, and is not lost
++    put(el('ul', { className: 'a-rows' }, tops.map(branch), [...want].map(branch)))          // the last part: a ring of issues that are part of each other has no top, and is not lost
+ }
+ /** The comments of one issue, the newest first. Asked for once while the page is open. */
+ async function talk(n, at) {
+@@ -83,18 +98,23 @@ const to = n => { history.pushState(null, '', n ? '?issue=' + n : location.pathn
+ 
+ async function show() {
+     try {
+-        const [a, g] = await Promise.all([read(AT + 'issues.json', FORMS.issues, 5000000), read(AT + 'graph.json', FORMS.graph, 2000000)]); take(a.data.issues, g.data.edges)
+-        const many = k => [...ALL.values()].filter(WHICH.find(w => w[0] === k)[2]).length, order = el('select', { id: 'i-how', onchange: e => { how = e.target.value; rows() } }, HOW.map(([k, title]) => el('option', { value: k, selected: k === how }, title)))
+-        $('#i-line').replaceChildren(`${many('open')} open, ${many('you')} marked for you. `, asOf(new Date(a.at ?? NaN)))
+-        box.replaceChildren(choice('Which issues', WHICH.map(([k, title]) => [k, title, many(k)]), which, k => { which = k; rows() }), el('div', { className: 'a-bar' }, el('span', { id: 'i-count', role: 'status' }), el('label', {}, el('span', { className: 'g-vh' }, 'The order'), order)),
+-            el('div', { className: 'a-two' }, el('section', { id: 'i-rows', 'aria-label': 'The list' }), el('section', { id: 'i-one', className: 'a-one', 'aria-label': 'One issue', tabIndex: -1, hidden: true })),
+-            el('p', { className: 'a-from' }, el('small', {}, 'From sovereignwebsite.github.io, not signed yet. Later changes are on GitHub. When you open an issue, this page asks GitHub for its comments: GitHub then sees your address and which issue.')))
+-        $('#i-box').hidden = false
+-        one(inAddress())
++        const [a, g] = await Promise.all([read(AT + 'issues.json', FORMS.issues, 5000000), read(AT + 'graph.json', FORMS.graph, 2000000)]); take(a.data.issues, g.data.edges); from = new Date(a.at ?? NaN)
++        looked = last(); compare(); if (!looked) look(); if (which === 'since' && !looked) which = 'open'
++        draw(); $('#i-box').hidden = false
+     } catch {
+         ALL.clear(); $('#i-box').hidden = true; $('#i-line').textContent = ''; box.replaceChildren(lost(show, el('a', { href: AT }, 'The same issues as plain pages')))
+     }
+ }
++let from = new Date(NaN); const many = k => [...ALL.values()].filter(WHICH.find(w => w[0] === k)[2]).length
++/** The whole page, from what is there. */
++function draw() {
++    const order = el('select', { id: 'i-how', onchange: e => { how = e.target.value; rows() } }, HOW.map(([k, title]) => el('option', { value: k, selected: k === how }, title)))
++    $('#i-line').replaceChildren(`${many('open')} open, ${many('you')} marked for you. `, asOf(from))
++    box.replaceChildren(choice('Which issues', WHICH.filter(w => w[0] !== 'since' || looked).map(([k, title]) => [k, title, many(k)]), which, k => { which = k; rows() }), el('div', { className: 'a-bar' }, el('span', { id: 'i-count', role: 'status' }), el('label', {}, el('span', { className: 'g-vh' }, 'The order'), order)),
++        el('div', { className: 'a-two' }, el('section', { id: 'i-rows', 'aria-label': 'The list' }), el('section', { id: 'i-one', className: 'a-one', 'aria-label': 'One issue', tabIndex: -1, hidden: true })),
++        el('p', { className: 'a-from' }, el('small', {}, 'From sovereignwebsite.github.io, not signed yet. Later changes are on GitHub. When you open an issue, this page asks GitHub for its comments: GitHub then sees your address and which issue. This browser keeps which issues were here when you looked last, and sends that to nobody.')))
++    one(inAddress())
++}
+ // The address says which issue is open, as ?issue=485, so that it can be sent to somebody, and Back works. Another tab or window stays the browser's own
+ $('#i-find').addEventListener('input', () => { if (ALL.size) rows() })
+ addEventListener('popstate', () => { if (ALL.size) one(inAddress(), true) })
+diff --git a/website/data/page-kinds.json b/website/data/page-kinds.json
+index 7701884e..4594eab4 100644
+--- a/website/data/page-kinds.json
++++ b/website/data/page-kinds.json
+@@ -7,7 +7,7 @@
+   "admin/agents": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
+   "admin/decisions": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
+   "admin/drive-check": {"talks": ["server", "drive"], "why": "lists the files in somebody's own Google Drive. It asks no Send server: a candidate for less"},
+-  "admin/issues": {"talks": ["admin-issues", "admin-comments"], "why": "reads the published files of our issues, and asks GitHub for the comments of the one that is open. All of it is public"},
++  "admin/issues": {"talks": ["admin-issues", "admin-comments"], "why": "reads the published files of our issues, and asks GitHub for the comments of the one that is open. All of it is public. It keeps in the browser which issues were there at the last look"},
+   "admin/join": {"talks": []},
+   "admin/links": {"talks": []},
+   "admin/media": {"talks": ["server", "vault-files"], "why": "its large files are in a public vault", "picture": true, "media": true},
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index 736547e0..b5706dc0 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -89,6 +89,7 @@
+  "What we cannot remove": "O que não conseguimos tirar",
+  "What you copied: copy something else now.": "O que copiaste: copia agora outra coisa.",
+  "When temporary personas were last used": "Última utilização das personas temporárias",
++ "Which issues you saw last in Admin": "Os temas que viste da última vez na Administração",
+  "Without it you can send only what is free. If you got it as a picture, that picture brings it back, until its end date.": "Sem ela só podes enviar o que é grátis. Se a recebeste numa imagem, essa imagem trá-la de volta, até à data em que acaba.",
+  "Yes, remove all of it": "Sim, tirar tudo",
+  "You wanted no key here": "Não quiseste nenhuma chave aqui",
