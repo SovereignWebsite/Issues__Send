@@ -23,8 +23,8 @@ export const SHAPES = [{ id: 'wide', name: 'Wide', ratio: '16:9' }, { id: 'squar
  *  The first one is chosen when the page opens. */
 const GOOGLE = 'Google may keep what you send, to look for abuse.', OPENAI = 'OpenAI is not on the list of those that keep nothing.', TRIED = 'as we measured in October 2026'
 export const PICTURES = [
-    { id: 'google/gemini-nano-banana-2.1', at: ['google-vertex', 'google-ai-studio'], name: 'Nano Banana 2.1', who: 'Google', why: 'Quick and cheap. Good for ideas, charts and slides.', usd: 0.04, seconds: 9, seen: TRIED, keeps: GOOGLE },
-    { id: 'google/gemini-nano-banana-3', at: ['google-vertex', 'google-ai-studio'], name: 'Nano Banana 3', who: 'Google', why: 'The newest of Google, from December 2026.', usd: 0.04, seconds: null, seen: 'reckoned from its price list, not measured', keeps: GOOGLE },
+    { id: 'google/gemini-nano-banana-2.1', at: ['google-vertex'], name: 'Nano Banana 2.1', who: 'Google', why: 'Quick and cheap. Good for ideas, charts and slides.', usd: 0.04, seconds: 9, seen: TRIED, keeps: GOOGLE },
+    { id: 'google/gemini-nano-banana-3', at: ['google-vertex'], name: 'Nano Banana 3', who: 'Google', why: 'The newest of Google, from December 2026.', usd: 0.04, seconds: null, seen: 'reckoned from its price list, not measured', keeps: GOOGLE },
     { id: 'openai/gpt-5.4-image-2', at: ['openai'], name: 'GPT-5.4 Image 2', who: 'OpenAI', why: 'Slower. The best in our comparison for a whole text, and for exact words.', usd: 0.18, seconds: 83, seen: TRIED, keeps: OPENAI },
 ]
 

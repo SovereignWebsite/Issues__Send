@@ -13,6 +13,8 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, 
 4. Look. If page 1 is good, press once for **the others.** Page 1 goes along with each, so that they look alike
 5. Save each page as a picture, or the deck as one PDF
 
+**Changed the text, the kind or the model after page 1?** The page asks if that should count, and makes nothing before the answer. What is here stays. A new look or shape counts only for a new beginning, because page 1 carries it. An example asks before it takes the place of your own words. (Both found by cl-2.send.llm.)
+
 A page that went wrong is made again alone, with other words if one likes. The earlier one can come back.
 
 ## What I decided, and why
@@ -38,9 +40,9 @@ A page that went wrong is made again alone, with other words if one likes. The e
 If each page is good at once. In the comparison about half of the money went to pictures that were not good enough. The picture that goes along can cost a little more: OpenRouter's list has a price for it with OpenAI, and none of its own with Google (read on 31 December 2026).
 
 ## Checked
-- 17 tests: 5 of the parts, 12 of the page in Chromium. `node --test all.test.mjs`
-- 9 guards broken on purpose, one by one. Each was caught, three of them only after I had made the tests sharper
-- axe finds nothing in 16 states: four sizes and colours, from the empty page to the finished deck. At 320 pixels nothing goes over the side
+- 25 tests: 6 of the parts, 19 of the page in Chromium. `node --test all.test.mjs`
+- 21 guards broken on purpose, one by one. Each was caught, four of them only after I had made the tests sharper
+- axe finds nothing in 20 states: four sizes and colours, from the empty page to the finished deck. At 320 pixels nothing goes over the side
 - another program (pypdf) opens the PDF, with its five pages and their titles
 
 ## Not known
@@ -51,7 +53,7 @@ If each page is good at once. In the comparison about half of the money went to 
 ## The files
 `deck.mjs` what the pages are and what the model is told · `logo.mjs` the logo and the line below · `pdf.mjs` the PDF · `pretend.mjs` the made-up service, and how to make it fail · `page.mjs` the page.
 
-`api/` is from the API v0.4.0 for OpenRouter, a patch that is not live. `openrouter.mjs` and `look.mjs` are the same. `pictures.mjs` has one change: a picture that goes along and a shape may stand in one request. OpenRouter's documentation allows it, and this would be v0.5.0.
+`api/` is from the API v0.4.0 for OpenRouter, a patch that is not live. `openrouter.mjs` and `look.mjs` are the same. `pictures.mjs` has two changes. Google's models go by Google Cloud alone, because the terms of its other route say "not for consumer use" ([#1157](https://github.com/SovereignWebsite/Issues__Send/issues/1157#issuecomment-8266188677)). And a picture that goes along and a shape may stand in one request. OpenRouter's documentation allows it, and this would be v0.5.0.
 
 ## To make it real
 1. The two patches before it are read by security and released (the API v0.4.0, and the picture page)

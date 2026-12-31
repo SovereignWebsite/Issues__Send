@@ -77,3 +77,35 @@ test('the logo: no SVG and no other file, and by keyboard; the focus is not lost
 })
 test('after the press one sees page 1, and not the end of the form', async () => { for (const width of [390, 1280]) { const v = await open({ width }); await v.b(GARDEN).click(); await v.b(/^Make page 1/).click(); await v.news('Do you like'); await v.page.waitForTimeout(900); const box = await v.page.locator('#next').boundingBox(); assert.ok(box.y >= 0 && box.y + box.height < 900, `${width}: ${JSON.stringify(box)}`); await v.end() } })
 test('at 320 pixels nothing goes over the side', async () => { const v = await open({ width: 320, scheme: 'dark' }); await v.b(GARDEN).click(); await v.b('Try a made-up one').click(); await v.b(/^Make page 1/).click(); await v.news('Do you like'); assert.ok(await v.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await v.end() })
+const FOUR = '# A\none\n# B\ntwo\n# C\nthree\n# D\nfour', BOX = '#words', USE = 'Use what I changed', KEEP = 'Keep it as it was', texts = async v => (await v.asked()).map(a => a.prompt.split('---\n')[1].replace(/-*$/, '').trim().replaceAll('\n', ' '))
+test('the text is changed after page 1: nothing is made before the person has chosen, and then it is the text that they chose', async () => {
+    for (const use of [true, false]) {
+        const v = await open(); await v.write(FOUR); await v.b(/^Make page 1/).click(); await v.news('Do you like'); await v.page.locator(BOX).fill(FOUR.replace('three', 'better')); const next = v.page.locator('#next')
+        assert.match(await next.innerText(), /You changed the text at the top\./); assert.equal(await v.b(/Make the other/).count(), 0); await v.b(/^Again/).click(); await v.news('First say if'); assert.equal((await v.asked()).length, 1)
+        await v.b(use ? USE : KEEP).click(); await v.b('Make the other 3, about 12 cents').click(); await v.page.getByText('Your deck is ready').waitFor(); assert.deepEqual(await texts(v), ['A one', 'B two', use ? 'C better' : 'C three', 'D four']); await v.end()
+    }
+})
+test('pages come and go in the text after page 1, and words that were changed below a page stay', async () => {
+    const v = await open(); await v.write(FOUR); await v.b(/^Make page 1/).click(); await v.news('Do you like'); const c = v.page.locator('#made article').nth(3); await c.getByText('Its words, and more').click(); await c.locator('textarea').fill('D\nmy own four'); await v.page.locator(BOX).fill('# A\none and more\n# New\nfive\n# C\nthree\n# D\nfour\n# E\nsix'); await v.b(USE).click(); await v.news('until you press "Again"')
+    await v.b('Make the other 4, about 16 cents').click(); await v.page.getByText('Your deck is ready').waitFor(); assert.deepEqual(await texts(v), ['A one', 'New five', 'C three', 'D my own four', 'E six']); await v.b(/^Again/).first().click(); await v.news('Page 1 is new'); assert.equal((await texts(v)).at(-1), 'A one and more'); await v.end()
+})
+test('another model after page 1: asked first, then used, with its own price, and each page says who made it', async () => {
+    const v = await open(); await v.write(FOUR); await v.b(/^Make page 1/).click(); await v.news('Do you like'); await v.page.locator('#more summary').click(); await v.page.getByRole('radio', { name: /GPT-5.4 Image 2/ }).check(); assert.match(await v.page.locator('#next').innerText(), /You changed the model at the top/); await v.b(USE).click()
+    await v.b('Make the other 3, about 54 cents').click(); await v.page.getByText('Your deck is ready').waitFor(); assert.deepEqual((await v.asked()).map(a => a.model), [PICTURES[0].id, ...Array(3).fill(PICTURES[2].id)]); const who = await v.page.locator('#made article').evaluateAll(l => l.map(a => a.innerText.match(/(Nano Banana 2\.1|GPT-5\.4 Image 2) ·/)[1])); assert.deepEqual(who, ['Nano Banana 2.1', ...Array(3).fill('GPT-5.4 Image 2')]); await v.end()
+})
+test('when more than page 1 is here, another number of pages needs a new beginning; other words count for what is missing', async () => {
+    const v = await open(); await v.write(FOUR.replace('three', 'pretend: refused')); await v.b(/^Make page 1/).click(); await v.news('Do you like'); await v.b(/Make the other 3/).click(); await v.news('1 is missing'); await v.page.locator(BOX).fill('# A\none'); assert.match(await v.page.locator('#next').innerText(), /1 page now, and this deck has 4/); assert.equal(await v.b(USE).count(), 0); await v.page.locator(BOX).fill(FOUR); await v.b(USE).click()
+    await v.b(/Make the missing 1/).click(); await v.page.getByText('Your deck is ready').waitFor(); assert.deepEqual((await texts(v)).at(-1), 'C three'); assert.equal((await v.asked()).length, 5); await v.end()
+})
+test('one infographic: "Again" does not quietly take the old words or the old shape', async () => {
+    const v = await open(); await v.write('Bread\nold', false); await v.b(/^Make it/).click(); await v.news('is here'); await v.page.locator(BOX).fill('Bread\nnew'); assert.equal(await v.page.locator('#next').isVisible(), false, 'a new text may be for a new one'); await v.page.locator('#more summary').click(); await v.page.getByRole('radio', { name: 'Square' }).check(); await v.b(/^Again/).click(); assert.match(await v.page.locator('#next').innerText(), /You changed the text and the shape/); assert.equal((await v.asked()).length, 1)
+    await v.b(USE).click(); await v.b(/^Again/).click(); await v.news('Page 1 is new'); assert.deepEqual(await texts(v), ['Bread old', 'Bread new']); assert.equal((await v.asked())[1].aspect_ratio, '1:1'); await v.end()
+})
+test('an example asks before it takes the place of own words, and not when there are none', async () => {
+    const v = await open(); await v.b(GARDEN).click(); await v.b(/One: how bread/).click(); assert.deepEqual(v.asks, []); await v.page.locator(BOX).fill('my own words'); v.page.removeAllListeners('dialog'); let said = ''; v.page.once('dialog', d => { said = d.message(); d.dismiss() }); await v.b(GARDEN).click(); assert.equal(said, 'Your own text goes away. Take the example?'); assert.equal(await v.page.locator(BOX).inputValue(), 'my own words')
+    v.page.once('dialog', d => d.accept()); await v.b(GARDEN).click(); assert.match(await v.page.locator(BOX).inputValue(), /^# The Ferncombe/); await v.end()
+})
+test('two pages with one title have a kind each; too many pages: what to do, and no price', async () => {
+    const v = await open(); await v.write('# A\none\n# A\ntwo'); await v.page.getByLabel('What page 2 is').selectOption('numbers'); await v.page.locator(BOX).fill('# A\none!\n# A\ntwo'); assert.equal(await v.page.getByLabel('What page 2 is').inputValue(), 'numbers'); assert.notEqual(await v.page.getByLabel('What page 1 is').inputValue(), 'numbers'); await v.page.locator(BOX).fill(Array.from({ length: 15 }, (_, i) => `line ${i}`).join('\n\n')); assert.match(await v.page.locator('#pages').innerText(), /15 pages: that is too many.*three dashes/); assert.doesNotMatch(await v.page.locator('#price').innerText(), /cents/); await v.end()
+})
+test('Google by Google Cloud alone', () => { for (const m of PICTURES) assert.ok(m.at.length && !m.at.includes('google-ai-studio')) })
