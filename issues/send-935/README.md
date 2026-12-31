@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/no-account/README.md](work/cl-2.send.conductor/no-account/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live in v0.2.63 and v0.2.64: the picture says what is inside for every way of sending, tried on the live site (30 Dec). See https://send.sgit.ai/versions/.
+
 Dinis, 30 December 2026, with two pictures for two films side by side: "The design should not be the planet. It should be a design that, for example, says, here's a video for you." And: "How can I tell the difference between this one and the one above?" And: "We're using images to communicate."
 
 Today both pictures say "A file for you", a size, and the same planet. Only the ring is different, and nobody can read that.

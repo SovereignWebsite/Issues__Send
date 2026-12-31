@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-3.send.conductor/review.md](work/cl-3.send.conductor/review.md) · [work/cl-4.send.conductor/review.md](work/cl-4.send.conductor/review.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Three reviews and a page to click (28 Dec); Dinis approved the drawing, and it is the live home page in v0.2.55 (#496). See https://send.sgit.ai/versions/.
+
 Part of [send-496](../send-496/). **Do yours before you look at the others.**
 
 ## How

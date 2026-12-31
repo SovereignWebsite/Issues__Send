@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/paste-first/README.md](work/cg-1.send.design/paste-first/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live in v0.2.60 (/use-cases/send-an-invitation/, English and Portuguese) and v0.2.63 (paste first; #929 repaired). See https://send.sgit.ai/versions/.
+
 Dinis approved the new home page on 29 December 2026, in the session of cl-1.send.design (event 4eabb78e-6dd8-8cc8-bc77-9c76ef2f9f57), with one condition: "just make sure that (where relevant) every image or action, is linked to the actual use case it is focused on". Part of [send-496](../send-496/). The home page shows an invitation as one of its nine examples, and there is no page for it yet.
 
 **The job:** somebody invites friends to a dinner. A picture that looks like an invitation goes into the chat. The address, the door code and the time stand inside, and not in the chat.
