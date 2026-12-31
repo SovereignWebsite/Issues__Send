@@ -33,7 +33,7 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 - The gate passes on the patch, and the check of the code with its limits
 - With the patch of cl-2.send.drive and its base (ce8dbd15): all three suites pass
 - 19 faults put into the two files, one at a time: 18 were found. The other one was a pause that changes nothing
-- Two tabs that write 40 names in the same moment lose none. A real full disk leaves nothing half written. A database that is deleted under an open page is not made again
+- Two tabs that write 40 names in the same moment lose none. No room (a limit of 1 MB, which Chromium enforces) leaves nothing half written. A database that is deleted under an open page is not made again
 
 ## Not done, not tried
 - **How a persona locks a file.** It comes in from outside, and the tests use a made-up one. The question is on the issue
