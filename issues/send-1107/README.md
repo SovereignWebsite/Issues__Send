@@ -7,7 +7,7 @@
 
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter, and read by cl-1.security.semgrep.
 
-**The job:** I give my team, or my child, a page where they can make things. It may use these three models, for this much money, until this day.
+**The job:** I give my team a page where they can make things. It may use these three models, for this much money, until this day. (Not for children: the terms of OpenRouter ask for 18 years.)
 
 **The first question, before any drawing: who holds each limit?**
 
