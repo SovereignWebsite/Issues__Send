@@ -1,0 +1,94 @@
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index dce33e274..abb02ac32 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -143,6 +143,26 @@ for (const lang of ['', '/pt']) test(`${lang || 'English'}: on Keys the picture
+     clean(v); await v.context.close()
+ })
+ 
++/** Security's words beside the warning on Keys, for a key in a persona (cl-1.security.semgrep, Issues__Send #291, way (b) of #988 problem 2). */
++const KEEP = ['To keep this key when the browser is cleared, save this persona as a file:', 'Take it with you →', '. That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.']
++for (const lang of ['', '/pt']) test(`${lang || 'English'}, 390 px: beside the warning on Keys, a key in a persona has a link to "Take it with you" that saves nothing by itself and opens the user area there; a key outside one keeps its own words (#291)`, async () => {
++    const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, words = lang ? KEEP.map(w => pt(w)) : KEEP, saved = []
++    page.on('download', d => saved.push(d.suggestedFilename()))
++    await M.keyFromBackup(page, undefined, `${lang}/keys/`); await page.waitForSelector('#public-picture', { timeout: WAIT })
++    assert.equal(await page.locator('#keep-as-file').count(), 0, 'a key outside a persona: no link to a persona file')
++    await go(page, `${lang}/login/`); await page.waitForSelector('#start, #back-new', { timeout: WAIT }); if (await page.locator('#back-new').count()) { await page.click('#back-new'); await page.click('#keep-it') } else await page.click('#start')
++    await page.waitForSelector('#mine', { timeout: WAIT }); await go(page, `${lang}/keys/`); await page.waitForSelector('#keep-as-file', { state: 'visible', timeout: WAIT })
++    assert.equal((await page.innerText('#keep-as-file')).replace(/\s+/g, ' '), `${words[0]} ${words[1]}${words[2]}`.replace(/\s+/g, ' '), 'security\'s words, whole')
++    assert.equal(await page.innerText('#to-take'), words[1]); assert.equal(await page.getAttribute('#to-take', 'href'), `${lang}/login/`, 'no # in it (hashes.json)')
++    assert.ok(await page.evaluate(() => { const w = document.querySelector('#keep-as-file').previousElementSibling; return !!w && /7/.test(w.textContent) }), 'right after the warning about clearing the browser')
++    await page.click('#to-take'); await page.waitForSelector('#take-file', { timeout: WAIT }); await page.waitForFunction(() => document.activeElement?.id === 'h-where', null, { timeout: WAIT })
++    assert.equal(new URL(page.url()).pathname, `${lang}/login/`); assert.ok(await page.locator('#take-file').isVisible())
++    assert.ok(await page.evaluate(() => { const r = document.querySelector('#take-file').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight }), '"Take it with you" is in sight')
++    assert.deepEqual(saved, [], 'the link saves nothing by itself'); assert.equal(await page.evaluate(() => sessionStorage.getItem('send.sgit.ai.pass-on')), null, 'the note is taken')
++    await page.reload(); await page.waitForSelector('#take-file', { timeout: WAIT }); await page.waitForTimeout(300); assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'h-where', 'once only: loaded again, the area starts at its top')
++    clean(v); await v.context.close()
++})
++
+ test('#665: each new persona gets a colour that none of the others has; its letters follow a new name; its look goes out in its file and comes back, tidied', async () => {
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, looks = () => page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts')).map(a => a.look?.colour))
+     const paint = id => page.evaluate(id => JSON.parse(localStorage.getItem(`send.sgit.ai.acct.${id}/look`)), id), ids = () => page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts')).map(a => a.id))
+diff --git a/website/assets/app/login.js b/website/assets/app/login.js
+index cf885520e..07dbe8257 100644
+--- a/website/assets/app/login.js
++++ b/website/assets/app/login.js
+@@ -248,6 +248,8 @@ async function area({ fresh = false, said = '' } = {}) {
+         h('p', { class: 'muted' }, 'We keep no list of personas. Nobody at Send can see that you have one, or bring it back.')))
+     if (fresh) { status(prog, said || 'Your persona is ready, in this browser.', 'ok'); box.querySelector('#mine').focus() }
+     else if (Array.isArray(said)) { status(prog, '', 'ok'); tellParts(prog, said) } else if (said) { status(prog, said, 'ok') }
++    let toTake = false; try { toTake = /"noun":"take"/.test(sessionStorage.getItem('send.sgit.ai.pass-on') ?? '') } catch { /* no storage */ }
++    if (!fresh && toTake && (await import('../secret/pass-on.mjs')).takeNote(['take'])) box.querySelector('#h-where')?.focus()          // from the link beside the warning on Keys: at "Take it with you", by a note and not by a # (#291, hashes.json)
+ }
+ 
+ /** The name of the identity, changed in place (#605). */
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 808dea1c2..5d2f6b1f4 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -9,6 +9,9 @@ import { restoreForm } from './unlock.js'
+ import { compareLine } from './who.js'
+ import { showPicture } from './paper.js'
+ import { goTo } from '../for.js'
++import { leaveNote } from '../secret/pass-on.mjs'          // "take": the user area starts at "Take it with you" (#291); no secret in it
++
++const HERE_LANG = /^\/[a-z]{2}(?=\/)/.exec(location.pathname)?.[0] ?? ''          // '/pt' on /pt/keys/: the user area in the language of this page, as in login.js
+ 
+ const LOSE = 'Without a backup, clearing this browser loses the key, and nobody can open what was encrypted for it any more. Not you, and not us. Some browsers clear by themselves: Safari does it when you do not use a site for 7 days.'
+ const AGAIN = 'If this browser ever loses the key, the backup brings it back. We have no copy. Safari can clear it when you do not use a site for 7 days.'
+@@ -100,9 +103,13 @@ async function numberOf(send, k) {
+             row(button('secondary', 'Try it: send yourself something', () => goTo(k.publicText, page), { id: 'try-it' })),
+             named ? h('details', { class: 'under', id: 'about-my-key' }, h('summary', {}, 'About this key'), facts(k, offered), ...numbers(k)) : [facts(k, offered), ...numbers(k)],
+             h('p', { class: 'muted' }, job.message ? ['Open the answer in this browser: your key is here.', ' ', h('span', { id: 'if-lost' }, k.backup === false ? LOSE : AGAIN)] : LOSE),
++            identity && !job.message && !k.before ? keepAsFile() : '',          // a key in a persona leaves only in the persona's file, from the one place that hands it out (cl-1.security.semgrep, #988 problem 2, (b))
+             remove(k))
+     }
+ 
++    /** Beside the warning: the way to keep a key of a persona, a link to "Take it with you" in the user area, which saves nothing here (security's words, #291). */
++    const keepAsFile = () => h('p', { class: 'muted', id: 'keep-as-file' }, 'To keep this key when the browser is cleared, save this persona as a file:', ' ', h('a', { href: `${HERE_LANG}/login/`, id: 'to-take', onclick: () => { leaveNote('', 'take') } }, 'Take it with you →'), '. That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.')
++
+     /** The card of the swap, here too (#574 A1): the same key, with the name and a key that signs. It is made at a press, by swap.js. */
+     function cardPlace() {
+         const place = h('div', { id: 'swap-card-place' }), go = button('secondary', 'Show my card for swapping keys', () => { go.disabled = true; import('./swap.js').then(m => m.cardHere({ send, box: place })).catch(e => { go.disabled = false; place.replaceChildren(h('p', { class: 'sg-danger' }, errorText(e))) }) }, { id: 'show-card' })
+diff --git a/website/lang/pt/identity-risks.json b/website/lang/pt/identity-risks.json
+index 281c9f613..8948d48f0 100644
+--- a/website/lang/pt/identity-risks.json
++++ b/website/lang/pt/identity-risks.json
+@@ -1,4 +1,5 @@
+ {
++ ". That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.": ". Esse ficheiro tem as tuas chaves privadas e não está encriptado, por isso guarda-o como uma palavra-passe, e nunca o envies a ninguém.",
+  "Clearing this browser loses it, for good.": "Limpar este navegador perde-a, para sempre.",
+  "Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either.": "Limpar este navegador, ou fechar uma janela privada, perde esta chave e tudo o que foi encriptado para ela, para sempre. Ninguém a consegue recuperar, nem nós.",
+  "Code that attacks this site, or a bad browser extension, could act as you, and copy your key.": "Um código que ataque este site, ou uma extensão má do navegador, podia agir como tu e copiar a tua chave.",
+@@ -8,9 +9,11 @@
+  "Kept in your Google Drive, Google can read it, and so can our other sites that share this sign-in.": "Guardada no teu Google Drive, a Google consegue lê-la, e também os nossos outros sites que partilham esta entrada.",
+  "Kept in your Google Drive, when that comes, Google can read it.": "Guardada no teu Google Drive, quando isso chegar, a Google consegue lê-la.",
+  "Signing out keeps your persona in this browser, so delete it if others use this browser.": "Sair deixa a tua persona neste navegador, por isso apaga-a se outras pessoas usarem este navegador.",
++ "Take it with you →": "Levar comigo →",
+  "These contacts came into your persona with your key:": "Estes contactos entraram na tua persona com a tua chave:",
+  "This contact came into your persona with your key:": "Este contacto entrou na tua persona com a tua chave:",
+  "This is you, here": "Isto és tu, aqui",
++ "To keep this key when the browser is cleared, save this persona as a file:": "Para manteres esta chave se o navegador for limpo, guarda esta persona num ficheiro:",
+  "You need no account. Nothing is kept yet: when you keep it, a key of your own is made here, and it stays in this browser.": "Não precisas de conta. Ainda nada está guardado: quando o guardares, é feita aqui uma chave tua, e fica neste navegador.",
+  "Your key is kept in this browser in a form that can be copied out, so that your persona can move to another browser as a file. Whoever has such a file is you: they can read what was sent to you and sign as you.": "A tua chave está guardada neste navegador numa forma que pode ser copiada para fora, para que a tua persona possa mudar para outro navegador num ficheiro. Quem tiver um ficheiro desses passa por ti: consegue ler o que te foi enviado e assinar como tu.",
+  "Your key is kept in your persona. Saved as a file, it outlives this browser. Whoever has the file is you: keep it to yourself.": "A tua chave está guardada na tua persona. Guardada num ficheiro, sobrevive a este navegador. Quem tiver o ficheiro és tu: guarda-o só para ti."
