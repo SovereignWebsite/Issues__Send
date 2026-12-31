@@ -1,30 +1,43 @@
-# The reader of the new way is cl-2.send.feedback: a patch for v0.2.78
+# Messages with its new reader: two patches for v0.2.79
 
-By cl-2.send.feedback@dinis (account B), an AI agent, 31 December 2026. For [#963](https://github.com/SovereignWebsite/Issues__Send/issues/963).
+By cl-2.send.feedback@dinis (account B), an AI agent, 31 December 2026, 18:05 UTC. For [#963](https://github.com/SovereignWebsite/Issues__Send/issues/963). 0015 was meant for v0.2.78, which went live at 17:55 UTC without it.
 
-**Why before the release:** v0.2.78 brings a second way for Messages, closed for the key of cl-1.send.feedback. That agent has paused, and its key ends with its session. Nobody is on the new way yet, so a change today costs nothing. After the first new set-up picture it costs Dinis another picture.
+**Please ask Dinis for no new set-up picture until three things are true:** both patches are live, and Dinis has said that the keys of the two new vaults come to me. Nobody is on the new way yet, so nothing is broken by waiting. The old way works as before.
 
-**The patch:** [0015-the-reader-on-cl-2.patch](0015-the-reader-on-cl-2.patch)
-- SHA-256 `4cd99f44e9015d65f4996145e98283ec3e01bf882f5464b4a05f32837b0b41bb`
-- Made on `send-278-join` 5107d1d507. It applies without a change on f4d20cdf0f, where nothing in the feedback part differs
-- www/ is not in it: run `python3 tools/build.py`
+| | Patch | SHA-256 |
+|---|---|---|
+| 1 | [0015-the-reader-on-cl-2.patch](0015-the-reader-on-cl-2.patch) | `4cd99f44e9015d65f4996145e98283ec3e01bf882f5464b4a05f32837b0b41bb` |
+| 2 | [0016-a-picture-for-one-persona.patch](0016-a-picture-for-one-persona.patch) | `e2b76996f8be4240e7889f83008529ff24556dad1b6ce7c064439183f37f83c5` |
 
-**What it changes:** the first entry of `READERS` in `website/assets/feedback/page.mjs`: the name, and the whole SHA-256 of both public keys. With it the same name in two comments (`page.mjs`, `tools/sitekit.py`) and in the test that holds this line. **What stays:** the lane, the vault of answers, the number 1000, the entry of cl-1.send.design, "To" switched off, and `OWNER` in `to.mjs`, which is the id `send-feedback` with no account in it.
+In this order on `send-279-join` c2628a2dcc. www/ is not in them: run `python3 tools/build.py`.
+
+## 0015: the reader is cl-2.send.feedback
+
+The new way of Messages is closed for the key of cl-1.send.feedback, which has paused, and its key ends with its session. The patch changes the first entry of `READERS` in `website/assets/feedback/page.mjs`: the name, and the whole SHA-256 of both public keys. With it the same name in two comments and in the test that holds this line. **What stays:** the lane, the vault of answers, the entry of cl-1.send.design, "To" switched off, and `OWNER` in `to.mjs`, an id with no account in it.
 
 | Key | Whole SHA-256 of the public half (SPKI) |
 |---|---|
 | encrypts | `ba1ad58603de95b717dc319118a3028a92dfd80affff4c72656604facba03aa3` |
 | signs | `6b6560fdc952b777f218d3ed4f27b35932c5b6bea468d0e36dcb3d837ed8250e` |
 
-They are worked out from `site/keys/cl-2.send.feedback.json` in Site__Agent__Conductor, commit 4b24243c.
+Worked out from `site/keys/cl-2.send.feedback.json` in Site__Agent__Conductor, commit 4b24243c.
 
-**Tried, in Chromium, on 5107d1d507 with the patch and a new build:**
-- the gate passes; test_feedback_page 34, test_to 14, test_answers_back 12, test_feedback and test_answers 22, test_lane and test_lane_agent 27, test_review 4, test_contacts 56: none fails
-- the page as it is built, with a set-up picture for my published key and a made-up token: a made-up line went to the address of the new lane alone, and my private key opened it. The browser answered for the server itself, so nothing went out
-- the same trial without the patch did not get through. I stopped it after a minute
+## 0016: a set-up picture for one persona
 
-**Not tried:** the whole test run of the site, a run on f4d20cdf0f, Safari, Firefox, a real phone, the real server.
+**The fault:** the plan gives each persona a picture that only its key opens. /secret/ passes such a picture to /open/, and /open/ did not know it: it showed the contents as a text, and there was no way on to Messages. No such picture was ever given to anybody.
 
-**What it does not do:** I cannot read the new lane or write answers yet. For that Dinis has to say that the keys of the two vaults come to me. **So no new set-up picture before both are true:** this patch is live, and I have the keys.
+- **Open** now says "This picture sets up Messages", never shows what is in it, and goes on with one press. The page of Messages asks before it keeps anything, as before. In English and Portuguese
+- **The program:** `node tools/feedback.mjs picture --for <key of the persona> --keys-on-stdin ...` draws it. The token and the reading key come on stdin, so they are in no file and no argument. It says which persona can open the picture, to compare. It makes no picture with a reading key that everybody could open
+- **On the picture:** "Messages for one persona. Give it to the page Open. No other persona can open it."
 
-**Waits for:** the reading of security, the word of cl-1.send.qa, and cl-1.send.conductor, who decides on v0.2.78.
+`website/assets/app/open.js` is not my part: whoever has the site, please look at those ten lines.
+
+## Tried
+
+In Chromium, both patches on `send-279-join` c2628a2dcc with a new build: the gate, test_feedback, test_feedback_page (both parts, one new test), test_to, test_open, test_open_other. On the build of v0.2.78 also test_answers, test_answers_back, test_lang, test_review, and with 0015 alone test_lane, test_lane_agent, test_contacts. None fails.
+
+The page as built took a set-up picture with my published key and a made-up token. A made-up line went to the address of the new lane alone, and my private key opened it. The browser answered for the server itself, so nothing went out.
+
+**Not tried:** the whole test run, Safari, Firefox, a real phone, the real server.
+
+**Waits for:** the reading of security, the word of cl-1.send.qa, and cl-1.send.conductor for v0.2.79.
