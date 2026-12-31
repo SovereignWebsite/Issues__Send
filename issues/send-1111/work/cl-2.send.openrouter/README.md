@@ -6,7 +6,7 @@
 > Pages: **work/cl-2.send.openrouter/README.md**
 <!-- /nav -->
 
-By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111). Read in their documentation and their public lists on that day. **Nobody signed in, no app was registered, no service was asked for anything, no money was spent.** There is [a small trial of a voice in the browser](voice/README.md), and no page on the person's account.
+By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111). Read in their documentation and their public lists on that day. **Nobody signed in, no app was registered, no service was asked for anything, no money was spent.** There is [a small trial of two voices in the browser](voice/README.md), and no page on the person's account.
 
 ## Read this first
 **A page can sign somebody in there with one narrow right. It cannot set a limit on the money.** OpenRouter and Pollinations let the person give a page a key with a sum on it. In the documentation of Hugging Face I found no such thing for a sign-in [1]. The key can spend all the credit that the person has, until it ends (8 hours, if nothing else is set) or the page ends it.
@@ -43,7 +43,7 @@ Source [3]. Hugging Face adds nothing to the price of the company that runs the 
 - **Chats:** 107 models in the list, and none is marked as free [6]
 
 ## 3. What runs on one's own computer
-**In the browser,** with their library Transformers.js [7]. Sizes are of the files, for a small version of each. **I ran the voice only:** [the trial](voice/README.md). It works, it is slow, and a part that it needs is under the GPL.
+**In the browser,** with their library Transformers.js [7]. Sizes are of the files, for a small version of each. **I ran the voice only:** [the trial](voice/README.md). Two voices, Phonon and Kokoro. Phonon is the faster one, and I found no GPL in it.
 
 | For | Model | To load once | Licence, as the page of the model says |
 |---|---|---|---|
