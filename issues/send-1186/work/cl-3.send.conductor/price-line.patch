@@ -1,0 +1,63 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 2ab25fc5d8..f083e91b23 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -189,6 +189,7 @@
+   {"file": "ask", "part": "all", "seconds": 1, "about": "Ask Send, step 1: the ready answers against our own pages, the list of tools, and the search. No browser and no model (Issues__Send #951)"},
+   {"file": "answers_back", "part": "all", "seconds": 40, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
+   {"file": "credit", "seconds": 40, "about": "the number at the top: what it keeps, where, and that nothing of it leaves the browser (Issues__Send #82)"},
++  {"file": "price_line", "part": "all", "seconds": 1, "about": "/use/pricing/: a page takes 1p off the number, and nobody has to pay it, in English and Portuguese, at the price of a page (Issues__Send #1186)"},
+   {"file": "usage", "part": "all", "seconds": 60, "about": "what somebody uses: off for everybody, the list, the bill, the number that follows, and a job that is charged once (cl-1.send.billing)"},
+   {"file": "briefing", "seconds": 5, "about": "a picture with several signed files in it: read strictly, and the reply that comes out (Issues__Send #857)"},
+   {"file": "briefing_page", "seconds": 60, "about": "that picture on /open/, /send/ and the home page, in a frame that can talk to nobody (Issues__Send #857)"},
+diff --git a/tests/test_price_line.mjs b/tests/test_price_line.mjs
+new file mode 100644
+index 0000000000..6aaad5818b
+--- /dev/null
++++ b/tests/test_price_line.mjs
+@@ -0,0 +1,21 @@
++/* test_price_line.mjs: the price page says what opening costs, and who pays (Issues__Send #1186). "Opening is free*" stood beside "A page that you open: 1p" on /use/credit/,
++ * and both are true together: a page takes 1p off the number at the top, and nobody has to pay it. The line stands on /use/pricing/ in English and in Portuguese, and the 1p in
++ * it is the price of a page in website/data/usage-units.json, so that a new price cannot leave old words behind.
++ *   node --test tests/test_price_line.mjs */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFile } from 'node:fs/promises'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), LINE = 'A page takes 1p off the number at the top, and nobody has to pay it.'
++const read = f => readFile(path.join(ROOT, f), 'utf8')
++
++test('the price page says that a page takes 1p off the number, and that nobody has to pay it, in English and in Portuguese, at the price of a page', async () => {
++    const page = (JSON.parse(await read('website/data/usage-units.json')).around.find(u => u.id === 'page') ?? {}).price
++    assert.equal(page, 10, 'a page is 10 tenths of a penny: if this changes, change the line on /use/pricing/ and this test with it')
++    const html = await read('www/use/pricing/index.html'), at = html.indexOf(LINE), free = html.indexOf('Opening is')
++    assert.ok(at > 0, 'the line is on /use/pricing/'); assert.ok(free > 0 && at > free && at - free < 400, 'right under "Opening is free*"')
++    const pt = JSON.parse(await read('website/lang/pt/use-pricing.json'))[LINE]
++    assert.match(pt ?? '', /1p/, 'in Portuguese too, with the same 1p'); assert.match(pt, /ningu[ée]m/, 'and that nobody pays it')
++})
+diff --git a/website/lang/pt/use-pricing.json b/website/lang/pt/use-pricing.json
+index b1d3f14ede..b61a1be8b3 100644
+--- a/website/lang/pt/use-pricing.json
++++ b/website/lang/pt/use-pricing.json
+@@ -4,6 +4,7 @@
+  ". You need no access key.": ". Não precisas de chave de acesso.",
+  "/ Prices": "/ Preços",
+  ": that is free* in the same way.": ": é grátis* da mesma maneira.",
++ "A page takes 1p off the number at the top, and nobody has to pay it.": "Uma página tira 1p ao número no topo, e ninguém tem de o pagar.",
+  "A reading meter for shared content": "Um contador de leitura para conteúdo partilhado",
+  "An access key has a use limit and can be revoked. It belongs to one server. Your browser keeps it, and sends it only to that server, in a request header.": "Uma chave de acesso tem um limite de uso e pode ser anulada. Pertence a um só servidor. O teu navegador guarda-a, e só a envia a esse servidor, num cabeçalho do pedido.",
+  "Buy the Starter Pack, £5": "Compra o Starter Pack, £5",
+diff --git a/website/pages/use/pricing/index.md b/website/pages/use/pricing/index.md
+index 9b51a312bb..9ed092a153 100644
+--- a/website/pages/use/pricing/index.md
++++ b/website/pages/use/pricing/index.md
+@@ -6,6 +6,7 @@ description: What you do here takes a little off the number at the top, and nobo
+ # Prices
+ 
+ - **Opening is [free*](/use/credit/).** You need no account and no access key.
++- A page takes 1p off the number at the top, and nobody has to pay it.
+ - **Sending a secret is [free*](/use/credit/),** in [a drawing](/secret/share/), or [for one person](/use-cases/for-one-person/).
+ {{free:- **Sending one small file is free,** under {size} and for {life}, while there are free ones left. You need no access key. [Send a file](/send/).
+ - **For more you need an access key:** a longer life, several files together, and vaults.||- **Sending a file inside a picture is [free*](/use/credit/),** up to 20 MB: no account, no server.
