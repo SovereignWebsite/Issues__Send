@@ -1,0 +1,138 @@
+diff --git a/tests/test_kept.mjs b/tests/test_kept.mjs
+index d9a045f1c1..31e075e5bc 100644
+--- a/tests/test_kept.mjs
++++ b/tests/test_kept.mjs
+@@ -68,6 +68,7 @@ describe('kept: what Send keeps, and where', { concurrency: 3 }, () => {
+         put(1, 'send-file', 2048); put(2, 'send-file', 1024); put(3, 'send-kept', 5120); put(4, 'send-identity', 900); put(5, 'send-preview', 512); put(6, 'send-something-new', 7168); put(7, null, 100); put(8, 'send-file', 300, { trashed: true })
+         assert.equal(g.log.length, 0); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#kp-sign-in')]); await p.waitForSelector('#yes'); await p.click('#yes'); await page.waitForSelector('#kp-drive [data-kind]', T)
+         const lines = await page.locator('#kp-drive [data-kind]').evaluateAll(l => l.map(x => [x.dataset.kind, x.querySelector('strong').textContent, x.querySelector('b').textContent])); assert.deepEqual(lines, [['file', '2 files that you sent', '3.0 KB'], ['kept', 'One file that you keep', '5.0 KB'], ['persona', 'One persona', '900 B'], ['preview', 'One preview', '512 B'], ['other', '2 files that Send did not make', '7.1 KB'], ['bin', 'One file in the bin', '300 B']])
++        assert.equal(await words(page, '#kp-of-drive'), '16.8 KB', 'all of it, the bin too')
+         assert.match(await words(page, '[data-kind=persona]'), /Not encrypted/); assert.doesNotMatch(await page.innerText('#kp-drive'), /made-up/); assert.ok(g.log.every(r => ['GET', 'OPTIONS'].includes(r.method))); put(9, 'send-file', 1024)
+         await page.click('#kp-look'); await page.waitForFunction(() => /^3 /.test(document.querySelector('[data-kind=file] strong')?.textContent), null, T); await look(page, 'kept-drive'); assert.deepEqual(v.faults, []); await v.context.close()
+     })
+@@ -89,3 +90,8 @@ describe('kept: what Send keeps, and where', { concurrency: 3 }, () => {
+         }
+     })
+ })
++test('the three lines at the top answer at once, and each leads to its part', async () => {
++    const { v, page } = await visit({ google: {} }), top = (await page.locator('#kp-sum li').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim())
++    assert.match(top[0], /^This browser (\d|Nothing yet)/); assert.equal(top[1], 'Google Drive Not asked yet'); assert.equal(top[2], 'Vaults None here')
++    assert.deepEqual(await page.locator('#kp-sum a').evaluateAll(l => l.map(x => !!document.querySelector(x.getAttribute('href')))), [true, true, true]); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/website/assets/app/kept-page.js b/website/assets/app/kept-page.js
+index 16e4b42beb..48806bb04b 100644
+--- a/website/assets/app/kept-page.js
++++ b/website/assets/app/kept-page.js
+@@ -33,7 +33,7 @@ let turn = 0
+ async function browser() {
+     const now = ++turn, { entries, blocked } = await inBrowser(), usage = await navigator.storage?.estimate?.().then(e => e.usage, () => null) ?? null; if (now !== turn) return
+     const list = grouped(entries), text = entries.reduce((n, e) => n + (e.size ?? 0), 0), open = new Set([...document.querySelectorAll('#kp-browser details[open]')].map(d => d.dataset.group))
+-    $('kp-total').textContent = bytesLabel(Math.max(text, usage ?? 0)); $('kp-count').textContent = entries.length ? many(entries.length, 'in this browser, in one entry', n => `in this browser, in ${n} entries`) : 'Nothing is in this browser.'
++    $('kp-total').textContent = entries.length ? bytesLabel(Math.max(text, usage ?? 0)) : 'Nothing yet'
+     $('kp-browser').replaceChildren(...list.map(g => h('li', {}, h('details', { 'data-group': g.group, open: open.has(g.group) },
+         h('summary', {}, h('span', {}, h('strong', {}, GROUP[g.group][0])), h('b', {}, g.unsized === g.entries.length ? String(g.entries.length) : bytesLabel(g.size)), h('small', {}, GROUP[g.group][1])),
+         h('ul', {}, g.entries.map(e => { const has = inside(e.holds); return h('li', {}, h('span', {}, h('span', {}, e.label), h('span', { class: 'muted' }, has?.length && e.size === null ? '' : sizeOf(e))),
+@@ -51,7 +51,7 @@ const DRIVE = {
+     bin: [n => many(n, 'One file in the bin', x => `${x} files in the bin`), 'Google deletes it for good after 30 days there.']
+ }
+ const says = $('kp-drive-says')
+-const offer = () => $('kp-drive').replaceChildren(h('p', {}, google.isSignedIn() ? button('Look in my Google Drive', look, 'secondary', { id: 'kp-look' }) : googleButton('Sign in with Google', look, { id: 'kp-sign-in' })))
++const offer = () => { $('kp-of-drive').textContent = 'Not asked yet'; $('kp-drive').replaceChildren(h('p', {}, google.isSignedIn() ? button('Look in my Google Drive', look, 'secondary', { id: 'kp-look' }) : googleButton('Sign in with Google', look, { id: 'kp-sign-in' }))) }
+ async function look() {
+     try {
+         if (!google.isSignedIn()) { status(says, 'Signing in with Google…'); await google.signIn({ onClosed: () => status(says, 'The Google window looks closed. If you closed it, press the button again.') }) }
+@@ -60,7 +60,7 @@ async function look() {
+         const [, ...groups] = view.groups(view.rows(files, cfg.ring.list({ kind: K.TRANSFER })))
+         $('kp-drive').replaceChildren(groups.length ? h('ul', { class: 'kp-list' }, groups.map(g => h('li', { class: 'kp-line', 'data-kind': g.kind }, h('strong', {}, DRIVE[g.kind][0](g.n)), h('b', {}, bytesLabel(g.bytes)), h('small', {}, DRIVE[g.kind][1])))) : h('p', {}, 'Nothing of ours is in this Google Drive.'),
+             h('p', { class: 'row-actions' }, button('Look again', look, 'secondary', { id: 'kp-look' })))
+-        status(says, '')
++        $('kp-of-drive').textContent = groups.length ? bytesLabel(groups.reduce((n, g) => n + g.bytes, 0)) : 'Nothing yet'; status(says, '')
+     } catch (e) { if (e.why === 'again') return; offer(); status(says, e.message, 'error') }
+ }
+ 
+@@ -75,7 +75,7 @@ async function measure(e, at, press) {
+     } catch (err) { press.disabled = false; failed(at, err) }
+ }
+ function vaults() {
+-    const list = vaultRows(cfg.ring.list().filter(e => e.kind === K.VAULT_KEY || e.kind === K.READ_KEY), K)
++    const list = vaultRows(cfg.ring.list().filter(e => e.kind === K.VAULT_KEY || e.kind === K.READ_KEY), K); $('kp-of-vaults').textContent = list.length ? String(list.length) : 'None here'
+     $('kp-vaults').replaceChildren(...list.length ? list.map(([e, reader]) => {
+         const at = h('p', { class: 'progress', role: 'status' }), own = e.endpoint === cfg.endpoint
+         return h('li', { 'data-vault': '' }, h('div', { class: 'kp-line' }, h('strong', { translate: 'no' }, e.label), h('b', {}, e.kind === K.VAULT_KEY ? 'Read and change' : 'Only read'),
+@@ -86,6 +86,5 @@ function vaults() {
+ 
+ $('kp-again').addEventListener('click', async () => { await browser(); vaults(); status($('kp-browser-says'), $('kp-browser-says').textContent || 'Looked again just now.', 'ok') })
+ await browser(); vaults()
+-if (!google.configured()) $('kp-drive').replaceChildren(h('p', {}, 'Google Drive is not switched on here.'))
+-else { offer(); google.ready.then(() => { if ($('kp-sign-in')) offer() }); google.onChange(() => { offer(); status(says, '') }) }
++if (!google.configured()) { $('kp-of-drive').textContent = 'Not switched on'; $('kp-drive').replaceChildren(h('p', {}, 'Google Drive is not switched on here.')) } else { offer(); google.ready.then(() => { if ($('kp-sign-in')) offer() }); google.onChange(() => { offer(); status(says, '') }) }
+ addEventListener('storage', () => { browser(); vaults() })
+diff --git a/website/assets/kept.css b/website/assets/kept.css
+index 1aaaf3838d..597549aa64 100644
+--- a/website/assets/kept.css
++++ b/website/assets/kept.css
+@@ -1,6 +1,11 @@
+ /* kept.css: /kept/ (#509), on top of credit.css: three places side by side, one below the other on a phone */
+ .kp .credit-top h1 { font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.4rem); line-height: 1.08; }
+ .kp .credit-top a { color: var(--cr-ink); }
++#kp-sum { align-self: center; list-style: none; margin: 0; padding: 0; width: 100%; }
++#kp-sum li { align-items: center; border-bottom: 1px solid color-mix(in srgb, var(--cr-ink) 28%, transparent); display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: space-between; margin: 0; min-height: 52px; }
++#kp-sum li:last-child { border: 0; }
++#kp-sum a { align-items: center; display: inline-flex; min-height: 44px; }
++#kp-sum output { font-size: clamp(1.15rem, 1rem + .6vw, 1.5rem); line-height: 1.2; }
+ .kp-three { align-items: start; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
+ .kp-three > section { border: 2px solid var(--sg-border); border-radius: 22px; min-width: 0; padding: clamp(20px, 2.4vw, 26px); }
+ .kp-three > section > p + p { margin-top: 10px; }
+diff --git a/website/lang/pt/kept-page.json b/website/lang/pt/kept-page.json
+index 16aa4f08a5..21c5d1fb48 100644
+--- a/website/lang/pt/kept-page.json
++++ b/website/lang/pt/kept-page.json
+@@ -22,8 +22,8 @@
+  "Files that you keep here": "Ficheiros que guardas aqui",
+  "Files that you keep with Send, encrypted": "Ficheiros que guardas com o Send, encriptados",
+  "For you alone: your badges, the number at the top, and what it was used for.": "Só para ti: os teus distintivos, o número no topo, e em que foi usado.",
+- "Google deletes it for good after 30 days there.": "O Google apaga-o de vez depois de 30 dias lá.",
+- "Google sees the name, the size and the day of each file. What you sent or keep is encrypted, and Google cannot read it. A persona is not encrypted.": "O Google vê o nome, o tamanho e o dia de cada ficheiro. O que enviaste ou guardas está encriptado, e o Google não o pode ler. Uma persona não está encriptada.",
++ "Google deletes it for good after 30 days there.": "A Google apaga-o de vez depois de 30 dias lá.",
++ "Google sees the name, the size and the day of each file. What you sent or keep is encrypted, and Google cannot read it. A persona is not encrypted.": "A Google vê o nome, o tamanho e o dia de cada ficheiro. O que enviaste ou guardas está encriptado, e a Google não o pode ler. Uma persona não está encriptada.",
+  "How large is it: {}": "Que tamanho tem: {}",
+  "How large is it?": "Que tamanho tem?",
+  "In this tab only": "Só neste separador",
+@@ -35,10 +35,13 @@
+  "Looked again just now.": "Visto de novo agora mesmo.",
+  "Made with the same sign-in. It may not be encrypted.": "Feito com a mesma sessão. Pode não estar encriptado.",
+  "Messages to our agents": "Mensagens aos nossos agentes",
++ "None here": "Nenhum aqui",
++ "Not asked yet": "Por perguntar",
+  "Not encrypted here. It has the key of each file that you sent, of your vaults, and your access keys.": "Não está encriptada aqui. Tem a chave de cada ficheiro que enviaste, as dos teus cofres, e as tuas chaves de acesso.",
+- "Not encrypted: it has its keys in it, so that it opens on another device. Google could read it.": "Não encriptada: tem as chaves lá dentro, para abrir noutro aparelho. O Google podia lê-la.",
+- "Nothing is in this browser.": "Não há nada neste navegador.",
++ "Not encrypted: it has its keys in it, so that it opens on another device. Google could read it.": "Não encriptada: tem as chaves lá dentro, para abrir noutro aparelho. A Google podia lê-la.",
++ "Not switched on": "Não está ligado",
+  "Nothing of ours is in this Google Drive.": "Não há nada nosso neste Google Drive.",
++ "Nothing yet": "Ainda nada",
+  "Of one persona": "De uma persona",
+  "On the way to another page": "A caminho de outra página",
+  "One button": "Um botão",
+@@ -74,8 +77,6 @@
+  "Whoever uses this browser can get at what is here. We cannot: nothing of it is sent to us by itself, only the number for counting visits.": "Quem usa este navegador pode chegar ao que está aqui. Nós não: nada disto nos é enviado sozinho, só o número para contar visitas.",
+  "Your own key, and your contacts": "A tua própria chave, e os teus contactos",
+  "adds them up.": "soma-os.",
+- "in this browser, in one entry": "neste navegador, numa entrada",
+- "in this browser, in {} entries": "neste navegador, em {} entradas",
+  "its own page": "página dela",
+  "lists each one, and": "mostra cada um, e",
+  "takes everything out of this browser": "tira tudo deste navegador",
+diff --git a/website/pages/kept/index.html b/website/pages/kept/index.html
+index 24b066dc5b..cec5c8e7ff 100644
+--- a/website/pages/kept/index.html
++++ b/website/pages/kept/index.html
+@@ -8,7 +8,7 @@ head: <link rel="stylesheet" href="/assets/credit.css"><link rel="stylesheet" hr
+ ---
+ <div class="h-wrap credit kp">
+ <section class="credit-top"><div><h1>What Send keeps, and where</h1><p>In three places: this browser, your own Google Drive, and vaults. This page only looks: it deletes nothing. Your files, one by one, are on <a href="/sent/">What you sent</a>.</p></div>
+-<div><output id="kp-total">…</output><p id="kp-count">Looking in this browser…</p></div></section>
++<ul id="kp-sum"><li><a href="#h-browser">This browser</a> <output id="kp-total">…</output></li><li><a href="#h-drive">Google Drive</a> <output id="kp-of-drive">Not asked yet</output></li><li><a href="#h-vaults">Vaults</a> <output id="kp-of-vaults">…</output></li></ul></section>
+ <noscript><p class="sg-warn">This page needs JavaScript, because what it shows is kept in your browser.</p></noscript>
+ <div class="kp-three">
+ <section aria-labelledby="h-browser"><h2 id="h-browser">This browser</h2>
