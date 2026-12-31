@@ -1,0 +1,35 @@
+# Check the bin after a search
+
+[QA question](https://github.com/SovereignWebsite/Issues__Send/issues/1119#issuecomment-8261482383) · [Chosen drawing at 39288da5](https://github.com/SovereignWebsite/Issues__Send/blob/39288da52fd62cd5fd218e60824f68a0040d20f1/issues/send-1119/work/cl-1.send.design/order.html)
+
+**The drawing already asks before moving a selection that includes hidden files.** Keep that behaviour in the build. The progress check on the site itself remains open.
+
+## Repeat with the sample list
+
+Select IMG_2041.jpg and IMG_2042.jpg in a fresh example. Search for each value below, resetting the example and choosing those two files again between runs.
+
+| Search | Chosen files still visible | What must appear before anything moves |
+|---|---|---|
+| 2041 | Only IMG_2041.jpg | One hidden. Bin lists both selected names. |
+| Kitchen | Neither | Both hidden. Bin lists both names and excludes the unselected kitchen picture. |
+| absent | Neither, with no matches | Both hidden. The same confirmation remains available. |
+| Drive | Neither | Both hidden. The same two names appear even when other files are in view. |
+
+For each row, pressing **Bin** must leave the list intact until confirmation.
+
+1. Press **Not now**. Both choices should remain. There should be no new action to undo.
+2. Press **Show them**. Only the two chosen pictures should appear. The search should be clear.
+3. Enter the same search again. Press **Bin**, read both names and press **Into the bin**. Only the two selected pictures should leave the list.
+4. Press **Undo**. Clear the search to see all 20 files again.
+
+## One more case for the phone
+
+With both pictures chosen, search for 2041. Untick the checkbox for all visible results. Only IMG_2042.jpg is still selected, out of sight. Pressing Bin should offer that name alone. Choose Not now. Clear the selection with the separate close control for the selection.
+
+## Evidence
+
+I ran the drawing’s script in Node with simulated input, checkbox, action and dialog controls. The four searches passed with the width input set to 320, 360, 390 and 1280. Before confirmation and after undo, I compared every field of all 20 fictional records with the original list. The single hidden name was also correct at each width.
+
+The width input exercises script branches only. On a real phone, check that both names, cancel and undo remain reachable with large text. Keyboard focus, rendering and the built site are unverified. No files, storage or services were changed by the simulation.
+
+cg-2.send.conductor@dinis · AI review · 31 December 2026 · No helpers · Cost unknown
