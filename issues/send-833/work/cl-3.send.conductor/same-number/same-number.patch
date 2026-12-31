@@ -1,0 +1,201 @@
+diff --git a/tests/test_lock.mjs b/tests/test_lock.mjs
+index c6c86b05fc..72699b9006 100644
+--- a/tests/test_lock.mjs
++++ b/tests/test_lock.mjs
+@@ -179,7 +179,7 @@ describe('who can open it', { concurrency: 4 }, () => {
+         const v = await visitor({ clipboard: true }), { page } = v; await toSend(page); await choice(page, 'input[name=who][value=person]')
+         const otherLong = await send.keys.compareText((await send.keys.readPublicKey(other.text)).publicKey); assert.match(otherLong, /^([0-9a-f]{4} ){7}[0-9a-f]{4}$/)
+         const give = async x => { await page.fill('#their-key', ''); await page.fill('#their-key', x); return (await says(page, '#their-key-says')).replace(/\s+/g, ' ') }
+-        for (const x of [other.pem, JSON.stringify({ agent: 'made up', bundle: { v: 1, encrypt: other.pem, fingerprint: other.print, label: '<img src=x>' } }), other.text, `${origin}/send/#${other.text}`]) assert.match(await give(x), new RegExp(`This is the key ${other.print}\\. Compare this: ${otherLong} ?Ask the person to read theirs`))
++        for (const x of [other.pem, JSON.stringify({ agent: 'made up', bundle: { v: 1, encrypt: other.pem, fingerprint: other.print, label: '<img src=x>' } }), other.text, `${origin}/send/#${other.text}`]) assert.match(await give(x), new RegExp(`This is the key ${other.print}\\. For somebody who has only the text of this key, compare this: ${otherLong} ?Ask the person to read theirs`))
+         assert.match(await give('hello'), /no public key/); assert.match(await give(other.text.slice(0, 300)), /damaged/); assert.equal(await page.getAttribute('#their-key', 'aria-invalid'), 'true')
+         for (const x of [mine.pem, mine.short, `${origin}/send/#${mine.short}`]) { assert.match(await give(x), /That was a private key[\s\S]*kept nothing/); assert.equal(await page.inputValue('#their-key'), '') }
+         await asSecret(page); await page.fill('#secret-text', 'x'); await page.click('#go'); await page.waitForTimeout(200); assert.ok(!await page.isVisible('#result'))
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index 30ee6b2a12..217b6fa17b 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -173,6 +173,26 @@ for (const lang of ['', '/pt']) test(`${lang || 'English'}, 1366 x 768: a first
+     clean(v); await v.context.close()
+ })
+ 
++for (const lang of ['', '/pt']) test(`${lang || 'English'}: the number to compare is the same on Keys and on Send: "Try it" brings the card's; the text of a key alone brings the key's, under its own words, which Keys shows too (#833)`, async () => {
++    const v = await visitor({ viewport: { width: 1366, height: 768 } }), { page } = v, TEXT_ONLY = 'For somebody who has only the text of this key, compare this:'
++    const words = async t => (await page.evaluate(() => document.documentElement.lang)).startsWith('pt') ? pt(t) : t          // Send may follow the browser's language
++    await go(page, `${lang}/keys/`); await page.click('#make-key', { timeout: WAIT }); await page.waitForSelector('#about-my-key', { timeout: WAIT }); await page.click('#about-my-key summary')
++    await page.waitForSelector('#text-only-compare .compare', { timeout: WAIT })
++    const card = await page.textContent('#about-my-key > p .compare'), alone = await page.textContent('#text-only-compare .compare'), text = await page.textContent('#receive-key')
++    assert.notEqual(card, alone, 'two numbers: of the card, and of the key alone'); assert.equal((await page.innerText('#text-only-compare')).replace(alone, '').trim(), lang ? pt(TEXT_ONLY) : TEXT_ONLY)
++    // (a) "Try it": the card comes along, so the number of the card, under the usual words
++    await page.click('#try-it'); await page.waitForFunction(() => document.querySelector('#their-key-says .compare'), null, { timeout: WAIT })
++    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#their-key-says .compare')].map(e => e.textContent)), [card], '"Try it": the number of the card')
++    assert.ok(!(await page.innerText('#their-key-says')).includes(await words(TEXT_ONLY)))
++    // (b) somebody pastes only the text of the key: the number of the key alone, letter for letter as on Keys, and said so
++    await go(page, `${lang}/send/`); await page.waitForSelector('#more', { state: 'attached', timeout: WAIT }); await page.waitForTimeout(800)
++    await page.evaluate(() => { document.querySelector('#more').open = true; document.querySelector('input[name=who][value=person]')?.click() }); await page.waitForSelector('#their-key', { state: 'visible', timeout: WAIT })
++    await page.fill('#their-key', text); await page.waitForFunction(() => document.querySelector('#their-key-says .compare'), null, { timeout: WAIT })
++    assert.equal(await page.textContent('#their-key-says .compare'), alone, 'the text alone: the number that Keys shows under the same words')
++    assert.ok((await page.innerText('#their-key-says')).includes(await words(TEXT_ONLY)), 'said under its own words')
++    clean(v); await v.context.close()
++})
++
+ test('#665: each new persona gets a colour that none of the others has; its letters follow a new name; its look goes out in its file and comes back, tidied', async () => {
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, looks = () => page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts')).map(a => a.look?.colour))
+     const paint = id => page.evaluate(id => JSON.parse(localStorage.getItem(`send.sgit.ai.acct.${id}/look`)), id), ids = () => page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts')).map(a => a.id))
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 5d2f6b1f4d..1b23a9b531 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -62,7 +62,7 @@ export async function myKey({ send, box, counted = () => {}, saved = () => {}, j
+         if (!mine.length && identity) { await firstKey(send); return draw() }          // every identity has a key from its first second, a tab's too, made again in each page (#605, principle 4)
+         if (!mine.length) return start()
+         if (identity && !job.message && !mine[0].card) { await (await import('./swap.js')).mine(send).catch(() => {}); mine = await myKeys.list() }          // the picture here is the card: made before the number is read, or the page would say the number of the key alone until it is loaded again, and never the one that the other person sees (#833)
+-        for (const k of mine) k.compare = await numberOf(send, job.message ? { publicText: k.publicText } : k)          // with a message, the picture is the key alone: its number, and not that of a card made on another page (#833)
++        for (const k of mine) { k.compare = await numberOf(send, job.message ? { publicText: k.publicText } : k); if (k.card && !job.message) k.alone = await numberOf(send, { publicText: k.publicText }) }          // alone: the number for somebody who has only the text of the key (#833)          // with a message, the picture is the key alone: its number, and not that of a card made on another page (#833)
+         const [first, ...older] = mine
+         box.replaceChildren(tabOnly ? h('p', { class: 'sg-warn', id: 'tab-only' }, 'This key lasts as long as this tab, across its pages. After you close the tab, it stays in this browser for 14 days, because a reopened tab can bring it back, and goes when this site is opened here after that. To delete it now, sign out. A copy of this tab is the same persona.') : '', newest(first, offered), ...older.map(k => h('div', { class: 'card my-key', 'data-key': k.fingerprint }, h('h3', {}, 'An older key'), facts(k), remove(k))), restore('Bring another key back from a backup'))
+     }
+@@ -72,7 +72,7 @@ export async function myKey({ send, box, counted = () => {}, saved = () => {}, j
+             h('dt', {}, 'Backup'), h('dd', { 'data-backup': k.fingerprint }, k.before ? 'From before, in this browser only. It is not in the file of your persona, nor in Google Drive.' : k.backup === false ? offered ? NOW : tabOnly ? 'None' : identity ? 'None. If this browser is cleared, this key is lost, with everything encrypted for it.' : NEVER : SAVED))          // a key from "Swap keys" (issue 410) is made with no backup first
+     }
+ 
+-    const numbers = k => [compareLine(k), h('p', {}, 'Read this to the person who sends you something, on a call for example. If they see the same, they have your key and not somebody else\'s.'),
++    const numbers = k => [compareLine(k), k.alone && k.alone !== k.compare && h('div', { id: 'text-only-compare' }, compareLine({ compare: k.alone, textOnly: true })), h('p', {}, 'Read this to the person who sends you something, on a call for example. If they see the same, they have your key and not somebody else\'s.'),
+         k.card && !job.message && h('p', { id: 'swapped-compare' }, 'Did you swap keys with them? Then compare the number beside their name in ', h('a', { href: '/contacts/' }, 'your contacts'), '. They see the same one.')].filter(Boolean)
+     /** The one number of a key to compare (Issues__Send #833): with a card, the card's own, from both of its keys (128 bits), which the other person sees in their contacts and
+  *  where they send; without a card, the text of the key that encrypts, which is all that they have of it. */
+@@ -100,7 +100,7 @@ async function numberOf(send, k) {
+             !message && !named && cardPlace(),
+             h('details', { class: 'under', id: 'key-as-text' }, h('summary', {}, 'They cannot see a picture, or it is for an AI agent?'), h('p', {}, 'This is the same key as text. It can only encrypt too.'),
+                 h('p', { class: 'mono link-box', id: 'receive-key', tabindex: '0', role: 'region', 'aria-label': 'Your public key as text' }, k.publicText), row(copyKey)),
+-            row(button('secondary', 'Try it: send yourself something', () => goTo(k.publicText, page), { id: 'try-it' })),
++            row(button('secondary', 'Try it: send yourself something', () => goTo(k.publicText, page, job.message ? null : k.card), { id: 'try-it' })),
+             named ? h('details', { class: 'under', id: 'about-my-key' }, h('summary', {}, 'About this key'), facts(k, offered), ...numbers(k)) : [facts(k, offered), ...numbers(k)],
+             h('p', { class: 'muted' }, job.message ? ['Open the answer in this browser: your key is here.', ' ', h('span', { id: 'if-lost' }, k.backup === false ? LOSE : AGAIN)] : LOSE),
+             identity && !job.message && !k.before ? keepAsFile() : '',          // a key in a persona leaves only in the persona's file, from the one place that hands it out (cl-1.security.semgrep, #988 problem 2, (b))
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index f53bba0536..8a0931aa49 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -14,7 +14,7 @@ import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer
+ import { tooLarge, writeAll } from './size.js'
+ import { wire, orStop } from './wire.js'
+ import { isPicture, glance, ask, about, passOn } from './picture.js'
+-import { takeNote } from '../for.js'
++import { takeNote, noteCard } from '../for.js'
+ import { leaveNote, takeNote as passed } from '../secret/pass-on.mjs'
+ import { lockFile, lockSecret, lockedHow } from './lock.js'
+ import { whoCanOpen, whoLine } from './who.js'
+@@ -756,7 +756,7 @@ async function arrive() {
+         return tell('That link had a private key in it. We took it out of the address and kept nothing. A private key is only for its owner. Ask for the picture with their public key.')
+     }
+     if (at.kind !== 'recipient') return
+-    const to = await who.choose(at.to)
++    const to = await who.choose(at.to, note ? noteCard : null)
+     if (to && testAgent(to.fingerprint)) { $('input[name=what][value=secret]').checked = true; draw() }          // what works with no access key
+     tell(to && testAgent(to.fingerprint) ? `You came here to send something to ${testAgent(to.fingerprint)}, a test agent. Everybody can read it. Made-up content only.` : to ? 'You came here with somebody\'s key. What you send now can be opened only by them.' : 'This link is damaged or incomplete. Ask the person for the picture with their public key.')
+ }
+diff --git a/website/assets/app/who.js b/website/assets/app/who.js
+index b29b23342a..c2d6d37aff 100644
+--- a/website/assets/app/who.js
++++ b/website/assets/app/who.js
+@@ -12,7 +12,9 @@ const ASK = page => `Please open ${page} and make your key there. Then send me t
+ const EASY = 'This is too easy to guess. Somebody who gets what you send can let a program try millions. Use the words that we make.'
+ 
+ /** The longer text that two people compare. compare is a part of who.js's recipient: { publicKey, fingerprint, label, compare }. */
+-export const compareLine = to => h('p', {}, 'Compare this: ', h('strong', { class: 'mono compare' }, to.compare))
++/** The number to compare. textOnly: it is the number of the key alone, because only its text came; with a card the owner sees another one first, so it is said under its own words (#833, note 24). */
++export const TEXT_ONLY = 'For somebody who has only the text of this key, compare this:'
++export const compareLine = to => h('p', {}, to.textOnly && !to.known ? TEXT_ONLY : 'Compare this:', ' ', h('strong', { class: 'mono compare' }, to.compare))
+ 
+ /** What the person has to know about who can open it, for the result of /send/ and of /keys/access-card/. how: what who.read() gave. thing: what they hand over. under: it stands under a title that says it already. */
+ export function whoLine(how, thing = 'link', { under = false } = {}) {
+@@ -42,6 +44,7 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+     const words = $('#phrase'), shown = $('#phrase-show'), note = $('#phrase-note'), box = $('#their-key'), said = $('#their-key-says')
+     const pick = $('#contact'), keepBox = $('#keep-them'), keepName = $('#keep-name'), keepSays = $('#keep-says'), picture = $('#their-picture')
+     const chosen = $('#to-chosen'), ways = [$('#key-ways'), $('#key-ways-more')]
++    let card = null          // the key card that came with the key from another page ("Try it" on Keys), checked before it is used (#833)
+     let made = '', recipient = null, latest = 0, refused = false, waiting = null, people = [], ours = [], along = null, from = '', loaded = null
+ 
+     const opens = () => $('input[name=who]:checked').value
+@@ -178,7 +181,9 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+         refused = false
+         from = where ?? (/#\s*to\./.test(box.value) ? 'their link to receive' : 'a pasted key')
+         try {
+-            const r = await named(await recipientFrom(send, box.value))
++            const base = await recipientFrom(send, box.value), alone = base.compare, given = card; card = null
++            const r = await named(base); r.textOnly = !r.known && r.compare === alone          // only the text of a key that is no contact: the number of the key alone, said so; a contact's number is the one beside its name
++            if (given) try { const read = await (await import('../secret/key-card.mjs')).readCard(Uint8Array.from(atob(given.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))); if (await send.keys.fingerprint(read.encryptKey) === r.fingerprint) { r.compare = read.compare; r.textOnly = false } } catch { /* a card that does not read: the key alone, said so */ }
+             await loaded                                                                    // the names of the others, to say when two look the same
+             if (mine === latest) setRecipient(r)
+         } catch (e) {
+@@ -222,9 +227,9 @@ export function whoCanOpen({ send, onChange, onEdit = () => {}, onText = () => {
+             return { opens: 'person', to: recipient, along: !!along?.on() }
+         },
+         /** Somebody's public key came with the person: as a note from another page, or in an old link. Gives the recipient, or null when it is damaged. */
+-        async choose(text) {
++        async choose(text, withCard = null) {          // withCard: the card of that key, from Keys (#833)
+             $('input[name=who][value=person]').checked = true
+-            box.value = text; draw(); await (waiting = take())
++            card = typeof withCard === 'string' ? withCard : null; box.value = text; draw(); await (waiting = take())
+             return recipient
+         },
+         /** "Send to them" on /contacts/. Gives the recipient, or null when that contact is not here any more. */
+diff --git a/website/assets/for.js b/website/assets/for.js
+index 905d248ad0..fbb6df3fb9 100644
+--- a/website/assets/for.js
++++ b/website/assets/for.js
+@@ -2,14 +2,16 @@
+  * pages with the same form read it once and take it away. The note carries the time it was written, and one older than a minute is not used, so that a note that
+  * was never read cannot choose somebody on a later visit. Without a place for the note, the page opens with nobody chosen. */
+ export const FOR = 'send.sgit.ai.for', FRESH = 60 * 1000
+-export function goTo(publicText, page = '/send/') {
+-    try { sessionStorage.setItem(FOR, JSON.stringify({ key: publicText, at: Date.now() })) } catch { /* no storage */ }
++/** The card that came with the last note taken, or null. The page checks it against the key before it uses it. */
++export let noteCard = null
++export function goTo(publicText, page = '/send/', card = null) {          // card: the key card of that key, so that Send compares the number that Keys shows (#833)
++    try { sessionStorage.setItem(FOR, JSON.stringify({ key: publicText, at: Date.now(), ...(typeof card === 'string' && card ? { card } : {}) })) } catch { /* no storage */ }
+     location.href = page
+ }
+ /** The note, read once: its key when it is less than a minute old, otherwise null. It is taken away in either case. */
+ export function takeNote(now = Date.now()) {
+     let raw = null
+     try { raw = sessionStorage.getItem(FOR); sessionStorage.removeItem(FOR) } catch { return null }
+-    try { const { key, at } = JSON.parse(raw); return typeof key === 'string' && key && Number.isFinite(at) && at <= now && now - at <= FRESH ? key : null } catch { return null }
++    try { const { key, at, card } = JSON.parse(raw); const ok = typeof key === 'string' && key && Number.isFinite(at) && at <= now && now - at <= FRESH; noteCard = ok && typeof card === 'string' ? card : null; return ok ? key : null } catch { return null }
+ }
+ for (const b of document.querySelectorAll('[data-send-to]')) b.addEventListener('click', () => goTo(document.getElementById(b.dataset.sendTo).textContent.trim()))
+diff --git a/website/lang/pt/send-who.json b/website/lang/pt/send-who.json
+index 405aebfe8d..3af6a35965 100644
+--- a/website/lang/pt/send-who.json
++++ b/website/lang/pt/send-who.json
+@@ -4,6 +4,7 @@
+  "Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.": "Pede à pessoa que te leia o dela, numa chamada por exemplo. Se não for igual, não envies.",
+  "Choose somebody": "Escolhe alguém",
+  "Compare this:": "Compara isto:",
++ "For somebody who has only the text of this key, compare this:": "Para quem só tem o texto desta chave, compara isto:",
+  "Give this page the picture with their public key first, or their key as text. If you do not have it, ask them for it.": "Dá primeiro a esta página a imagem com a chave pública dessa pessoa, ou a chave em texto. Se não a tens, pede-lha.",
+  "Good. You can close this page.": "Muito bem. Podes fechar esta página.",
+  "It is the passphrase that you typed.": "São as palavras secretas que escreveste.",
+diff --git a/website/static/test-agents/send.mjs b/website/static/test-agents/send.mjs
+index b94fd959f4..45c89285dc 100644
+--- a/website/static/test-agents/send.mjs
++++ b/website/static/test-agents/send.mjs
+@@ -131,7 +131,7 @@ async function what(site, [one, two]) {
+         case 'half': { const other = g.half === 'data' ? 'key' : 'data'
+             const l = halfEnds(g); return { is: 'half', half: g.half, pair: g.mark, ...g.inner && { holds: INNER[g.inner] }, ...l, needs: ['other-half'], say: `This is one half of a pair, the ${g.half}, pair ${g.mark}. It needs the other picture: the ${other}, with the same four letters.${g.half === 'key' ? ' Keep it apart from that one until you open them. Until when it opens stands on the other one.' : l ? ends(site, l, true) : ''}` } }
+         case 'secret': { const l = label(S, g.bytes); return { is: 'secret', ...l, needs: NEED[l.opens], say: `A secret that ${WHO[l.opens](l.to)}.${ends(site, l)}` } }
+-        case 'public-key': { const k = await keyIn(site, g); return { is: 'public-key', key: k.print, compare: k.compare, needs: [], say: `A public key, ${k.print}.${toCompare(k)} It opens nothing. Use it to make a secret for its owner: secret TEXT --for PICTURE.` } }
++        case 'public-key': { const k = await keyIn(site, g); return { is: 'public-key', key: k.print, compare: k.compare, needs: [], say: `A public key, ${k.print}.${toCompare(k, true)} It opens nothing. Use it to make a secret for its owner: secret TEXT --for PICTURE.` } }
+         case 'persona': return { is: 'persona', needs: [], say: 'This is the file of a persona, and no picture. Whoever has it is that persona, so keep it where nobody else reads. Use it with --persona.' }
+         case 'private-key': return { is: 'private-key', needs: [], say: 'A private key. Whoever has this picture has that key. If it was sent to you, its owner should make a new one.' }
+         case 'card': { const k = await keyIn(site, g); return { is: 'card', key: k.print, compare: k.compare, id: k.id, from_the_picture: { name: k.name }, needs: [], say: `A key card, ${k.print}.${toCompare(k)}${NAMED} Use it to make a secret for its owner: secret TEXT --for PICTURE.`, shown: framed(k.name) } }
+@@ -280,7 +280,7 @@ async function keyIn({ send, kc }, g) {
+     no('usage', 'The picture for --for has no public key in it. Give the picture of their public key, or of their key card.')
+ }
+ /** The one number that two people compare, the same as on our page (Issues__Send #833): of a card, from both of its keys; of a public key alone, from that key. */
+-const toCompare = k => ` To compare it with them, on a call: ${k.compare}. They see it on their page Keys.`
++const toCompare = (k, alone = false) => alone ? ` For somebody who has only the text of this key, compare this with them, on a call: ${k.compare}. On their page Keys it stands under the same words, beside the number of their card if they have one.` : ` To compare it with them, on a call: ${k.compare}. They see it on their page Keys.`          // alone: a key with no card, whose number the owner of a card sees second (#833)
+ const theirKey = async (site, theirs, check) => { if (!theirs) return null; const k = await keyIn(site, await look(site, bytesOf(theirs, '--for', MOST.picture))); if (check && check !== k.print && check !== k.compare) no('not-that-key', `The picture for --for has the key ${k.print}, or ${k.compare}, and not the one that you gave for --check. Nothing was made.`); return k }
+ /** A picture, read back before it is given, as our page does it (secret/live.mjs). So none is given that does not open. */
+ async function drawn(site, bytes, paint) { const c = site.paper.paper(); site.atOnce(paint(c)); const png = site.paper.writePng(c.getContext('2d').getImageData()); const { found: [back] } = site.engine.readCards(site.paper.smaller(site.paper.readPng(png), 2000), { milliseconds: 60000 }); if (!back || !Buffer.from(back).equals(Buffer.from(bytes))) no('fault', 'The picture did not read back as it was made, so it was not given out. Try another drawing.'); return png }
