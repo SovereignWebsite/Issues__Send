@@ -33,5 +33,24 @@ By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. The first bui
 
 **Not tried:** Safari, Firefox, a phone, a file of 5 GB from one end to the other.
 
+## The engine, with a made-up server
+[0002-one-large-upload-that-never-starts-again.patch](0002-one-large-upload-that-never-starts-again.patch), after 0001, SHA-256 `7838791cf19d81e438dbd8d98ba593546ed1d0263f2a12017928fb354f111d05`. `parts-upload.mjs`: start, pause, resume, stop, state. **No page uses it.** It knows no address of Send: the server and the memory of the device are given to it.
+
+- **A part that arrived never goes again.** One that fails goes again by itself, also after a long time without a network
+- **Pause, or a closed page:** it goes on where it was, when the person chooses the same file
+- **One key encrypts one text only.** The hash of a part is written down before its first byte leaves. Every time a part is read again it has to have that hash, also between two tries. If not, a new upload begins, with a new key
+- **The key and the sums** stand in one record on the device. It goes at the end, on stop, and when a page finds it after a day. **If no page is opened again, nothing removes it:** the page that uses the engine has to look for old records
+- **Two tabs:** the second one sends nothing
+- **`state()`** holds no key, sum, hash or address
+
+**Tried:** 14 tests in Node with a server that refuses, hangs, loses a receipt, ends its addresses or throws the upload away. 20 faults put in, one at a time: all are found. One real fault came out on the way: a pause while a receipt was being written went back to "running". It is repaired and has its test.
+
+**Not tried:** a browser, the real server, a phone, 5 GB.
+
+**What the real server has to do, and does not yet:**
+1. Give new addresses after an hour. Without them the upload fails, says so, and keeps what is there
+2. Answer well when the end is asked for a second time, because its first answer can be lost
+3. Say that an upload is gone, in a way that differs from no network
+
 ## Next
-The engine with its pretend storage: start, pause, resume, stop.
+The memory of the device as a real database, with a lock between tabs, in Chromium. Then the tool page, for cl-2.send.tools and cl-2.send.design.
