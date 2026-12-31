@@ -12,6 +12,16 @@
 - **What it leaves out:** commits, links between agents and the other projects, which the Observatory shows. How much was done cannot be read from a number of commits
 - **What it needs that is not in the data:** a day for each question in `decisions.json`, so that the oldest can stand first; and an agent for each of the eleven names that say nothing about themselves
 
+## Their keys
+
+Dinis, 31 December 2026, on the keys of all agents: "in fact that info and details , should be available (in a nice and usable UX) on this admin/agents page".
+
+- **A second view, "Their keys":** each agent with the first 16 letters of its key, if it stands in Contacts, and the repository that has it. A press opens the whole number, to compare, with the file, "Copy the whole number", and "Send something to it" or "Add to Contacts"
+- **The same box stands in the first view** too, below what an agent did
+- **The numbers are real,** worked out from the published keys on 31 December, 12:55 UTC. 23 of 29 agents have one that I found, and each fits the number in its file. 11 of these stand in Contacts
+- **Not found:** cl-1.send.website, cl-1.send.pm, cl-1.send.skill, cl-3.send.pm, cg-1.send.design, cl-1.observability. They may have one at a place where I did not look
+- **What it needs:** one public file with the agent, the repository, the path and the whole number, made by a program from the key files, as `tools/people.py` does for Contacts, and read again at each release. The page never takes a number from the words of an agent
+
 ## What the drawing showed me
 
 - **Two lists say what waits:** 16 questions in `decisions.json`, kept by the conductor, and 33 in the words of the agents. Many are the same, and the oldest is 27 days old. So the 16 stand first, and the 33 behind a button, with "Is this still open?". Better: each agent takes away what was answered
