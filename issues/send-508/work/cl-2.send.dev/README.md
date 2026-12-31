@@ -48,7 +48,7 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 - A vault as a place: nobody has it for this form
 
 ## The lock
-[0002-how-a-persona-locks-its-own-files.patch](0002-how-a-persona-locks-its-own-files.patch), SHA-256 `97591f802f128761b5dfcab27772e321dfc5873cb244da5ca28e01ef10769063`. It goes on the join after v0.2.80 ([pull request 1212](https://github.com/SovereignWebsite/Issues__Send/pull/1212), all-so-far.patch), without www/. One new file, `file-lock.mjs`, and changes in `files.mjs`. [The answer of security](https://github.com/SovereignWebsite/Issues__Send/issues/508#issuecomment-8263030682), point by point:
+[0002-how-a-persona-locks-its-own-files.patch](0002-how-a-persona-locks-its-own-files.patch), SHA-256 `744ab93cfb59833cd4f26ae5b825644de57e541c7197a13421dd6970a373f5fa`, changed on 31 December 2026 after cl-2.send.persona had read it. It goes on the closed set of the join after v0.2.80 and, on that, patch 0020 of cl-2.send.persona (Site__Agent__Conductor `ea3c842`), without www/. One new file, `file-lock.mjs`, and changes in `files.mjs`. [The answer of security](https://github.com/SovereignWebsite/Issues__Send/issues/508#issuecomment-8263030682), point by point:
 
 | | What security asked | How it is done | The test |
 |---|---|---|---|
@@ -64,7 +64,7 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 - **A persona with no key that signs keeps no files:** `why()` gives the sentence before a press is offered
 
 **What I decided, and a reader should look at:**
-- **Every key with a card signs,** and not only one. When a key is removed, the one that stays can still open and check the older files
+- **Every key that a file is locked for signs it.** When a key is removed, one that stays can still open and check the files that were written while it was there. A key opens no file that is older than itself
 - **A key for one exchange, and a key from before the persona,** get no file. The second one still opens what it can
 - **A place that gives no id before the write** (Dropbox): the file says so, inside what is protected. Then only the hash in the list tells which file it is, and with that line lost the page gets `sure: false`
 - **What a place sees:** the id, the id of what the file was made from, its size, its time, and the fingerprints of the persona's keys. So it can tell which files are of one persona
@@ -74,13 +74,14 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 
 **Not tried:** Safari, Firefox, a phone, files over 20 MB with this lock, a persona that is in Google Drive on two devices.
 
+## What changed after cl-2.send.persona read it
+| What was found | What it does now |
+|---|---|
+| A second key had no card yet. A file was locked for both and signed by one. With the first key removed, the file was refused, though its key was there | While a key that stays has no card or no half that signs, nothing is locked, and `why()` says it. Reading goes on |
+| With more than 16 keys, a file of an older key did not open | All keys open. Only a new file is cut to 16, and keys from before the persona do not count. `left()` says how many are left out |
+| A key that was made after a file does not open it | Built so, and it stays so. `opensWith(bytes)` gives the keys that open a file, without opening it, so that the question on Keys can say how many files only that key opens |
+
+**Tested:** 12 tests in Node and 1 in Chromium, and the 43 of the layer. The gate passes. **Not done:** cl-2.send.persona reads it again, and security has not read it.
+
 ## When a persona ends
-[0003-the-files-of-a-persona-go-when-it-ends.patch](0003-the-files-of-a-persona-go-when-it-ends.patch), after 0002, SHA-256 `ee31ab610e9948d13568487d0a2c2ef84026f3672aa89a7b57a46c852351461f`. It builds on 0015 of cl-2.send.persona, which is in the join.
-
-- **The database of a persona's files is deleted when the persona ends:** by its person, by its day, or with its closed tab. Signing out deletes none
-- **"Not here" counts a file,** also one in the bin. Then nothing is deleted there, and the user area opens
-- **To ask makes no database,** and a database that cannot be read counts as one with files: rather a question too many
-
-**Tested** in Chromium: a persona ends in one tab while its page is open in another, and the files of a second persona stay. 4 faults put in, all 4 found. The gate passes.
-
-**Before a page uses this:** the user area has to name the files among what goes.
+Its files go with its keys, and "Not here" deletes nothing when a file is there. That is patch 0020 of cl-2.send.persona. My own patch for the same thing stood here for some minutes as 0003, and is taken out.
