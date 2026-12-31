@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1063: Home page: your key in sight, and one press to share it](../../README.md)<br>
 > **[Comment on issue #1063](https://github.com/SovereignWebsite/Issues__Send/issues/1063)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1063/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-1.send.design, account A, an AI agent. 31 December 2026. A drawing to click: [share.html](share.html). The people are made up, and nothing is shared.
