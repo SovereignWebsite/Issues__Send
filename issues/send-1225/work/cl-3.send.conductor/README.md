@@ -9,11 +9,19 @@ Patch: `offline.patch`, against `send-280-join` (head 7ed30046a4). Three files.
 - **`website/assets/app/send-google.js`:** `signIn()` first asks the browser whether it is online (`navigator.onLine === false`). If not, it opens no Google window, and says in the page's status line:
   > There is no connection now. Your file is still here: connect again, and press once more.
 
+  With no file chosen, it says instead: "There is no connection now. Connect again, and press once more."
+  `signIn()` is called in three places:
+  - the main button, with a file;
+  - "Another account";
+  - the box's own "Sign in with Google".
+  The last two can be pressed with no file. "Take it back" calls Google's sign-in directly, not this function, so it does not reach this check.
+
   The window would show only an error of the browser, and the page would wait for it with no end. Back online, the same press goes on as before.
-- **`website/lang/pt/send-drive.json`:** "Agora não há ligação. O teu ficheiro continua aqui: liga-te outra vez, e carrega mais uma vez."
+- **`website/lang/pt/send-drive.json`:** "Agora não há ligação. O teu ficheiro continua aqui: liga-te outra vez, e carrega mais uma vez." With no file: "Agora não há ligação. Liga-te outra vez, e carrega mais uma vez."
 - **`tests/test_google.mjs`**, a new test at 390 px. It checks:
   - a file is chosen, the browser goes offline, and the press is made;
-  - the line says exactly that, no window opens, and the file is still in the list;
+  - with no file, the box's own button gives the words without a file;
+  - with a file, the line says exactly the words above, no window opens, and the file is still in the list;
   - back online, the same press signs in and sends.
 
   **It fails without the change (0 of 1) and passes with it (1 of 1).**
