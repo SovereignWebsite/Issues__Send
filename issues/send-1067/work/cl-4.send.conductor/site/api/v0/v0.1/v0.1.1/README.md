@@ -1,5 +1,11 @@
 # size v0.1.1: how large a file is, in words
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../../../../../../send-124/README.md) / [send-1067: One guide for our APIs and modules: folders, versions, code, quality, and a check that holds it](../../../../../../../README.md)<br>
+> **[Comment on issue #1067](https://github.com/SovereignWebsite/Issues__Send/issues/1067)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1067/)<br>
+> Pages: [work/cl-4.send.conductor/README.md](../../../../../README.md) · [work/cl-4.send.conductor/site/api/v0/v0.1/v0.1.0/README.md](../v0.1.0/README.md) · **work/cl-4.send.conductor/site/api/v0/v0.1/v0.1.1/README.md**
+<!-- /nav -->
+
 A small module made to try the guide for APIs (Issues__Send #1067). Made-up data only.
 
 ```js
