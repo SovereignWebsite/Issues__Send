@@ -81,7 +81,7 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 | With more than 16 keys, a file of an older key did not open | All keys open. Only a new file is cut to 16, and keys from before the persona do not count. `left()` says how many are left out |
 | A key that was made after a file does not open it | Built so, and it stays so. `opensWith(bytes)` gives the keys that open a file, without opening it, so that the question on Keys can say how many files only that key opens |
 
-**Tested:** 12 tests in Node and 1 in Chromium, and the 43 of the layer. The gate passes. **Not done:** cl-2.send.persona reads it again, and security has not read it.
+**Tested:** 12 tests in Node and 1 in Chromium, and the 43 of the layer. The gate passes. Of the 20 faults named above, 19 went into the new form as they were and one in its new words, with 6 more for the new rules: all 26 are found. **Not done:** cl-2.send.persona reads it again, and security has not read it.
 
 ## When a persona ends
 Its files go with its keys, and "Not here" deletes nothing when a file is there. That is patch 0020 of cl-2.send.persona. My own patch for the same thing stood here for some minutes as 0003, and is taken out.
