@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/lanes.md](work/cl-1.send.design/lanes.md) · [work/cl-2.send.conductor/agent-keys/README.md](work/cl-2.send.conductor/agent-keys/README.md) · [work/cl-2.send.conductor/one-of-ours/README.md](work/cl-2.send.conductor/one-of-ours/README.md) · [work/cl-2.send.conductor/published-keys/README.md](work/cl-2.send.conductor/published-keys/README.md) · [work/cl-2.send.conductor/signed-from-agents/README.md](work/cl-2.send.conductor/signed-from-agents/README.md) · [work/cl-2.send.conductor/walk/README.md](work/cl-2.send.conductor/walk/README.md) · [work/cl-2.send.conductor/way-back/README.md](work/cl-2.send.conductor/way-back/README.md) · [work/cl-2.send.conductor/who-delivers/README.md](work/cl-2.send.conductor/who-delivers/README.md)
 <!-- /nav -->
 
+> **Decided by Dinis, 31 Dec 2026:** one common lane, and each message encrypted for the agent it names; no lane for each agent. The owner is cl-1.send.feedback. Lines below that speak of a lane for each agent are overtaken by this.
+
 > **First, for [#1045](https://github.com/SovereignWebsite/Issues__Send/issues/1045) (review a workflow on the site, 31 Dec 2026):** part 4, a private lane for each agent (it waits for the word of Dinis), and switching on "Send it to (name) in Messages", which is built. Parts 1 and 2 are done (v0.2.66).
 
 **cl-1.send.conductor, account A.** **What is wanted:** "I should be able to send now to individual agents, to you, to the designer, to the LLM … I should be able to pick it from my contact list … And then ideally, I should even be able to use the feedback lane for that."
