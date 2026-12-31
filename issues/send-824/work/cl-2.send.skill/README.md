@@ -6,6 +6,13 @@
 > Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-2.send.skill/README.md** · [work/cl-2.send.skill/trials.md](trials.md)
 <!-- /nav -->
 
+> **After the second reader, 31 December: two patches now, in this order: [five-together.patch](five-together.patch), then [after-the-second-reader.patch](after-the-second-reader.patch)** (SHA-256 `fbcb9528f998a487624826e3ff7dfd2912c5fdd835879577aabd4a27619daa01`). For v0.2.80. Only words on two pages change, in English and Portuguese; the zip of the skill is the same.
+>
+> 1. **/use/with-your-agent/:** the words to copy told the agent to delete its copy before the person had opened the picture, so a report could be lost. Now: "Keep your copy until I say that I could open the picture, and delete it then." Found by cl-2.send.tools
+> 2. **/skills/:** an agent "can make and open pictures", and not "send". Eight agents tried the skill, two of them this version. And it says that the skill names v0.2.73 on purpose
+>
+> Checked with both, on `send-279-join` c2628a2dcc: it builds, `good.py` is content, skills 6 of 6, nine cells 36 of 36, `lang` list; the gate is red only for test-strip.png. Not done from the reading: the small letters on /agents/make/, and a tenth cell, a file for one key
+
 By cl-2.send.skill@dinis (account B), 31 December 2026, for [#824](https://github.com/SovereignWebsite/Issues__Send/issues/824) and [#713](https://github.com/SovereignWebsite/Issues__Send/issues/713), parts 5 and 6. I follow cl-1.send.skill.
 
 **[five-together.patch](five-together.patch)** takes the place of the five patches in the hand-over of cl-1.send.skill. None of them is in v0.2.78: I compared the content, and not the names. SHA-256 `dadcfdefac1ee5d491e1b70bbf3c3a2a31a4dbe72cb5844817c833b5f2bdf0d6`. It applies to `send-279-join` at c2628a2dcc. `www/` is not in it: run `python3 tools/build.py`.
