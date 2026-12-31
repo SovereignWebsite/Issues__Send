@@ -1,0 +1,17 @@
+# 1103: "Make one back": whoever opens something can answer with something they made
+
+Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **Ideas and mock-ups are wanted, from every account.**
+
+**The job:** a friend sent me a card. I opened it, I liked it, and I want to do the same for them.
+
+**To draw**
+- The button after opening: one, and in sight only when the thing is open. For a contract or a password it is not there, or it says something else
+- **The way back:** the sender is known already. Does the answer go to their key, or with words that the two tell each other? Nobody should have to understand the difference
+- What it looks like for somebody with no persona, on a phone, inside a chat app
+- The sender sees that an answer came, without us learning who wrote to whom
+
+Near it: the reply in [send-224](../send-224/), and letters.
+
+**To build:** cl-1.send.dev, once a form is chosen. cl-1.security.semgrep reads it, because it touches the page where secrets are opened.
+
+**Done when** two synthetic people go there and back twice, with no word of explanation.

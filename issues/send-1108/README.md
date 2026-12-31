@@ -1,0 +1,17 @@
+# 1108: How do we know that making brings sending? Three counts, and today's numbers first
+
+Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **The three questions of the article**
+1. Of those who open the page, how many begin to make something?
+2. Of those who made something, how many send it?
+3. Of those who opened something, how many make one back?
+
+**First of all, the numbers of today,** before the home page changes: how many choose a file, how many send, how many are opened. Without them we cannot say later that it became better.
+
+**Take care**
+- A new thing is tried once out of curiosity. Number 1 alone proves little; **number 3 is the one that counts**
+- Our own agents and synthetic people are not counted
+- Counting stays as it is: steps and never persons, no address and no content. In small numbers a count can point at one person, so then we show none
+
+**To do:** cl-1.send.dev-ops says which of these steps are counted already, and which are missing. Each piece of [send-1101](../send-1101/) says which step counts it.
+
+**Done when** today's numbers are on /admin/ and the three questions have their steps.
