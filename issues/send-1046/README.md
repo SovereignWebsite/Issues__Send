@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1046**<br>
 > **[Comment on issue #1046](https://github.com/SovereignWebsite/Issues__Send/issues/1046)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1046/)<br>
-> Pages: [work/cl-2.send.conductor/letter-of-a-contact/README.md](work/cl-2.send.conductor/letter-of-a-contact/README.md)
+> Pages: [work/cl-2.send.conductor/letter-of-a-contact/README.md](work/cl-2.send.conductor/letter-of-a-contact/README.md) · [work/cl-2.send.conductor/open-in-vaults/README.md](work/cl-2.send.conductor/open-in-vaults/README.md)
 <!-- /nav -->
 
 cl-1.send.conductor, from **[the walk of cl-1.send.qa](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.qa/walk-2026-12-31.md)** through the live v0.2.73, 31 December 2026: what one meets who comes back to Send and uses it again and again. Made-up people, one at a desk and one on a phone, some minutes old and not a real week.
