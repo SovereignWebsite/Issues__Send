@@ -1,0 +1,75 @@
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index f3143a4..52c46cb 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -25,4 +25,34 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+         assert.ok(!asked.some(a => /usage\//.test(a))); assert.deepEqual(await all(page), {}); assert.equal(await page.locator('.used-box').count(), 0); await v.context.close()
+     })
++    test('the first cost notice leaves the main actions clear on phones (#1174)', async () => {
++        for (const at of ['/', '/pt/', '/drive/', '/pt/drive/', '/open/', '/open/?lang=pt', '/login/', '/pt/login/']) {
++            const pt = at.startsWith('/pt/') || at.endsWith('lang=pt')
++            const { page, context } = await person({ viewport: { width: 320, height: 760 }, colorScheme: pt ? 'dark' : 'light' })
++            try {
++                await go(page, at)
++                const line = page.locator('#used-first')
++                await line.waitFor({ timeout: WAIT })
++                await page.evaluate(() => document.fonts.ready)
++                assert.equal(await line.locator('a').getAttribute('href'), pt ? '/pt/use/credit/' : '/use/credit/', at)
++                for (const width of [320, 360, 390, 1280, 320]) {
++                    await page.setViewportSize({ width, height: 760 })
++                    const box = await line.evaluate(el => {
++                        const b = el.getBoundingClientRect(), main = document.querySelector('main')
++                        const covered = [...main.querySelectorAll('button, a, input, [role="button"]')]
++                            .map(c => c.getBoundingClientRect()).some(r => r.width && r.height && r.top < b.bottom && r.bottom > b.top)
++                        return { position: getComputedStyle(el).position, height: b.height, right: b.right, top: b.top, bottom: b.bottom,
++                            header: document.querySelector('.sg-header').getBoundingClientRect().bottom,
++                            main: main.getBoundingClientRect().top, covered, fits: el.scrollWidth <= el.clientWidth }
++                    })
++                    const why = at + ' at ' + width + ' ' + JSON.stringify(box)
++                    if (width === 1280) { assert.equal(box.position, 'fixed', why); continue }
++                    assert.ok(box.height > 0 && box.top >= box.header - 1 && box.bottom <= box.main + 1, why)
++                    assert.ok(box.fits && box.right <= width && !box.covered, why)
++                }
++                await line.getByRole('button').click()
++                await line.waitFor({ state: 'detached', timeout: WAIT })
++            } finally { await context.close() }
++        }
++    })
+     test('a person: one line at the first visit, in the page as it is, before the one of the persona; it goes with the cross and does not come back; each page counts from the first (Dinis Cruz, 31 December 2026)', async () => {
+         for (const [at, words, scheme, width] of [['/learn/', /^This browser keeps a list of what you do here, and what it costs: 1p a page, 0\.1p a press\. Only this browser has it\. You start with £5\.00, and nobody has to pay\. See the list/, 'light', 1280], ['/pt/learn/', PT_LINE, 'dark', 390], ['/open/', /^This browser keeps a list/, 'light', 320], ['/secret/', /^This browser keeps a list/, 'dark', 390]]) {
+diff --git a/website/assets/first-line.css b/website/assets/first-line.css
+index c211492..a70ccf0 100644
+--- a/website/assets/first-line.css
++++ b/website/assets/first-line.css
+@@ -7,4 +7,10 @@
+ body:has(.first-line) .fb-button { bottom: 100px; }          /* the feedback button, where it is switched on, goes above it */
+ @media (max-width: 760px) { .first-line { font-size: .9rem; padding: 9px 50px 9px 14px; text-align: start; } .first-line .link { right: 3px; top: 8px; } }
++/* #1174. The longer cost notice has its own row above main on a phone.
++ * Keep the close button relative to this row, and the link's tap area inside it. */
++@media screen and (max-width: 760px) {
++    #used-first.first-line { position: relative; inset: auto; z-index: auto; min-height: 60px; overflow-wrap: anywhere; }
++    #used-first.first-line a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; margin: 0; padding: 0; white-space: normal; }
++}
+ @media print { .first-line { display: none; } }
+ /* once something is in the box, its button has the lower edge of a small screen */
+diff --git a/website/assets/usage/first.mjs b/website/assets/usage/first.mjs
+index 0a77615..9a86c87 100644
+--- a/website/assets/usage/first.mjs
++++ b/website/assets/usage/first.mjs
+@@ -1,4 +1,4 @@
+ /* first.mjs: one line at the first visit, that things cost a little here and that nobody has to pay (Issues__Send #82; cl-1.security.semgrep, 31 December 2026: "on by default" with one line and the switch).
+- * It stands where the line of the persona stands (../first-line.css), which waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
++ * It precedes the page on phones (#1174). The persona line waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
+ import { PRICE } from './units.mjs'
+ import { ON, said, agree } from './log.mjs'
+@@ -12,5 +12,9 @@ export async function tell() {
+     const x = make('button', { type: 'button', className: 'link', onclick: () => { agree(); hide() } }, '\u2715'); x.setAttribute('aria-label', 'Close')
+     line = make('p', { id: 'used-first', className: 'first-line' }, make('span', {}, `This browser keeps a list of what you do here, and what it costs: ${pence(PRICE.page)} a page, ${pence(PRICE.press)} a press. Only this browser has it. You start with £5.00, and nobody has to pay.`), ' ', make('a', { href: at }, 'See the list'), ' ', x); line.setAttribute('role', 'status')
+-    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok }))); if (line && said() === null) document.body.append(line); else hide()
++    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok })))
++    if (line && said() === null) {
++        // The stylesheet handles rotation. Never put the notice inside the sticky header.
++        document.body.insertBefore(line, document.querySelector('body > main'))
++    } else hide()
+     addEventListener('storage', e => { if (e.key === ON && line) hide() })
+ }
