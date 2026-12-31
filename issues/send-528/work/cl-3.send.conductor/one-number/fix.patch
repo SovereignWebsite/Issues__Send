@@ -1,0 +1,173 @@
+diff --git a/tests/test_check.mjs b/tests/test_check.mjs
+index 8e23114e5e..d63d3f1a66 100644
+--- a/tests/test_check.mjs
++++ b/tests/test_check.mjs
+@@ -10,6 +10,7 @@
+ import { test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
++import { createHash } from 'node:crypto'
+ import path from 'node:path'
+ import { WWW, WAIT, origin, start, end, visitor, go, look } from './browser.mjs'
+ import { english, pt } from './lang.mjs'
+@@ -47,6 +48,9 @@ test('a good build: every file is the one we published, with the SHA-256 of the
+     await go(page, '/check/'); await page.waitForSelector('#check:not([hidden])', { timeout: WAIT }); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.equal(await result(page), '')
+     const from = v.sent.length; await page.click('#check'); await waitFor(page, OK)
+     assert.equal((await result(page)).split('\n')[0], OK); assert.equal(await page.locator('#result code').innerText(), current.sha256); assert.equal(await page.locator('#repair-box').isVisible(), false)
++    const sum = async where => createHash('sha256').update(await readFile(path.join(WWW, new URL(where, origin).pathname.slice(1)))).digest('hex')
++    assert.equal(await sum(await page.locator('#result a.c-at').getAttribute('href')), current.sha256, 'the number shown is the SHA-256 of the file it names')
++    assert.equal(await sum(await page.locator('#list-file').getAttribute('href')), current.sha256, 'the sentence of the fold names the same file')
+     const asked = v.sent.slice(from).filter(s => !s.includes(NOTE)), ours = new Set(['/files.json', current.list, ...list.files.map(f => f.path)])
+     for (const s of asked) {
+         const [method, url] = s.split(' '), where = new URL(url).pathname, mode = JSON.parse(s.slice(method.length + url.length + 2, s.indexOf('}') + 1))['x-test-cache']
+@@ -62,6 +66,22 @@ test('an old file in place of a new one: named by its path, Repair says what it
+     await Promise.all([page.waitForEvent('load', { timeout: WAIT }), page.click('#repair')]); await waitFor(page, OK)
+     assert.deepEqual(past, [OLD[0]], 'only that file, past the store'); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.deepEqual(v.faults, []); await v.context.close()
+ })
++test('a file that could not be read is said apart, not as old or changed, and has no Repair', async () => {
++    const v = await plain({ lost: true, viewport: { width: 1280, height: 900 } }), { page } = v
++    await v.context.route(origin + OLD[0], r => r.abort())
++    await go(page, '/check/'); await page.click('#check', { timeout: WAIT }); await waitFor(page, 'One file could not be read just now. Press again:')
++    assert.deepEqual(await page.locator('#result .c-unread code').allTextContents(), [OLD[0]]); assert.deepEqual(await shown(page), [])
++    assert.equal(await page.locator('#repair-box').isVisible(), false); await v.context.close()
++})
++test('when a new version came while the page stood open: it says that it is from the version before, and names no file for it', async () => {
++    const v = await plain({ viewport: { width: 1280, height: 900 } }), { page } = v, NEW = 'ffffffffff', from = `/r/${list.build}/`, to = `/r/${NEW}/`
++    const next = JSON.stringify({ ...list, build: NEW, files: list.files.map(f => ({ ...f, path: f.path.replace(from, to) })) })
++    const named = { ...current, build: NEW, list: `${to}files.json`, sha256: createHash('sha256').update(next).digest('hex') }
++    await v.context.route(origin + '/files.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(named) }))
++    await v.context.route(origin + to + '**', async r => { const where = new URL(r.request().url()).pathname; return where === named.list ? r.fulfill({ contentType: 'application/json', body: next }) : r.fulfill({ body: await readFile(path.join(WWW, where.replace(to, from).slice(1))) }) })
++    await go(page, '/check/'); await page.click('#check', { timeout: WAIT }); await waitFor(page, 'This page is from the version before. Load it again, and press again.')
++    assert.deepEqual(await shown(page), [], 'no file is called old or changed'); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.deepEqual(v.faults, []); await v.context.close()
++})
+ for (const width of [390, 1280]) test(`at ${width} pixels: nothing sideways and axe clean, before, with an old file, with the fold open, and after Repair`, async () => {
+     const v = await plain({ viewport: { width, height: 844 } }), { page } = v; await stale(v.context, OLD)
+     await go(page, '/check/'); await page.waitForSelector('#check:not([hidden])', { timeout: WAIT }); await look(page, `check-${width}`)
+diff --git a/website/assets/check.mjs b/website/assets/check.mjs
+index 939f8de4e0..65f683c2ab 100644
+--- a/website/assets/check.mjs
++++ b/website/assets/check.mjs
+@@ -12,7 +12,9 @@ const HERE = (/\/r\/([0-9a-f]{10})\/assets\//.exec(import.meta.url) ?? [])[1]
+ const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('')
+ const sha256 = async data => hex(await crypto.subtle.digest('SHA-256', data))
+ const button = $('check'), result = $('result'), box = $('repair-box'), mend = $('repair')
+-let wrong = []
++let wrong = [], unread = []
++const link = $('list-file')
++if (link && HERE) link.href = `/r/${HERE}/files.json`                                       // the list itself, whose SHA-256 the release message carries
+ 
+ async function get(path, cache) {
+     const r = await fetch(path, { cache, credentials: 'same-origin', redirect: 'error' })
+@@ -32,6 +34,7 @@ function show(...parts) {
+         const el = document.createElement(tag)
+         if (Array.isArray(words)) for (const w of words) { const li = document.createElement('li'), code = document.createElement('code'); code.textContent = w; li.append(code); el.append(li) }
+         else if (tag === 'code') { el.textContent = words; el.translate = false }
++        else if (tag === 'a') { el.href = words; el.textContent = location.origin + words; el.translate = false }
+         else el.textContent = words
+         if (cls) el.className = cls
+         return el
+@@ -47,24 +50,30 @@ async function theList() {
+     if (!/^[0-9a-f]{10}$/.test(build) || current.list !== `/r/${build}/files.json` || await sha256(bytes) !== current.sha256) throw new Error('The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.')
+     const list = JSON.parse(new TextDecoder().decode(bytes)), files = Array.isArray(list.files) ? list.files : []
+     if (list.build !== build || !files.length || files.some(f => typeof f.path !== 'string' || !f.path.startsWith(`/r/${build}/`) || f.path.includes('..') || !/^[0-9a-f]{64}$/.test(f.sha256) || !Number.isInteger(f.size))) throw new Error('The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.')
+-    return { version: String(list.version), build, sha: current.sha256, files }
++    return { version: String(list.version), build, sha: current.sha256, files, at: current.list }
+ }
+ 
+ async function check() {
+-    button.disabled = true; box.hidden = true; wrong = []
++    button.disabled = true; box.hidden = true; wrong = []; unread = []
+     show(['p', 'Reading the list of our files…'])
+     try {
+-        const { version, build, sha, files } = await theList()
++        const { version, build, sha, files, at } = await theList()
++        if (link) link.href = at
+         show(['p', `Checking ${files.length} files…`])
+         await each(files, async f => {
+             try { const b = await get(f.path, 'default'); if (b.byteLength !== f.size || await sha256(b) !== f.sha256) wrong.push(f.path) }
+-            catch { wrong.push(f.path) }
++            catch { unread.push(f.path) }                                                       // not read is not old or changed: it is said apart, and Repair is not for it
+         })
+-        if (HERE && HERE !== build) wrong.push(location.pathname)                                // this page itself is of an older version: Repair loads it again too
+-        wrong.sort()
+-        if (!wrong.length) show(['p', `Every file that this browser has for ${version} is the one we published (${files.length} files).`, 'c-ok'], ['p', 'The SHA-256 of the list, to compare with the one in the message of this release on GitHub:'], ['code', sha, 'c-sum'])
++        const before = HERE && HERE !== build                                                   // this page itself is of the version before: it says so, and names no file for it
++        wrong.sort(); unread.sort()
++        if (!wrong.length && !unread.length && !before) show(['p', `Every file that this browser has for ${version} is the one we published (${files.length} files).`, 'c-ok'], ['p', 'The SHA-256 of the list, to compare with the one in the message of this release on GitHub:'], ['code', sha, 'c-sum'], ['p', 'It is the SHA-256 of this file:'], ['a', at, 'c-at'])
+         else {
+-            show(['p', 'This browser has an old or changed file:', 'c-bad'], ['ul', wrong, 'c-files'])
++            const parts = []
++            if (before) parts.push(['p', 'This page is from the version before. Load it again, and press again.', 'c-bad'])
++            if (wrong.length) parts.push(['p', 'This browser has an old or changed file:', 'c-bad'], ['ul', wrong, 'c-files'])
++            if (unread.length) parts.push(['p', unread.length === 1 ? 'One file could not be read just now. Press again:' : `${unread.length} files could not be read just now. Press again:`, 'c-bad'], ['ul', unread, 'c-unread'])
++            show(...parts)
++            if (!wrong.length) { button.disabled = false; return }
+             $('repair-says').textContent = wrong.length === 1 ? 'Repair loads only this file again, from the site and not from what this browser keeps, and then loads this page again.'
+                 : `Repair loads only these ${wrong.length} files again, from the site and not from what this browser keeps, and then loads this page again.`
+             box.hidden = false; mend.disabled = false
+diff --git a/website/lang/pt/check.json b/website/lang/pt/check.json
+index c36f04a189..bac5d8c629 100644
+--- a/website/lang/pt/check.json
++++ b/website/lang/pt/check.json
+@@ -1,16 +1,18 @@
+ {
+- ", or with sha256sum.": ", ou com o sha256sum.",
+  "/ Check this browser": "/ Verificar este navegador",
++ ": sha256sum of that file gives it.": ": o sha256sum desse ficheiro dá-o.",
+  "And this page is itself one of the files that it checks, so a changed one could say that all is well. The honest check is that number on GitHub, compared by hand with the SHA-256 of": "E esta página é ela própria um dos ficheiros que verifica, por isso uma alterada poderia dizer que está tudo bem. A verificação honesta é esse número no GitHub, comparado à mão com o SHA-256 da",
+  "Are the files of Send that your browser has the ones we published? One press checks each file of this version against our list, by its SHA-256, in your browser, and says which one is old or changed.": "Os ficheiros do Send que o teu navegador tem são os que publicámos? Um toque compara cada ficheiro desta versão com a nossa lista, pelo seu SHA-256, no teu navegador, e diz qual está antigo ou alterado.",
+  "Check the files of this browser": "Verificar os ficheiros deste navegador",
+  "Check this browser": "Verificar este navegador",
+  "Check this browser, send.sgit.ai": "Verificar este navegador, send.sgit.ai",
+  "Checking {} files…": "A verificar {} ficheiros…",
+- "Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes.": "Cada vez que o site é construído, fica escrita uma lista de todos os ficheiros do código dessa versão: o endereço, o tamanho e o SHA-256 de cada um, uma espécie de impressão digital que muda quando muda um só byte do ficheiro.",
++ "Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes. The list of the version that is live is named, with the SHA-256 of the list itself, at": "Cada vez que o site é construído, fica escrita uma lista de todos os ficheiros do código dessa versão: o endereço, o tamanho e o SHA-256 de cada um, uma espécie de impressão digital que muda quando muda um só byte do ficheiro. A lista da versão que está no ar está indicada, com o SHA-256 da própria lista, num só",
+  "Every file that this browser has for {} is the one we published ({} files).": "Cada ficheiro que este navegador tem para a {} é o que publicámos ({} ficheiros).",
+- "It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site:": "Verifica os ficheiros como este navegador os vai buscar agora. Uma página que já está aberta guarda na memória o código que carregou, e nenhuma outra página pode ver lá dentro: depois de uma reparação, carrega essa página de novo. E a lista vem deste mesmo site, por isso quem pudesse alterar os nossos ficheiros também poderia alterar a lista. A verificação mostra que os ficheiros batem certo com a lista. Que a lista é nossa mostra-o o seu SHA-256 na mensagem desta versão no GitHub, um lugar fora deste site:",
++ "It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. A page opened before a release also keeps using the files of its own version, which stay on this site for a while after it; this page checks only those of the version that is live now, and loading the older page again moves it to them. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site:": "Verifica os ficheiros como este navegador os vai buscar agora. Uma página que já está aberta guarda na memória o código que carregou, e nenhuma outra página pode ver lá dentro: depois de uma reparação, carrega essa página de novo. Uma página aberta antes de uma nova versão continua também a usar os ficheiros da sua própria versão, que ficam neste site durante algum tempo depois dela; esta página só verifica os da versão que está agora em uso, e carregar de novo a página antiga passa-a para esses. E a lista vem deste mesmo site, por isso quem pudesse alterar os nossos ficheiros também poderia alterar a lista. A verificação mostra que os ficheiros batem certo com a lista. Que a lista é nossa mostra-o o seu SHA-256 na mensagem desta versão no GitHub, um lugar fora deste site:",
++ "It is the SHA-256 of this file:": "É o SHA-256 deste ficheiro:",
+  "Loading the files again…": "A carregar os ficheiros de novo…",
++ "One file could not be read just now. Press again:": "Não foi possível ler um ficheiro agora mesmo. Carrega de novo:",
+  "Reading the list of our files…": "A ler a lista dos nossos ficheiros…",
+  "Repair": "Reparar",
+  "Repair loads only these {} files again, from the site and not from what this browser keeps, and then loads this page again.": "Reparar carrega de novo só estes {} ficheiros, do site e não do que este navegador guarda, e depois carrega esta página de novo.",
+@@ -18,16 +20,17 @@
+  "The SHA-256 of the list, to compare with the one in the message of this release on GitHub:": "O SHA-256 da lista, para comparar com o que está na mensagem desta versão no GitHub:",
+  "The list of our files could not be read. Check that this browser is online, and press again.": "Não foi possível ler a lista dos nossos ficheiros. Vê se este navegador tem ligação, e carrega de novo.",
+  "The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.": "A lista dos nossos ficheiros não bate certo com o seu SHA-256. Carrega esta página de novo e, se continuar assim, diz-nos, por favor.",
+- "The list of the version that is live": "A lista da versão que está no ar",
+  "This browser has an old or changed file:": "Este navegador tem um ficheiro antigo ou alterado:",
+  "This check runs in your browser, so it needs JavaScript. Switch it on and load the page again.": "Esta verificação corre no teu navegador, por isso precisa de JavaScript. Liga-o e carrega a página de novo.",
+  "This page checks that each file of Send that this browser fetches for this version is the one we published. It cannot see what a page that is already open holds in its memory, and our list comes from this same site: so it shows that the files fit the list, and the message of this release on GitHub is what shows that the list is ours.": "Esta página verifica que cada ficheiro do Send que este navegador vai buscar para esta versão é o que publicámos. Não consegue ver o que uma página já aberta tem na memória, e a nossa lista vem deste mesmo site: por isso mostra que os ficheiros batem certo com a lista, e é a mensagem desta versão no GitHub que mostra que a lista é nossa.",
++ "This page is from the version before. Load it again, and press again.": "Esta página é da versão anterior. Carrega esta página de novo, e depois carrega outra vez no botão.",
+  "This page sends nothing anywhere. It reads files of this site, as every page does, and counts its view, as every page does.": "Esta página não envia nada para lado nenhum. Lê ficheiros deste site, como todas as páginas, e conta a sua visita, como todas as páginas.",
+  "What it cannot know.": "O que não pode saber.",
+  "What it checks, and what it cannot know": "O que verifica, e o que não pode saber",
+  "When you press the button, this page reads that list, fetches each file the way this browser fetches it for any page, from what it keeps when it has it, and works out its SHA-256 here, in your browser. A file that does not match is old, or it was changed on the way.": "Quando carregas no botão, esta página lê essa lista, vai buscar cada ficheiro como este navegador o vai buscar para qualquer página, ao que guarda quando o tem, e calcula o seu SHA-256 aqui, no teu navegador. Um ficheiro que não bate certo está antigo, ou foi alterado pelo caminho.",
+  "appears only when a file does not match, and says which files it will load again. Only after you press it, it fetches those files again from the site, past what this browser keeps, and loads this page again. Nothing else is deleted or changed.": "só aparece quando um ficheiro não bate certo, e diz que ficheiros vai carregar de novo. Só depois de carregares nele vai buscar esses ficheiros de novo ao site, sem passar pelo que este navegador guarda, e carrega esta página de novo. Nada mais é apagado ou alterado.",
+- "is named, with the SHA-256 of the list itself, at one address.": "está indicada num só endereço, com o SHA-256 da própria lista.",
+- "the list": "lista",
+- "the releases of Send on GitHub": "as versões do Send no GitHub"
++ "one address": "endereço",
++ "the list of this version": "lista desta versão",
++ "the releases of Send on GitHub": "as versões do Send no GitHub",
++ "{} files could not be read just now. Press again:": "Não foi possível ler {} ficheiros agora mesmo. Carrega de novo:"
+ }
+diff --git a/website/pages/check/index.html b/website/pages/check/index.html
+index dfd4bcccd1..7857f86b6e 100644
+--- a/website/pages/check/index.html
++++ b/website/pages/check/index.html
+@@ -16,10 +16,10 @@ head: <link rel="stylesheet" href="/assets/check.css">
+ <details class="more c-more">
+ <summary>What it checks, and what it cannot know</summary>
+ <div>
+-<p>Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes. <a href="/files.json">The list of the version that is live</a> is named, with the SHA-256 of the list itself, at one address.</p>
++<p>Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes. The list of the version that is live is named, with the SHA-256 of the list itself, at <a href="/files.json">one address</a>.</p>
+ <p>When you press the button, this page reads that list, fetches each file the way this browser fetches it for any page, from what it keeps when it has it, and works out its SHA-256 here, in your browser. A file that does not match is old, or it was changed on the way.</p>
+-<p><strong>What it cannot know.</strong> It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site: <a href="https://github.com/SGit-AI/SGit-AI__Website__Send/commits/dev">the releases of Send on GitHub</a>.</p>
+-<p>And this page is itself one of the files that it checks, so a changed one could say that all is well. The honest check is that number on GitHub, compared by hand with the SHA-256 of <a href="/files.json">the list</a>, or with sha256sum.</p>
++<p><strong>What it cannot know.</strong> It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. A page opened before a release also keeps using the files of its own version, which stay on this site for a while after it; this page checks only those of the version that is live now, and loading the older page again moves it to them. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site: <a href="https://github.com/SGit-AI/SGit-AI__Website__Send/commits/dev">the releases of Send on GitHub</a>.</p>
++<p>And this page is itself one of the files that it checks, so a changed one could say that all is well. The honest check is that number on GitHub, compared by hand with the SHA-256 of <a href="/files.json" id="list-file">the list of this version</a>: sha256sum of that file gives it.</p>
+ <p><strong>Repair</strong> appears only when a file does not match, and says which files it will load again. Only after you press it, it fetches those files again from the site, past what this browser keeps, and loads this page again. Nothing else is deleted or changed.</p>
+ <p>This page sends nothing anywhere. It reads files of this site, as every page does, and counts its view, as every page does.</p>
+ </div>
