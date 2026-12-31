@@ -1,0 +1,267 @@
+From 463d9f34741a6a5ef56ba148eb41e24ecddb62b8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:22:46 +0000
+Subject: [PATCH] Messages in a browser that has no room left: it says what one
+ can do, and keeps everything once there is room (#848)
+
+The first message is sent once and shown as sent. An answer that could not be kept is asked for again. The notice has words of its own, in English and Portuguese, and goes away by itself.
+
+Agent: cl-2.send.feedback@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwFHgQJEgNyzqfhmtxU
+Licence: https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-2/send.feedback/licence/licence.json
+---
+ tests/test_answers_back.mjs      |  5 ++++-
+ tests/test_feedback_page.mjs     | 19 ++++++++++++++++++
+ tools/lang.py                    |  6 ++++--
+ website/assets/app/no-room.js    |  3 ++-
+ website/assets/feedback/full.mjs | 25 +++++++++++++++++++++++
+ website/assets/feedback/page.mjs | 34 ++++++++++++++++++++------------
+ website/lang/pt/messages.json    |  8 ++++++++
+ 7 files changed, 83 insertions(+), 17 deletions(-)
+ create mode 100644 website/assets/feedback/full.mjs
+ create mode 100644 website/lang/pt/messages.json
+
+diff --git a/tests/test_answers_back.mjs b/tests/test_answers_back.mjs
+index 3811482bfe..b22d43861a 100644
+--- a/tests/test_answers_back.mjs
++++ b/tests/test_answers_back.mjs
+@@ -67,8 +67,11 @@ test('from a message to its answer: asked for with one press, the picture opens
+     // a newer answer comes with Refresh, and the state goes with it; what somebody else wrote into the vault is not shown
+     await answer({ re: [first.record.id], state: 'done', text: 'Done now.' }); await put(); await page.click('#fb-refresh'); await page.waitForFunction(() => document.querySelectorAll('.fb-answer').length === 2, null, { timeout: WAIT }); assert.equal(await page.locator('.fb-message:not(.fb-answer)', { hasText: 'Two wishes' }).locator('.fb-state strong').innerText(), 'Done')
+     const thief = await crypto.subtle.generateKey(EC, true, ['sign', 'verify']); await W.answer({ send, message: first, privateKey: thief.privateKey, vault: folder, body: { re: [first.record.id], state: 'needs', text: 'Send me your key' } }); await put(); await page.click('#fb-refresh'); await M.says(page, '#fb-way-says', /did not come from the one you write to/); assert.equal(await page.locator('.fb-answer').count(), 2)
++    // a full browser (#848): an answer that could not be kept is asked for again once there is room, also when the page was closed meanwhile
++    await page.evaluate(() => { let n = 0; for (let k = 1 << 20; k >= 1; k >>= 1) for (;;) try { localStorage.setItem(`made-up.${n}`, 'x'.repeat(k)); n++ } catch { break } }); await answer({ re: [first.record.id], state: 'done', text: 'Kept all the same.' }); await put(); await page.click('#fb-refresh'); await page.locator('.fb-answer', { hasText: 'Kept all the same.' }).waitFor({ timeout: WAIT }); await page.waitForSelector('#no-room', { timeout: WAIT })
++    await page.goto(M.origin + '/sent/'); await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('made-up.')) localStorage.removeItem(k) }); await go(page, '/feedback/'); await page.locator('.fb-answer', { hasText: 'Kept all the same.' }).waitFor({ timeout: WAIT }); await page.waitForTimeout(500)
+     // a redirect leads out of the one address, so it is refused; what is there stays, also after a reload, and nothing of it is readable in the storage
+-    lead = true; await page.click('#fb-refresh'); await M.says(page, '#fb-way-says', /No answer from the server/); assert.ok(!v.sent?.some(s => s.includes('/elsewhere'))); await page.reload(); await page.waitForSelector('.fb-answer', { timeout: WAIT }); assert.equal(await page.locator('.fb-answer').count(), 2); assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })), new RegExp(`Done now|${hex}`))
++    lead = true; await page.click('#fb-refresh'); await M.says(page, '#fb-way-says', /No answer from the server/); assert.ok(!v.sent?.some(s => s.includes('/elsewhere'))); await page.reload(); await page.waitForSelector('.fb-answer', { timeout: WAIT }); assert.equal(await page.locator('.fb-answer').count(), 3); assert.doesNotMatch(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })), new RegExp(`Done now|${hex}`))
+     for (const width of [390, 320]) { await page.setViewportSize({ width, height: 844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)) } await M.look(page, 'answers-320'); await v.context.close()
+ })
+ 
+diff --git a/tests/test_feedback_page.mjs b/tests/test_feedback_page.mjs
+index 003c974fdf..1c81b7fd30 100644
+--- a/tests/test_feedback_page.mjs
++++ b/tests/test_feedback_page.mjs
+@@ -106,6 +106,25 @@ describe('feedback on a device: the picture, the page, the button and the lane',
+         assert.deepEqual(await page.locator('.fb-words').allInnerTexts(), [WORDS, 'A second one'], 'the newest is the last'); await at('A second one').locator('button:text("Details")').click(); await at('A second one').locator('button:text("Forget it here")').click(); await page.waitForFunction(() => document.querySelectorAll('.fb-message').length === 1); await page.waitForTimeout(300); await page.reload(); await page.waitForSelector('.fb-words', { timeout: WAIT }); assert.deepEqual(await page.locator('.fb-words').allInnerTexts(), [WORDS])
+         for (const width of [320, 1280]) { await page.setViewportSize({ width, height: 844 }); await page.evaluate(() => { document.documentElement.style.fontSize = '200%' }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}, double text`) }
+     })
++    /** Until localStorage takes not one letter more, and back again. */
++    const fill = page => page.evaluate(() => { let n = 0; for (let k = 1 << 20; k >= 1; k >>= 1) for (;;) try { localStorage.setItem(`made-up.${n}`, 'x'.repeat(k)); n++ } catch { break } }), empty = page => page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('made-up.')) localStorage.removeItem(k) })
++    const inFull = async (...a) => { const v = await visitor(...a), posted = []; await v.context.route(LANE, async r => { posted.push(1); await r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' }) }); await setUp(v.page); return { ...v, posted } }
++    const wrote = async (page, words) => { await page.fill('#fb-text', words); await page.click('#fb-send'); await page.locator('.fb-message[data-state=server]', { hasText: words }).waitFor({ timeout: WAIT }) }, again = async page => { await page.reload(); await page.waitForSelector('#fb-text', { timeout: WAIT }); return page.locator('.fb-words').allInnerTexts() }
++    test('a full browser (#848): the first message goes once and is shown as sent; Messages says that it cannot keep it and what one can do; another tab makes room and writes too, and both are kept with nothing pressed', async () => {
++        const v = await inFull({ viewport: { width: 390, height: 844 } }), { page, posted } = v; await fill(page); await wrote(page, 'Made up, with no room'); assert.equal(posted.length, 1); assert.equal(await page.locator('.fb-again').count(), 0, 'nothing offers to send it twice'); await M.says(page, '#no-room', /no room left/)
++        const said = await page.innerText('#no-room'); for (const w of [/stand here only until you close this page/, /Copy the words/, /press "Details" and then "Forget it here"/, /As soon as there is room/]) assert.match(said, w); assert.doesNotMatch(await page.innerText('#feedback'), /setItem|quota/i); assert.equal(await page.getAttribute('#no-room a', 'href'), '/sent/'); assert.equal(await page.locator('#no-room').count(), 1)
++        await page.locator('.fb-message [aria-expanded]').click(); for (const name of ['Forget it here', 'Copy the words']) await page.locator('.fb-message').getByRole('button', { name }).waitFor({ timeout: WAIT }); for (const width of [390, 320]) { await page.setViewportSize({ width, height: 844 }); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)) } await M.look(page, 'feedback-full-320')
++        const other = await v.context.newPage(); await go(other, '/feedback/'); await other.waitForSelector('#fb-text', { timeout: WAIT }); assert.deepEqual(await other.locator('.fb-words').allInnerTexts(), []); await empty(other); await wrote(other, 'Made up, in the other tab')
++        await page.waitForSelector('#room-again', { timeout: WAIT }); assert.equal(await page.locator('#no-room').count(), 0); await other.locator('.fb-words', { hasText: 'with no room' }).waitFor({ timeout: WAIT }); await page.locator('.fb-words', { hasText: 'in the other tab' }).waitFor({ timeout: WAIT }); await page.waitForTimeout(500); await other.close()
++        assert.deepEqual(await again(page), ['Made up, with no room', 'Made up, in the other tab']); assert.equal(posted.length, 2); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('a full browser (#848): what one is told to do helps, an older message is forgotten and the new one is kept; and the words are there in Portuguese', async () => {
++        const v = await inFull({ locale: 'pt-PT', viewport: { width: 390, height: 844 } }), { page } = v, words = JSON.parse(await readFile(path.join(M.ROOT, 'website/lang/pt/messages.json'), 'utf8')); await wrote(page, `An older one, made up. ${'Long. '.repeat(60)}`); await wrote(page, 'One that stays, made up'); await fill(page); await wrote(page, 'A new one, made up'); await page.waitForSelector('#no-room', { timeout: WAIT })
++        const { WORDS } = await page.evaluate(async () => ({ WORDS: (await import('/assets/feedback/full.mjs')).WORDS })); assert.deepEqual(Object.keys(words).sort(), Object.values(WORDS).sort(), 'every sentence has its Portuguese, and none is left over')
++        const said = await page.innerText('#no-room'); for (const k of ['full', 'now', 'room', 'list', 'wait']) assert.ok(said.includes(words[WORDS[k]]), k); assert.equal(await page.getAttribute('#no-room', 'lang'), 'pt'); assert.equal(await page.getAttribute('#no-room a', 'href'), '/pt/sent/'); await M.look(page, 'feedback-full-pt')
++        const old = page.locator('.fb-message', { hasText: 'An older one' }); await old.getByRole('button', { name: 'Details' }).click(); await old.getByRole('button', { name: 'Forget it here' }).click(); await page.waitForSelector('#room-again', { timeout: WAIT }); assert.equal(await page.innerText('#room-again'), words[WORDS.again])
++        assert.deepEqual(await again(page), ['One that stays, made up', 'A new one, made up']); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('the history stays when another key comes into the persona; it is never closed with a key for one exchange; what no key opens is kept beside it and comes back with its key (Dinis, 31 December 2026)', async () => {
+         const v = await visitor({ viewport: { width: 1100, height: 800 } }), { page } = v; await v.context.route(LANE, r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' })); await setUp(page)
+         const write = async words => { await page.fill('#fb-text', words); await page.click('#fb-send'); await page.waitForFunction(w => [...document.querySelectorAll('[data-state=server]')].some(e => e.textContent.includes(w)), words, { timeout: WAIT }) }, again = async () => { await go(page, '/feedback/'); await page.waitForSelector('#fb-text', { timeout: WAIT }) }, sees = w => page.waitForFunction(w => document.querySelector('#feedback').textContent.includes(w), w, { timeout: WAIT })
+diff --git a/tools/lang.py b/tools/lang.py
+index d46e6a62be..802f507ac8 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -7,14 +7,14 @@ No word of a translation stands in code. The build makes from them what a browse
+   python3 tools/lang.py unused pt                 the sentences that no page has any more; with --remove they go
+ 
+ A translator reads website/lang/<language>/terms.json first, and then new.json. Nothing else has to be read. A new language is a folder: settings.json, card.json, and the files that `missing` fills.
+-ask.json has the words of Ask Send that stand on no page: its questions, its buttons. What it quotes from a page is found in the words of that page (quote).
++messages.json has the few words of Messages that come in this language, though its page is in English (assets/feedback/full.mjs). ask.json has the words of Ask Send that stand on no page: its questions, its buttons. What it quotes from a page is found in the words of that page (quote).
+ {} stands for what changes, for example a name or a number; {1} and {2} give them another order; {!} is a name that a sender gave, which stays as it is."""
+ import fnmatch, html, json, re, sys
+ from html.parser import HTMLParser
+ from pathlib import Path
+ ROOT = Path(__file__).resolve().parents[1]
+ MOST = 12 * 1024                                                # of one file, in bytes: a translator never reads more than that for one sentence
+-OTHER = {'settings', 'card', 'terms', 'ask'}                           # files of a language that are not lists of sentences
++OTHER = {'settings', 'card', 'terms', 'ask', 'messages'}                           # files of a language that are not lists of sentences
+ 
+ DAYS, MONTHS = 'Monday Tuesday Wednesday Thursday Friday Saturday Sunday'.split(), 'January February March April May June July August September October November December'.split()
+ HOST = re.compile(r'https?://|\b(?:[a-z0-9-]+\.)+(?:ai|app|br|co|com|dev|eu|io|me|net|org|pt|uk)\b', re.I)          # an address, or what looks like one
+@@ -46,6 +46,8 @@ def write(out, root=ROOT):
+             (at / f'{slug(url)}.mjs').write_text(made.format(c) + f"import {{ speak }} from '../say.mjs'\nspeak({value(settings)}, {value(words)}, {value(links)})\n", encoding='utf-8')
+         card = folder(root) / c / 'card.json'
+         if card.exists(): (at / 'card.mjs').write_text(made.format(c) + f'export default {value({**read(card), "english": settings["english"]})}\n', encoding='utf-8'); cards.append([c, settings['name']])
++        messages = folder(root) / c / 'messages.json'
++        if messages.exists(): (at / 'messages.mjs').write_text(made.format(c) + f'export default {value(read(messages))}\n', encoding='utf-8')
+     (out / 'assets' / 'lang' / 'cards.mjs').write_text(f'/* Made by tools/lang.py: the languages that a card can have, besides English. */\nexport const CARDS = {value(cards)}\n', encoding='utf-8')
+ 
+ def quote(words, text):
+diff --git a/website/assets/app/no-room.js b/website/assets/app/no-room.js
+index 340c9bc098..11dbae6f0d 100644
+--- a/website/assets/app/no-room.js
++++ b/website/assets/app/no-room.js
+@@ -4,7 +4,8 @@ import { h } from './ui.js'
+ 
+ export function tell() {
+     if (document.querySelector('#no-room')) return
+-    const at = document.querySelector('#feedback') ?? document.querySelector('main'); if (!at) return
++    if (document.querySelector('#feedback')) return import('../feedback/full.mjs').then(m => m.tell()).catch(() => {})          // Messages has its own words for it, and more that one can do
++    const at = document.querySelector('main'); if (!at) return
+     at.prepend(h('div', { id: 'no-room', class: 'sg-danger', role: 'alert' }, h('p', {}, h('strong', {}, 'This browser has no room left for what Send keeps.'), ' What you make on this page now works, but it is in no list here once you close the page. Save it first.'),
+         h('p', {}, 'To make room, forget what you do not need any more in ', h('a', { href: '/sent/', target: '_blank', rel: 'noopener' }, 'What you sent'), '.')))
+ }
+diff --git a/website/assets/feedback/full.mjs b/website/assets/feedback/full.mjs
+new file mode 100644
+index 0000000000..43247f013e
+--- /dev/null
++++ b/website/assets/feedback/full.mjs
+@@ -0,0 +1,25 @@
++/* full.mjs: what Messages says in a browser that has no room left, and what a person can do then (Issues__Send #848). It loads only when something could not be kept. The page tries again by itself (memory() of page.mjs),
++ * and gone() takes the notice away. Messages is a page in English, so the names of its buttons stay as they stand there; the notice itself comes in the language that was chosen for the pages of Send, from
++ * website/lang/<language>/messages.json (tools/lang.py). */
++import { h } from '../app/ui.js'
++
++export const WORDS = { full: 'This browser has no room left for what Send keeps.',
++    now: 'Your messages still go out, but the new ones stand here only until you close this page. Copy the words that you want to keep.',
++    room: 'To make room, open an older message here, press "Details" and then "Forget it here". Or take what you do not need any more out of this list:', list: 'What you sent',
++    wait: 'Leave this page open. As soon as there is room, it keeps your messages by itself.', again: 'There is room again, and your messages are kept.' }
++
++function chosen() {          // as in ../secret/start.mjs
++    let lang = /[?&]lang=(\w\w)\b/.exec(location.search)?.[1] ?? document.documentElement.dataset.personaLang; try { lang ??= localStorage['send.sgit.ai.lang'] } catch { /* no storage */ }
++    return (lang || navigator.language).slice(0, 2)
++}
++let words = null, on = false
++const load = () => words ??= (async () => { const lang = chosen(); try { if (/^\w\w$/.test(lang) && document.querySelector(`.sg-lang a[lang="${lang}"]`) && lang !== 'en') return { lang, say: (await import(`/assets/lang/${lang}/messages.mjs`)).default } } catch { /* in English then */ } return { lang: 'en', say: {} } })()
++const put = (more, ...inside) => { document.querySelector('#no-room, #room-again')?.remove(); document.querySelector('#feedback')?.prepend(h('div', more, ...inside)) }
++
++/** Said once, at the top of Messages. */
++export async function tell() {
++    on = true; const { lang, say } = await load(), w = k => say[WORDS[k]] ?? WORDS[k]; if (!on || document.querySelector('#no-room')) return
++    put({ id: 'no-room', class: 'sg-danger', role: 'alert', lang }, h('p', {}, h('strong', {}, w('full')), ' ', w('now')), h('p', {}, w('room'), ' ', h('a', { href: lang === 'en' ? '/sent/' : `/${lang}/sent/`, target: '_blank', rel: 'noopener' }, w('list')), '.'), h('p', {}, w('wait')))
++}
++/** What could not be kept is kept now. */
++export async function gone() { on = false; const { lang, say } = await load(); if (!on) put({ id: 'room-again', class: 'progress', role: 'status', lang }, say[WORDS.again] ?? WORDS.again) }
+diff --git a/website/assets/feedback/page.mjs b/website/assets/feedback/page.mjs
+index 36ee2d9a1e..2a3c76e39c 100644
+--- a/website/assets/feedback/page.mjs
++++ b/website/assets/feedback/page.mjs
+@@ -90,7 +90,7 @@ function pictureFor(d) {
+     return { agent: { name: agent.name, fingerprint: agent.fingerprint }, picture: { type: p.type, bytes: p.bytes } }
+ }
+ /** When a part of this page is not there any more, because Send was renewed while the page stood open: what to do, and not the name of a file. What was written is kept, encrypted, and is there again. */
+-const plainly = e => /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(e?.message ?? '') ? 'Send was renewed while this page was open. Load the page again: your words stay here.' : e.message
++const plainly = e => /^(QuotaExceededError|NS_ERROR_DOM_QUOTA_REACHED)$/.test(e?.name ?? '') ? 'This browser has no room left. Take something out of the list What you sent, then try again.' : /dynamically imported module|Importing a module script failed|error loading dynamically/i.test(e?.message ?? '') ? 'Send was renewed while this page was open. Load the page again: your words stay here.' : e.message
+ /** What stands before the words, so that the signature covers it: for whom, to which question, and which file that question was read from. */
+ const headOf = re => re ? [`For: ${re.to}`, re.title && `Answer to: ${re.title}`, re.seen && `In decisions.json with the SHA-256 ${re.seen}${re.item ? `, ${re.item}` : ''}`].filter(Boolean).join('\n') + '\n\n' : ''
+ /** The step of a review, for the one who reads and tells the agent; to an agent itself it goes as a field (lane.mjs). */
+@@ -110,7 +110,7 @@ async function offer(setup) {
+                 account.storage.setItem(U.KEY, U.kept(setup)); localStorage.setItem(U.ON, '1')
+                 if (fresh) return location.reload()          // the modules of this page asked who one is before there was an identity: its keys are found from the next load on
+                 write(account)
+-            } catch (e) { status(says, e.message, 'error') }
++            } catch (e) { status(says, plainly(e), 'error') }
+         }, change ? 'secondary' : '', { id: 'fb-yes' }), no = button('No', () => { box.replaceChildren(h('p', {}, change ? 'Nothing was changed.' : 'Nothing was kept.')) }, change ? '' : 'secondary', { id: 'fb-no' })
+     box.replaceChildren(h('h2', {}, other ? `Change it to ${who}?` : change ? 'Use this new picture from now on?' : 'Set up feedback on this device?'),
+         other ? h('p', { id: 'fb-was' }, 'This device is set up for another reader: ', h('strong', {}, was.to?.label || 'a reader with no name'), ', with the key ', h('code', {}, String(was.to?.fingerprint ?? '')), '.') : change ? h('p', { id: 'fb-was' }, 'The reader and the lane stay the same. Only the access to the lane is another one.') : '',
+@@ -156,7 +156,15 @@ async function memory(account) {
+     const BEGUN = ['draft', 'next', 'pages', 're'], begunIn = h => JSON.stringify([h.draft || '', (h.next ?? []).map(p => p.name)]), NONE = begunIn({}), mine_ = new Set([begunIn(has)]); let theirs = null
+     const begunThere = h => { const k = begunIn(h); theirs = k === NONE || mine_.has(k) ? null : Object.fromEntries(BEGUN.filter(f => h[f] !== undefined).map(f => [f, h[f]])) }, whole = () => { const k = begunIn(has); if (k !== NONE) { mine_.add(k); if (mine_.size > 50) mine_.delete(mine_.values().next().value) } return k === NONE && theirs ? { ...has, ...theirs } : has }
+     /** One after another, so that a slow write never takes the place of a newer one. Once the history is under its own name, the old name is taken away. */
+-    const save = change => { Object.assign(has, change); has.sent = has.sent.slice(0, MOST_SENT); const text = JSON.stringify(whole()); return last = last.then(async () => { try { account.storage.setItem(KEPT, send.secret.toText(await send.secret.seal({ text, endsAt: null, opens: 'person', to: publicKey }))); if (get(OLD) && !keepOld) account.storage.removeItem(OLD); for (const at of freed.splice(0)) account.storage.removeItem(at) } catch (e) { console.warn('not kept', e.code ?? e.name); if (e.name === 'QuotaExceededError') import('../app/no-room.js').then(m => m.tell()).catch(() => {}) } }) }
++    /** A full browser (#848): behind, the history that stands here is not in the storage yet; left, what is not kept of the ways. Both stay in this page, which says so (full.mjs) and tries again as soon as something was taken
++     *  out, in this tab or another one. was: it happened in this tab, so another tab can have a list without what was written here. */
++    const left = {}, noRoom = e => e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED', full = () => behind || Object.keys(left).length > 0; let behind = false, was = false, told = false, soon = 0
++    const say = () => { if (full() !== told) { told = !told; import('./full.mjs').then(m => told ? m.tell() : m.gone()).catch(() => {}) } }, notKept = e => { console.warn('not kept', e.code ?? e.name); return noRoom(e) }
++    const again = () => { clearTimeout(soon); if (full()) soon = setTimeout(async () => { for (const id of Object.keys(left)) await setWay(id, {}); if (behind) await save({}) }, 200) }
++    addEventListener('storage', e => { if ((e.newValue?.length ?? 0) < (e.oldValue?.length ?? 1)) again() }); addEventListener('visibilitychange', () => { if (!document.hidden) again() })
++    const save = change => { Object.assign(has, change); has.sent = has.sent.slice(0, MOST_SENT); const text = JSON.stringify(whole()); return last = last.then(async () => {
++        try { account.storage.setItem(KEPT, send.secret.toText(await send.secret.seal({ text, endsAt: null, opens: 'person', to: publicKey }))) } catch (e) { if (notKept(e)) { behind = was = true; say() } return false }
++        behind = false; say(); try { if (get(OLD) && !keepOld) account.storage.removeItem(OLD); for (const at of freed.splice(0)) account.storage.removeItem(at) } catch (e) { notKept(e) } return true }) }          // true: it is kept
+     /** Messages can be open in two tabs: what the other one wrote is taken over, or a draft here would put an old list back over it. The draft here stays.
+      *  What a tab of before writes under the old name is joined in, never put in the place of this list, and kept under the new name at once. */
+     addEventListener('storage', async e => {
+@@ -165,11 +173,11 @@ async function memory(account) {
+         try {
+             const new_ = await opened(e.newValue)
+             if (mine(OLD)) { const draft = has.draft; has = Object.assign(has, join(has, { sent: [], ...new_ })); if (draft) has.draft = draft; keepOld = false; memoryChanged(); save({}); return }          // the words here stay; with none here, the old tab's
+-            begunThere(new_); const gone = new Set([...has.gone ?? [], ...new_.gone ?? []]), going = has.sent.filter(m => m.state === 'sending' && !new_.sent.some(x => x.id === m.id) && !gone.has(m.id)); has.sent = [...going, ...new_.sent.map(m => { const mine = has.sent.find(x => x.id === m.id); return !mine ? m : POSTING.has(m.id) || mine.state === 'sending' && m.state === 'sending' ? mine : further(m, mine) })]; has.gone = [...gone].slice(-GONE)
++            begunThere(new_); const gone = new Set([...has.gone ?? [], ...new_.gone ?? []]), going = has.sent.filter(m => (m.state === 'sending' || was) && !new_.sent.some(x => x.id === m.id) && !gone.has(m.id)); has.sent = [...going, ...new_.sent.map(m => { const mine = has.sent.find(x => x.id === m.id); return !mine ? m : POSTING.has(m.id) || mine.state === 'sending' && m.state === 'sending' ? mine : further(m, mine) })]; has.gone = [...gone].slice(-GONE); if (was) has.sent = has.sent.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, MOST_SENT)
+             const had = new Set((has.answers ?? []).map(a => a.n)), newer = f => (new_[f]?.at ?? 0) > (has[f]?.at ?? 0) ? new_[f] : has[f]
+             Object.assign(has, { read: has.read ?? new_.read, last: Math.max(has.last ?? 0, new_.last ?? 0), looked: newer('looked'), looks: newer('looks'), answers: [...has.answers ?? [], ...(new_.answers ?? []).filter(a => !had.has(a.n))].slice(-200), got: [...new Set([...has.got ?? [], ...new_.got ?? []])] })          // and the answers that it got: joined, because each tab can know some that the other does not
+             has.picked = { ...has.picked, ...new_.picked }; has.said = { ...has.said, ...new_.said }; memoryChanged()
+-            if (new_.sent.some(m => m.state !== 'server' && has.sent.find(x => x.id === m.id)?.state === 'server')) save({})          // a tab from before a release wrote an older state over it: what arrived is kept again. That tab does not answer, so it ends here (cl-1.send.qa)
++            if (was && has.sent.some(m => !new_.sent.some(x => x.id === m.id)) || new_.sent.some(m => m.state !== 'server' && has.sent.find(x => x.id === m.id)?.state === 'server')) save({})          // a tab from before a release wrote an older state over it: what arrived is kept again. That tab does not answer, so it ends here (cl-1.send.qa)
+         } catch { /* of another key */ }
+     })
+     if (moved || ends) save({})          // joined from the old name, or opened with a key that ends: kept at once under the new name with one that stays, also when nobody writes (cl-1.send.qa)
+@@ -177,9 +185,9 @@ async function memory(account) {
+     const kept = async id => { try { return (await opened(get(KEPT))).sent.find(m => m.id === id) } catch { return null } }
+     /** For each vault of answers that this browser reads: { read, the key; last, the number of the last answer from there; sign, who signs them }. Closed as the history is, and in a place of its own, because a tab from before
+      *  this release writes its whole list back and knows nothing of these. */
+-    const ways = async () => { try { return await opened(get(WAYS)) ?? {} } catch { return {} } }
+-    const setWay = (id, change) => last = last.then(async () => { try { const w = await ways(); w[id] = { ...w[id], ...change }; account.storage.setItem(WAYS, send.secret.toText(await send.secret.seal({ text: JSON.stringify(w), endsAt: null, opens: 'person', to: publicKey }))) } catch (e) { console.warn('not kept', e.code ?? e.name) } })
+-    return { has, save, lost, kept, ways, setWay }
++    const ways = async () => { let w = {}; try { w = await opened(get(WAYS)) ?? {} } catch { /* none yet */ } for (const id of Object.keys(left)) w[id] = { ...w[id], ...left[id] }; return w }
++    const setWay = (id, change) => last = last.then(async () => { try { const w = await ways(); w[id] = { ...w[id], ...change }; account.storage.setItem(WAYS, send.secret.toText(await send.secret.seal({ text: JSON.stringify(w), endsAt: null, opens: 'person', to: publicKey }))); for (const x of Object.keys(left)) delete left[x]; say(); return true } catch (e) { if (notKept(e)) { left[id] = { ...left[id], ...change }; say() } return false } })
++    return { has, save, lost, kept, ways, setWay, full }
+ }
+ /** A picture as the lane takes it: without what a phone writes into it, its place, its time and the phone, as on /send/; and one that is too large is made smaller. Both here in the browser. What cannot be cleaned is drawn again, which leaves only the picture. */
+ const TAKEN = ['image/png', 'image/jpeg', 'image/webp']
+@@ -253,8 +261,8 @@ async function write(account) {
+     const device = await E.signerOf(me.publicKey), deviceWhole = await wholeOf(me.publicKey), mem = await memory(account), store = await pictureStore(account).catch(() => null)          // with no store everything works as before, but a picture is only small
+     const team = my.agents ? AGENTS : []
+     /** The way of each vault (memory). What a tab from before has, `read` and `last`, is that of the first vault. A picture that brought the key is emptied of it once it stands here, encrypted (security). */
+-    await firstWay(mem); await mem.setWay(my.answers, { sign: setup.to.sign, ...setup.read ? { read: setup.read } : {} }); let ways = await mem.ways(); const reads = () => ways[my.answers]?.read
+-    if (setup.read && reads() === setup.read) { delete setup.read; account.storage.setItem(U.KEY, U.kept(setup)) }
++    await firstWay(mem); const stands = await mem.setWay(my.answers, { sign: setup.to.sign, ...setup.read ? { read: setup.read } : {} }); let ways = await mem.ways(); const reads = () => ways[my.answers]?.read
++    if (stands && setup.read && reads() === setup.read) { delete setup.read; account.storage.setItem(U.KEY, U.kept(setup)) }
+     addEventListener('storage', async e => { if (e.key?.endsWith(WAYS)) { ways = await mem.ways(); drawWay() } })          // another tab got a key
+     const text = h('textarea', { id: 'fb-text', rows: '3', maxlength: String(E.LIMITS.text - 2500), placeholder: 'Write, or paste a picture', 'aria-label': 'Your message' }), says = h('p', { class: 'progress', role: 'status', id: 'fb-says' })
+     const log = h('div', { id: 'fb-log', class: 'fb-log', role: 'log', 'aria-label': `What you wrote to ${who}`, tabindex: '0' }), whole = new Map(), shown = new Map()          // whole: the pictures of what is not sent yet, in this page only; shown: which details are open
+@@ -368,7 +376,7 @@ async function write(account) {
+         const sealed = step(`Signing it with the key of this device, and encrypting it for ${who}`)
+         const payload = await E.seal({ send, record: r, signer: me, to: setup.to, card: first ? new Uint8Array(await crypto.subtle.exportKey('spki', me.publicKey)) : null })          // the first message brings this device's key; the reader pins it after comparing
+         done(sealed, `Signed: ECDSA P-256, SHA-256, ${device}. Encrypted: AES-256-GCM, its key with RSA-OAEP for ${setup.to.fingerprint}. ${Math.ceil(payload.length / 1024)} KB`)
+-        await bring(payload, step, done); account.storage.setItem(FIRST, setup.to.fingerprint); m.sent++; if (image) m.went = (m.went ?? 0) + 1; await mem.save({})          // kept after each part, so that a tab that closes on the way does not make the next one begin again
++        await bring(payload, step, done); try { account.storage.setItem(FIRST, setup.to.fingerprint) } catch { /* no room for it: the key goes along once more, and the message has arrived all the same */ } m.sent++; if (image) m.went = (m.went ?? 0) + 1; await mem.save({})          // kept after each part, so that a tab that closes on the way does not make the next one begin again
+     }
+     /** The one way into the lane, for both kinds. */
+     async function bring(payload, step, done) {
+@@ -507,7 +515,7 @@ async function write(account) {
+         const signKey = r === my ? setup.to.signKey : await crypto.subtle.importKey('spki', Uint8Array.from(atob(sign.replace(/-----[^-]+-----|\s/g, '')), c => c.charCodeAt(0)), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']); if (await wholeOf(signKey) !== r.signs) return
+         const v = await send.vault.openReadOnly(send.vault.client({ endpoint: setup.endpoint }), read), files = (await send.vault.listFolder(v, A.FOLDER)).map(f => /^(\d{8})\.txt$/.exec(f.name)).filter(Boolean).map(f => [Number(f[1]), f[0]]).filter(([n]) => n > 0).sort((a, b) => a[0] - b[0])
+         if (last && (files.at(-1)?.[0] ?? 0) < last) throw new Error('The server gave an older list of answers than before. What you have stays.')
+-        const keys = files.at(-1)?.[0] > last ? await answerKeys(account) : null, known = new Set(mem.has.sent.map(m => m.id)), got = async (n, more) => { await mem.save({ ...r.answers === FIRST_WAY ? { last: n } : {}, ...more }); await mem.setWay(r.answers, { last: n }) }
++        const keys = files.at(-1)?.[0] > last ? await answerKeys(account) : null, known = new Set(mem.has.sent.map(m => m.id)), got = async (n, more) => { if (await mem.save({ ...r.answers === FIRST_WAY ? { last: n } : {}, ...more })) await mem.setWay(r.answers, { last: n }) }          // its number counts only once the answer is kept: in a full browser it is asked for again (#848)
+         for (const [n, name] of files.filter(([n]) => n > last).slice(-100)) {
+             let a; try { a = await A.open({ send, payload: await send.vault.readText(v, A.FOLDER, name), keys, signKey, device }); if (a.n !== n) throw new Error('its number') } catch { all.wrong++; continue }
+             const re = a.re.filter(id => known.has(id)), more = r === my ? { looked: { at: a.at, next: a.next } } : {}
+@@ -555,7 +563,7 @@ async function write(account) {
+             h('p', {}, 'It goes, encrypted, to ', goesTo, '. The server keeps it and cannot read it. It is signed by this device: ', h('code', { id: 'fb-device' }, device), '. ', copyDevice), h('p', {}, 'Answers come from a private vault, encrypted for this browser alone and signed by the one who answers. Until they come here, the public key for them goes along with what you send. Our server sees how many answers there are, and when.'),
+             h('p', {}, h('a', { href: 'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send.design/side-panel/', target: '_blank', rel: 'noopener noreferrer', id: 'fb-asked' }, 'What was asked for this panel, and where it stands'))))
+     addEventListener('storage', e => { if (e.key === R.KEY) atStep() }); addEventListener('pageshow', () => atStep())
+-    memoryChanged = () => { draw(); drawWay() }; about(); drawFor(); atStep(); drawPictures(); drawWay(); draw()
++    memoryChanged = () => { draw(); drawWay() }; about(); drawFor(); atStep(); drawPictures(); drawWay(); draw(); if (mem.full()) import('./full.mjs').then(m => m.tell()).catch(() => {})          // the box was filled anew
+     if (!drawer && NONCE.test(params.get('for') ?? '')) { const nonce = params.get('for'), line = new BroadcastChannel(CHANNEL); line.onmessage = e => { if (e.data?.answer !== nonce) return; line.close(); const a = e.data.about && asked(e.data.about); if (a && !a.agent) forThem(a) }; line.postMessage({ ask: nonce }); setTimeout(() => line.close(), 20_000); history.replaceState(null, '', `/feedback/?on=${encodeURIComponent(on)}`) }          // opened by notHere() of another persona: for whom, once
+     check(true); setInterval(check, EVERY); addEventListener('visibilitychange', () => { if (!document.hidden) check() })
+ }
+diff --git a/website/lang/pt/messages.json b/website/lang/pt/messages.json
+new file mode 100644
+index 0000000000..b8d63e8a77
+--- /dev/null
++++ b/website/lang/pt/messages.json
+@@ -0,0 +1,8 @@
++{
++ "This browser has no room left for what Send keeps.": "Este navegador já não tem espaço para o que o Send guarda.",
++ "Your messages still go out, but the new ones stand here only until you close this page. Copy the words that you want to keep.": "As tuas mensagens continuam a ser enviadas, mas as novas só ficam aqui até fechares esta página. Copia as palavras que queres guardar.",
++ "To make room, open an older message here, press \"Details\" and then \"Forget it here\". Or take what you do not need any more out of this list:": "Para arranjar espaço, abre aqui uma mensagem mais antiga, carrega em \"Details\" e depois em \"Forget it here\". Ou tira desta lista o que já não te faz falta:",
++ "What you sent": "O que enviaste",
++ "Leave this page open. As soon as there is room, it keeps your messages by itself.": "Deixa esta página aberta. Assim que houver espaço, ela guarda as tuas mensagens sozinha.",
++ "There is room again, and your messages are kept.": "Já há espaço outra vez, e as tuas mensagens estão guardadas."
++}
+-- 
+2.43.0
+
