@@ -133,6 +133,11 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
 }
 [hidden]{display:none !important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.fold{margin:10px 0;border:1px solid var(--line,#ccc);border-radius:10px;padding:0 10px}
+.fold>summary{cursor:pointer;padding:12px 2px;font-weight:600;list-style-position:inside}
+.fold>summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.fold[open]>summary{border-bottom:1px solid var(--line,#ccc)}
+.fold.warnfold{border-color:#c77d00}.fold.warnfold>summary{color:#a85f00}
 </style>
 </head>
 <body>
@@ -251,6 +256,7 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
             </div>
           </fieldset>
 
+          <details class="fold" id="foldout"><summary id="sumout">Outside: a plain cover</summary>
           <fieldset class="group">
             <legend>What is on the outside? <span class="tag exists">exists: covers</span></legend>
             <p class="small soft" style="margin:0 6px 4px">This is what a chat shows when the link is pasted, before anybody opens it.</p>
@@ -264,7 +270,9 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
             <label class="opt"><input type="radio" name="outside" value="picture"><span><span class="t">The picture itself (everybody who sees the chat sees it)</span><span class="d">Anybody in the chat, or who sees a screen with the chat on it, sees the picture without opening anything.</span></span></label>
             <div class="note warn" id="outwarn" hidden>The picture will be on the outside. Everybody who sees the chat sees it, even if they never open the link. Choose this only if the picture is not private.</div>
           </fieldset>
+          </details>
 
+          <details class="fold" id="foldwords"><summary id="sumwords">How it was made: not shown. Your name: none.</summary>
           <fieldset class="group">
             <legend>Words and name <span class="tag drawn">drawn</span></legend>
             <label class="opt"><input type="checkbox" id="words"><span><span class="t">Say a model made it, with which words</span><span class="d" id="wordsd">Unticked: the person sees only the picture. No words, no model name.</span></span></label>
@@ -274,13 +282,14 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
               <p class="small soft" style="margin:6px 0 0">The picture page did not send your words across, so you type or paste them here yourself.</p>
             </div>
             <div class="field">
-              <label for="fromname">Your name (they see this)</label>
-              <input type="text" id="fromname" value="" required aria-required="true" autocomplete="name" aria-describedby="fromhint fromerr" style="max-width:320px">
-              <p class="small soft" id="fromhint" style="margin:4px 0 0">So that they know it is from you. It says so; nobody checks it.</p>
+              <label for="fromname">Your name (optional)</label>
+              <input type="text" id="fromname" value="" autocomplete="name" aria-describedby="fromhint fromerr" style="max-width:320px">
+              <p class="small soft" id="fromhint" style="margin:4px 0 0">They see it when they open it, not on the outside. Empty: no name.</p>
               <p class="err" id="fromerr" role="alert"></p>
               <p class="small soft" style="margin:4px 0 0"><span class="tag drawn">drawn: later this could come from your persona's name</span></p>
             </div>
           </fieldset>
+          </details>
         </div>
 
         <div class="side">
@@ -460,7 +469,8 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
 
   function val(name){var c=document.querySelector("input[name="+name+"]:checked");return c?c.value:null}
   function contactFor(v){for (var i=0;i<CONTACTS.length;i++) if (CONTACTS[i].name===v) return CONTACTS[i]; return null}
-  function fromName(){var v=$("fromname").value.trim(); return v||"Somebody"}
+  function fromName(){var v=$("fromname").value.trim(); return v}
+  function chatName(){ return "You" }          /* the chat app shows who sent the message by its own name for the sender; Send adds no name outside */
 
   function renderContacts(){
     var box=$("contactlist"); box.innerHTML="";
@@ -514,7 +524,7 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
       if (cl) c.setAttribute("aria-label","Plain cover with the line: "+cl);
       b.appendChild(c); }
     var typed=$("fromname").value.trim();
-    var cap=document.createElement("div"); cap.className="cap"; cap.textContent = outside==="picture" ? "lighthouse-at-dusk.png" : (typed ? "From "+typed : "");
+    var cap=document.createElement("div"); cap.className="cap"; cap.textContent = outside==="picture" ? "lighthouse-at-dusk.png" : "";          // the typed name never on the outside: it shows inside, after opening
     b.appendChild(cap);
     var u=document.createElement("div"); u.className="url"; u.textContent="send.sgit.ai"; b.appendChild(u);
     wrap.appendChild(b); return wrap;
@@ -527,7 +537,13 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
     var n=newName(); return {before:"Not ready yet: you do not have "+(n?n+"'s":"their")+" key. Nobody can open it yet.", short:"Waiting for "+(n?n+"'s":"their")+" key", after:"", who:null};
   }
 
-  function update(){
+  function folds(){
+    var pic = val("outside")==="picture", cl=$("coverline").value.trim(), fo=$("foldout");
+    $("sumout").textContent = pic ? "Outside: the picture itself. Everybody who sees the chat sees it." : "Outside: a plain cover" + (cl ? ", with the line \u201c"+cl+"\u201d" : "") + ".";
+    fo.classList.toggle("warnfold", pic); if (pic) fo.open = true;
+    $("sumwords").textContent = ($("words").checked ? "How it was made: shown, with your words." : "How it was made: not shown.") + " Your name: " + (fromName() || "none") + ".";
+  }
+  function update(){ folds();
     var w=val("who"), out=val("outside");
     $("ask").hidden = (w!=="new");
     $("askmsg").value = askText(); names(); fitAsk();
@@ -536,7 +552,7 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
     $("beforetext").textContent=L.before;
     $("barwho").textContent=L.short;
     $("coverbox").hidden = (out!=="cover");
-    var pc=$("previewchat"); pc.innerHTML=""; pc.appendChild(chatHTML(out, fromName(), L.who));
+    var pc=$("previewchat"); pc.innerHTML=""; pc.appendChild(chatHTML(out, chatName(), L.who));
     var c=contactFor(w), label = w==="anybody" ? "Make a link for anybody" : (c ? "Make the link for "+c.short : $("keepfor").textContent);
     $("make").textContent=label; $("make2").textContent=label;
     $("makewhy").textContent = (w==="new") ? "No link is made yet: the link waits for "+(newName()?newName()+"'s":"their")+" key." : "";
@@ -578,18 +594,18 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
     var L=lines(), out=val("outside"), w=val("who");
     $("aftertext").textContent=L.after;
     $("madetag").textContent = w==="anybody" ? "exists: the link for anybody" : "exists: a file for one person, with their key";
-    var mc=$("madechat"); mc.innerHTML=""; mc.appendChild(chatHTML(out, fromName(), L.who));
+    var mc=$("madechat"); mc.innerHTML=""; mc.appendChild(chatHTML(out, chatName(), L.who));
     var s=$("summary"); s.innerHTML="";
     [ "On the outside: "+(out==="picture" ? "the picture itself (everybody who sees the chat sees it)." : "a plain cover (only your line shows, if you add one)."),
       $("words").checked ? "How it was made: shown, with your words." : "How it was made: not shown. No words, no model name.",
-      "From: "+fromName()+", the name you typed. It is not signed.",
+      fromName() ? "Your name: "+fromName()+", shown inside after opening, not on the outside. It is not signed." : "Your name: none.",
       "No file was saved on this device." ].forEach(function(t){var li=document.createElement("li"); li.textContent=t; s.appendChild(li)});
     $("copylinkmsg").textContent="";
   }
 
   function renderTilda(){
     var L=lines(), out=val("outside");
-    var tc=$("tildachat"); tc.innerHTML=""; tc.appendChild(chatHTML(out, fromName(), L.who));
+    var tc=$("tildachat"); tc.innerHTML=""; tc.appendChild(chatHTML(out, "Your friend", L.who));
     $("tildabody").hidden=true; $("tildaintro").hidden=false;
   }
   function openIt(){
@@ -598,7 +614,7 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
     $("tildafrom").textContent = forKey
       ? "Encrypted for your key: only your key could open it. It is not signed, so it does not prove who sent it."
       : "Opened with the link: anybody who has it could open it. It is not signed, so it does not prove who sent it.";
-    $("tildaname").textContent = "The sender typed the name: "+fromName()+".";
+    $("tildaname").textContent = fromName() ? "The sender typed the name: "+fromName()+"." : ""; $("tildaname").hidden = !fromName();
     var wt=$("words").checked;
     $("tildamade").hidden = !wt;
     $("tildamade").textContent = wt ? "The sender says a model made it, with these words: \u201C"+$("wordstext").value.trim()+"\u201D" : "";
@@ -611,12 +627,6 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
   $("goon").onclick=function(){ go(3); };
   function makeLink(){
     if ($("make").disabled) return;
-    if (!$("fromname").value.trim()){
-      $("fromname").setAttribute("aria-invalid","true");
-      $("fromerr").textContent="Type your name, so that they know it is from you.";
-      $("fromname").focus(); $("fromname").scrollIntoView({block:"center"});
-      return;
-    }
     go(4);
   }
   function keepFor(){
@@ -643,7 +653,7 @@ input[aria-invalid=true]{border-color:var(--warn);border-width:2px}
   $("copyask").onclick=function(){ $("copyaskmsg").textContent="Copied (in this mock-up, nothing is copied)."; };
   $("copylink").onclick=function(){ $("copylinkmsg").textContent="Copied (in this mock-up, nothing is copied)."; };
   q("input[name=outside]").forEach(function(r){r.onchange=update});
-  $("words").onchange=update; $("newname").oninput=function(){ if (newName()){ $("newname").removeAttribute("aria-invalid"); $("newerr").textContent=""; } update(); }; $("fromname").oninput=function(){ if ($("fromname").value.trim()){ $("fromname").removeAttribute("aria-invalid"); $("fromerr").textContent=""; } update(); };
+  $("words").onchange=update; $("foldout").addEventListener("toggle", function(){ if (val("outside")==="picture" && !$("foldout").open) $("foldout").open = true; }); $("newname").oninput=function(){ if (newName()){ $("newname").removeAttribute("aria-invalid"); $("newerr").textContent=""; } update(); }; $("fromname").oninput=function(){ if ($("fromname").value.trim()){ $("fromname").removeAttribute("aria-invalid"); $("fromerr").textContent=""; } update(); };
   $("coverline").oninput=update;
   q("input[name=contacts]").forEach(function(r){r.onchange=function(){ state.contacts=(val("contacts")==="yes"); renderContacts(); }});
   function askRestart(open){ $("restartask").hidden=!open; $("restart").hidden=open; $("restart").setAttribute("aria-expanded",String(open)); }
