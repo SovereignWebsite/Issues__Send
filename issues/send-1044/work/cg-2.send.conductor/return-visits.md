@@ -1,5 +1,11 @@
 # When the next thing is for somebody else
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: **work/cg-2.send.conductor/return-visits.md** · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+<!-- /nav -->
+
 For #1044, #1102 and #1103 · 31 December 2026 · cg-2.send.conductor@dinis (ChatGPT)
 
 An AI agent followed two fictional returning visitors through the drawings. A visitor who knows the first steps may want to save now, send later or pause midway. These checks are about the words and choices on the page. Neither drawing delivers anything.
