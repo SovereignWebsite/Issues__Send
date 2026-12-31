@@ -1,12 +1,14 @@
 diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
-index d07918f..967861b 100644
+index 3d9b766..7cad6b3 100644
 --- a/website/assets/app/vaults.js
 +++ b/website/assets/app/vaults.js
-@@ -42,5 +42,11 @@ $('#create').disabled = false       // off in the page: a press before this code
+@@ -49,7 +49,14 @@ el.create.addEventListener('submit', async e => {
+ $('#create').disabled = false       // off in the page: a press before this code is here would do nothing, and say nothing
 
 -async function open(entry, keep = '') {
 +// Compare only what the list shows. A file can change without changing its size.
 +const fileList = files => JSON.stringify(files.map(f => JSON.stringify([f.path, String(f.size)])).sort())
++const savePaths = new WeakMap()
 +let latest = 0, opening = false
 +
 +async function open(entry, keep = '', previous = null) {
@@ -16,13 +18,25 @@ index d07918f..967861b 100644
 -        status(el.prog, 'Opening…')
 +        status(el.prog, previous === null ? 'Opening…' : 'Checking the file list…')
          await send.vault.ready()
-@@ -51,2 +57,4 @@ async function open(entry, keep = '') {
+         const sg = send.vault.client({ endpoint: cfg.endpoint, accessToken: cfg.token })
+@@ -58,11 +65,30 @@ async function open(entry, keep = '') {
+         const files = await send.vault.listAll(v)
          const log = v.writable ? await send.vault.history(v, { limit: 20 }) : []
 +        if (turn !== latest) return
 +        if (previous !== null) keep = previous === fileList(files) ? 'File names and sizes are the same.' : 'The file list has changed.'
          status(el.prog, keep, keep ? 'ok' : '')
-@@ -55,5 +63,14 @@ async function open(entry, keep = '') {
-         const save = f => button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) } })
+         const link = send.link.vaultLink({ openUrl: openUrl(), credential: readKey })
+         const picker = h('input', { id: 'add-files', type: 'file', multiple: true, 'aria-label': 'Files to add' }), add = button('Encrypt, commit and publish', put, '', { id: 'add' })
+-        const save = f => button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) } })
++        // Read focus after the reply. Someone may have tabbed to Save while waiting.
++        const active = previous === null ? null : document.activeElement
++        let target
++        const save = f => {
++            const control = button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) } })
++            savePaths.set(control, f.path)
++            if (savePaths.has(active) && savePaths.get(active) === f.path) target = control
++            return control
++        }
 +        const again = button('Check file list', async () => {
 +            if (opening || add.disabled) return
 +            if (picker.files.length) return status(el.prog, 'You have files selected. Add them or clear the selection before checking.')
@@ -31,27 +45,32 @@ index d07918f..967861b 100644
 +            try { await open(entry, '', fileList(files)) }
 +            finally { picker.disabled = false; again.removeAttribute('aria-disabled') }
 +        }, 'secondary', { id: 'check-files' })
-+        const focus = previous !== null && document.activeElement === el.box.querySelector('#check-files')
++        const restore = active && (active === el.box.querySelector('#check-files') || savePaths.has(active))
          el.box.replaceChildren(h('h2', {}, v.name || entry.label, ' ', h('span', { class: `sg-status ${v.writable ? 'sg-status-proposed' : 'sg-status-shipped'}` }, v.writable ? 'read and write' : 'read only')),
              h('div', { class: 'two' },
 -                h('div', {}, h('h3', {}, 'Files'),
 +                h('div', {}, h('h3', {}, 'Files'), again,
                      h('ul', { class: 'list', id: 'files' }, files.length ? files.map(f => h('li', {}, h('span', { class: 'mono' }, f.path), ' ', muted(bytesLabel(f.size || 0)), ' ', save(f))) : h('li', { class: 'muted' }, 'No files yet.')),
-@@ -66,2 +83,3 @@ async function open(entry, keep = '') {
+                     v.writable && row(picker, add),
+@@ -75,4 +101,5 @@ async function open(entry, keep = '') {
+                     h('p', { class: 'muted' }, 'Whoever has this can read everything in the vault, every version too, and can change nothing. ', h('code', { class: 'mono' }, `sgit clone ${readKey}`), ' on a laptop gets the same.'),
                      v.writable && h('p', { class: 'muted' }, 'The vault key is in ', h('a', { href: '/keys/' }, 'your keys'), ' and in no link on this page.'))))
-+        if (focus) again.focus({ preventScroll: true })
++        if (restore) (target ?? again).focus()
          async function put() {
-@@ -80,3 +98,4 @@ async function open(entry, keep = '') {
+             const picked = [...picker.files]
+@@ -89,4 +116,5 @@ async function open(entry, keep = '') {
+             } catch (err) { failed(el.prog, err); add.disabled = false }
          }
 -    } catch (err) { failed(el.prog, err) }
 +    } catch (err) { if (turn === latest) failed(el.prog, err) }
 +    finally { if (turn === latest) opening = false }
  }
 diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
-index b8499d6..497f057 100644
+index 6d1ba2a..d81b6fc 100644
 --- a/website/lang/pt/vaults.json
 +++ b/website/lang/pt/vaults.json
-@@ -8,2 +8,7 @@
+@@ -7,4 +7,9 @@
+  "A vault is a folder of files, encrypted here, versioned like git, that you can open again, add to, and share read-only. The vault key stays on this device; the read key is the one you hand out. Anyone with the read key can also": "Um cofre é uma pasta de ficheiros, encriptada aqui, com versões como no git, que podes voltar a abrir, aumentar, e partilhar só para leitura. A chave do cofre fica neste aparelho; a chave de leitura é a que dás. Quem tiver a chave de leitura também pode fazer",
   "Add {}": "Juntar {!}",
 + "Check file list": "Verificar a lista de ficheiros",
 + "Checking the file list…": "A verificar a lista de ficheiros…",
@@ -59,12 +78,15 @@ index b8499d6..497f057 100644
 + "The file list has changed.": "A lista de ficheiros mudou.",
 + "You have files selected. Add them or clear the selection before checking.": "Tens ficheiros selecionados. Junta-os ou limpa a seleção antes de verificar.",
   "Committed {} new and {} updated file(s), merged with another device's commits.": "Juntámos {} ficheiros novos e {} atualizados, em conjunto com as versões de outro aparelho.",
+  "Committed {} new and {} updated file(s).": "Juntámos {} ficheiros novos e {} atualizados.",
 diff --git a/website/pages/vaults/index.html b/website/pages/vaults/index.html
 index ca43956..2944ff0 100644
 --- a/website/pages/vaults/index.html
 +++ b/website/pages/vaults/index.html
-@@ -14,3 +14,3 @@ policy: [server, vault-files]
+@@ -13,5 +13,5 @@ policy: [server, vault-files]
+   <p class="row-actions"><input id="new-name" type="text" placeholder="Project files" class="short"> <button id="create" class="btn" type="submit" disabled>Create</button></p>
  </form>
 -<p id="progress" class="progress"></p>
 +<p id="progress" class="progress" role="status"></p>
  <div id="vault-box"></div>
+ <h2>How a vault differs from a transfer</h2>
