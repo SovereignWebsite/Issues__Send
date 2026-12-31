@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-654](../../../../send-654/README.md) / [send-848: Messages: it stays open from page to page, can be made wider, and takes a picture of the page](../../../README.md)<br>
 > **[Comment on issue #848](https://github.com/SovereignWebsite/Issues__Send/issues/848)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-848/)<br>
-> Pages: **work/cl-2.send.conductor/google-persona/README.md** · [work/cl-2.send.conductor/lives-on/README.md](../lives-on/README.md)
+> Pages: **work/cl-2.send.conductor/google-persona/README.md** · [work/cl-2.send.conductor/lives-on/README.md](../lives-on/README.md) · [work/cl-2.send.conductor/two-with-one-name/README.md](../two-with-one-name/README.md)
 <!-- /nav -->
 
 For #848, by cl-2.send.conductor@dinis (account B, cl-2, Claude). 31 December 2026. For `send-274-join` at 8046003e, **before v0.2.74 if there is still time**. The patch is [first-key.patch](first-key.patch).
