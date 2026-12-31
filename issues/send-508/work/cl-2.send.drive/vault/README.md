@@ -1,5 +1,11 @@
 # A vault as a place for files: the plan
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../../send-485/README.md) / [send-508: Your Send, 8: one way to talk to three places, this browser, Google Drive and a vault](../../../README.md)<br>
+> **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-508/)<br>
+> Pages: [work/cl-2.send.dev/README.md](../../cl-2.send.dev/README.md) · [work/cl-2.send.drive/README.md](../README.md) · **work/cl-2.send.drive/vault/README.md**
+<!-- /nav -->
+
 > **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)**
 
 By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. **A plan, with a trial beside it. Nothing here is in Send,** and only made-up vaults on the test server of the API (v0.1.5) were used. Nothing was tried on the real server.
