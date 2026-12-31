@@ -1,0 +1,40 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const code=fs.readFileSync(__dirname+'/index.html','utf8').split('<script>')[1].split('</script>')[0]
+new Function(code)
+const ui=new Function(code.split('const app=document')[0]+';return {get s(){return s},act,view}')()
+function tap(...ids){
+ for(const id of ids){
+  assert(id==='reset'||ui.view().includes('data-a="'+id+'"'),id)
+  ui.act(id)
+  assert(!ui.view().includes('undefined'))
+ }
+}
+const initial=JSON.stringify(ui.s.versions)
+for(const k of [1,2,3]){
+ tap('case'+k)
+ assert(!ui.view().includes('data-a="view'))
+ ui.act('view2');assert.equal(ui.s.step,'list')
+}
+tap('case0','remove','list','view2')
+assert(!ui.view().includes('Bring a coat'))
+tap('unlock','review','low','save')
+assert.equal(ui.s.step,'short')
+assert.equal(JSON.stringify(ui.s.versions),initial)
+tap('recheck','review','edit','save')
+assert.equal(ui.s.step,'changed')
+assert.equal(ui.s.versions.length,4)
+tap('again')
+assert(ui.view().includes('lighthouse'))
+tap('review','save')
+ui.act('save')
+assert.equal(ui.s.step,'done')
+assert.equal(ui.s.versions[0].id,5)
+assert.equal(ui.s.versions[0].text,ui.s.versions[3].text)
+assert.equal(JSON.stringify(ui.s.versions.slice(2)),initial)
+assert.equal(ui.s.room,4)
+tap('list','view1','unlock','review','list')
+assert.equal(ui.s.versions.length,5)
+tap('reset','view1','unlock','review','save')
+assert.equal(ui.s.versions[0].id,4)
+assert.equal(ui.s.room,7)
+console.log('Four history states, low space, concurrent edit, cancel and two saves passed')
