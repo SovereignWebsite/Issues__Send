@@ -1,0 +1,55 @@
+diff --git a/tests/test_make.mjs b/tests/test_make.mjs
+index 2d1260c..e5df154 100644
+--- a/tests/test_make.mjs
++++ b/tests/test_make.mjs
+@@ -73,4 +73,32 @@ test('on a phone the line to send with the card is seen to its end, with the add
+     }
+ })
++test('a ready card dragged away counts only after an accepted drop (#1165)', async () => {
++    const { page, context } = await visitor()
++    try {
++        await go(page, '/')
++        await page.click('[data-make=card]')
++        await page.waitForSelector('#m-card #text', { timeout: WAIT })
++        await page.fill('#text', 'Made up for the drop test')
++        await page.waitForFunction(w => !document.getElementById('save').disabled && document.getElementById('says').textContent === w, READY, { timeout: WAIT })
++        const observed = await page.evaluate(() => {
++            const card = document.getElementById('card'), seen = []
++            document.addEventListener('send-job', e => seen.push(e.detail))
++            const drag = (type, effect) => {
++                const dataTransfer = new DataTransfer()
++                dataTransfer.dropEffect = effect
++                card.dispatchEvent(new DragEvent(type, { dataTransfer }))
++            }
++            drag('dragstart', 'none')
++            drag('dragend', 'none')
++            const cancelled = seen.length
++            drag('dragstart', 'none')
++            drag('dragend', 'copy')
++            drag('dragend', 'copy')
++            return { cancelled, seen }
++        })
++        assert.deepEqual(observed, { cancelled: 0, seen: [['make-a-card', 'hand-over']] })
++    } finally { await context.close() }
++})
++
+ test('for the count, a card says two steps by name and nothing else: the first letter that somebody types, and that it was taken along; an occasion, a colour and a copy that fails are none', async () => {
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await page.addInitScript(() => { window.steps = []; document.addEventListener('send-job', e => steps.push(JSON.stringify(e.detail))) }); await go(page, '/'); await page.click('[data-make=card]'); const ready = () => page.waitForFunction(w => !document.getElementById('save').disabled && document.getElementById('says').textContent === w, READY, { timeout: WAIT }), steps = () => page.evaluate(() => window.steps)
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 4725cdd..31b61f5 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -190,4 +190,13 @@ $('copy').addEventListener('click', async () => {
+ const share = async () => { try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over') } catch (e) { if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
+ $('share').addEventListener('click', share)
++// #1165. Remember only that the drag started on a finished card. Escape and
++// rejected drops end with "none". The destination and contents are never read.
++let draggingCard = false
++$('card').addEventListener('dragstart', e => { draggingCard = !!file && !e.defaultPrevented })
++$('card').addEventListener('dragend', e => {
++    const ready = draggingCard
++    draggingCard = false
++    if (ready && ['copy', 'move', 'link'].includes(e.dataTransfer?.dropEffect)) step('hand-over')
++})
+ $('card').addEventListener('click', () => { if (file && !$('share').hidden) share() })          // on a phone a press on the picture does what the button does
+ /** The card as the friend reads it, in a new tab: the encrypted message goes there as a note of the tab, as from /open/, and never in an address. */
