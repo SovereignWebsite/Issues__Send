@@ -1,0 +1,187 @@
+From 9436adb70ee7854293898e534a92671bd6c2fa08 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:13:00 +0000
+Subject: [PATCH] One large file, encrypted part by part, in the form of today
+ (#852): no page uses it yet
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/parts.json                 |  2 +
+ tests/test_parts_gcm.mjs         | 60 +++++++++++++++++++++++
+ website/assets/app/parts-gcm.mjs | 81 ++++++++++++++++++++++++++++++++
+ 3 files changed, 143 insertions(+)
+ create mode 100644 tests/test_parts_gcm.mjs
+ create mode 100644 website/assets/app/parts-gcm.mjs
+
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cdd..2c652509 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -47,6 +47,8 @@
+   {"file": "lang", "part": "list", "seconds": 276, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
+   {"file": "lang", "part": "looks", "seconds": 258},
+   {"file": "files_layer", "part": "memory", "seconds": 2, "about": "the layer for files: one list over all places, and what goes wrong (Issues__Send #508)"},
++  {"file": "parts_gcm", "part": "node", "seconds": 4, "about": "a large file encrypted part by part gives the bytes of one call: the official vectors, every size and cut (Issues__Send #852)"},
++  {"file": "parts_gcm", "part": "browser", "seconds": 6, "about": "a large file encrypted part by part gives the bytes of one call, in Chromium (Issues__Send #852)"},
+   {"file": "files_layer", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
+   {"file": "places", "part": "all", "seconds": 60, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
+   {"file": "persona", "part": "all", "seconds": 14, "about": "the menu of the personas and their looks, with made-up ones (Issues__Send #665)"},
+diff --git a/tests/test_parts_gcm.mjs b/tests/test_parts_gcm.mjs
+new file mode 100644
+index 00000000..8780f984
+--- /dev/null
++++ b/tests/test_parts_gcm.mjs
+@@ -0,0 +1,60 @@
++/* test_parts_gcm.mjs: a large file, encrypted part by part, is byte for byte what one call of AES-256-GCM gives (Issues__Send #852): parts-gcm.mjs against the official vectors, Node's own GCM and WebCrypto's, and in Chromium. Every byte is made up.
++ *   node --test tests/test_parts_gcm.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import crypto from 'node:crypto'
++import { start, end, visitor, origin } from './browser.mjs'
++import { parts } from './stop.mjs'
++import { partSealer, lengthBlock, MOST_BYTES } from '../website/assets/app/parts-gcm.mjs'
++const run = parts('node', 'browser'), hex = s => new Uint8Array(Buffer.from(s, 'hex')), of = b => Buffer.from(b).toString('hex'), random = n => new Uint8Array(crypto.randomBytes(n)), MB = 2 ** 20
++const once = (key, iv, plain) => { const c = crypto.createCipheriv('aes-256-gcm', key, iv); return Buffer.concat([iv, c.update(plain), c.final(), c.getAuthTag()]) }
++/** All parts, in this order, and then put together as the storage does. */
++async function whole(key, iv, plain, part, order = n => [...Array(n).keys()]) {
++    const s = await partSealer(key, iv, { size: plain.length, part }), out = [], sums = []; assert.equal(s.parts, Math.ceil(s.total / part))
++    for (const i of order(s.parts)) { const { from, to } = s.reads(i), r = await s.seal(i, plain.subarray(from, to)); out[i] = r.bytes; sums[i] = r.sum }
++    return Buffer.concat(out.map((b, i) => { const all = Buffer.concat([b, s.end(i, sums)]); assert.equal(all.length, i < s.parts - 1 ? part : s.total - part * (s.parts - 1), 'as long as the storage expects'); return all }))
++}
++
++describe('a file encrypted part by part (852)', { skip: run.skip('node') }, () => {
++    test('the official vectors of GCM for a key of 256 bits, with an IV of 96 bits and nothing beside (cases 13, 14 and 15)', async () => {
++        const k = 'feffe9928665731c6d6a8f9467308308'.repeat(2)
++        for (const [key, iv, p, c, t] of [
++            ['00'.repeat(32), '00'.repeat(12), '', '', '530f8afbc74536b9a963b4f1c4cb738b'],
++            ['00'.repeat(32), '00'.repeat(12), '00'.repeat(16), 'cea7403d4d606b6e074ec5d3baf39d18', 'd0d1c8a799996bf0265b98b5d48ab919'],
++            [k, 'cafebabefacedbaddecaf888', 'd9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255', '522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662898015ad', 'b094dac5d93471bdec1a502270e3cc6c'],
++        ]) for (const part of [64, 80, 1000]) assert.equal(of(await whole(hex(key), hex(iv), hex(p), part)), iv + c + t)
++    })
++    test('every size from 0 to 300 bytes, with parts that begin at every place of a block: the same bytes as one call', async () => {
++        const key = random(32), iv = random(12), all = random(300); for (let n = 0; n <= 300; n++) for (const part of [64, 65, 71, 76, 77, 91, 128]) assert.equal(of(await whole(key, iv, all.subarray(0, n), part)), of(once(key, iv, all.subarray(0, n))), `${n} bytes in parts of ${part}`)
++    })
++    test('10 MB parts of a file of 32 MB and some bytes, in any order: the browser\'s own AES-GCM opens it', async () => {
++        const raw = random(32), iv = random(12), plain = random(32 * MB + 7), got = await whole(raw, iv, plain, 10 * MB, n => [...Array(n).keys()].reverse()), key = await crypto.webcrypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
++        const back = await crypto.webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: got.subarray(0, 12) }, key, got.subarray(12)); assert.ok(Buffer.from(back).equals(plain)); assert.ok(got.equals(once(raw, iv, plain)))
++        const bad = Buffer.from(got); bad[20 * MB] ^= 1; await assert.rejects(crypto.webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: bad.subarray(0, 12) }, key, bad.subarray(12)))
++    })
++    test('the counter up to its last value; one block more is refused before anything is encrypted; the length of 600 MB, 5 GB and the most', async () => {
++        const raw = random(32), iv = random(12), part = 10 * MB, s = await partSealer(raw, iv, { size: MOST_BYTES, part })
++        let i = s.parts - 1; while (s.reads(i).from >= MOST_BYTES) i--; const { from, to } = s.reads(i), plain = random(to - from), n = Buffer.alloc(4); n.writeUInt32BE(2 + from / 16); const c = crypto.createCipheriv('aes-256-ctr', raw, Buffer.concat([iv, n]))
++        assert.equal(to, MOST_BYTES); assert.equal(2 + to / 16, 2 ** 32); const want = Buffer.concat([c.update(plain), c.final()]); assert.ok(Buffer.from((await s.seal(i, plain)).bytes).equals(want.subarray(i * part - 12 - from)))
++        await assert.rejects(partSealer(raw, iv, { size: MOST_BYTES + 1, part }), RangeError)
++        for (const [bytes, end] of [[600 * MB, '000000012c000000'], [5 * 2 ** 30, '0000000a00000000'], [MOST_BYTES, '0000007fffffff00']]) assert.equal(of(lengthBlock(bytes)), '0'.repeat(16) + end)
++    })
++    test('what is not right is refused: other bytes than those of the part, no such part, a tag with a sum missing, a short key; an IV that the caller changes later changes nothing', async () => {
++        const raw = random(32), iv = random(12), plain = random(500), s = await partSealer(raw, iv, { size: 500, part: 100 }), was = iv.slice(); iv.fill(0); assert.equal(of((await s.seal(0, plain.subarray(0, s.reads(0).to))).bytes.subarray(0, 12)), of(was))
++        await assert.rejects(s.seal(1, plain.subarray(0, 5)), TypeError); await assert.rejects(s.seal(99, plain), RangeError); assert.throws(() => s.end(s.parts - 1, new Array(s.parts)), TypeError); assert.throws(() => s.end(s.parts - 1, []), TypeError); assert.equal(s.end(0, []).length, 0, 'the first part has nothing of the tag')
++        for (const [k, v, o] of [[random(16), was, {}], [raw, random(16), {}], [raw, was, { size: -1 }], [raw, was, { size: 1.5 }], [raw, was, { part: 10 }]]) await assert.rejects(partSealer(k, v, { size: 500, part: 100, ...o }), TypeError)
++    })
++})
++describe('the same in Chromium (852)', { skip: run.skip('browser') }, () => {
++    before(start); after(end)
++    test('25 MB and some bytes in parts of 10 MB: Chromium\'s own AES-GCM gives the same bytes', async () => {
++        const v = await visitor(), { page } = v; await page.goto(origin + '/keys/')
++        const r = await page.evaluate(async () => {
++            const src = [...document.querySelectorAll('script[src*="/assets/"]')].map(s => s.src).find(s => /\/r\/[0-9a-f]+\/assets\//.test(s)), { partSealer } = await import(src.replace(/\/assets\/.*$/, '/assets/app/parts-gcm.mjs'))
++            const MB = 2 ** 20, size = 25 * MB + 9, plain = new Uint8Array(size); for (let o = 0; o < size; o += 65536) crypto.getRandomValues(plain.subarray(o, Math.min(size, o + 65536))); const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12))
++            const t = performance.now(), s = await partSealer(raw, iv, { size, part: 10 * MB }), made = []; for (let i = 0; i < s.parts; i++) { const { from, to } = s.reads(i); made.push(await s.seal(i, plain.subarray(from, to))) }
++            const sums = made.map(m => m.sum), got = new Uint8Array(await new Blob(made.flatMap((m, i) => [m.bytes, s.end(i, sums)])).arrayBuffer()), took = performance.now() - t
++            const want = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']), plain)); return { same: got.length === want.length + 12 && want.every((x, i) => x === got[i + 12]) && iv.every((x, i) => x === got[i]), speed: Math.round(size / MB / took * 1000) }
++        }); console.log(`# ${r.speed} MB a second here`); assert.equal(r.same, true); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++})
+diff --git a/website/assets/app/parts-gcm.mjs b/website/assets/app/parts-gcm.mjs
+new file mode 100644
+index 00000000..28712165
+--- /dev/null
++++ b/website/assets/app/parts-gcm.mjs
+@@ -0,0 +1,81 @@
++/* parts-gcm.mjs: one large file, encrypted part by part, in the form that Send has today (Issues__Send #852). No page uses it yet, and security reads it before one does.
++ *
++ * What comes out of all parts, end to end, is byte for byte what one call of AES-256-GCM gives: 12 bytes of IV, what is encrypted, 16 bytes of tag. So every reader of today opens it.
++ * GCM is AES in counter mode, which the browser does, and a sum over what is encrypted (GHASH) for the tag, which the browser does not give by itself: that is ours, here.
++ *
++ *   const s = await partSealer(raw, iv, { size, part })     raw: 32 bytes, iv: 12 bytes, new for each file; size: of the file; part: the bytes of one upload part. Both are whole numbers
++ *   s.parts, s.total                     how many parts, and how many bytes they are together
++ *   s.reads(i)      -> { from, to }      which bytes of the file part i needs. It begins at a block of 16, so up to 15 bytes are read twice
++ *   s.seal(i, bytes)-> { bytes, sum }    the part, but for the tag; and its sum for the tag, 16 bytes
++ *   s.waits(i)      -> boolean           some of the tag is in this part, so it goes after all the others (at most two parts, the last ones)
++ *   s.end(i, sums)  -> bytes             what of the tag comes after the bytes of part i
++ *
++ * Who calls this has three duties:
++ *   1. One key and one IV are for one file, ever. The same part may be sealed again only from the same bytes. That is proven with a hash before, not here
++ *   2. A sum is as secret as the key: with it and the encrypted part one can work out H, which makes tags. It never goes into a state, a log, a report or an error, and to no server
++ *   3. Nothing of this opens a file. Whoever opens one shows and keeps nothing before the tag was right
++ * GHASH runs with a table of 16 entries, so its time can depend on H. It runs on the device of the person, and nobody else measures it there. */
++
++const LAST4 = [0x0000, 0x1c20, 0x3840, 0x2460, 0x7080, 0x6ca0, 0x48c0, 0x54e0, 0xe100, 0xfd20, 0xd940, 0xc560, 0x9180, 0x8da0, 0xa9c0, 0xb5e0]
++/** At most so many blocks for one IV: the counter has 32 bits, and two of its values are for the tag. */
++export const MOST_BYTES = (2 ** 32 - 2) * 16
++const down = n => n - n % 16
++
++/** The table for H, after Shoup: H times each number of 4 bits. The first version is by cl-1.send.dev, 29 December 2026. */
++function tableOf(h) {
++    const v = new DataView(h.buffer, h.byteOffset, 16), t = new Uint32Array(64); let a = v.getUint32(0), b = v.getUint32(4), c = v.getUint32(8), d = v.getUint32(12); t.set([a, b, c, d], 32)
++    for (let i = 4; i > 0; i >>= 1) { const low = d & 1; d = d >>> 1 | c << 31; c = c >>> 1 | b << 31; b = b >>> 1 | a << 31; a >>>= 1; if (low) a ^= 0xe1000000; t.set([a, b, c, d], i * 4) }
++    for (let i = 2; i <= 8; i *= 2) for (let j = 1; j < i; j++) for (let k = 0; k < 4; k++) t[(i + j) * 4 + k] = t[i * 4 + k] ^ t[j * 4 + k]
++    return t
++}
++/** GHASH over these bytes, from zero; the last block is filled with zeros. */
++export function ghash(t, bytes) {
++    let y0 = 0, y1 = 0, y2 = 0, y3 = 0; const x = new Uint8Array(16), xv = new DataView(x.buffer), whole = down(bytes.length)
++    for (let o = 0; o < bytes.length; o += 16) {
++        if (o < whole) for (let i = 0; i < 16; i++) x[i] = bytes[o + i]; else { x.fill(0); x.set(bytes.subarray(o)) }
++        xv.setUint32(0, xv.getUint32(0) ^ y0); xv.setUint32(4, xv.getUint32(4) ^ y1); xv.setUint32(8, xv.getUint32(8) ^ y2); xv.setUint32(12, xv.getUint32(12) ^ y3)
++        let n = (x[15] & 15) * 4, a = t[n], b = t[n + 1], c = t[n + 2], d = t[n + 3], r
++        for (let i = 15; i >= 0; i--) {
++            if (i !== 15) { r = d & 15; d = d >>> 4 | c << 28; c = c >>> 4 | b << 28; b = b >>> 4 | a << 28; a = a >>> 4 ^ LAST4[r] << 16; n = (x[i] & 15) * 4; a ^= t[n]; b ^= t[n + 1]; c ^= t[n + 2]; d ^= t[n + 3] }
++            r = d & 15; d = d >>> 4 | c << 28; c = c >>> 4 | b << 28; b = b >>> 4 | a << 28; a = a >>> 4 ^ LAST4[r] << 16; n = (x[i] >>> 4) * 4; a ^= t[n]; b ^= t[n + 1]; c ^= t[n + 2]; d ^= t[n + 3]
++        }
++        y0 = a; y1 = b; y2 = c; y3 = d
++    }
++    const out = new Uint8Array(16), o = new DataView(out.buffer); [y0, y1, y2, y3].forEach((w, i) => o.setUint32(i * 4, w)); return out
++}
++
++const big = b => b.reduce((n, x) => n << 8n | BigInt(x), 0n), small = n => Uint8Array.from({ length: 16 }, (_, i) => Number(n >> BigInt(8 * (15 - i)) & 255n)), R = 0xe1n << 120n, ONE = 1n << 127n
++/** Two numbers of GCM's field, multiplied. Only for putting the sums together: a few for each part. */
++function times(x, y) { let z = 0n; for (let i = 127n; i >= 0n; i--) { if (x >> i & 1n) z ^= y; y = y & 1n ? y >> 1n ^ R : y >> 1n } return z }
++function power(h, n) { let out = ONE; for (let p = h; n > 0; n = Math.floor(n / 2), p = times(p, p)) if (n % 2) out = times(out, p); return out }
++/** The last block of the sum: how many bits were beside it (none) and encrypted, 64 bits each. */
++export function lengthBlock(bytes) { const b = new Uint8Array(16); new DataView(b.buffer).setBigUint64(8, BigInt(bytes) * 8n); return b }
++
++export async function partSealer(raw, iv, { size, part }) {
++    if (!(raw instanceof Uint8Array) || raw.length !== 32 || !(iv instanceof Uint8Array) || iv.length !== 12) throw new TypeError('a key of 32 bytes and an IV of 12')
++    if (!Number.isSafeInteger(size) || size < 0 || !Number.isSafeInteger(part) || part < 64) throw new TypeError('size and part are whole numbers, and a part has 64 bytes or more')
++    if (size > MOST_BYTES) throw new RangeError('too large for one key and one IV')
++    const start = iv.slice(), key = await crypto.subtle.importKey('raw', raw, 'AES-CTR', false, ['encrypt']), counter = n => { const c = new Uint8Array(16); c.set(start); new DataView(c.buffer).setUint32(12, n); return c }
++    const ctr = async (at, bytes) => new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CTR', counter: at, length: 32 }, key, bytes)), zero = new Uint8Array(16)
++    const h = await ctr(new Uint8Array(16), zero), table = tableOf(h), H = big(h), mask = await ctr(counter(1), zero); h.fill(0)
++    const total = 12 + size + 16, parts = Math.ceil(total / part), at = i => Math.min(size, Math.max(0, i * part - 12))          // where in the file part i begins
++    const right = i => { if (!Number.isInteger(i) || i < 0 || i >= parts) throw new RangeError('no such part') }
++    /** The blocks whose sum belongs to part i. The one that two parts share belongs to the later one, which reads all of it. */
++    const own = i => { const a = at(i), b = at(i + 1); return a >= size ? [0, 0] : [down(a), b < size ? down(b) : size] }
++    const powers = new Map(), up = n => powers.get(n) ?? powers.set(n, power(H, n)).get(n)
++    const reads = i => { right(i); return { from: at(i) < size ? down(at(i)) : size, to: at(i + 1) } }, waits = i => { right(i); return Math.min(total, (i + 1) * part) > 12 + size }
++    return {
++        parts, total, reads, waits,
++        async seal(i, bytes) {
++            const { from, to } = reads(i); if (!(bytes instanceof Uint8Array) || bytes.length !== to - from) throw new TypeError('not the bytes of this part')
++            const sealed = bytes.length ? await ctr(counter(2 + from / 16), bytes) : bytes, [a, b] = own(i), sum = ghash(table, sealed.subarray(0, b - a)), head = i === 0 ? start : new Uint8Array(0), cut = sealed.subarray(at(i) - from)
++            const out = new Uint8Array(head.length + cut.length); out.set(head); out.set(cut, head.length); return { bytes: out, sum }
++        },
++        end(i, sums) {
++            if (!waits(i)) return new Uint8Array(0)
++            if (!Array.isArray(sums) || sums.length !== parts || !Array.from(sums).every(s => s instanceof Uint8Array && s.length === 16)) throw new TypeError('the sums of all parts are needed for the tag')
++            let y = 0n; sums.forEach((s, k) => { const [a, b] = own(k); if (b > a) y = times(y, up(Math.ceil((b - a) / 16))) ^ big(s) })
++            const tag = small(times(y ^ big(lengthBlock(size)), H) ^ big(mask)), first = 12 + size; return tag.slice(Math.max(0, i * part - first), Math.min(16, (i + 1) * part - first))
++        },
++    }
++}
+-- 
+2.43.0
+
