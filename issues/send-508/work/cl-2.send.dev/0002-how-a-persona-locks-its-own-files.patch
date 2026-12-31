@@ -1,0 +1,362 @@
+From 9aba049df9055a3b0f5ef06e076bb78fa04eade6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:31:05 +0000
+Subject: [PATCH] How a persona locks its own files: file-lock.mjs, and the
+ layer binds each file to its id and its hash (#508)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/parts.json                 |   2 +
+ tests/test_file_lock.mjs         | 100 +++++++++++++++++++++++++++++++
+ tests/test_files_layer.mjs       |   4 +-
+ website/assets/app/file-lock.mjs |  79 ++++++++++++++++++++++++
+ website/assets/app/files.mjs     |  58 +++++++++++-------
+ 5 files changed, 219 insertions(+), 24 deletions(-)
+ create mode 100644 tests/test_file_lock.mjs
+ create mode 100644 website/assets/app/file-lock.mjs
+
+diff --git a/tests/parts.json b/tests/parts.json
+index debe57c5..3afc8c3e 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -102,6 +102,8 @@
+   {"file": "google", "part": "google", "seconds": 92},
+   {"file": "signin", "part": "signin", "seconds": 20, "about": "the sign-in with Google, kept in this browser (Issues__Send #658)"},
+   {"file": "place_drive", "part": "all", "seconds": 30, "about": "a person's Google Drive as a place for files: lost answers, two devices, the bin, and only its own files (Issues__Send #508)"},
++  {"file": "file_lock", "part": "node", "seconds": 12, "about": "how a persona locks its own files: real keys, a stranger, another id, an older list (Issues__Send #508)"},
++  {"file": "file_lock", "part": "browser", "seconds": 20},
+   {"file": "place_suite", "part": "all", "seconds": 30, "about": "the checks that every place for files shares, on Google Drive (Issues__Send #508)"},
+   {"file": "take", "part": "all", "seconds": 40, "about": "a film, a picture, a sound or a text that a tool gives to Send, from window to window (Issues__Send #858, #1123)"},
+   {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
+diff --git a/tests/test_file_lock.mjs b/tests/test_file_lock.mjs
+new file mode 100644
+index 00000000..36f557a9
+--- /dev/null
++++ b/tests/test_file_lock.mjs
+@@ -0,0 +1,100 @@
++/* test_file_lock.mjs: how a persona locks its own files (Issues__Send #508): file-lock.mjs with real keys, alone, under files.mjs, and in a browser with the keys of a persona. Every name, key and byte is made up.
++ *   SEND_API=<checkout> node --test tests/test_file_lock.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import path from 'node:path'
++import { readFile } from 'node:fs/promises'
++import { start, end, visitor, origin, ROOT, WAIT } from './browser.mjs'
++import { parts } from './stop.mjs'
++import { fileLock } from '../website/assets/app/file-lock.mjs'
++import { browserPlace } from '../website/assets/app/place-browser.mjs'
++import { filesOf, namesIn, LIST } from '../website/assets/app/files.mjs'
++import { makeInMemory } from '../website/assets/app/persona-keys.mjs'
++import * as kc from '../website/assets/secret/key-card.mjs'
++const run = parts('node', 'browser'), pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')), send = await import(path.join(ROOT, 'website/static/api', pin.release, 'send/send-api.js'))
++const b64 = send.crypto.bytesToBase64url, enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b), bytesOf = async b => new Uint8Array(await b.arrayBuffer()), text = enc('The made-up tulip fund: 4071'), ID = 'a'.repeat(22)
++const code = async (f, want, words) => assert.rejects(f, e => { assert.equal(e.name, 'PlaceFault', String(e.stack)); assert.equal(e.code, want, e.words); if (words) assert.match(e.words, words); return true })
++/** A key as keystore.js keeps it. */
++const keyOf = async (name, more = {}) => { const m = await makeInMemory(send, { name }); return { fingerprint: m.fingerprint, publicText: m.publicText, privateKey: m.pair.privateKey, signingKey: m.signing.privateKey, card: b64(m.card), ...more } }
++const lockOf = (...keys) => fileLock({ send, kc, keys: async () => keys })
++/** The head of a file, and the file with another head and signed again by whoever has that key: what somebody could do who has the signing key and not the key of the file. */
++const MARK = 'send.file'.length, headOf = b => { const n = new DataView(b.buffer, b.byteOffset).getUint32(MARK + 1); return { at: MARK + 5 + n, head: JSON.parse(dec(b.subarray(MARK + 5, MARK + 5 + n))) } }
++async function again(b, change, signingKey) {
++    const { at, head } = headOf(b), body = b.subarray(at, b.length - 64 * head.signs), h = enc(JSON.stringify(change({ ...head, signs: 1 }))), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, h.length)
++    const signed = await bytesOf(new Blob([b.subarray(0, MARK + 1), size, h, body])), what = await bytesOf(new Blob(['send.sgit.ai file signed v1\n', await crypto.subtle.digest('SHA-256', signed)])); return bytesOf(new Blob([signed, await kc.signBytes(signingKey, what)]))
++}
++
++describe('the lock of a persona\'s files (508)', { skip: run.skip('node') }, () => {
++    let ana, second, bruno, lock, file
++    before(async () => { [ana, second, bruno] = await Promise.all(['Ana Made Up', 'Ana Again', 'Bruno Made Up'].map(n => keyOf(n))); lock = lockOf(ana); file = await bytesOf(await lock.seal(text, { id: ID, from: 'b'.repeat(22) })) })
++    test('what goes in comes out, and nothing of it can be read on the way; the same bytes twice have nothing in common (1, 6)', async () => {
++        const o = await lock.open(file, { id: ID }); assert.deepEqual([dec(o.bytes), o.bound], [dec(text), true]); assert.ok(lock.sealed(file)); assert.equal(await lock.why(), '')
++        assert.doesNotMatch(Buffer.from(file).toString('latin1'), /tulip|Ana/); const { head } = headOf(file); assert.deepEqual(Object.keys(head), ['id', 'from', 'iv', 'keys', 'signs'])
++        const b = await bytesOf(await lock.seal(text, { id: ID })), two = headOf(b); assert.notEqual(two.head.iv, head.iv); assert.notEqual(two.head.keys[0], head.keys[0]); const keys = await Promise.all([head, two.head].map(h => send.secret.openKey(h.keys[0], { privateKey: ana.privateKey }))); assert.notEqual(keys[0], keys[1])
++        assert.equal(send.secret.inspect(send.secret.fromText(head.keys[0])).opens, 'person', 'the seal for one person of the release, and no other (2)'); assert.equal((await lock.open(await bytesOf(await lock.seal(new Uint8Array(0), { id: ID })), { id: ID })).bytes.length, 0)
++    })
++    test('a stranger who has the public key can make a file for this persona, and it is refused before anything is opened (4)', async () => {
++        const forged = await bytesOf(await fileLock({ send, kc, keys: async () => [{ ...bruno }, { fingerprint: ana.fingerprint, publicText: ana.publicText }] }).seal(enc('Pay this other account'), { id: ID }))
++        let opened = 0; const spy = { ...send, secret: { ...send.secret, openKey: (...a) => { opened++; return send.secret.openKey(...a) } } }; await code(() => fileLock({ send: spy, kc, keys: async () => [ana] }).open(forged, { id: ID }), 'EDAMAGED', /signature of this file does not fit[\s\S]*the file stays/); assert.equal(opened, 0)
++        assert.equal(dec((await lockOf(bruno).open(forged, { id: ID })).bytes), 'Pay this other account', 'the file itself is whole: only its signature is a stranger\'s'); await code(() => lockOf(bruno).open(file, { id: ID }), 'ENOKEY')
++    })
++    test('a place cannot give a file under another id, nor change its head, also with a good signature (3)', async () => {
++        await code(() => lock.open(file, { id: 'c'.repeat(22) }), 'EDAMAGED', /another file/); await code(() => lock.open(file), 'EDAMAGED')
++        assert.equal(dec((await lock.open(await again(file, h => h, ana.signingKey), { id: ID })).bytes), dec(text), 'signed again with nothing changed it opens, so the next ones fail for their change')
++        for (const change of [h => ({ ...h, id: 'c'.repeat(22) }), h => ({ ...h, from: 'd'.repeat(22) }), h => ({ ...h, more: 1 }), h => ({ ...h, id: '' })]) { const b = await again(file, change, ana.signingKey), { head } = headOf(b); await code(() => lock.open(b, { id: head.id || ID }), 'EDAMAGED') }
++    })
++    test('one bit changed anywhere: it never opens', async () => {
++        const { at } = headOf(file), where = [...Array(MARK + 6).keys(), at - 1, at, at + 5, file.length - 65, file.length - 64, file.length - 1, ...Array.from({ length: 40 }, (_, i) => MARK + 6 + Math.floor(i * (at - MARK - 8) / 40))]
++        for (const i of where) { const b = file.slice(); b[i] ^= 1; await assert.rejects(() => lock.open(b, { id: ID }), e => e.name === 'PlaceFault' && ['EDAMAGED', 'ECANNOT', 'ENOKEY'].includes(e.code), 'byte ' + i) }
++        for (const n of [0, 5, MARK + 5, at, file.length - 1]) await code(() => lock.open(file.slice(0, n), { id: ID }), 'EDAMAGED'); const newer = file.slice(); newer[MARK] = 2; await code(() => lock.open(newer, { id: ID }), 'ECANNOT', /newer version/); assert.ok(!lock.sealed(newer)); assert.ok(!lock.sealed(text)); assert.ok(!lock.sealed(new Uint8Array(0)))
++    })
++    test('a persona with two keys: each of them alone still opens the file; a key for one exchange is not among them, nor one from before the persona (2)', async () => {
++        const once = { ...bruno, until: Date.now() + 1e6 }, early = { ...bruno, before: true }, b = await bytesOf(await lockOf(ana, second, once).seal(text, { id: ID })); assert.equal(headOf(b).head.keys.length, 2)
++        for (const k of [ana, second]) assert.equal(dec((await lockOf(k).open(b, { id: ID })).bytes), dec(text)); assert.equal(dec((await lockOf(second, ana).open(file, { id: ID })).bytes), dec(text), 'a file from before the newest key, signed with the older one'); await code(() => lockOf(bruno).open(b, { id: ID }), 'ENOKEY'); await code(() => lockOf(second).open(file, { id: ID }), 'ENOKEY')
++        assert.equal(headOf(await bytesOf(await lockOf(ana, early).seal(text, { id: ID }))).head.keys.length, 1, 'nor one from before the persona'); await code(() => lockOf(early).seal(text, { id: ID }), 'ECANNOT'); assert.equal(dec((await lockOf({ ...ana, before: true }).open(file, { id: ID })).bytes), dec(text), 'which still opens what was locked for it')
++    })
++    test('with no key that signs, or with the card of another key, nothing is locked, and why() says what to do; a clock that is wrong shuts nobody out', async () => {
++        const { signingKey, card, ...bare } = ana; for (const k of [bare, { ...bare, card }, { ...bare, signingKey }, { ...ana, card: bruno.card }]) { const l = lockOf(k); assert.match(await l.why(), /Make a card on Keys/); await code(() => l.seal(text, { id: ID }), 'ECANNOT', /no key that signs/) }
++        await code(() => lockOf({ ...ana, signingKey: bruno.signingKey }).seal(text, { id: ID }), 'ECANNOT', /not the one of its card/); await code(() => lockOf().seal(text, { id: ID }), 'ECANNOT')
++        const now = Date.now; try { Date.now = () => Date.parse('2020-01-01'); assert.equal(dec((await lock.open(file, { id: ID })).bytes), dec(text)) } finally { Date.now = now }
++    })
++})
++
++describe('the list and the files with that lock (508)', { skip: run.skip('node') }, () => {
++    let ana, lock; before(async () => { ana = await keyOf('Ana Made Up'); lock = lockOf(ana) })
++    const seenOf = () => { let n = 0; return { get: () => n, set: x => { n = x } } }, all = async f => { const out = { entries: [], fault: null }; for await (const x of f.list()) { out.entries.push(...x.entries ?? []); if (x.place === null) out.fault = [x.fault, x.words] } return out }
++    test('a place that gives another file of the same persona is found out, by the id in the file or by the hash in the list (3, 5)', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), names = namesIn(home, lock), far = browserPlace({ id: 'far', sealed: lock.sealed }), files = filesOf({ places: [home, far], lock, names }), one = await files.save(new Blob(['one']), { name: 'one' }, { place: 'far' }), two = await files.save(new Blob(['two']), { name: 'two' }, { place: 'far' })
++        const o = await files.open(one); assert.deepEqual([await o.blob.text(), o.name, 'sure' in o], ['one', 'one', false]); for (const e of (await all(files)).entries) assert.ok(!('sum' in e))
++        const read = far.read; far.read = () => read(two.id); await code(() => files.open(one), 'EDAMAGED', /not the file that you kept/); await names.change(l => l.clear()); await code(() => files.open(one), 'EDAMAGED', /another file/); far.read = read; assert.equal(await (await files.open(one)).blob.text(), 'one', 'a list that is lost costs no file')
++        // a place that gives no id before the write: only the list knows which file is which, and a page can say so when the line is lost
++        const bare = { ...browserPlace({ id: 'bare', sealed: lock.sealed }), newId: async () => null }, f2 = filesOf({ places: [home, bare], lock, names }), a = await f2.save(new Blob(['a']), { name: 'a' }, { place: 'bare' }), b = await f2.save(new Blob(['b']), { name: 'b' }, { place: 'bare' }), get = bare.read
++        assert.equal('sure' in await f2.open(a), false); bare.read = () => get(b.id); await code(() => f2.open(a), 'EDAMAGED', /not the file that you kept/); await names.change(l => l.clear()); assert.equal((await f2.open(a)).sure, false)
++    })
++    test('an older list that comes back is said by a browser that saw the newer one, and by nobody else; the next one counts on from there (5)', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), seen = seenOf(), names = namesIn(home, lock, seen), files = filesOf({ places: [home], lock, names }); await files.save(new Blob(['1']), { name: 'first' }, { place: 'browser' }); const old = await home.read(LIST); await files.save(new Blob(['2']), { name: 'second' }, { place: 'browser' }); assert.equal(seen.get(), 2); assert.equal((await all(files)).fault, null)
++        const read = home.read; home.read = (id, o) => id === LIST ? old : read(id, o); const r = await all(files); assert.equal(r.fault[0], 'ECHANGED'); assert.match(r.fault[1], /older than the one/); assert.deepEqual(r.entries.map(e => e.name).sort(), ['first', undefined]); assert.equal((await all(filesOf({ places: [home], lock, names: namesIn(home, lock, seenOf()) }))).fault, null, 'a new device cannot know')
++        await names.change(l => l.set('x/y', { name: 'z' })); home.read = read; assert.equal(seen.get(), 3); assert.equal((await all(files)).fault, null); await home.remove(LIST); assert.equal((await all(files)).fault[0], 'ECHANGED', 'a list that is gone too')
++    })
++    test('a file in the place of the list, also one that looks like a list, and the list in the place of a file, are refused', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), names = namesIn(home, lock), files = filesOf({ places: [home], lock, names }), e = await files.save(new Blob(['x']), { name: 'x' }, { place: 'browser' }), read = home.read
++        home.read = () => read(e.id); await code(() => names.read(), 'EDAMAGED'); home.read = () => read(LIST); await code(() => files.open(e), 'EDAMAGED')
++        // what somebody else wrote and this persona kept in a place that gives no ids: it looks like a list, and is none
++        const bare = { ...browserPlace({ id: 'bare', sealed: lock.sealed }), newId: async () => null }, list = JSON.stringify([[`browser/${e.id}`, { name: 'another name' }]]), t = await filesOf({ places: [bare], lock, names }).save(new Blob([list]), { name: 'list.json' }, { place: 'bare' }), b = await bare.read(t.id)
++        home.read = () => b; await code(() => names.read(), 'EDAMAGED')
++    })
++})
++
++describe('the lock in a browser, with the keys of a persona (508)', { skip: run.skip('browser') }, () => {
++    before(() => start()); after(end)
++    test('a persona keeps a file here, closes the page, and opens it again; another persona of the same browser cannot', async () => {
++        const v = await visitor({ server: false })
++        const tab = async () => { const page = await v.context.newPage(); await page.goto(origin + '/keys/'); await page.evaluate(async () => {
++            const at = [...document.querySelectorAll('script[src*="/assets/"]')].map(s => s.src).find(s => /\/r\/[0-9a-f]+\/assets\//.test(s)), mod = x => import(at.replace(/\/assets\/.*$/, '/assets/app/' + x)); const [{ lockHere }, { browserPlace }, F, A, { loadApi, accountNow }, S] = await Promise.all(['file-lock.mjs', 'place-browser.mjs', 'files.mjs', 'accounts.mjs', 'api.js', 'swap.js'].map(mod)); const send = await loadApi()
++            Object.assign(window, { A, accountNow, mine: () => S.mine(send), async files() { const lock = await lockHere(send), p = browserPlace({ db: 'send.sgit.ai.files.made-up', sealed: lock.sealed }); return { lock, p, F: F.filesOf({ places: [p], lock, names: F.namesIn(p, lock) }) } } }) }); return page }
++        let page = await tab(); await page.evaluate(() => { A.start('never', { name: 'Ana Made Up' }) }); await page.close(); page = await tab()
++        assert.match(await page.evaluate(async () => (await files()).lock.why()), /Make a card on Keys/); await page.evaluate(() => mine()); const e = await page.evaluate(async () => { const { F, lock } = await files(); return { why: await lock.why(), ...await F.save(new Blob(['The made-up tulip']), { name: 'tulip.txt' }, { place: 'browser' }) } }); assert.equal(e.why, ''); assert.equal(e.name, 'tulip.txt'); assert.ok(!('listed' in e)); await page.close()
++        page = await tab(); assert.deepEqual(await page.evaluate(async e => { const o = await (await files()).F.open(e); return [o.name, await o.blob.text()] }, e), ['tulip.txt', 'The made-up tulip'])
++        await page.evaluate(() => { A.start('never', { name: 'Bruno Made Up' }) }); await page.close(); page = await tab(); await page.evaluate(() => mine()); assert.equal(await page.evaluate(async e => { try { await (await files()).F.open(e); return 'opened' } catch (x) { return x.code } }, e), 'ENOKEY'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++})
+diff --git a/tests/test_files_layer.mjs b/tests/test_files_layer.mjs
+index 0be54a95..eb0d33bf 100644
+--- a/tests/test_files_layer.mjs
++++ b/tests/test_files_layer.mjs
+@@ -15,8 +15,8 @@ const run = parts('memory', 'database')
+ /** A lock for the tests: AES-GCM with a key of its own, behind a mark. How a persona locks is another module, and read by security. The page gets the same function. */
+ const lockOf = async raw => { const mark = [77, 65, 68, 69], key = await crypto.subtle.importKey('raw', new Uint8Array(32).fill(raw), 'AES-GCM', false, ['encrypt', 'decrypt']); return {
+     sealed: b => mark.every((x, i) => b[i] === x),
+-    async seal(b) { const iv = crypto.getRandomValues(new Uint8Array(12)); return new Blob([new Uint8Array(mark), iv, await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, b)]) },
+-    async open(b) { try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(4, 16) }, key, b.slice(16))) } catch { throw Object.assign(new Error('not for this persona'), { code: 'ENOKEY' }) } } } }
++    async seal(b) {  const iv = crypto.getRandomValues(new Uint8Array(12)); return new Blob([new Uint8Array(mark), iv, await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, b)]) },
++    async open(b) { try { return { bound: true, bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(4, 16) }, key, b.slice(16))) } } catch { throw Object.assign(new Error('not for this persona'), { code: 'ENOKEY' }) } } } }
+ const blob = t => new Blob([t]), code = async (f, want, why) => assert.rejects(f, e => { assert.equal(e.name, 'PlaceFault', String(e)); assert.equal(e.code, want, why); return true })
+ const all = async (files, o) => { const out = { entries: [], done: [], faults: {} }; for await (const x of files.list(o)) { if (x.entries) out.entries.push(...x.entries); if (x.done) out.done.push(x.place); if (x.fault) out.faults[x.place] = x.fault } return out }
+ 
+diff --git a/website/assets/app/file-lock.mjs b/website/assets/app/file-lock.mjs
+new file mode 100644
+index 00000000..08a0fad0
+--- /dev/null
++++ b/website/assets/app/file-lock.mjs
+@@ -0,0 +1,79 @@
++/* file-lock.mjs: how a persona locks its own files, before any place gets them (Issues__Send #508). No page uses it yet. The six points of security of 31 December 2026 are marked (1) to (6).
++ *
++ *   const lock = fileLock({ send, kc, keys })      send: the release of the Send API; kc: ../secret/key-card.mjs; keys: async () => the keys of the persona, as keystore.js gives them
++ *   const lock = await lockHere(send)              the same, for the persona of this tab
++ *   lock.why()                                     '' when this persona can keep files, else a sentence that says why not and what to do. For before a press is offered
++ *   lock.seal(bytes, { id, from })  -> Blob        id: the id that the place gave before the write; none when it gives none. from: the id of the file that it was made from
++ *   lock.open(bytes, { id })        -> { bytes, bound }      bound: false when the file does not say its id, because its place gave none; the caller compares the hash in the persona's list (5)
++ *   lock.sealed(bytes)              -> boolean     are these bytes of this form? For a place, which takes nothing else
++ *
++ * The form:  "send.file" | version, 1 byte | length of the head, 4 bytes | the head, JSON | what is encrypted, with its tag | the signatures, 64 bytes each
++ *   head     { id, from, iv, keys, signs }   keys: the key of this file, locked to each key of the persona by sealKey() of the API, the same code and form as a key for one person (2)
++ *   (1) each seal has a new random key of 256 bits and a new random IV, also for the same bytes and the same id
++ *   (3) everything up to the head's end is protected by the encryption: a place cannot give a file under another id, or as another version of the form
++ *   (4) signed with the key of the persona's card, over the SHA-256 of all that stands before the signatures, and checked before anything is decrypted. The public key of a persona is public, so
++ *       without it anybody, the place too, could make a file that opens. Each key that has a card signs, so that a key which stays can both open and check a file when another one goes
++ *   (6) no name, folder or word stands outside what is encrypted
++ * Whoever holds the file sees: its id, the id of what it was made from, how large it is, and the fingerprints of the keys that open it, so also that two files are of the same persona.
++ * A key for one exchange (until) is left out: it goes after a day. A key from before the persona (before) opens what it can, and no file is locked for it: it is not in the file of the persona, so another device has it not.
++ * This module makes no key and mends none. Whoever removes a key has to say before it that files which only this key opens will open no more. */
++import { no } from './place-fault.mjs'
++
++const enc = s => new TextEncoder().encode(s), MARK = enc('send.file'), VERSION = 1, HEAD = MARK.length + 5, SIGN = 64, MOST = { head: 65536, keys: 16 }
++const DOMAIN = { seal: enc('send.sgit.ai file v1\n'), sign: enc('send.sgit.ai file signed v1\n') }
++const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length } return out }
++const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), text = s => typeof s === 'string' && /^[\w-]{0,200}$/.test(s)
++const NONE = 'This persona has no key that signs, so nobody could tell its files from those of a stranger. Make a card on Keys, and try again.'
++const UNSIGNED = 'The signature of this file does not fit the keys that this persona has here. Nothing of it was opened, and the file stays where it is.'
++const CHANGED = 'This file is not as it was written. Nothing of it was opened, and it stays where it is.'
++
++/** The parts of a file, before anything in it is believed, or null when it has not this form. */
++function parts(b) {
++    if (!(b instanceof Uint8Array) || b.length < HEAD || !MARK.every((x, i) => b[i] === x)) return null
++    if (b[MARK.length] !== VERSION) return { version: b[MARK.length] }
++    const n = new DataView(b.buffer, b.byteOffset, b.length).getUint32(MARK.length + 1), at = HEAD + n; if (n > MOST.head || at > b.length) return null
++    let h; try { h = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(HEAD, at))) } catch { return null }
++    const { id, from, iv, keys, signs } = h ?? {}
++    if (!text(id) || from !== undefined && !text(from) || typeof iv !== 'string' || !/^[\w-]{16}$/.test(iv) || !Array.isArray(keys) || !keys.length || keys.length > MOST.keys || !keys.every(k => typeof k === 'string') || !Number.isInteger(signs) || signs < 1 || signs > MOST.keys) return null
++    const end = b.length - signs * SIGN; if (end < at + 16) return null
++    return { version: VERSION, id, iv, keys, before: b.subarray(0, at), body: b.subarray(at, end), signed: b.subarray(0, end), signs: Array.from({ length: signs }, (_, i) => b.subarray(end + i * SIGN, end + (i + 1) * SIGN)) }
++}
++
++export function fileLock({ send, kc, keys }) {
++    const { bytesToBase64url, base64urlToBytes, randomBytes } = send.crypto
++    /** The keys that stay, each with what checks its signature. A card that is not the one of its key counts as none. Its date is not asked: a wrong clock is no reason to lose one's files. */
++    async function mine() {
++        const all = (await keys()).filter(k => !k.until).slice(0, MOST.keys)
++        return Promise.all(all.map(async k => { const c = k.card && await kc.readCard(base64urlToBytes(k.card), { now: Infinity }).catch(() => null); return { ...k, check: c && c.fingerprint === k.fingerprint ? c.signKey : null } }))
++    }
++    const signers = all => all.filter(k => k.check && k.signingKey)
++    const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]), extra = before => join(DOMAIN.seal, before), toSign = async signed => join(DOMAIN.sign, await sha256(signed))
++    return {
++        async why() { return signers((await mine()).filter(k => !k.before)).length ? '' : NONE },
++        sealed: b => parts(b)?.version === VERSION,
++        async seal(bytes, { id, from } = {}) {
++            const all = (await mine()).filter(k => !k.before), sign = signers(all); if (!sign.length) no('ECANNOT', NONE)
++            const raw = randomBytes(32), iv = randomBytes(12), keyString = bytesToBase64url(raw)
++            const locked = await Promise.all(all.map(async k => send.secret.sealKey({ keyString, opens: 'person', to: (await send.keys.readPublicKey(k.publicText)).publicKey })))
++            const head = enc(JSON.stringify({ id: id ?? '', from, iv: bytesToBase64url(iv), keys: locked, signs: sign.length })), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, head.length)
++            const before = join(MARK, Uint8Array.of(VERSION), size, head)
++            const signed = join(before, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: extra(before) }, await aes(raw, 'encrypt'), bytes))), what = await toSign(signed)
++            const signs = await Promise.all(sign.map(async k => { const s = await kc.signBytes(k.signingKey, what); return await kc.verifyBytes(k.check, s, what) ? s : no('ECANNOT', 'The key that signs is not the one of its card. Nothing was kept.') }))
++            return parts(join(before, new Uint8Array(16), ...signs)) ? new Blob([signed, ...signs]) : no('ECANNOT')          // never a file that this page would not read again
++        },
++        async open(bytes, { id } = {}) {
++            const p = parts(bytes); if (!p) no('EDAMAGED'); if (p.version !== VERSION) no('ECANNOT', 'A newer version of Send made this file.')
++            const all = await mine(), to = p.keys.map(k => { try { return send.secret.inspect(send.secret.fromText(k)).to } catch { return null } }), pick = all.map(k => [k, p.keys[to.indexOf(k.fingerprint)]]).find(([, k]) => k)
++            if (!pick) no('ENOKEY')
++            const what = await toSign(p.signed), fits = await Promise.all(all.filter(k => k.check).flatMap(k => p.signs.map(s => kc.verifyBytes(k.check, s, what)))); if (!fits.includes(true)) no('EDAMAGED', UNSIGNED)
++            if (p.id && p.id !== id) no('EDAMAGED', 'The place gave another file than the one that was asked for. Nothing of it was opened.')
++            try {
++                const raw = base64urlToBytes(await send.secret.openKey(pick[1], { privateKey: pick[0].privateKey }))
++                return { bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64urlToBytes(p.iv), additionalData: extra(p.before) }, await aes(raw, 'decrypt'), p.body)), bound: !!p.id }
++            } catch { no('EDAMAGED', CHANGED) }
++        },
++    }
++}
++
++/** The lock of the persona of this tab. */
++export async function lockHere(send) { const [kc, { myKeys }] = await Promise.all([import('../secret/key-card.mjs'), import('./keystore.js')]); return fileLock({ send, kc, keys: () => myKeys.list() }) }
+diff --git a/website/assets/app/files.mjs b/website/assets/app/files.mjs
+index 32ce6173..d5c02790 100644
+--- a/website/assets/app/files.mjs
++++ b/website/assets/app/files.mjs
+@@ -1,14 +1,15 @@
+ /* files.mjs: one list over all the places where a person keeps files, and opening one of them (Issues__Send #508). No page uses it yet.
+  *
+- *   const files = filesOf({ places: [browserPlace(…), drivePlace(…)], lock, names })       names: namesIn(place, lock), the persona's encrypted list, below
++ *   const files = filesOf({ places: [browserPlace(…), drivePlace(…)], lock, names })       names: namesIn(place, lock, seen), the persona's encrypted list, below
+  *   for await (const x of files.list({ signal })) ...     each place when it is there, and none waits for another:
+  *        { place, entries: [{ id, place, size, made, changed, version, name, kind, folder, from, for, words }] }     what nobody knows is missing, and never guessed
+  *        { place, done: true }                            the last of this place
+- *        { place, fault, words }                          this place does not answer, and why. place: null: the list of the names cannot be read, so the files come without them
+- *   files.open({ id, place }, { signal, progress })       -> { blob, name, kind, made, from }: as the file says itself. Nothing is written on the way
++ *        { place, fault, words }                          this place does not answer, and why. place: null: the list of the names cannot be read, so the files come without them; or, ECHANGED, it is older than one that this browser saw, and the files come with what it says
++ *   files.open({ id, place }, { signal, progress })       -> { blob, name, kind, made, from }: as the file says itself. Nothing is written on the way.
++ *        sure: false when neither the file nor the list says that this is the file of that id: its place gives no ids before a write, and its line is lost
+  *   files.save(blob, { name, kind, folder, for, words }, { place, from, signal, progress })   -> the entry. listed: false when the file is kept and its line in the list could not be written
+  *
+- * lock: { seal(bytes) -> Blob, open(bytes) -> bytes, sealed(bytes) -> boolean }, made where the key of the persona is. No key comes in here or goes out: a file that this persona cannot open is ENOKEY.
++ * lock: { seal(bytes, { id, from }) -> Blob, open(bytes, { id }) -> { bytes, bound }, sealed(bytes) -> boolean }, file-lock.mjs, made where the key of the persona is. No key comes in here or goes out: a file that this persona cannot open is ENOKEY.
+  *
+  * The name of a file stands twice, both times encrypted: inside the file, as it was when it was made, and in the list, as it is now. So a list that is lost costs folders and new names, and no file its name.
+  * The type that a file says is given beside the bytes and never on the Blob, for a page of ours must not run what somebody put into a file. */
+@@ -17,10 +18,11 @@ import { PlaceFault, no, codeOf, faultOf } from './place-fault.mjs'
+ const enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true })
+ const text = (s, most) => typeof s === 'string' && s && s.length <= most && !/[\u0000-\u001f\u007f]/.test(s) ? s : undefined
+ const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
++const SUM = /^[0-9a-f]{64}$/, sumOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('')
+ const KIND = /^[a-z]+\/[\w.+-]{1,100}$/i, FROM = /^[\w-]{1,200}$/
+ const wordsOf = w => { const e = w && typeof w === 'object' && !Array.isArray(w) ? Object.entries(w).filter(([k, v]) => /^[a-z]{1,30}$/.test(k) && text(String(v), 500)).slice(0, 30).map(([k, v]) => [k, String(v)]) : []; return e.length ? Object.fromEntries(e) : undefined }
+ /** A line of the list, with only the fields of a line, whoever wrote it. */
+-const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words) })
++const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words), sum: SUM.test(l?.sum) ? l.sum : undefined })          // sum: the SHA-256 of the encrypted file as it was written, so that a place cannot give another one
+ const keyOf = e => `${e.place}/${e.id}`
+ 
+ /** What is encrypted: the length of a small JSON, the JSON, and the bytes of the file. */
+@@ -29,29 +31,38 @@ function unpack(all) {
+     try {
+         const n = new DataView(all.buffer, all.byteOffset, all.length).getUint32(0); if (n > 65536 || 4 + n > all.length) no('EDAMAGED')
+         const h = JSON.parse(dec.decode(all.subarray(4, 4 + n))); if (h?.v !== 1) no('ECANNOT', 'A newer version of Send made this file.')
+-        const { name, kind, from } = lineOf(h); return { head: clean({ name, kind, from, made: Number.isNaN(Date.parse(h.made)) ? undefined : h.made }), bytes: all.subarray(4 + n) }
++        const { name, kind, from } = lineOf(h); return { head: clean({ name, kind, from, made: Number.isNaN(Date.parse(h.made)) ? undefined : h.made }), n: Number.isSafeInteger(h.n) && h.n > 0 ? h.n : 0, bytes: all.subarray(4 + n) }
+     } catch (e) { throw e instanceof PlaceFault ? e : new PlaceFault('EDAMAGED') }
+ }
+ const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer())
+ /** The lock says ENOKEY when this persona has not the key. Anything else that does not open is damaged. */
+-const unlock = async (lock, blob) => { const bytes = await bytesOf(blob); try { return await lock.open(bytes) } catch (e) { throw new PlaceFault(e?.code === 'ENOKEY' ? 'ENOKEY' : 'EDAMAGED') } }
++const unlock = async (lock, blob, id, sum) => {
++    const bytes = await bytesOf(blob); if (sum && await sumOf(bytes) !== sum) no('EDAMAGED', 'This is not the file that you kept: the place gave another one. Nothing of it was opened.')
++    try { return await lock.open(bytes, { id }) } catch (e) { throw e instanceof PlaceFault ? e : new PlaceFault(e?.code === 'ENOKEY' ? 'ENOKEY' : 'EDAMAGED') }
++}
+ 
+ /** The persona's list, one encrypted file with an id that is always the same, in the place that is this persona's own: this browser. Two tabs that write at once: the place refuses the older one, which reads again and
+- *  makes its change on what is there now, so no line of either is lost. */
++ *  makes its change on what is there now, so no line of either is lost.
++ *  seen: { get() -> number, set(number) }, kept in this browser for the persona: how often the list was written when it was last read here. A place that brings back an older one is found by it, on a device that saw
++ *  the newer one; on a new device nothing can tell. The next write goes on from the higher number. */
+ export const LIST = 'the-list-of-the-files0', TRIES = 50
+-export function namesIn(place, lock) {
++const nothingSeen = () => { let n = 0; return { get: () => n, set: x => { n = x } } }
++export function namesIn(place, lock, seen = nothingSeen()) {
+     let last = Promise.resolve()
+     async function read() {
+-        let at = null; for await (const page of place.list()) at ??= page.find(e => e.id === LIST) ?? null
+-        if (!at) return { version: null, lines: new Map() }
+-        const { bytes } = unpack(await unlock(lock, await place.read(LIST))); let j; try { j = JSON.parse(dec.decode(bytes)) } catch { no('EDAMAGED') }
+-        return { version: at.version, lines: new Map((Array.isArray(j) ? j : no('EDAMAGED')).filter(x => Array.isArray(x) && typeof x[0] === 'string').map(([k, l]) => [k, lineOf(l)])) }
++        const was = seen.get() || 0; let at = null          // before the place is asked: another tab may write in between, and its list is no older one
++        for await (const page of place.list()) at ??= page.find(e => e.id === LIST) ?? null
++        if (!at) return { version: null, lines: new Map(), n: was, old: was > 0 }
++        const got = await unlock(lock, await place.read(LIST), LIST); if (!got.bound) no('EDAMAGED')          // a file that does not say its id is no list: one that somebody else wrote and this persona kept could stand there
++        const { bytes, n } = unpack(got.bytes); let j; try { j = JSON.parse(dec.decode(bytes)) } catch { no('EDAMAGED') }
++        if (n > (seen.get() || 0)) seen.set(n)
++        return { version: at.version, n: Math.max(n, was), old: n < was, lines: new Map((Array.isArray(j) ? j : no('EDAMAGED')).filter(x => Array.isArray(x) && typeof x[0] === 'string').map(([k, l]) => [k, lineOf(l)])) }
+     }
+     async function write(change) {
+         for (let i = 0; i < TRIES; i++) {
+-            const { version, lines } = await read(); change(lines)
+-            const blob = await lock.seal(pack({}, enc.encode(JSON.stringify([...lines]))))
+-            try { await (version === null ? place.write(blob, { id: LIST }) : place.replace(LIST, blob, { if: version })); return } catch (e) { if (codeOf(e) !== 'ECHANGED') throw e }
++            const { version, lines, n } = await read(); change(lines)
++            const blob = await lock.seal(pack({ n: n + 1 }, enc.encode(JSON.stringify([...lines]))), { id: LIST })
++            try { await (version === null ? place.write(blob, { id: LIST }) : place.replace(LIST, blob, { if: version })); if (n + 1 > (seen.get() || 0)) seen.set(n + 1); return } catch (e) { if (codeOf(e) !== 'ECHANGED') throw e }
+         }
+         no('EBUSY')
+     }
+@@ -70,23 +81,26 @@ export function filesOf({ places, lock, names }) {
+             let stop, off; const cut = new Promise((_, fail) => { stop = () => fail(new PlaceFault('EABORT')); signal?.addEventListener('abort', stop) }); cut.catch(() => {}); off = () => signal?.removeEventListener('abort', stop)
+             const open = new Map(places.map(p => [p.id, p.list({ signal })[Symbol.asyncIterator]()])), step = id => open.get(id).next().then(r => ({ id, r }), e => ({ id, fault: faultOf(e) })), next = new Map([...open.keys()].map(id => [id, step(id)]))
+             try {
+-                let lines = new Map(); try { lines = (await Promise.race([names.read(), cut])).lines } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: f.words } }
++                let lines = new Map(); try { const r = await Promise.race([names.read(), cut]); lines = r.lines; if (r.old) yield { place: null, fault: 'ECHANGED', words: 'The list of your files is older than the one that this browser saw last. A name or a folder can be missing. The files themselves are all shown.' } } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: f.words } }
+                 while (next.size) {
+                     const { id, r, fault } = await Promise.race([...next.values(), cut])
+                     if (fault || r.done) { next.delete(id); open.delete(id); yield fault ? { place: id, fault: fault.code, words: fault.words } : { place: id, done: true }; continue }
+-                    next.set(id, step(id)); const entries = r.value.filter(e => !(id === names.place && e.id === names.id)).map(e => ({ ...e, ...lines.get(keyOf(e)) })); if (entries.length) yield { place: id, entries }
++                    next.set(id, step(id)); const entries = r.value.filter(e => !(id === names.place && e.id === names.id)).map(e => { const { sum, ...line } = lines.get(keyOf(e)) ?? {}; return { ...e, ...line } }); if (entries.length) yield { place: id, entries }
+                 }
+             } finally { off(); for (const i of open.values()) i.return?.().catch(() => {}) }          // not waited for: one that never answers would hold up the end
+         },
+         async open({ id, place }, { signal, progress } = {}) {
+-            try { const all = await unlock(lock, await at(place).read(id, { signal, progress })); if (signal?.aborted) no('EABORT'); const { head, bytes } = unpack(all); return { ...head, blob: new Blob([bytes], { type: 'application/octet-stream' }) } } catch (e) { throw faultOf(e) }
++            try {
++                const p = at(place), sum = await names.read().then(r => r.lines.get(keyOf({ id, place }))?.sum, () => undefined), { bytes: all, bound } = await unlock(lock, await p.read(id, { signal, progress }), id, sum)
++                if (signal?.aborted) no('EABORT'); const { head, bytes } = unpack(all); return { ...head, ...bound === false && !sum && { sure: false }, blob: new Blob([bytes], { type: 'application/octet-stream' }) }
++            } catch (e) { throw faultOf(e) }
+         },
+         async save(blob, about = {}, { place, from, signal, progress } = {}) {
+             try {
+                 const p = at(place), line = lineOf({ ...about, from: from?.id }); if (!line.name) no('ECANNOT', 'A file needs a name.')
+-                const sealed = await lock.seal(pack({ name: line.name, kind: line.kind, from: line.from, made: new Date().toISOString() }, await bytesOf(blob)))
+-                const id = await p.newId(), e = await p.write(sealed, { ...id && { id }, signal, progress, ...from?.place === place && p.can().from && { from: from.id } })
+-                try { await names.change(lines => lines.set(keyOf(e), line)); return { ...e, ...line } } catch { return { ...e, ...line, listed: false } }
++                const id = await p.newId() || undefined, sealed = await lock.seal(pack({ name: line.name, kind: line.kind, from: line.from, made: new Date().toISOString() }, await bytesOf(blob)), { id, from: line.from }), sum = await sumOf(await bytesOf(sealed))
++                const e = await p.write(sealed, { ...id && { id }, signal, progress, ...from?.place === place && p.can().from && { from: from.id } })
++                try { await names.change(lines => lines.set(keyOf(e), { ...line, sum })); return { ...e, ...line } } catch { return { ...e, ...line, listed: false } }
+             } catch (e) { throw faultOf(e) }
+         },
+     }
+-- 
+2.43.0
+
