@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-384](../../../../send-384/README.md) / [send-978: RiskMandate in action: a licence for your AI chat, in one picture, shown step by step](../../../README.md)<br>
 > **[Comment on issue #978](https://github.com/SovereignWebsite/Issues__Send/issues/978)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-978/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/chat-licence/README.md**
+> Pages: [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · **work/cl-2.send.conductor/chat-licence/README.md** · [work/cl-2.send.conductor/contents-link/README.md](../contents-link/README.md)
 <!-- /nav -->
 
 For [SGit-AI__Website__Send](https://github.com/SGit-AI/SGit-AI__Website__Send), on `send-268-join` at 73c69b4c4. [The issue](https://github.com/SovereignWebsite/Issues__Send/issues/978) | [the patch](chat-licence.patch), and the four screens in [website/assets/use-cases/](website/assets/use-cases/), to copy to the same place

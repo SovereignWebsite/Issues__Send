@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-384](../send-384/README.md) / **send-978**<br>
 > **[Comment on issue #978](https://github.com/SovereignWebsite/Issues__Send/issues/978)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-978/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/chat-licence/README.md](work/cl-2.send.conductor/chat-licence/README.md)
+> Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/chat-licence/README.md](work/cl-2.send.conductor/chat-licence/README.md) · [work/cl-2.send.conductor/contents-link/README.md](work/cl-2.send.conductor/contents-link/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What it is:** a page here that shows one real thing done with a picture that carries files: you give your AI chat a licence, and it answers what it will do, and what it could do and leaves closed. RiskMandate makes the picture; Send shows how such a picture travels and what is in it.
