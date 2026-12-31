@@ -6,6 +6,8 @@
 > Pages: [work/cg-1/README.md](work/cg-1/README.md) · [work/cg-1-admin/README.md](work/cg-1-admin/README.md) · [work/cg-1-change-map/README.md](work/cg-1-change-map/README.md) · [work/cg-1-combined-admin/README.md](work/cg-1-combined-admin/README.md) · [work/cg-1-join/README.md](work/cg-1-join/README.md) · [work/cg-1-signals/README.md](work/cg-1-signals/README.md) · [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2/example-v0.1.26.md](work/cl-2/example-v0.1.26.md)
 <!-- /nav -->
 
+> **Not used (31 Dec 2026):** read-code.mjs of PR [327](https://github.com/SovereignWebsite/Issues__Send/pull/327) was written for v0.1.26 and is not on the site; whether it still fits is not known, and nothing needs it now. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 > **Closed on 26 December 2026.** **An idea, kept.** A computed map from use case to code is an idea that nobody does now. See also [send-124](../send-124/).
 
 Part of [send-124](../send-124/).
