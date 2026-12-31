@@ -1,0 +1,314 @@
+diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
+index e5bd1f8857..ac345ef218 100644
+--- a/tests/test_first_persona.mjs
++++ b/tests/test_first_persona.mjs
+@@ -242,7 +242,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+         const w = await visitor(), p = w.page; await go(p, '/'); await p.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await p.setInputFiles('#file', { name: 'my-key-card.png', mimeType: 'image/png', buffer: card }); await p.waitForSelector('#swap-answer', { timeout: WAIT })
+         const outside = () => p.evaluate(async () => { const I = await import('/assets/app/identity-store.mjs'); return { keys: (await I.keysIn('send.sgit.ai.keys')).length, contacts: (await I.contactsIn('send.sgit.ai.keys')).length } })
+         assert.deepEqual((await stored(p)).accounts, [], 'nothing is a persona before the press'); assert.deepEqual(await outside(), { keys: 0, contacts: 1 }, 'the friend is kept at once (#574 A1)')
+-        const offeredName = await p.inputValue('#swap-my-name'); await p.click('#swap-answer'); await p.waitForSelector('#save-answer', { timeout: WAIT })
++        await p.click('#swap-my-name-made-up'); const offeredName = await p.inputValue('#swap-my-name'); assert.ok(offeredName); await p.click('#swap-answer'); await p.waitForSelector('#save-answer', { timeout: WAIT })
+         const s = await stored(p); assert.equal(s.accounts.length, 1, 'a persona'); assert.equal(s.accounts[0].name, offeredName, 'the name that stood in the field')
+         const [k] = await keysOf(p); assert.equal(k.name, offeredName, 'the same name on the card'); assert.ok(k.card && k.signs)
+         assert.equal((await p.evaluate(async () => (await (await import('/assets/app/keystore.js')).contacts.list()).length)), 1, 'the friend is in the persona'); assert.deepEqual(await outside(), { keys: 0, contacts: 0 }, 'and nothing outside: no Welcome back for it later')
+diff --git a/tests/test_inside.mjs b/tests/test_inside.mjs
+index 87f31e67c5..f698a027b4 100644
+--- a/tests/test_inside.mjs
++++ b/tests/test_inside.mjs
+@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ 
+ /** "Swap keys with somebody" asks for a name first, the first time (#574 A1): the made-up name, or this one. */
+-const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: M.WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); await page.click('#swap-make') } }
++const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: M.WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); else await page.click('#swap-first-name-made-up'); await page.click('#swap-make') } }
+ 
+ const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8 Build/AP3A.240905.015.A2; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/145.0.0.0 Mobile Safari/537.36', IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+ const phone = userAgent => ({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent })
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 80322d745e..dc6c812280 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -15,7 +15,7 @@ import { MESSAGES } from '../tools/examples/files.mjs'
+ import { parts } from './stop.mjs'
+ 
+ /** "Swap keys with somebody" asks for a name first, the first time (#574 A1): the made-up name, or this one. */
+-const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); await page.click('#swap-make') } }
++const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); else await page.click('#swap-first-name-made-up'); await page.click('#swap-make') } }
+ 
+ before(start); after(end)
+ const { skip } = parts('way', 'picture', 'list', 'looks')
+@@ -124,7 +124,7 @@ test('a text that is made to keep the patterns busy costs nothing, in a secret a
+ test('a key card on /open/: read, answered and compared in Portuguese, and the name on it is not touched, also when it is a word of ours', { skip: skip('way') }, async () => {
+     const a = await visitor(); await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.click('#swap-keys'); await named(a.page); await a.page.waitForSelector('#swap-picture img', { timeout: WAIT }); await a.page.fill('#swap-name', 'Done'); await a.page.waitForSelector('#swap-picture img[alt*="It says: Done."]', { timeout: WAIT }); const { body } = await saved(a.page, () => a.page.click('#save-card'))
+     const v = await visitor(PT), { page } = v, theirs = ['Done']; await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 'cartao.png', mimeType: 'image/png', buffer: body }); await page.waitForSelector('#swap-answer', { timeout: WAIT }); assert.equal(await page.innerText('#swap-title'), pt('Calls themselves {}, not compared yet', 'Done')); const hex = await page.textContent('.swap-one-card .mono'); await page.click('.swap-one-card summary'); assert.deepEqual(await english(page, ...theirs, hex), [])
+-    await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT }); const { body: answer } = await saved(page, () => page.click('#save-answer')); for (const d of await page.locator('#swap-place details:visible > summary').all()) await d.click(); assert.deepEqual(await english(page, ...theirs, hex), [], 'the answer'); await page.click('#swap-same'); await page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.deepEqual(await english(page, ...theirs, hex), [], 'compared')
++    await page.click('#swap-answer'); assert.deepEqual(await english(page, ...theirs, hex), [], 'the field is empty: why, and the other way'); await page.fill('#swap-my-name', 'Rui'); await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT }); const { body: answer } = await saved(page, () => page.click('#save-answer')); for (const d of await page.locator('#swap-place details:visible > summary').all()) await d.click(); assert.deepEqual(await english(page, ...theirs, hex), [], 'the answer'); await page.click('#swap-same'); await page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.deepEqual(await english(page, ...theirs, hex), [], 'compared')
+     await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.setInputFiles('#file', { name: 'answer.png', mimeType: 'image/png', buffer: answer }); await a.page.click('#swap-keep', { timeout: WAIT }); await a.page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }); await a.page.fill('#start-text', 'Open it'); await a.page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: WAIT })
+     const secret = await saved(a.page, () => a.page.click('#live-save')); await go(page, '/open/'); await english(page); await page.setInputFiles('#open-picture', { name: 's.png', mimeType: 'image/png', buffer: secret.body }); await page.waitForSelector('#signed-by', { timeout: WAIT }); await page.click('#signed-by summary'); assert.ok((await page.innerText('#signed-by')).startsWith(pt('From {}, compared.', 'Done'))); assert.deepEqual(await english(page, ...theirs, 'Open it'), [], 'a signed message'); assert.deepEqual(v.faults, []); await a.context.close(); await v.context.close()
+ })
+diff --git a/tests/test_letters_way.mjs b/tests/test_letters_way.mjs
+index 4b8ee93d8e..5d7c04abb3 100644
+--- a/tests/test_letters_way.mjs
++++ b/tests/test_letters_way.mjs
+@@ -93,7 +93,7 @@ describe('letters, the whole way, as try.cjs went it', () => {
+     test('22. a first letter in a browser with no key asks the name and how long, and takes the name typed on that screen', async () => {
+         cleo = await M.visitor(); await give(cleo.page, 'heron.png'); await cleo.page.waitForSelector('#swap-letter', { timeout: WAIT }); assert.equal(await cleo.page.innerText('#swap-letter-key'), 'Your key goes with it, so they can write back.'); assert.ok(await cleo.page.evaluate(() => { const [a, b] = ['#swap-letter', '#swap-answer'].map(q => document.querySelector(q)); return !a.classList.contains('secondary') && b.classList.contains('secondary') && a.compareDocumentPosition(b) === 4 }), 'one thing to do first (578)'); await cleo.page.fill('#swap-my-name', 'Cleo Made-Up'); await cleo.page.click('#swap-letter')
+         await cleo.page.waitForSelector('#letter-first-name', { timeout: WAIT }); assert.equal(await cleo.page.inputValue('#letter-first-name'), 'Cleo Made-Up'); assert.ok(!await cleo.page.isVisible('#swap-only-key'), 'while one writes, nothing below looks like one more step'); assert.equal(await cleo.page.getAttribute('#letter-how-compare', 'href'), '/learn/what-a-letter-proves/'); assert.match(await cleo.page.innerText('#letter-signed'), /^Your signature goes with it, so that Lucky Heron can be sure that it is from your key\./); assert.ok(await cleo.page.isChecked('#letter-keep-key'))
+-        await cleo.page.fill('#letter-first-name', ''); await cleo.page.fill('#letter-write', 'Hello Heron'); await cleo.page.click('#letter-make'); assert.equal(await cleo.page.textContent('#letter-write-says'), 'Type a name, or keep the made-up one.')
++        await cleo.page.fill('#letter-first-name', ''); await cleo.page.fill('#letter-write', 'Hello Heron'); await cleo.page.click('#letter-make'); assert.equal(await cleo.page.textContent('#letter-write-says'), 'Write the name that they know you by.')
+         await cleo.page.fill('#letter-first-name', 'Cleo Made-Up'); await cleo.page.check('#letter-once'); await write(cleo.page, 'Hello Heron', 'l8.png'); assert.equal(await cleo.page.locator('#letter-first-name').count(), 0, 'asked once'); assert.equal(await cleo.page.getByText('Your key, made now').count(), 0, 'and no title stays with nothing under it'); assert.equal(await cleo.page.innerText('#letter-answer-here'), 'Their answer opens in this browser, where your key is.')
+         const k = await cleo.page.evaluate(async () => (await (await import('/assets/app/keystore.js')).myKeys.list()).map(x => [x.name, !!x.until])); assert.deepEqual(k, [['Cleo Made-Up', true]])
+     })
+@@ -101,7 +101,7 @@ describe('letters, the whole way, as try.cjs went it', () => {
+         await open(heron.page, 'l8.png'); assert.equal(await heron.page.textContent('#letter-title'), 'A letter from somebody who calls themselves Cleo Made-Up')
+         const digits = t => t.replace(/\D/g, ''), here = digits(await heron.page.textContent('#swap-pair')); assert.equal(here.length, 40)
+         await cleo.page.goto(M.origin + '/contacts/'); await cleo.page.locator('.person', { hasText: 'Lucky Heron' }).locator('.about-key summary').click(); assert.equal(digits(await cleo.page.locator('.person', { hasText: 'Lucky Heron' }).locator('.compare').first().innerText()), here)
+-        await heron.page.click('.swap-compare-box .quiet-line'); await heron.page.click('#swap-same'); await heron.page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.equal(await heron.page.textContent('#letter-title'), 'A letter from Cleo Made-Up, compared'); assert.equal(await heron.page.getByText('Not compared yet').count(), 0, 'and nothing on the screen says the opposite (#577)')
++        assert.equal(await heron.page.innerText('.swap-compare-box .quiet-line'), "That is normal. For something important, call Cleo Made-Up: you both find the same number in Contacts, under each other's name."); await heron.page.click('.swap-compare-box .quiet-line'); await heron.page.click('#swap-same'); await heron.page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.equal(await heron.page.textContent('#letter-title'), 'A letter from Cleo Made-Up, compared'); assert.equal(await heron.page.getByText('Not compared yet').count(), 0, 'and nothing on the screen says the opposite (#577)')
+         await cleo.context.close()
+     })
+     test('24. the use case Write to each other: its box makes a card, with the name first (576 P1)', async () => {
+diff --git a/tests/test_swap.mjs b/tests/test_swap.mjs
+index 02a602f535..13c9568c09 100644
+--- a/tests/test_swap.mjs
++++ b/tests/test_swap.mjs
+@@ -12,8 +12,8 @@ import { mkdirSync } from 'node:fs'; import { readFile } from 'node:fs/promises'
+ import path from 'node:path'
+ import { start, end, visitor, saved as file, noFault, pin, origin, ROOT, WAIT } from './browser.mjs'
+ 
+-/** "Swap keys with somebody" asks for a name first, the first time (#574 A1): the made-up name, or this one. */
+-const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); await page.click('#swap-make') } }
++/** "Swap keys with somebody" asks for a name first, the first time (#574 A1): this one, or a made-up one at a press. */
++const named = async (page, name) => { await page.waitForSelector('#swap-make, #swap-picture img, #swap-inside', { timeout: WAIT }); if (await page.isVisible('#swap-make')) { if (name) await page.fill('#swap-first-name', name); else await page.click('#swap-first-name-made-up'); await page.click('#swap-make') } }
+ 
+ const SHOTS = process.env.SHOTS, SECRET = 'The made-up door code is 4071.'
+ 
+@@ -36,13 +36,13 @@ describe('two browsers side by side: three messages, two drags', () => {
+     before(async () => { [ana, ben] = await Promise.all([visitor({ token: true }), visitor()]); await Promise.all([home(ana.page), home(ben.page)]) })
+     after(async () => { await ana?.context.close(); await ben?.context.close() })
+     test('nothing of it loads before it is used', () => { assert.deepEqual(ana.sent.filter(u => /swap|key-card|signed\.js/.test(u)), []) })
+-    test('1. Ana: her key as a picture at once, with a made-up name that she changes as she types', async () => {
++    test('1. Ana: her key as a picture, with the name that she writes, and never one that nobody chose', async () => {
+         took = Date.now(); const { page } = ana
+         await page.click('#swap-keys'); await page.waitForSelector('#swap-first-name', { timeout: WAIT })          // the name first, the first time (#574 A1)
+-        assert.equal(await page.innerText('#swap-title'), 'What should people call you?'); assert.match(await page.inputValue('#swap-first-name'), /^[A-Z][a-z]+ [A-Z][a-z]+$/, 'a made-up name of two words is the offer')
++        assert.equal(await page.innerText('#swap-title'), 'What should people call you?'); assert.equal(await page.inputValue('#swap-first-name'), '', 'no name is written for her (#210)'); await page.click('#swap-first-name-made-up'); assert.match(await page.inputValue('#swap-first-name'), /^[A-Z][a-z]+ [A-Z][a-z]+$/, 'a made-up name of two words, at a press')
+         assert.ok(await page.isHidden('#swap-mail-note'))
+         await page.fill('#swap-first-name', 'ana@example.com'); assert.match(await page.innerText('#swap-mail-note'), /stands on every picture of your key/)
+-        await page.fill('#swap-first-name', ''); await page.click('#swap-make'); assert.match(await page.innerText('#swap-name-says'), /Type a name/)
++        await page.fill('#swap-first-name', ''); await page.click('#swap-make'); assert.equal(await page.innerText('#swap-name-says'), 'Write the name that they know you by.'); assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute('aria-invalid')]), ['swap-first-name', 'true']); assert.equal(await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).myKeys.list()).length), 0, 'and no key is made')
+         const offered = 'Quiet Heron'; await page.fill('#swap-first-name', offered); await page.click('#swap-make'); await page.waitForSelector('#swap-picture img', { timeout: WAIT })
+         assert.equal(await page.inputValue('#swap-name'), offered, 'the name that was chosen first is on the card')
+         assert.equal(await page.innerText('#stage-title'), 'Swap keys'); assert.equal(await page.innerText('.swap-steps .now'), '1 Your key'); assert.equal(await page.innerText('.h-hero__w h2'), 'Swap keys with somebody', 'the title of the home page says it too')
+@@ -65,11 +65,13 @@ describe('two browsers side by side: three messages, two drags', () => {
+         assert.equal(await page.innerText('#swap-title'), 'Calls themselves Ana Made-Up, not compared yet', 'what she calls herself stays')
+         assert.ok((await page.evaluate(async () => (await import('/assets/app/keystore.js')).contacts.list())).some(c => c.name === 'Ana from work'), 'kept under the name that he gave')
+         await page.click('#swap-call summary'); await page.fill('#swap-call-them', 'Ana Made-Up'); await page.click('#swap-call-save'); await page.waitForSelector('text=You call them Ana Made-Up', { timeout: WAIT })
+-        const offered = await page.inputValue('#swap-my-name'); await page.click('#swap-my-name'); await page.keyboard.type('B'); assert.equal(await page.inputValue('#swap-my-name'), 'B', 'what is typed takes the place of the made-up name (#649)'); await page.click('#swap-my-name'); await page.keyboard.type('en'); assert.equal((await page.inputValue('#swap-my-name')).length, 3, 'and a second press only puts the cursor'); await page.fill('#swap-my-name', offered)
++        assert.equal(await page.innerText('#swap-normal'), "That is normal. Send your key too, and then you both find the same number in Contacts, under each other's name."); assert.equal(await page.locator('.swap-compare-box .quiet-line').count(), 0, 'one such line, and no number to open yet')
++        assert.equal(await page.inputValue('#swap-my-name'), '', 'no name is written for him (#210)'); await page.click('#swap-answer'); assert.equal(await page.innerText('#swap-says'), 'Write the name that they know you by.'); assert.deepEqual(await page.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute('aria-invalid')]), ['swap-my-name', 'true']); assert.deepEqual([await page.locator('#save-answer').count(), await page.evaluate(async () => (await (await import('/assets/app/keystore.js')).myKeys.list()).length)], [0, 0], 'nothing is made without a name')
++        await page.click('#swap-my-name-made-up'); assert.match(await page.inputValue('#swap-my-name'), /^[A-Z][a-z]+ [A-Z][a-z]+$/, 'a made-up one stands in the field, where he sees it'); assert.equal(await page.getAttribute('#swap-my-name', 'aria-invalid'), null); await page.keyboard.type('Ben'); assert.equal(await page.inputValue('#swap-my-name'), 'Ben', 'and what he types takes its place (#649)')
+         await shot(page, '1280-2-their-card'); await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT })
+         assert.equal(await page.innerText('#swap-kept'), 'Kept in your contacts.', 'one press answers and keeps them'); benPair = await page.textContent('.swap-compare'); assert.equal(await page.innerText('.swap-steps .now'), '2 Your answer'); assert.match(await page.innerText('.h-hero__w .h-lead'), /^Answer with your key/)
+         assert.equal(await page.innerText('#swap-letter'), 'Write a letter to Ana Made-Up', 'and the way on to step 3 is on this screen too (#649)'); await page.click('#swap-next'); await page.waitForSelector('#letter-write', { timeout: WAIT }); assert.equal(await page.innerText('#swap-next'), '3 Write to them')
+-        assert.ok(!(await page.locator('#swap-same').isVisible()), 'comparing is folded, and never a step (#649)'); await page.click('.swap-compare-box .quiet-line'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'The number to compare')
++        assert.ok(!(await page.locator('#swap-same').isVisible()), 'comparing is folded, and never a step (#649)'); assert.equal(await page.innerText('.swap-compare-box .quiet-line'), "That is normal. For something important, call Ana Made-Up: you both find the same number in Contacts, under each other's name."); assert.equal(await page.locator('#swap-normal').count(), 1, 'once on this screen'); await page.click('.swap-compare-box .quiet-line'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'The number to compare')
+         await page.click('#swap-same'); await page.waitForSelector('#swap-compared', { timeout: WAIT }); assert.equal(await page.locator('.swap-compare-box .quiet-line').count(), 0, 'compared: nothing more to say')          // they read the text to each other on a call
+         assert.equal(await page.innerText('#swap-who'), 'Ana Made-Up, compared', 'the line above changes with it')
+         assert.ok(await page.locator('#swap-save-backup').isVisible(), 'the backup comes after the first swap'); assert.match(await page.innerText('#swap-backup'), /only moment to save a backup: once this tab closes, this key can never be saved again/)
+@@ -90,6 +92,10 @@ describe('two browsers side by side: three messages, two drags', () => {
+         assert.match(await page.innerText('#to-notice'), new RegExp(`^For ${benName} \\(not compared\\)\\.`), 'kept from his answer, not compared yet'); assert.ok(await mineCardOf(page, benName), 'Ana keeps with Ben the card of hers that she swapped with'); assert.equal(await page.evaluate(() => document.querySelector('#more').open), false, 'More choices stays closed: the line above the box says for whom')
+         secret = await saved(page, '#live-save')
+     })
++    test('what the line promises is so: after a swap each of them reads the same number in Contacts, letter for letter, under the name of the other (#210)', async () => {
++        const read = async (v, name) => { const p = await v.context.newPage(); await p.goto(origin + '/contacts/'); const box = p.locator('.person', { hasText: name }); await box.locator('.about-key summary').click({ timeout: WAIT }); const n = await box.locator('.about-key .compare').innerText(); await p.close(); return n }
++        const [a, b] = [await read(ana, benName), await read(ben, 'Ana Made-Up')]; assert.match(a, /^(\d{5} ){7}\d{5}$/); assert.equal(a, b); assert.ok(benPair.replace(/\s+/g, '').includes(a.replace(/ /g, '')), 'and it is the one under the swap')
++    })
+     test('Ben opens it: "From Ana Made-Up, compared" (he pressed "It is the same"), and the secret', async () => {
+         const { page } = ben
+         await home(page); await give(page, 'send-secret.png', secret)
+@@ -97,7 +103,7 @@ describe('two browsers side by side: three messages, two drags', () => {
+         assert.match(await page.innerText('#signed-by'), /^From Ana Made-Up, compared\./, 'Ben compared, so the name comes from his contact')
+         assert.match(await page.locator('#signed-by details').textContent(), /Your key opened it, in this browser/); assert.ok(!(await page.innerText('#open-box')).includes('We cannot say who the sender is'))
+         assert.equal(await page.innerText('#secret-text'), SECRET)
+-        took = Date.now() - took; console.log(`# the loop took ${(took / 1000).toFixed(1)} s, with no name typed by Ben, no words written down and no backup saved`)
++        took = Date.now() - took; console.log(`# the loop took ${(took / 1000).toFixed(1)} s, with a short name typed by Ben, no words written down and no backup saved`)
+         await shot(page, '1280-5-opened'); await checkAxe(page, 'opened')
+         assert.deepEqual(ana.faults, []); assert.deepEqual(ben.faults, [])
+     })
+@@ -323,7 +329,7 @@ describe('a key for one exchange (#574 A3)', () => {
+         const v = await visitor(), { page } = v; await home(page); await page.click('#swap-keys'); await page.waitForSelector('#swap-first-name', { timeout: WAIT })
+         assert.ok(await page.isChecked('#swap-keep-key'), 'to keep is the usual'); assert.ok(await page.isHidden('#swap-once-note'))
+         await page.check('#swap-once'); assert.match(await page.innerText('#swap-once-note'), /^A key for one exchange has no backup\. It can no longer be used after a day, and is deleted the next time you open this site/)
+-        await page.click('#swap-make'); await page.waitForSelector('#swap-picture img', { timeout: WAIT })
++        await page.fill('#swap-first-name', 'Once Made-Up'); await page.click('#swap-make'); await page.waitForSelector('#swap-picture img', { timeout: WAIT })
+         assert.match(await page.innerText('#swap-once-until'), /^This key is for one exchange\. It can no longer be used after /); assert.equal(await page.locator('#swap-save-backup').count(), 0, 'no backup for a key for one exchange')
+         const left = await page.evaluate(async () => { const { myKeys } = await import('/assets/app/keystore.js'), [k] = await myKeys.list(); await myKeys.put({ ...k, until: Date.now() - 1000 }); const first = await myKeys.get(k.fingerprint); const after = await myKeys.list(); return [first, after.length, await myKeys.get(k.fingerprint)] })
+         assert.deepEqual(left, [null, 0, null], 'get gives no key whose day is over (security round 197), and it is deleted'); await v.context.close()
+@@ -341,10 +347,14 @@ describe('small things from agent to agent, round 1 (#542)', () => {
+     let ana, ben, card, own
+     before(async () => { [ana, ben] = await Promise.all([visitor(), visitor()]); await home(ana.page); await ana.page.click('#swap-keys'); await named(ana.page); await ana.page.waitForSelector('#swap-picture img', { timeout: WAIT }); await ana.page.fill('#swap-name', 'Ana Made-Up'); await ana.page.waitForSelector('#swap-picture img[alt*="Ana Made-Up"]', { timeout: WAIT }); card = await saved(ana.page, '#save-card') })
+     after(async () => { await ana?.context.close(); await ben?.context.close() })
++    test('a name that this browser knows already stands in the field, with no offer of a made-up one', async () => {
++        const v = await visitor({ token: true }), { page } = v; await home(page); await page.click('#swap-keys'); await named(page, 'Kay Made-Up'); await page.waitForSelector('#swap-picture img', { timeout: WAIT }); await home(page); await give(page, 'card.png', card); await page.waitForSelector('#swap-my-name', { timeout: WAIT })          // a key from before, outside of a persona
++        assert.equal(await page.inputValue('#swap-my-name'), 'Kay Made-Up'); assert.equal(await page.locator('#swap-my-name-made-up').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('the name on an answer is chosen before the picture is made, on the home page and on /open/, and one that is too long is said', async () => {
+         for (const at of ['/', '/open/']) {
+             const v = at === '/' ? ben : await visitor(), { page } = v, name = at === '/' ? 'Ben Made-Up' : 'Cleo Made-Up'; if (at === '/') { await home(page); await give(page, 'card.png', card) } else { await page.goto(origin + at); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', { name: 'card.png', mimeType: 'image/png', buffer: card }) }
+-            await page.waitForSelector('#swap-my-name', { timeout: WAIT }); assert.match(await page.inputValue('#swap-my-name'), /^[A-Z][a-z]+ [A-Z][a-z]+$/); assert.equal(await page.locator('.swap-steps').evaluate(x => getComputedStyle(x).listStyleType), 'none', 'one number before each step')
++            await page.waitForSelector('#swap-my-name', { timeout: WAIT }); assert.equal(await page.inputValue('#swap-my-name'), ''); assert.equal(await page.locator('.swap-steps').evaluate(x => getComputedStyle(x).listStyleType), 'none', 'one number before each step')
+             await page.fill('#swap-my-name', '\u{1F382}'.repeat(20)); await page.click('#swap-answer'); await page.waitForFunction(() => /too long for the card/.test(document.querySelector('#swap-says').textContent), null, { timeout: WAIT }); assert.equal(await page.getAttribute('#swap-my-name', 'aria-invalid'), 'true')
+             await page.fill('#swap-my-name', name); await page.click('#swap-answer'); await page.waitForSelector('#save-answer', { timeout: WAIT }); const answer = await saved(page, '#save-answer')
+             await home(ana.page); await give(ana.page, 'answer.png', answer); await ana.page.waitForSelector('#swap-keep', { timeout: WAIT }); assert.equal(await ana.page.innerText('#swap-title'), `Calls themselves ${name}, not compared yet`); assert.deepEqual(v.faults, []); if (at !== '/') await v.context.close()
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 73b0b23acb..79ef4a627a 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -58,6 +58,8 @@ async function named(send, k, wanted) {
+ const idLine = () => h('div', { class: 'swap-name', id: 'swap-id-name' }, h('p', {}, 'Your card has the name of this persona. If you change that name, new cards say the new one; contacts keep the name that they gave you.'))
+ /** A name that is offered is chosen whole at the first press or Tab, so that typing takes its place: three of three people became "Swift FinchNia" (#649). After that, a press puts the cursor. */
+ const nameField = (id, value) => { const f = h('input', { id, type: 'text', value, maxlength: '40', autocomplete: 'off', spellcheck: 'false' }), whole = () => { if (f.value === value) f.select() }; f.addEventListener('focus', whole, { once: true }); f.addEventListener('click', whole, { once: true }); return f }
++/** Nobody's name is made up for them where a card goes to somebody they know: the field is empty until they write it, or press this (cl-1.send.design, #210). */
++const madeUp = field => h('button', { type: 'button', class: 'quiet-line', id: `${field.id}-made-up`, onclick: () => { field.value = madeUpName(); field.removeAttribute('aria-invalid'); field.dispatchEvent(new Event('input')); field.focus(); field.select() } }, 'Use a made-up name'), NO_NAME = 'Write the name that they know you by.'
+ const nameBoxOf = (field, ...more) => h('div', { class: 'swap-name' }, h('label', { for: field.id }, 'Your name'), field, ...more, h('p', { class: 'muted' }, 'It is what you call yourself. They see it as that, until you compare.'))
+ 
+ /** Where one is, in one small line, and the title of the box. role: 'asker' (1 your key, 2 their answer, 3 write) or 'answerer'. */
+@@ -73,10 +75,13 @@ function screen(place, { step, role, title, intro }, ...rest) {
+ }
+ /** The picture on the left, and on the right first its buttons (as on the page after a file), then the rest. */
+ const beside = (made, ids, says, ...side) => h('div', { class: 'two hand-out swap-two' }, h('div', { class: 'as-picture swap-picture', id: 'swap-picture' }, made.canvas), h('div', { class: 'swap-side' }, ...handOut(made, says, ids), says, ...side))
++/** "Not compared yet" is said of everybody at first, and four of four visitors worried: so one quiet line under it says that this is normal, and where both find the number (cl-1.send.design, #210).
++ *  This one is for before they have my card. The number in Contacts is for both cards together, so there is none to find yet. */
++const onlyTheirs = () => h('p', { class: 'muted', id: 'swap-normal' }, "That is normal. Send your key too, and then you both find the same number in Contacts, under each other's name.")
+ /** What the two compare: one number for the two of them over the keys of both cards, once both are held (key-card.mjs pairCompare), with how,
+  *  and one press when it is the same. It replaces the text of one card; before it, only that text, in the details. keep(): the contact, kept now if it is not yet.
+- *  done(): the line that says who it is changes with it. */
+-export async function compareBox({ read, me = null, keep, done = () => {}, label = 'It is the same', open = false }) {          // also under an opened letter (letter-read.js)
++ *  done(): the line that says who it is changes with it. both: they have my card too, or get it with what was just made. */
++export async function compareBox({ read, me = null, keep, done = () => {}, label = 'It is the same', open = false, both = true }) {          // also under an opened letter (letter-read.js)
+     const single = h('details', { class: 'swap-one-card' }, h('summary', {}, 'The text of their card alone'), h('p', { class: 'mono' }, read.compare))
+     if (!me) return h('div', { class: 'swap-compare-box' }, single)
+     const says = h('p', { class: 'progress', role: 'status' }), same = button(label, async () => {
+@@ -89,19 +94,19 @@ export async function compareBox({ read, me = null, keep, done = () => {}, label
+     const number = h('details', { class: 'swap-number', id: 'swap-number', ...(open ? { open: '' } : {}) }, h('summary', {}, 'The number to compare'), h('p', { class: 'swap-compare' }, h('span', {}, 'To compare: '), h('strong', { class: 'swap-pair', id: 'swap-pair' }, ...groups.flatMap((g, i) => i ? [' ', h('span', {}, g)] : [h('span', {}, g)]))),
+         h('p', {}, 'Read it to each other on a call. You both see the same number. If not, do not send. Somebody may be in between, or one of you has made a new key: swap again.'), row(same), says,
+         h('details', {}, h('summary', {}, 'What this means'), h('p', {}, 'When it is the same, these two cards are each other\'s, with nobody in between. Somebody in the middle of your chats would give each of you another number.')))
+-    const quiet = known || open ? h('span') : h('button', { type: 'button', class: 'quiet-line', onclick: () => { number.open = true; number.querySelector('summary').focus() } }, "Sending something important? Check on a call that it's really their key.")
++    const quiet = known || open ? h('span') : both ? h('button', { type: 'button', class: 'quiet-line', id: 'swap-normal', onclick: () => { number.open = true; number.querySelector('summary').focus() } }, `That is normal. For something important, call ${read.name}: you both find the same number in Contacts, under each other's name.`) : onlyTheirs()
+     return h('div', { class: 'swap-compare-box' }, quiet, number)
+ }
+ 
+ /** Inside another app (issue 430) the key is in that app only, and the answer has to come back there. */
+ const stays = () => document.documentElement.dataset.inside ? h('p', { class: 'sg-warn', id: 'swap-inside' }, h('strong', {}, 'This key stays inside this app.'), ' Your own browser does not have it, and the answer opens only here. Better: open this page in your browser, and swap there.') : ''
+ 
+-/** Before a first key: what people should call you, with a made-up name as the offer (#574 A1). Gives the name, after one press. An e-mail address is
++/** Before a first key: what people should call you, in an empty field, with a made-up name at a press (#574 A1, #210). Gives the name, after one press. An e-mail address is
+  *  said plainly to stand on every picture of the key. */
+ const MAIL_NOTE = 'An e-mail address stands on every picture of your key, for everybody who sees it.'
+ /** The name and how long the key is kept, asked before a first key is made: by Swap keys, and by a first letter (#574). value: the name to start with; id: the prefix of the ids.
+  *  read() gives { name, once }, or says in says what is wrong and gives null. */
+-export function firstKey(says, value = madeUpName(), id = 'swap') {
++export function firstKey(says, value = '', id = 'swap') {
+     const field = nameField(`${id}-first-name`, value), note = h('p', { class: 'muted', id: `${id}-mail-note` }); note.hidden = true
+     field.addEventListener('input', () => { note.textContent = field.value.includes('@') ? MAIL_NOTE : ''; note.hidden = !field.value.includes('@') })
+     const keep = h('input', { type: 'radio', name: `${id}-life`, id: `${id}-keep-key`, checked: '' }), once = h('input', { type: 'radio', name: `${id}-life`, id: `${id}-once` })
+@@ -109,11 +114,11 @@ export function firstKey(says, value = madeUpName(), id = 'swap') {
+     for (const r of [keep, once]) r.addEventListener('change', () => { loses.hidden = !once.checked })
+     const life = h('fieldset', { class: 'swap-life' }, h('legend', {}, 'How long do you want this key?'), h('p', { class: 'check' }, keep, h('label', { for: keep.id }, ' To keep, in this browser')), h('p', { class: 'check' }, once, h('label', { for: once.id }, ' For one exchange: it can no longer be used after a day')), loses)
+     const read = () => {
+-        const wanted = field.value.trim(), wrong = !wanted ? 'Type a name, or keep the made-up one.' : new TextEncoder().encode(wanted.normalize('NFC')).length > 64 ? 'This name is too long for the card. Take a shorter one.' : ''
++        const wanted = field.value.trim(), wrong = !wanted ? NO_NAME : new TextEncoder().encode(wanted.normalize('NFC')).length > 64 ? 'This name is too long for the card. Take a shorter one.' : ''
+         if (wrong) { status(says, wrong, 'error'); field.setAttribute('aria-invalid', 'true'); field.focus(); return null }
+         field.removeAttribute('aria-invalid'); return { name: wanted, once: once.checked }
+     }
+-    return { nodes: [h('div', { class: 'swap-name' }, h('label', { for: field.id }, 'Your name'), field, note), life], read }
++    return { nodes: [h('div', { class: 'swap-name' }, h('label', { for: field.id }, 'Your name'), field, value ? '' : madeUp(field), note), life], read }
+ }
+ function askName(box) {
+     return new Promise(done => {
+@@ -230,7 +235,7 @@ export async function inField(send, found, answers) {
+     return { r: { ...r, compare, label: read.name, card, named: h('span', {}, h('strong', { id: 'their-card-name' }, `Calls themselves ${read.name}, not compared yet`), '. '), offer }, warn: (await about(read)).warn }
+ }
+ /** "Kept in your contacts, not compared yet", and a button to change what I call them. What they call themselves stays on the card and in the title. */
+-function keptBox(c, read) {
++function keptBox(c, read, normal = '') {
+     const line = h('p', { id: 'swap-kept-now' }, h('strong', {}, `Kept in your contacts as ${c.name}, not compared yet.`)), says = h('p', { class: 'progress', role: 'status' })
+     const field = h('input', { id: 'swap-call-them', type: 'text', value: c.name, maxlength: '40', autocomplete: 'off', spellcheck: 'false' })
+     const save = button('Save', async () => {
+@@ -238,7 +243,7 @@ function keptBox(c, read) {
+         try { const now = await contacts.get(c.fingerprint); await contacts.put({ ...now, name: wanted }); c = { ...now, name: wanted }; line.firstChild.textContent = `Kept in your contacts as ${wanted}, not compared yet.`; status(says, `They call themselves ${read.name}. You call them ${wanted}.`); edit.open = false } catch (e) { status(says, e.message, 'error') }
+     }, 'secondary', { id: 'swap-call-save' })
+     const edit = h('details', { id: 'swap-call' }, h('summary', {}, 'Change what I call them'), h('label', { for: field.id }, 'I call them'), field, row(save))
+-    return h('div', { class: 'swap-kept-box' }, line, edit, says)
++    return h('div', { class: 'swap-kept-box' }, line, normal, edit, says)
+ }
+ /** The line about the backup, after the first swap: one sentence and the button. */
+ function backupLine(send) {
+@@ -269,14 +274,15 @@ export async function cardGiven({ send, bytes, place, sendTo }) {
+     let kept = null, expect = {}
+     const keep = async () => { if (kept) return kept; const r = await keepAs(send, read, bytes, expect, !!other); if (r.conflict) throw new Error('First choose above whether this card takes the place of the one that you have.'); return kept = r.contact }
+     const first = have ? null : await keepAs(send, read, bytes, {}, !!other).catch(() => null); if (first?.contact) kept = first.contact          // a contact at once, not compared yet (#574 A1). A card under a known name with another key never takes the place of one
+-    const keptLine = kept ? keptBox(kept, read) : first?.conflict ? replaceBox(first.conflict, bytes, {}, c => { kept = c }) : ''
+-    const mineNow = (await myKeys.list().catch(() => []))[0]?.name, who = fits(accountNow()?.name ?? '') || null, myName = who ? null : nameField('swap-my-name', mineNow || madeUpName())          // before the picture is made: else it carries a name that nobody chose (#542)
+-    const from = () => who || myName.value.trim(), writes = { main: true, opened: () => { const only = place.querySelector('#swap-only-key'); if (only) only.hidden = true }, made: async me => { const now = place.querySelector('.swap-compare-box'); if (now && !now.querySelector('#swap-number')) now.replaceWith(await compareBox({ read, me, keep, open: !!warn })) } }          // the letter first: it carries the key too, and three of three visitors saw two answers that compete (#578). Once it is open, the other way is gone
++    const keptLine = kept ? keptBox(kept, read, warn ? '' : onlyTheirs()) : first?.conflict ? replaceBox(first.conflict, bytes, {}, c => { kept = c }) : ''
++    const mineNow = (await myKeys.list().catch(() => []))[0]?.name, who = fits(accountNow()?.name ?? '') || null, myName = who ? null : nameField('swap-my-name', mineNow || '')          // before the picture is made: else it carries a name that nobody chose (#542)
++    const from = () => who || myName.value.trim(), writes = { main: true, opened: () => { const only = place.querySelector('#swap-only-key'); if (only) only.hidden = true }, made: async me => { const now = place.querySelector('.swap-compare-box'); if (now && !now.querySelector('#swap-number')) place.querySelector('p#swap-normal')?.remove(), now.replaceWith(await compareBox({ read, me, keep, open: !!warn })) } }          // the letter first: it carries the key too, and three of three visitors saw two answers that compete (#578). Once it is open, the other way is gone
+     const offer = kept ? letterOffer(send, kept.name, keep, from, writes) : have ? letterOffer(send, have.name, async () => have, from, writes) : ''
+     const answer = button('Answer with my key', async () => {
++        const wanted = myName ? myName.value.trim() : ''; if (myName && !wanted) { status(says, NO_NAME, 'error'); myName.setAttribute('aria-invalid', 'true'); myName.focus(); return }          // nothing is made without one
+         answer.disabled = true; myName?.removeAttribute('aria-invalid'); status(says, 'Making the answer, in this browser…')
+         try {
+-            const wanted = myName ? myName.value.trim() : ''; let k = await mine(send, wanted || undefined); if (wanted && wanted !== k.name) try { k = await named(send, k, wanted) } catch (e) { myName.setAttribute('aria-invalid', 'true'); myName.focus(); throw e }
++            let k = await mine(send, wanted || undefined); if (wanted && wanted !== k.name) try { k = await named(send, k, wanted) } catch (e) { myName.setAttribute('aria-invalid', 'true'); myName.focus(); throw e }
+             const me = await kc.readCard(fromB64(k.card)), { bytes: ans, ask } = await kc.makeAnswer({ send, mine: fromB64(k.card), to: read })
+             expect = { expect: b64(ask), mineCard: hexOf(me.id) }; const res = await keepAs(send, read, bytes, expect, !!other); kept = res.contact ?? null          // one press answers and keeps them, unless the warning above asks first
+             const made = await makePicture({ which: 'drawAnswer', bytes: kc.toStrip(kc.ANSWER, ans), answer: true, filename: 'my-answer.png', image: true }), line = h('strong', { id: 'swap-who' }, title); status(says, '')
+@@ -286,7 +292,7 @@ export async function cardGiven({ send, bytes, place, sendTo }) {
+     }, offer ? 'secondary' : '', { id: 'swap-answer' })
+     const again = have && [h('p', { class: 'sg-note', id: 'swap-have' }, h('strong', {}, 'You have them already.'), ` ${have.name} is in your contacts with this card. Answer once more only if they did not get your answer.`), button('Send them a file or a secret', () => writeTo(sendTo, have), 'secondary', { id: 'swap-write' })]          // the same card a second time (account B)
+     const own = have && (await myKeys.list().catch(() => [])).find(k => k.card), me = own ? await kc.readCard(fromB64(own.card)).catch(() => null) : null          // they are in the contacts: the number to compare, at once
+-    screen(place, { step: 1, role: 'answerer', title, intro: have ? '' : offer ? 'They sent you their key. What you write now, only they can open.' : 'They sent you their key. Answer with yours, and you can send each other anything, encrypted.' }, warn || '', again?.[0] || '', keptLine, offer, again ? row(again[1]) : '', h('div', { id: 'swap-only-key' }, offer ? h('h3', {}, 'Or send back only your key') : '', who ? idLine() : nameBoxOf(myName), row(answer)), says, await compareBox({ read, me, keep, open: !!warn }))
++    screen(place, { step: 1, role: 'answerer', title, intro: have ? '' : offer ? 'They sent you their key. What you write now, only they can open.' : 'They sent you their key. Answer with yours, and you can send each other anything, encrypted.' }, warn || '', again?.[0] || '', keptLine, offer, again ? row(again[1]) : '', h('div', { id: 'swap-only-key' }, offer ? h('h3', {}, 'Or send back only your key') : '', who ? idLine() : nameBoxOf(myName, mineNow ? '' : madeUp(myName)), row(answer)), says, await compareBox({ read, me, keep, open: !!warn, both: !!have?.mineCard }))
+ }
+ 
+ /** Nobody typed a name yet, so the card says "You", and whoever gets it reads "Calls themselves You" and "Write a letter to You". The name is asked for here, before the picture goes out (#210). */
+diff --git a/website/lang/pt/open-people.json b/website/lang/pt/open-people.json
+index 9cac27e280..54d4f5f4b8 100644
+--- a/website/lang/pt/open-people.json
++++ b/website/lang/pt/open-people.json
+@@ -20,7 +20,6 @@
+  "This name looks like {}, who is in your contacts already.": "Este nome é parecido com {!}, que já está nos teus contactos.",
+  "This one is": "Esta é",
+  "Type a name first, so that you know whose key it is.": "Escreve primeiro um nome, para saberes de quem é a chave.",
+- "Type a name, or keep the made-up one.": "Escreve um nome, ou fica com o inventado.",
+  "Type a secret or choose a file. Only they can open it.": "Escreve um segredo ou escolhe um ficheiro. Só essa pessoa o consegue abrir.",
+  "What should people call you?": "Como te devem chamar?",
+  "You have another key for {} already.": "Já tens outra chave para {!}.",
+diff --git a/website/lang/pt/open-swap.json b/website/lang/pt/open-swap.json
+index 3565873cb0..ab2402afc7 100644
+--- a/website/lang/pt/open-swap.json
++++ b/website/lang/pt/open-swap.json
+@@ -36,6 +36,8 @@
+  "Sending something important? Check on a call that it's really their key.": "Vais enviar algo importante? Confirma numa chamada que a chave é mesmo dessa pessoa.",
+  "So it says in your contacts now.": "É o que dizem agora os teus contactos.",
+  "Somebody sent you their key": "Alguém te enviou a sua chave",
++ "That is normal. For something important, call {}: you both find the same number in Contacts, under each other's name.": "É normal. Para algo importante, liga a {!}: os dois encontram o mesmo número em Contactos, no nome um do outro.",
++ "That is normal. Send your key too, and then you both find the same number in Contacts, under each other's name.": "É normal. Envia também a tua chave, e depois os dois encontram o mesmo número em Contactos, no nome um do outro.",
+  "That was more than one file. Choose the one picture that they sent back.": "Isso era mais do que um ficheiro. Escolhe só a imagem que te enviaram de volta.",
+  "The answer to your key": "A resposta à tua chave",
+  "The name on this card has letters that a page cannot show safely.": "O nome neste cartão tem letras que uma página não pode mostrar em segurança.",
+@@ -62,10 +64,12 @@
+  "To compare:": "Para comparar:",
+  "Two cards call themselves {}, with different keys.": "Há dois cartões que dizem chamar-se {!}, com chaves diferentes.",
+  "Type a name for them.": "Escreve um nome para essa pessoa.",
++ "Use a made-up name": "Usar um nome inventado",
+  "Use this card for {}": "Usar este cartão para {!}",
+  "When it is the same, these two cards are each other's, with nobody in between. Somebody in the middle of your chats would give each of you another number.": "Quando é igual, os dois cartões são mesmo um do outro, sem ninguém no meio. Se houvesse alguém no meio das vossas conversas, cada um via um número diferente.",
+  "Where you are": "Onde estás",
+  "Whoever has the file and the words can open what is sent to you, and sign in your name.": "Quem tiver o ficheiro e as palavras consegue abrir o que te enviam, e assinar em teu nome.",
++ "Write the name that they know you by.": "Escreve o nome pelo qual te conhecem.",
+  "Write these words down, and keep them apart from the file:": "Escreve estas palavras num papel, e guarda-as longe do ficheiro:",
+  "Write to {}: a secret or a file": "Escrever a {!}: um segredo ou um ficheiro",
+  "You have a contact called {} with another key.": "Tens um contacto chamado {!} com outra chave.",
