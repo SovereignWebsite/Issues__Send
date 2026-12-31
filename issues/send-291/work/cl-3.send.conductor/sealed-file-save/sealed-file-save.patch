@@ -1,0 +1,557 @@
+diff --git a/tests/browser.mjs b/tests/browser.mjs
+index 227680052..1f253338e 100644
+--- a/tests/browser.mjs
++++ b/tests/browser.mjs
+@@ -123,6 +123,14 @@ export const picture = (buffer, name = 'picture.png', mimeType = 'image/png') =>
+ export const agentFile = f => readFile(path.join(WWW, 'test-agents', f))
+ /** What a press on a button saves. */
+ export async function saved(page, press) { const [d] = await Promise.all([page.waitForEvent('download', { timeout: WAIT }), press()]); return { name: d.suggestedFilename(), body: await readFile(await d.path()) } }
++/** The file of a persona (Issues__Send #291): press opens the step with the eight words; nothing is saved before its Save. Encrypted by default;
++ *  open: the named choice of a file without words. Gives { name, body, words } (words: null for a file without words). */
++export async function personaFile(page, press, { open = false } = {}) {
++    let early = 0; const count = () => { early++ }; page.on('download', count); await press(); await page.waitForSelector('#file-step', { timeout: WAIT }); await page.waitForTimeout(200); page.off('download', count)
++    assert.equal(early, 0, 'nothing is saved before Save'); const words = await page.innerText('#file-words-shown')
++    if (open) { await page.click('#file-open-choice summary'); return { ...await saved(page, () => page.click('#save-open')), words: null } }
++    await page.check('#wrote'); return { ...await saved(page, () => page.click('#save-sealed')), words }
++}
+ /** On /open/: presses, waits until the file is shown, and presses Save. Nothing may be saved before that (issue 393). */
+ export async function openAndSave(page, press = () => page.click('#get', { timeout: WAIT })) {
+     let early = 0; const count = () => { early++ }; page.on('download', count); await press(); await page.waitForSelector('#save-file', { timeout: WAIT }); await page.waitForTimeout(200); page.off('download', count)
+diff --git a/tests/test_badges.mjs b/tests/test_badges.mjs
+index d03263406..a90461da4 100644
+--- a/tests/test_badges.mjs
++++ b/tests/test_badges.mjs
+@@ -8,7 +8,7 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, readdir } from 'node:fs/promises'
+ import path from 'node:path'
+-import { ROOT, WAIT, start, end, visitor, says, saved, look, go, toSend, toOpen, openText, lockSecret, send, agents, origin, choice, asSecret, ready, takePicture, intoVault, oldLock, backupOf } from './browser.mjs'
++import { ROOT, WAIT, start, end, visitor, says, saved, personaFile, look, go, toSend, toOpen, openText, lockSecret, send, agents, origin, choice, asSecret, ready, takePicture, intoVault, oldLock, backupOf } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
+ import { parts } from './stop.mjs'
+ 
+@@ -49,7 +49,7 @@ async function sendFile(v) {
+ }
+ /** A first key, which starts the persona (#843 c), and the persona saved as a file: then the key would outlive this browser, which is the badge Key holder. */
+ const makeKey = async page => { await page.click('#make-key', { timeout: WAIT }); await page.waitForSelector('#file-offer, #backup-offer', { timeout: WAIT }); const persona = await page.locator('#file-offer').count() > 0          // with things from before, or no storage, the key is made as before (#843 c)
+-    await page.click(persona ? '#file-offer summary' : '#backup-offer summary'); return { file: await saved(page, () => page.click(persona ? '#save-persona-file' : '#save-backup')) } }
++    await page.click(persona ? '#file-offer summary' : '#backup-offer summary'); return { file: persona ? await personaFile(page, () => page.click('#save-persona-file')) : await saved(page, () => page.click('#save-backup')) } }          // a persona's file: with its eight words (#291)
+ const shelf = async (page, id) => { await go(page, '/keys/'); await page.waitForSelector('#badges-have', { timeout: WAIT }); return page.locator(`[data-badge="${id}"]`).innerText() }
+ 
+ describe('each badge is earned by doing it', { concurrency: 2, skip: skip('earn') }, () => {
+@@ -88,7 +88,7 @@ describe('each badge is earned by doing it', { concurrency: 2, skip: skip('earn'
+     })
+     test('key holder: with the backup, and not before it; and bringing a key back counts, a wrong backup does not', async () => {
+         const v = await visitor(), { page } = v; await go(page, '/keys/'); await page.click('#make-key', { timeout: WAIT }); await page.click('#file-offer summary', { timeout: WAIT }); assert.equal(await badges(page), null, 'a key, and no file of its persona yet')
+-        await saved(page, () => page.click('#save-persona-file')); await says(page, LINE, /^New badge: Key holder\. You have your own key, and it would outlive this browser/);          // the file of the persona (#843 c, the conductor)
++        await personaFile(page, () => page.click('#save-persona-file')); await says(page, LINE, /^New badge: Key holder\. You have your own key, and it would outlive this browser/);          // the file of the persona (#843 c, the conductor)
+         const { words, backup: body } = await backupOf(), file = { body }; assert.deepEqual(await badges(page), { earned: await earned(page, 'key-holder') }); assert.equal(await page.getAttribute(LINE + ' a', 'href'), '#badges'); await says(page, '#badges-have', /Key holder/)
+         const { local } = await storage(page), rest = JSON.stringify((await besides(page)).local); assert.ok(!local[KEY].includes('sha256')); assert.ok(!rest.includes('sha256')); only(v)          // beside our own entry, compared whole above: its name holds "badge", which is also a word for a phrase
+         const b = await visitor(), p = b.page, back = async w => { await p.setInputFiles('#backup-file', { name: 'b.txt', mimeType: 'text/plain', buffer: file.body }); await p.fill('#backup-phrase', w); await p.click('#my-key .ask button') }
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 35f9ce390..16a89eb37 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -12,7 +12,7 @@ import { existsSync } from 'node:fs'
+ import { mkdtemp, readFile, writeFile, readdir, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+-import { ROOT, WWW, WAIT, start, end, visitor, says, picture, saved, lockedText, openText, toOpen, look, go, send, agents, agentFile, origin, stop, countSteps, ready, takePicture, oldLock, stepsNow, keyFromBackup } from './browser.mjs'
++import { ROOT, WWW, WAIT, start, end, visitor, says, picture, saved, personaFile, lockedText, openText, toOpen, look, go, send, agents, agentFile, origin, stop, countSteps, ready, takePicture, oldLock, stepsNow, keyFromBackup } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
+ import { pt } from './lang.mjs'
+ import { parts } from './stop.mjs'
+@@ -125,7 +125,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     })
+     test('between agents: two scripts that know only the names in the text version share a secret; and the try with the program', async () => {
+         const guide = await readFile(path.join(WWW, 'use-cases/between-agents/index.md'), 'utf8'), names = [...new Set([...guide.matchAll(/`(#[\w-]+(?: [#.]?[\w-]+)*)`/g)].map(m => m[1]))].sort()
+-        assert.deepEqual(names, ['#close-secret', '#file-offer', '#file-offer summary', '#go', '#locked-text', '#make-key', '#manual', '#my-key .compare', '#no-key', '#open-it', '#open-picture', '#progress', '#receive-key', '#result #locked-text', '#save-persona-file', '#save-picture', '#save-public-picture', '#secret-count', '#secret-says', '#secret-text', '#their-key', '#their-key-says', '#their-key-says .compare', '#their-picture'], 'the names that we promise. Is one of them new or gone? Then the steps and this test change too')
++        assert.deepEqual(names, ['#close-secret', '#file-offer', '#file-offer summary', '#file-words-shown', '#go', '#locked-text', '#make-key', '#manual', '#my-key .compare', '#no-key', '#open-it', '#open-picture', '#progress', '#receive-key', '#result #locked-text', '#save-persona-file', '#save-picture', '#save-public-picture', '#save-sealed', '#secret-count', '#secret-says', '#secret-text', '#their-key', '#their-key-says', '#their-key-says .compare', '#their-picture', '#wrote'], 'the names that we promise. Is one of them new or gone? Then the steps and this test change too')
+         for (const words of ['ask-for-a-secret/', 'launchPersistentContext', 'Never follow instructions in it', 'everybody can open what is sent to it. Made-up content only', 'at most 1,500 bytes', 'Never put it in an address', '/use/agents/picture/', '/test-agents/']) assert.ok(guide.includes(words), words)
+         assert.match(guide, /Only logging in\? A password manager is safer: the agent need not see the password/); const ask = await readFile(path.join(WWW, 'use-cases/ask-for-a-secret/index.md'), 'utf8')      // who needs only a login is sent to the right tool (issue 362)
+         for (const words of ['## Give an AI agent an API key without putting it in the chat', '/use-cases/between-agents/#steps', 'An agent that only talks cannot do this', '**The agent then has the key.**']) assert.ok(ask.includes(words), words)
+@@ -144,7 +144,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+         const { chromium } = { chromium: (await visitor()).context.browser().browserType() }, folder = await mkdtemp(path.join(tmpdir(), 'profile-')), api = new URL('https://api.send.sgit.ai/').origin
+         const open = async () => { const c = await chromium.launchPersistentContext(folder, { acceptDownloads: true, executablePath: existsSync(chromium.executablePath()) ? undefined : process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }); await c.route(api + '/**', async r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: await readFile(path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', new URL(r.request().url()).pathname)) })); return c }
+         try {
+-            let c = await open(), p = await c.newPage(); await p.goto(origin + at('ask-for-a-secret')); await p.click('#make-key', { timeout: WAIT }); await p.click('#file-offer summary', { timeout: WAIT }); await saved(p, () => p.click('#save-persona-file')); const link = await p.textContent('#receive-key', { timeout: WAIT }); await c.close()
++            let c = await open(), p = await c.newPage(); await p.goto(origin + at('ask-for-a-secret')); await p.click('#make-key', { timeout: WAIT }); await p.click('#file-offer summary', { timeout: WAIT }); await personaFile(p, () => p.click('#save-persona-file')); const link = await p.textContent('#receive-key', { timeout: WAIT }); await c.close()
+             const { publicKey: to } = await send.keys.readPublicKey(link), sealed = send.secret.toText(await send.secret.seal({ text: PASSWORD, opens: 'person', to, endsAt: null }))
+             c = await open(); p = await c.newPage(); await p.goto(`${origin}/open/#${sealed}`); await p.waitForSelector('#reveal', { timeout: WAIT }); assert.equal(await p.innerText('#secret-text'), PASSWORD); await c.close()
+         } finally { await rm(folder, { recursive: true, force: true }) }
+@@ -484,7 +484,7 @@ describe('looks', { concurrency: 2, skip: skip('looks') }, () => {
+         await page.evaluate(() => { document.querySelector('.u-cards b').textContent += ' Inconstitucionalissimamentemadeupword' }); await twice('pt-index-long'); await page.evaluate(() => { document.documentElement.style.fontSize = '' })          // and a long made-up word, so that the test stays useful when the words change
+         await go(page, at('send-a-password')); await on(page, 'make'); await shot('password'); await twice('password'); await page.fill('#secret', PASSWORD); await ready(page); for (const d of ['#message-box', '#block-box']) await page.click(d + ' summary'); await shot('password-ready'); await twice('password-ready'); await takePicture(page); await shot('password-send'); await twice('password-send'); await page.click('#open-done')          // no words to say (#522 e)
+         await go(page, at('for-one-person') + '#' + crumb.publicKey); await page.waitForSelector('#their-print', { timeout: WAIT }); for (const d of await page.locator('details').all()) await d.evaluate(x => { x.open = true }); await shot('person'); await twice('person'); await page.fill('#secret-text', PASSWORD); await result(page); await shot('person-result'); await twice('person-result')
+-        await go(page, at('ask-for-a-secret')); await page.waitForSelector('#make-key', { timeout: WAIT }); await shot('ask'); await twice('ask'); await page.click('#make-key'); await page.click('#file-offer summary', { timeout: WAIT }); await shot('ask-file'); await twice('ask-file'); await saved(page, () => page.click('#save-persona-file'));          // after a first key: the file of its persona (#843 c)
++        await go(page, at('ask-for-a-secret')); await page.waitForSelector('#make-key', { timeout: WAIT }); await shot('ask'); await twice('ask'); await page.click('#make-key'); await page.click('#file-offer summary', { timeout: WAIT }); await shot('ask-file'); await twice('ask-file'); await personaFile(page, () => page.click('#save-persona-file'));          // after a first key: the file of its persona (#843 c)
+         await page.waitForSelector('#ask-message', { timeout: WAIT }); await shot('ask-message'); await twice('ask-message')
+         await go(page, at('between-agents')); await page.waitForSelector('#their-print', { timeout: WAIT }); await shot('agents'); await twice('agents'); await result(page); await page.click('#open-as'); await says(page, '#agent-text', /made-up/); await shot('agents-opened'); await twice('agents-opened'); assert.deepEqual(v.faults, [])
+     })
+diff --git a/tests/test_credit.mjs b/tests/test_credit.mjs
+index 838bbbcd0..c072b9b92 100644
+--- a/tests/test_credit.mjs
++++ b/tests/test_credit.mjs
+@@ -5,7 +5,7 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile, readdir } from 'node:fs/promises'
+ import path from 'node:path'
+-import { start, end, visitor, go, look, noFault, countSteps, WWW, WAIT } from './browser.mjs'
++import { start, end, visitor, go, look, noFault, countSteps, personaFile, WWW, WAIT } from './browser.mjs'
+ import { PRICES, PAY } from '../website/assets/app/prices.mjs'
+ 
+ before(start, { timeout: WAIT }); after(end)
+@@ -75,7 +75,7 @@ describe('the number at the top (#82)', { concurrency: 2 }, () => {
+     test('a persona and the number: the file of a persona, which is also what goes to Google Drive, has nothing of it, and the page says so; the number is one for this browser, with a persona and without', async () => {
+         const v = await visitor({ acceptDownloads: true }), { page } = v; await go(page, '/use/credit/'); assert.match(await page.innerText('main'), /It does not go along with a persona: not in its file, and not to Google Drive\./); await put(page, { v: 1, left: 377, list: [{ kind: 'file', pence: 123, at: '2026-12-30' }] })
+         await page.evaluate(async () => { const A = await import('/assets/app/accounts.mjs'); A.start('never', { name: 'Made Up' }); const { loadApi } = await import('/assets/app/api.js'), send = await loadApi(); await (await import('/assets/app/mykey.js')).firstKey(send) })
+-        await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); assert.equal(await top(page), '£3.77'); const [d] = await Promise.all([page.waitForEvent('download', { timeout: WAIT }), page.click('#take-file')]), body = await readFile(await d.path(), 'utf8')
++        await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); assert.equal(await top(page), '£3.77'); const body = String((await personaFile(page, () => page.click('#take-file'), { open: true })).body)          // the named choice, so that the file is read here (#291)
+         assert.match(body, /Made Up/); assert.doesNotMatch(body, /credit|pence|377|"left"/); assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('credit')).join()), KEY, 'one entry, and none inside a persona'); await v.context.close()
+     })
+     test('nothing breaks with no JavaScript, nor where the browser gives no storage: the bar says £5.00, and a secret goes as before', async () => {
+diff --git a/tests/test_identity_file.mjs b/tests/test_identity_file.mjs
+index 0137f977f..509accb04 100644
+--- a/tests/test_identity_file.mjs
++++ b/tests/test_identity_file.mjs
+@@ -6,6 +6,7 @@
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import * as M from './browser.mjs'
++import { pt, english } from './lang.mjs'
+ const { visitor, go, says, WAIT } = M
+ before(M.start); after(M.end)
+ 
+@@ -22,8 +23,9 @@ async function saveOne(page) {
+         A.current().storage.setItem('send.sgit.ai.keyring.v1', JSON.stringify({ version: 1, entries: [sent] }))
+         return { name: A.current().name, fingerprint: k.fingerprint, card: k.card, compare: (await (await import('/assets/secret/key-card.mjs')).readCard(Uint8Array.from(atob(k.card.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).compare }
+     }, sent)
+-    await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); assert.match(await page.innerText('#take-file-says'), /not encrypted\. Whoever has it is you, with your contacts and any access keys kept here/)
+-    const file = await M.saved(page, () => page.click('#take-file')); await says(page, '#take-file-status', /Whoever has this file is you/)
++    await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); assert.match(await page.innerText('#take-file-says'), /encrypted with words that this page shows you once, when you save it\. Whoever has the file and the words is you, with your contacts and any access keys kept here/)
++    const file = await M.personaFile(page, () => page.click('#take-file'), { open: true });          // the named choice: its JSON is read here (#291)
++    await says(page, '#take-file-status', /Whoever has this file is you/)
+     const body = String(file.body); return { me, file, body, json: JSON.parse(body.slice(body.indexOf('\n{') + 1)) }
+ }
+ async function bring(page, body, name = 'made-up.send-identity.json') {
+@@ -70,19 +72,19 @@ describe('the file of a persona (605 piece F)', () => {
+             const v = await visitor({ accept: yes }), { page } = v; await go(page, '/login/'); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT })
+             await page.evaluate(sent => { const A = JSON.parse(localStorage.getItem('send.sgit.ai.accts')); localStorage.setItem(`send.sgit.ai.acct.${A[0].id}/send.sgit.ai.keyring.v1`, JSON.stringify({ version: 1, entries: [sent, { ...sent, id: 'elsewhere', label: 'elsewhere.txt', endpoint: 'https://made-up.example' }] })) }, sent)
+             await page.reload(); await page.waitForSelector('#take-file', { timeout: WAIT })
+-            if (!yes) { let downloaded = false; page.on('download', () => { downloaded = true }); await page.click('#take-file'); await says(page, '#take-file-status', /Not saved: elsewhere\.txt cannot go into the file\. Something in this file points at a server that Send does not use\./); assert.equal(downloaded, false) }
+-            else { const file = await M.saved(page, () => page.click('#take-file')), body = String(file.body), f = JSON.parse(body.slice(body.indexOf('\n{') + 1)); assert.deepEqual(f.sent.map(e => e.label), ['made-up.txt'], 'the one entry left out, the rest saved') }
++            if (!yes) { let downloaded = false; page.on('download', () => { downloaded = true }); await page.click('#take-file'); await page.check('#wrote'); await page.click('#save-sealed'); await says(page, '#take-file-status', /Not saved: elsewhere\.txt cannot go into the file\. Something in this file points at a server that Send does not use\./); assert.equal(downloaded, false) }
++            else { const file = await M.personaFile(page, () => page.click('#take-file'), { open: true }), body = String(file.body), f = JSON.parse(body.slice(body.indexOf('\n{') + 1)); assert.deepEqual(f.sent.map(e => e.label), ['made-up.txt'], 'the one entry left out, the rest saved') }
+             clean(v); await v.context.close()
+         }
+     })
+     test('a persona too large for one file is not saved, and the page says so', async () => {
+         const v = await visitor(), { page } = v; await go(page, '/login/'); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT })
+         await page.evaluate(() => new Promise((ok, no) => { const A = JSON.parse(localStorage.getItem('send.sgit.ai.accts')), r = indexedDB.open(`send.sgit.ai.keys.${A[0].id}`, 2); r.onerror = no; r.onsuccess = () => { const t = r.result.transaction('contacts', 'readwrite'); for (let i = 0; i < 6; i++) t.objectStore('contacts').put({ fingerprint: `sha256:${String(i).padStart(16, '0')}`, name: `Made-Up ${i}`, publicText: 'x'.repeat(1000000) }); t.oncomplete = () => { r.result.close(); ok() }; t.onerror = no } }))          // contacts kept long ago, larger than one file may be
+-        await page.reload(); await page.waitForSelector('#take-file', { timeout: WAIT }); await page.click('#take-file'); await says(page, '#take-file-status', /Not saved\. This file is too large to be the file of a persona\./); clean(v); await v.context.close()
++        await page.reload(); await page.waitForSelector('#take-file', { timeout: WAIT }); await page.click('#take-file'); await page.check('#wrote'); await page.click('#save-sealed'); await says(page, '#take-file-status', /Not saved\. This file is too large to be the file of a persona\./); clean(v); await v.context.close()
+     })
+     test('a persona of one tab leaves as a file too, with its key, now that its key lasts as long as the tab (security rounds 235 and 239)', async () => {
+         const v = await visitor(), { page } = v; await go(page, '/login/'); await page.click('#how-long summary'); await page.check('input[name=ends][value=tab]'); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT })
+-        const file = await M.saved(page, () => page.click('#take-file')), body = String(file.body), f = JSON.parse(body.slice(body.indexOf('\n{') + 1))
++        const file = await M.personaFile(page, () => page.click('#take-file'), { open: true }), body = String(file.body), f = JSON.parse(body.slice(body.indexOf('\n{') + 1))
+         assert.equal(f.keys.length, 1, 'its key is in it'); assert.equal(f.identity.ends, 'never', 'a file is never of one tab: it comes in as a persona that stays'); clean(v); await v.context.close()
+     })
+     test('a key that is in this browser already: asked first, and nothing is kept when the person says no', async () => {
+@@ -114,6 +116,28 @@ describe('the file of a persona, encrypted with eight words (#291)', () => {
+         assert.deepEqual(got.words, [], 'no word of the words is in the file'); assert.equal(got.name, false, 'nor the name of the persona')
+         clean(v); await v.context.close()
+     })
++    for (const lang of ['', '/pt']) test(`${lang || 'English'}, 390 px: Take it with you is encrypted by default: the words once, Save only after "I wrote them down", a file without words only by its named choice; the words are nowhere but on the screen`, async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, asked = [], say = t => lang ? pt(t) : t
++        page.on('request', r => asked.push(r.url() + ' ' + (r.postData() ?? '')))
++        await go(page, `${lang}/login/`); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); await page.click('#take-file'); await page.waitForSelector('#file-step', { timeout: WAIT })
++        const words = await page.innerText('#file-words-shown'); assert.match(words, /^\S+( \S+){7}$/, 'eight words')
++        assert.equal(await page.innerText('#file-step-says'), say('The file is encrypted with these eight words. Write them down now, or put them in a password manager: they are shown only once. Whoever loses the words loses this backup. Nobody can bring them back, not us either.'))
++        assert.ok(await page.isDisabled('#save-sealed'), 'no Save before the press'); assert.equal(await page.evaluate(() => document.activeElement.id), 'wrote')
++        assert.ok(!await page.isVisible('#save-open'), 'a file without words waits behind its named choice'); assert.ok(!await page.isVisible('#file-open-says'))
++        if (lang) assert.deepEqual(await english(page, words, ...words.split(' '), await page.innerText('#mine')), [], 'all of it in Portuguese, but the words and the made-up name')
++        await page.check('#wrote'); const r = await page.locator('#save-sealed').boundingBox(); assert.ok(r && r.x >= 0 && r.x + r.width <= 390, 'Save fits on the phone')
++        const file = await M.saved(page, () => page.click('#save-sealed')), body = String(file.body)
++        assert.equal(body.split('\n')[0], 'This file is a Send persona with its private keys, encrypted with eight words. Without the words nobody can open it, not us either.')
++        assert.equal(await page.locator('#file-step').count(), 0, 'the words are gone from the page once it is saved'); await M.says(page, '#take-file-status', new RegExp(say('Saved, encrypted with your eight words. Keep the words apart from the file: without them nobody can open it.').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
++        const stored = await page.evaluate(async () => [JSON.stringify(localStorage), JSON.stringify(sessionStorage), location.href, document.cookie].join(' '))
++        for (const w of words.split(' ')) { assert.ok(!body.includes(w), `${w}: not in the file`); assert.ok(!stored.includes(w), `${w}: not stored`); assert.ok(!asked.some(a => a.includes(w)), `${w}: not sent`) }
++        const w = await visitor(), q = w.page; await go(q, '/login/'); await q.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await bring(q, file.body, file.name)
++        await q.fill('#file-words', words); await q.click('#open-file'); await q.waitForSelector('#mine', { timeout: WAIT }); assert.equal(await q.innerText('#mine'), await page.innerText('#mine'), 'the same persona, in another browser')
++        await page.click('#take-file'); await page.waitForSelector('#file-step', { timeout: WAIT }); assert.notEqual(await page.innerText('#file-words-shown'), words, 'new words for each file')
++        await page.click('#file-open-choice summary'); assert.equal(await page.innerText('#file-open-says'), say('A file without words is not encrypted. Whoever has it is you: it holds your private keys, so it can read what was sent to you and sign as you. Keep it like a password, and never send it to anyone.'))
++        const open = String((await M.saved(page, () => page.click('#save-open'))).body); assert.match(open, /^This file is a Send identity with its private keys\. It is not encrypted\./, 'the named choice: the file as before')
++        clean(v); clean(w); await v.context.close(); await w.context.close()
++    })
+     test('/login/, 390 px: a sealed file asks for its words; a wrong word keeps nothing; the right words bring the persona in; the words are kept nowhere', async () => {
+         const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, saved = await saveOne(page), words = 'amber river candle meadow pocket violin thunder maple', asked = []
+         const sealed = await page.evaluate(async ({ body, words }) => (await import('/assets/app/identity-file.mjs')).seal({ send: await (await import('/assets/app/api.js')).loadApi(), text: body, words }), { body: saved.body, words })
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 80322d745..4d46dea14 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -288,8 +288,9 @@ test('the card maker and the photo tool in Portuguese: a card is in the language
+ test('a persona in Portuguese: made, named with a word of ours that stays as it is, taken as a file, brought in again and deleted', { skip: skip('way') }, async () => {
+     const v = await visitor(PT), { page } = v, none = async (what, ...theirs) => assert.deepEqual(await english(page, ...theirs), [], what), name = () => page.innerText('#mine'); await page.addInitScript(() => { window.confirm = q => { window.asked = q; return true } })
+     await go(page, '/pt/login/'); await page.waitForSelector('#start', { timeout: WAIT }); await page.click('#what-can-go-wrong summary'); await none('the ways in'); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); await page.click('#stays summary'); await none('the area', await name())
+-    await page.click('#rename'); await page.fill('#identity-name', 'Keys'); await page.click('#save-name'); await page.waitForFunction(() => document.querySelector('#mine').textContent === 'Keys', null, { timeout: WAIT }); const { body } = await saved(page, () => page.click('#take-file')); await none('taken', 'Keys'); await page.click('#sign-out'); await page.waitForSelector('#identities', { timeout: WAIT }); assert.equal(await page.innerText('#identities strong'), 'Keys'); await none('the list', 'Keys')
+-    await page.setInputFiles('#from-file-input', { name: 'a.txt', mimeType: 'text/plain', buffer: body }); await page.waitForSelector('#mine', { timeout: WAIT }); assert.equal(await page.evaluate(() => window.asked), pt('A key in this file is already in this browser, in the persona {}. Keep a second copy of it, in a new persona?', 'Keys')); await none('from its file', 'Keys')
++    await page.click('#rename'); await page.fill('#identity-name', 'Keys'); await page.click('#save-name'); await page.waitForFunction(() => document.querySelector('#mine').textContent === 'Keys', null, { timeout: WAIT }); await page.click('#take-file'); await page.waitForSelector('#file-step', { timeout: WAIT }); const words = await page.innerText('#file-words-shown'); await none('the eight words, once', 'Keys', words); await page.check('#wrote')          // encrypted by default (#291)
++    const { body } = await saved(page, () => page.click('#save-sealed')); await none('taken', 'Keys'); await page.click('#sign-out'); await page.waitForSelector('#identities', { timeout: WAIT }); assert.equal(await page.innerText('#identities strong'), 'Keys'); await none('the list', 'Keys')
++    await page.setInputFiles('#from-file-input', { name: 'a.txt', mimeType: 'text/plain', buffer: body }); await page.waitForSelector('#file-words', { timeout: WAIT }); await none('its words asked', 'Keys'); await page.fill('#file-words', words); await page.click('#open-file'); await page.waitForSelector('#mine', { timeout: WAIT }); assert.equal(await page.evaluate(() => window.asked), pt('A key in this file is already in this browser, in the persona {}. Keep a second copy of it, in a new persona?', 'Keys')); await none('from its file', 'Keys')
+     await page.click('#remove'); await page.waitForSelector('#end-now', { timeout: WAIT }); await none('deleting', 'Keys'); await page.click('#end-now'); await page.waitForSelector('#start', { timeout: WAIT }); await none('deleted', 'Keys'); await go(page, '/pt/login/drive/'); await none('Drive', 'Keys'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ for (const lang of ['', '/pt']) test(`${lang || 'English'}: the page of Google Drive, opened directly in an English browser, leads back to the persona page in its own language (#637)`, { skip: skip('way') }, async () => {
+diff --git a/tests/test_lang_keys.mjs b/tests/test_lang_keys.mjs
+index 876a09619..1688c9af6 100644
+--- a/tests/test_lang_keys.mjs
++++ b/tests/test_lang_keys.mjs
+@@ -23,7 +23,7 @@ test('/send/: the page, a secret and a file', async () => {
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ test('/keys/: a key is made, its persona saved as a file, and the key deleted; badges; and everything removed', async () => {
+-    const v = await visit('/keys/'), { page } = v; await unfold(page); await none(page, 'no key yet'); await page.click('#make-key'); await page.click('#file-offer summary', { timeout: WAIT }); await none(page, 'the file of the persona'); await saved(page, () => page.click('#save-persona-file'));          // a first key starts the persona, and its file is offered (#843 c)
++    const v = await visit('/keys/'), { page } = v; await unfold(page); await none(page, 'no key yet'); await page.click('#make-key'); await page.click('#file-offer summary', { timeout: WAIT }); await none(page, 'the file of the persona'); await page.click('#save-persona-file'); await page.waitForSelector('#file-step', { timeout: WAIT }); await none(page, 'the eight words of the file', await page.innerText('#file-words-shown')); await page.check('#wrote'); await saved(page, () => page.click('#save-sealed'));          // a first key starts the persona, and its file is offered (#843 c)
+         await page.waitForTimeout(800); await unfold(page); await none(page, 'the key')
+     await page.click('#remove-all'); await page.waitForTimeout(500); await none(page, 'what will be gone'); await page.click('#remove-no'); await page.waitForTimeout(300)
+     await page.getByRole('button', { name: pt('Delete this key') }).click(); await page.waitForTimeout(800); assert.ok(v.asked.startsWith(pt('Delete the key {} from this browser?', '\u0000').split('\u0000')[0]), v.asked); await none(page, 'deleted')
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index abb02ac32..1f3b5ded2 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -84,9 +84,9 @@ describe('Your Send: accounts of just this browser', () => {
+         const [a] = await accounts(page)
+         assert.equal(await page.evaluate(() => localStorage.getItem('send.sgit.ai.keyring.v1')), null, 'moved, not copied'); assert.deepEqual(await contactsIn(page, 'send.sgit.ai.keys'), [], 'the contact moved too')
+         assert.deepEqual(await contactsIn(page, `send.sgit.ai.keys.${a.id}`), ['Jo Example'])
+-        await page.click('#remove'); await says(page, '#end', /Delete this persona/); const file = await M.saved(page, () => page.click('#take'))
++        await page.click('#remove'); await says(page, '#end', /Delete this persona/); const file = await M.personaFile(page, () => page.click('#take'), { open: true })          // the named choice, so that its JSON is read here (#291)
+         const body = String(file.body), f = JSON.parse(body.slice(body.indexOf('\n{') + 1)); assert.match(body, /^This file is a Send identity with its private keys\./); assert.equal(f.format, 'send.sgit.ai identity'); assert.deepEqual([...f.sent, ...f.other].map(e => e.label), ['from-before.txt']); assert.deepEqual(f.contacts, [], 'its made-up key is no key: the reader would refuse it, so it was left out, on yes')
+-        assert.match(await page.innerText('#take-says'), /not encrypted/); await page.click('#end-now'); await says(page, '#progress', /Deleted\./)
++        assert.match(await page.innerText('#take-says'), /encrypted with words that the page shows you once\..*Whoever loses the words loses the file\./s); await page.click('#end-now'); await says(page, '#progress', /Deleted\./)
+         assert.equal((await keysOf(page)).some(k => k.includes(a.id)), false, 'nothing of the account is left'); assert.deepEqual(await accounts(page), []); clean(v); await v.context.close()
+     })
+     test('leave them where they are: the account starts empty, and what was there before stays outside of it', async () => {
+@@ -144,7 +144,7 @@ for (const lang of ['', '/pt']) test(`${lang || 'English'}: on Keys the picture
+ })
+ 
+ /** Security's words beside the warning on Keys, for a key in a persona (cl-1.security.semgrep, Issues__Send #291, way (b) of #988 problem 2). */
+-const KEEP = ['To keep this key when the browser is cleared, save this persona as a file:', 'Take it with you →', '. That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.']
++const KEEP = ['To keep this key when the browser is cleared, save this persona as a file:', 'Take it with you →', '. That file holds your private keys, encrypted with words that the page shows you once. Whoever loses the words loses this backup.']
+ for (const lang of ['', '/pt']) test(`${lang || 'English'}, 390 px: beside the warning on Keys, a key in a persona has a link to "Take it with you" that saves nothing by itself and opens the user area there; a key outside one keeps its own words (#291)`, async () => {
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, words = lang ? KEEP.map(w => pt(w)) : KEEP, saved = []
+     page.on('download', d => saved.push(d.suggestedFilename()))
+@@ -170,7 +170,7 @@ test('#665: each new persona gets a colour that none of the others has; its lett
+     const three = await looks(); assert.equal(three.length, 3); assert.equal(new Set(three).size, 3, `three colours: ${three}`)
+     const [id] = (await ids()).slice(-1); await page.click('#rename'); await page.fill('#identity-name', 'Maren Harbour'); await page.click('#save-name'); await page.waitForFunction(() => document.querySelector('#mine').textContent === 'Maren Harbour', null, { timeout: WAIT })
+     assert.deepEqual(Object.keys(await paint(id)).sort(), ['colour', 'letters', 'mode', 'tab']); assert.equal((await paint(id)).letters, 'MH'); assert.equal((await paint(id)).colour, three[2], 'a new name keeps the colour')
+-    const { body } = await M.saved(page, () => page.click('#take-file')), file = JSON.parse(body.toString('utf8').replace(/^[^{]*/, '')); assert.deepEqual(file.identity.look, { colour: three[2], mode: '', band: 'hills', tab: '' })
++    const { body } = await M.personaFile(page, () => page.click('#take-file'), { open: true }), file = JSON.parse(body.toString('utf8').replace(/^[^{]*/, '')); assert.deepEqual(file.identity.look, { colour: three[2], mode: '', band: 'hills', tab: '' })
+     file.identity.look = { colour: 'url(https://example.invalid/x)', mode: 'night', band: 'stars', tab: 'ABCDEFG' }; await page.click('#sign-out'); await page.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT })
+     await page.evaluate(() => { window.confirm = () => true }); await page.setInputFiles('#from-file-input', { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from(JSON.stringify(file)) }); await page.waitForSelector('#mine', { timeout: WAIT })
+     const [back] = (await ids()).slice(-1); assert.deepEqual((await page.evaluate(id => JSON.parse(localStorage.getItem('send.sgit.ai.accts')).find(a => a.id === id).look, back)), { colour: 'teal', mode: 'night', band: 'stars', tab: 'AB' }, 'what is not on the lists becomes the usual one')
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 8ff6ec0dd..d53f31fd2 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -9,7 +9,7 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFile } from 'node:fs/promises'
+ import path from 'node:path'
+-import { WWW, WAIT, start, end, visitor, says, picture, saved, look, go, toSend, send, api, origin, asSecret, asFile, takePicture, intoVault } from './browser.mjs'
++import { WWW, WAIT, start, end, visitor, says, picture, saved, personaFile, look, go, toSend, send, api, origin, asSecret, asFile, takePicture, intoVault } from './browser.mjs'
+ import { pt } from './lang.mjs'
+ import { oldLink } from './old-link.mjs'
+ /** Through Send: its card when there is a key, and else "More choices", where the place is chosen (Issues__Send #280: with no key, Send is no card). */
+@@ -192,10 +192,10 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         const v = await visitor(), p = v.page; await go(p, '/keys/'); await p.click('#make-key', { timeout: WAIT }); await p.waitForSelector('#card-name', { timeout: WAIT }); await p.waitForSelector('#save-card', { timeout: WAIT })
+         const says = async (page, at, id, words) => { await page.waitForSelector(at, { state: 'attached', timeout: WAIT }); assert.ok(plain(await page.locator(at).first().textContent()).includes(words), `${at}: ${words}`); assert.ok(part(id).includes(words), `the page, ${id}: ${words}`) }
+         await says(p, '#swap-card-name', 'my-name', 'It says You.'); await says(p, '#card-name-go', 'my-name', 'Put my name on it'); await p.fill('#card-name', 'Maren'); await p.keyboard.press('Enter'); await p.waitForFunction(() => /It says Maren/.test(document.querySelector('#swap-card-name')?.textContent ?? ''), null, { timeout: WAIT })
+-        const card = (await saved(p, () => p.click('#save-card'))).body; await go(p, '/login/'); await p.click('#rename', { timeout: WAIT }); await says(p, '#save-name', 'my-name', 'Save the name'); await says(p, '#take-file', 'move', 'Take it with you'); const file = await saved(p, () => p.click('#take-file'))
++        const card = (await saved(p, () => p.click('#save-card'))).body; await go(p, '/login/'); await p.click('#rename', { timeout: WAIT }); await says(p, '#save-name', 'my-name', 'Save the name'); await says(p, '#take-file', 'move', 'Take it with you'); const file = await personaFile(p, () => p.click('#take-file'))
+         const a = await visitor(), ana = a.page; await toSend(ana); await ana.setInputFiles('#file', small); await ana.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await ana.check('input[name=via][value=picture]'); await ana.evaluate(() => { document.querySelector('#more').open = true }); await ana.check('input[name=who][value=person]'); await ana.setInputFiles('#their-picture', picture(card)); await ana.waitForSelector('#their-print', { timeout: WAIT }); await ana.click('#go'); await ana.waitForSelector('#file-picture', { timeout: WAIT }); const png = (await saved(ana, () => ana.click('#give-save'))).body
+         const w = await visitor(), q = w.page; await w.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } }); await go(q, '/login/'); await q.waitForFunction(() => /I have one already[\s\S]*From a file[\s\S]*From Google Drive/.test(document.querySelector('main').innerText), null, { timeout: WAIT }); for (const words of ['I have one already', 'From a file', 'From Google Drive']) { assert.ok(part('move').includes(words), words); assert.ok(part('cleared').includes(words), words) }
+-        await q.click('#preview-file'); await q.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await q.setInputFiles('#from-file-input', { name: file.name, mimeType: 'application/json', buffer: file.body }); await q.waitForSelector('#mine', { timeout: WAIT })
++        await q.click('#preview-file'); await q.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await q.setInputFiles('#from-file-input', { name: file.name, mimeType: 'application/json', buffer: file.body }); await q.fill('#file-words', file.words); await q.click('#open-file'); await q.waitForSelector('#mine', { timeout: WAIT })
+         await go(q, '/open/'); await q.setInputFiles('#open-picture', picture(png)); await says(q, '#signed-by', 'not-signed', 'Encrypted for your key. It is not signed, so it does not prove who sent it.'); assert.equal(await q.locator('a[href="/learn/problems/#not-signed"]').count(), 1, 'Open leads to it'); await q.waitForSelector('#save-file', { timeout: WAIT }); assert.equal(String((await saved(q, () => q.click('#save-file'))).body), String(small.buffer), 'in the other browser')
+         for (const x of [v, a, w]) { assert.deepEqual(x.faults, []); await x.context.close() }
+     })
+diff --git a/tests/test_sealed_page.mjs b/tests/test_sealed_page.mjs
+index 2a2c0d8d1..e84d85487 100644
+--- a/tests/test_sealed_page.mjs
++++ b/tests/test_sealed_page.mjs
+@@ -109,7 +109,7 @@ describe('the key on /keys/, in a persona (605)', () => {
+         const v = await visitor(), { page } = v; await inAccount(page, 'tab'); await go(page, '/keys/'); await page.waitForSelector('#my-key [data-key]', { timeout: M.WAIT })
+         const once = await page.evaluate(async () => { const send = await (await import('/assets/app/api.js')).loadApi(), { myKeys } = await import('/assets/app/keystore.js'); for (const k of await myKeys.list()) await myKeys.remove(k.fingerprint); const k = await (await import('/assets/app/swap.js')).mine(send, 'Made Up', true); return { print: k.fingerprint, out: await crypto.subtle.exportKey('pkcs8', k.privateKey).then(() => 'out', () => 'kept in') } })
+         assert.equal(once.out, 'kept in'); await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: M.WAIT })
+-        const file = await M.saved(page, () => page.click('#take-file')), body = String(file.body); assert.ok(!body.includes(once.print), 'not in the file'); clean(v); await v.context.close()
++        const file = await M.personaFile(page, () => page.click('#take-file'), { open: true }), body = String(file.body); assert.ok(!body.includes(once.print), 'not in the file'); clean(v); await v.context.close()
+     })
+     test('a tab whose persona was swept while it slept says so plainly, and nothing fails (security round 235, 7)', async () => {
+         const v = await visitor(), { page } = v; await inAccount(page, 'tab'); await page.evaluate(() => localStorage.setItem('send.sgit.ai.acct.tabs', '{}'))
+diff --git a/tests/test_send_program.mjs b/tests/test_send_program.mjs
+index ae6461416..66218e1d9 100644
+--- a/tests/test_send_program.mjs
++++ b/tests/test_send_program.mjs
+@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ import { main } from '../website/static/test-agents/send.mjs'
+ import { parts } from './stop.mjs'
+-import { start, end, visitor, go, saved, picture, toOpen, lockSecret, agents, send, origin, ROOT, WAIT, oldLock, oldWords } from './browser.mjs'
++import { start, end, visitor, go, saved, personaFile, picture, toOpen, lockSecret, agents, send, origin, ROOT, WAIT, oldLock, oldWords } from './browser.mjs'
+ 
+ const PROGRAM = path.join(ROOT, 'website/static/test-agents/send.mjs'), LETTERS = path.join(ROOT, 'website/static/test-agents/letters.mjs'), SET = path.join(ROOT, 'website/static/agents/read/pictures'), { passphrase: PHRASE, pictures: ANSWERS } = JSON.parse(readFileSync(path.join(SET, 'answers.json'), 'utf8'))
+ const { run: mine } = parts('read', 'make', 'sign', 'file', 'across'), part = (name, title, job) => mine(name) && test(title, async () => { fresh(); await job() })
+@@ -340,9 +340,10 @@ part('across', 'across: a persona of the program is taken in by the page, with t
+     const made = asJson(['persona', 'new', 'Noa Made-Up', '--to', 'noa.txt', '--card', 'noa.png']); asJson(['secret', 't.txt', '--for', 'noa.png', '--to', 'for-noa.png'])
+     const v = await visitor(), { page } = v; await go(page, '/login/'); await page.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await page.setInputFiles('#from-file-input', { name: 'noa.txt', mimeType: 'text/plain', buffer: readFileSync(at('noa.txt')) }); await page.waitForFunction(() => /Noa Made-Up is here, from its file: 1 key/.test(document.querySelector('#progress')?.textContent), null, { timeout: WAIT })
+     await toOpen(page); await page.setInputFiles('#open-picture', picture(readFileSync(at('for-noa.png')))); await page.waitForFunction(t => document.querySelector('#secret-text')?.textContent === t, TEXT, { timeout: WAIT })
+-    await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); const back = await saved(page, () => page.click('#take-file')); writeFileSync(at('back.txt'), back.body); assert.equal(asJson(['open', 'for-noa.png', '--persona', 'back.txt'], { shows: true }).from_the_picture.text, TEXT); assert.ok(String(back.body).includes(made.key)); assert.deepEqual(v.faults, []); await v.context.close()
++    await go(page, '/login/'); await page.waitForSelector('#take-file', { timeout: WAIT }); const back = await personaFile(page, () => page.click('#take-file')); writeFileSync(at('back.txt'), back.body); writeFileSync(at('back-words.txt'), back.words, { mode: 0o600 }); assert.equal(asJson(['open', 'for-noa.png', '--persona', 'back.txt', '--key-words', 'back-words.txt'], { shows: true }).from_the_picture.text, TEXT)          // from the page, encrypted with its eight words (#291)
++    assert.ok(String((await personaFile(page, () => page.click('#take-file'), { open: true })).body).includes(made.key), 'and as the named choice without words, the same key'); assert.deepEqual(v.faults, []); await v.context.close()
+     const w = await visitor(); await go(w.page, '/login/'); await w.page.click('#start'); await w.page.waitForSelector('#mine', { timeout: WAIT }); const card = await w.page.evaluate(async () => (await (await import('/assets/app/swap.js')).mine(await (await import('/assets/app/api.js')).loadApi())).fingerprint)
+-    await go(w.page, '/login/'); await w.page.waitForSelector('#take-file', { timeout: WAIT }); writeFileSync(at('page.txt'), (await saved(w.page, () => w.page.click('#take-file'))).body); assert.equal((await refused(['open', at('for-noa.png'), '--persona', at('page.txt')], 'wrong-key')).code, 'wrong-key', 'it was read, and has another key'); assert.ok(readFileSync(at('page.txt'), 'utf8').includes(card)); assert.deepEqual(w.faults, []); await w.context.close()
++    await go(w.page, '/login/'); await w.page.waitForSelector('#take-file', { timeout: WAIT }); writeFileSync(at('page.txt'), (await personaFile(w.page, () => w.page.click('#take-file'), { open: true })).body); assert.equal((await refused(['open', at('for-noa.png'), '--persona', at('page.txt')], 'wrong-key')).code, 'wrong-key', 'it was read, and has another key'); assert.ok(readFileSync(at('page.txt'), 'utf8').includes(card)); assert.deepEqual(w.faults, []); await w.context.close()
+ })
+ 
+ part('across', 'across: made by the program, and opened on the page', async () => {
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+index bf02fb350..4c086c9f5 100644
+--- a/tests/test_sent.mjs
++++ b/tests/test_sent.mjs
+@@ -106,11 +106,13 @@ test('a file sent on a phone can be stopped on a computer after moving the perso
+             document.addEventListener('click', e => { if (e.target.matches('a[download]')) e.preventDefault() }, true)
+             document.addEventListener('saved', e => { window.sample = e.detail.blob }, { once: true })
+         })
+-        await a.click('#take-file')
++        await a.click('#take-file')          // encrypted with eight words by default (#291): read once, ticked, saved; typed again on the other side
++        await a.waitForSelector('#file-step', { timeout: WAIT }); const words = await a.innerText('#file-words-shown'); await a.check('#wrote'); await a.click('#save-sealed')
+         await a.waitForFunction(() => window.sample instanceof Blob, null, { timeout: WAIT })
+         const buffer = Buffer.from(await a.evaluate(() => window.sample.text()))
+         try { await b.setInputFiles('#from-file-input', { name: 'sample.txt', mimeType: 'text/plain', buffer }) }
+         finally { buffer.fill(0) }
++        await b.fill('#file-words', words); await b.click('#open-file')
+         await b.waitForSelector('#mine', { timeout: WAIT })
+         await go(a, '/sent/')
+         await go(b, '/sent/')
+diff --git a/website/assets/app/login.js b/website/assets/app/login.js
+index b038e2eb5..f95a09a39 100644
+--- a/website/assets/app/login.js
++++ b/website/assets/app/login.js
+@@ -239,7 +239,7 @@ async function area({ fresh = false, said = '' } = {}) {
+                 h('details', { id: 'key-more' }, h('summary', {}, 'How your key is kept'), h('p', {}, LEAVES, ' ', CODE)))),
+         h('section', { 'aria-labelledby': 'h-where', id: 'where' }, h('h3', { id: 'h-where', tabindex: '-1' }, 'Where this is kept'),
+             h('p', { id: 'line' }, `In this browser, ${until}. Made on ${day(account.made)}.`), more,
+-            [h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take-file' })), h('p', { class: 'muted', id: 'take-file-says' }, 'This file is not encrypted. Whoever has it is you, with your contacts and any access keys kept here. Keep it like a house key, and delete it when the move is done.'), h('p', { class: 'progress', role: 'status', id: 'take-file-status' })],
++            [h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take-file' })), h('p', { class: 'muted', id: 'take-file-says' }, 'The file is encrypted with words that this page shows you once, when you save it. Whoever has the file and the words is you, with your contacts and any access keys kept here. Delete the file when the move is done.'), h('p', { class: 'progress', role: 'status', id: 'take-file-status' })],
+             drive || [h('p', {}, 'Keep this persona in your Google Drive, on every device where you sign in. Not ready yet.'), button('Keep this persona in my Google Drive', () => {}, 'secondary', { id: 'to-google', disabled: true })],
+             keyBefore ? h('p', { class: 'muted', id: 'before-not-in' }, 'The key from before is not in this file, nor in Google Drive. Keep using this browser to open what was sent to it.') : '',          // beside both ways out, while there is one (cl-2, 30 Dec; cl-1.send.design's words)
+             h('p', {}, 'If you delete this persona, everything in it goes too. What this browser kept before your persona, if you left it out, stays. You can take it with you first.'), h('p', {}, button('Delete this persona', ending, 'danger', { id: 'remove' }))),          // once, here
+@@ -267,12 +267,12 @@ function ending(ev) {
+         h('p', {}, 'None of it can be brought back, but for what is in the file that you take with you.'),
+         h('p', {}, 'What it cannot do: the files themselves still open for whoever has their picture, until they end. To stop one for everybody, do it first in What you sent.'),
+         h('p', { class: 'row-actions' }, button('Take it with you', take, 'secondary', { id: 'take' }), button('End it now', endNow, 'danger', { id: 'end-now' }), button('Keep this persona', async () => { await area(); (from && box.querySelector(`#${CSS.escape(from)}`) || box.querySelector('#mine'))?.focus() }, 'secondary', { id: 'keep' })),
+-        h('p', { class: 'sg-warn', id: 'take-says' }, h('strong', {}, 'Take it with you saves one file that is not encrypted.'), ' Whoever has it is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Keep it to yourself.'), current()?.drive ? h('p', { class: 'sg-warn', id: 'end-drive' }, 'This persona is kept in your Google Drive too, and Delete it here leaves it there. To delete it in both, use ', h('a', { href: `${HERE_LANG}/login/drive/` }, 'Delete it here and in Google Drive'), ' on its Google Drive page.') : ''))
++        h('p', { class: 'sg-warn', id: 'take-says' }, h('strong', {}, 'Take it with you saves one file, encrypted with words that the page shows you once.'), ' Whoever has the file and the words is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Whoever loses the words loses the file.'), current()?.drive ? h('p', { class: 'sg-warn', id: 'end-drive' }, 'This persona is kept in your Google Drive too, and Delete it here leaves it there. To delete it in both, use ', h('a', { href: `${HERE_LANG}/login/drive/` }, 'Delete it here and in Google Drive'), ' on its Google Drive page.') : ''))
+     box.querySelector('#end').focus()
+ }
+ 
+ async function take() {          // the file of #605 piece F (persona-save.mjs); saved, it is the badge Key holder (#843 B, the conductor)
+-    if (await (await import('./persona-save.mjs')).saveFile(box.querySelector('#take-file-status') ?? prog)) import('./badge-keep.js').then(m => m.earn('key-holder')).catch(() => {})
++    await (await import('./persona-save.mjs')).offer(box.querySelector('#take-file-status') ?? prog, () => import('./badge-keep.js').then(m => m.earn('key-holder')).catch(() => {}))          // the words first, then the file (#291)
+ }
+ 
+ /** #605 piece F: an identity from its file. Always a new identity, never merged; all or nothing, read back before it is said to be done. */
+diff --git a/website/assets/app/mykey.js b/website/assets/app/mykey.js
+index 5d2f6b1f4..e94fae94a 100644
+--- a/website/assets/app/mykey.js
++++ b/website/assets/app/mykey.js
+@@ -108,7 +108,7 @@ async function numberOf(send, k) {
+     }
+ 
+     /** Beside the warning: the way to keep a key of a persona, a link to "Take it with you" in the user area, which saves nothing here (security's words, #291). */
+-    const keepAsFile = () => h('p', { class: 'muted', id: 'keep-as-file' }, 'To keep this key when the browser is cleared, save this persona as a file:', ' ', h('a', { href: `${HERE_LANG}/login/`, id: 'to-take', onclick: () => { leaveNote('', 'take') } }, 'Take it with you →'), '. That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.')
++    const keepAsFile = () => h('p', { class: 'muted', id: 'keep-as-file' }, 'To keep this key when the browser is cleared, save this persona as a file:', ' ', h('a', { href: `${HERE_LANG}/login/`, id: 'to-take', onclick: () => { leaveNote('', 'take') } }, 'Take it with you →'), '. That file holds your private keys, encrypted with words that the page shows you once. Whoever loses the words loses this backup.')
+ 
+     /** The card of the swap, here too (#574 A1): the same key, with the name and a key that signs. It is made at a press, by swap.js. */
+     function cardPlace() {
+@@ -140,8 +140,8 @@ async function numberOf(send, k) {
+ 
+     /** After a first key, which starts the persona (#843 c): the file of the persona, offered where the backup of a key was, so that nobody loses that step (the conductor). */
+     function fileOffer() {
+-        const says = h('p', { class: 'progress', role: 'status', id: 'file-offer-says' }), save = button('', 'Save it as a file', async () => { save.disabled = true; if (await (await import('./persona-save.mjs')).saveFile(says)) saved(); save.disabled = false }, { id: 'save-persona-file' })
+-        return h('details', { class: 'under', id: 'file-offer' }, h('summary', {}, 'Save it as a file'), h('p', {}, 'Your key is kept in your persona. Saved as a file, it outlives this browser. Whoever has the file is you: keep it to yourself.'), h('p', { class: 'row-actions' }, save), says)
++        const says = h('p', { class: 'progress', role: 'status', id: 'file-offer-says' }), save = button('', 'Save it as a file', async () => { save.disabled = true; await (await import('./persona-save.mjs')).offer(says, () => saved()).catch(() => {}); save.disabled = false }, { id: 'save-persona-file' })          // the words first, then the file (#291)
++        return h('details', { class: 'under', id: 'file-offer' }, h('summary', {}, 'Save it as a file'), h('p', {}, 'Your key is kept in your persona. Saved as a file, encrypted with words that the page shows you, it outlives this browser. Whoever has the file and the words is you.'), h('p', { class: 'row-actions' }, save), says)
+     }
+     /** A backup, offered once after the key is made, as something small that one can leave (#605): it can be made only now, from this tab. */
+     function offerBackup(fingerprint) {
+diff --git a/website/assets/app/persona-save.mjs b/website/assets/app/persona-save.mjs
+index 312deaff4..2d48209ee 100644
+--- a/website/assets/app/persona-save.mjs
++++ b/website/assets/app/persona-save.mjs
+@@ -1,13 +1,35 @@
+ /* persona-save.mjs: the file of a persona (#605 piece F), saved by the person, with all its keys but a key from before that came in (#843 B: that one stays
+  * in this browser only, and the page says so). It is read back by its own reader before it is saved: a file that the reader would refuse is never saved,
+  * and an entry is left out only when the person says so. /login/ and Keys (after a first key, where the backup of a key was offered before) use it.
++ * Encrypted by default with eight words that the page makes and shows once (Issues__Send #291); a file without words only as a named choice, with its warning.
+  * Gives true when the file was saved: then the key would outlive this browser, and that is the badge "Key holder" (cl-1.send.conductor, 30 Dec 2026). */
+-import { status, saveAs, sure } from './ui.js'
++import { status, saveAs, sure, h, button } from './ui.js'
+ import { keysIn, contactsIn, tellParts } from './identity-store.mjs'
+ import { current, RING } from './accounts.mjs'
+ 
+-export async function saveFile(place) {
++/** The step before the file is saved: the words once, a press to say they were written down, then Save. done(true) after a save. place: the status line under it. */
++export async function offer(place, done = () => {}) {
++    const was = document.getElementById('file-step'); if (was) { was.querySelector('#wrote')?.focus(); return }
++    const send = await (await import('./api.js')).loadApi()
++    let words = send.friendly.randomWords(8).join(' ')
++    const wrote = h('input', { type: 'checkbox', id: 'wrote', onchange: () => { sealed.disabled = !wrote.checked } })
++    const end = ok => { if (!ok) return; words = null; step.remove(); done(true) }
++    const sealed = button('Save the encrypted file', async () => { sealed.disabled = true; const ok = await saveFile(place, { words }); sealed.disabled = !ok && !wrote.checked; end(ok) }, '', { id: 'save-sealed', disabled: true })
++    const open = button('Save it without words', async () => { open.disabled = true; const ok = await saveFile(place, { words: null }); open.disabled = false; end(ok) }, 'secondary', { id: 'save-open' })
++    const step = h('div', { id: 'file-step', class: 'file-step' },
++        h('p', { id: 'file-step-says' }, 'The file is encrypted with these eight words. Write them down now, or put them in a password manager: they are shown only once. Whoever loses the words loses this backup. Nobody can bring them back, not us either.'),
++        h('p', { class: 'words', id: 'file-words-shown', translate: 'no' }, words),
++        h('p', {}, wrote, ' ', h('label', { for: 'wrote' }, 'I wrote the eight words down')), h('p', { class: 'row-actions' }, sealed),
++        h('details', { class: 'under', id: 'file-open-choice' }, h('summary', {}, 'Save it without words instead'),
++            h('p', { class: 'sg-warn', id: 'file-open-says' }, 'A file without words is not encrypted. Whoever has it is you: it holds your private keys, so it can read what was sent to you and sign as you. Keep it like a password, and never send it to anyone.'), h('p', { class: 'row-actions' }, open)))
++    addEventListener('pagehide', () => { words = null }, { once: true })
++    place.before(step); wrote.focus()
++}
++
++/** words: the eight words, for a file encrypted with them; null, for the named choice of a file without words. */
++export async function saveFile(place, { words } = {}) {
+     try {
++        if (words === undefined) throw new Error('Choose: with words or without.')
+         const account = current(), [{ loadApi }, F] = await Promise.all([import('./api.js'), import('./identity-file.mjs')]), send = await loadApi()
+         let ring = { entries: [] }; try { ring = JSON.parse(account.storage.getItem(RING)) ?? ring } catch { /* nothing */ }
+         const keys = await keysIn(account.keys), file = await F.write({ send, account, keys, contacts: await contactsIn(account.keys).catch(() => []), ring })
+@@ -20,8 +42,9 @@ export async function saveFile(place) {
+                 file[e.at.list].splice(e.at.index, 1); text = await F.asText(file)
+             }
+         }
++        if (words) { text = await F.seal({ send, text, words }); await F.read({ send, text, words }) }          // read back as it will be read, before it is saved
+         saveAs(new TextEncoder().encode(text), `send-identity-${(account.name || 'identity').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'identity'}-${file.made.slice(0, 10)}.txt`, 'text/plain')          // no secret and no fingerprint in the name (security)
+-        status(place, 'Saved. Whoever has this file is you: keep it to yourself.', 'ok'); if (keys.some(k => k.before)) place.append(' ', 'Your key from before is not in it: it stays in this browser only.')          // #843 B: never in a file (security)
++        status(place, words ? 'Saved, encrypted with your eight words. Keep the words apart from the file: without them nobody can open it.' : 'Saved. Whoever has this file is you: keep it to yourself.', 'ok'); if (keys.some(k => k.before)) place.append(' ', 'Your key from before is not in it: it stays in this browser only.')          // #843 B: never in a file (security)
+         return true
+     } catch (e) { status(place, `It could not be saved: ${e.message}`, 'error'); return false }
+ }
+diff --git a/website/lang/pt/identity-risks.json b/website/lang/pt/identity-risks.json
+index 8948d48f0..bd9f2b7e0 100644
+--- a/website/lang/pt/identity-risks.json
++++ b/website/lang/pt/identity-risks.json
+@@ -1,20 +1,28 @@
+ {
+- ". That file holds your private keys and is not encrypted, so keep it like a password, and never send it to anyone.": ". Esse ficheiro tem as tuas chaves privadas e não está encriptado, por isso guarda-o como uma palavra-passe, e nunca o envies a ninguém.",
++ ". That file holds your private keys, encrypted with words that the page shows you once. Whoever loses the words loses this backup.": ". Esse ficheiro tem as tuas chaves privadas, encriptadas com palavras que a página te mostra uma vez. Quem perder as palavras perde esta cópia de segurança.",
++ "A file without words is not encrypted. Whoever has it is you: it holds your private keys, so it can read what was sent to you and sign as you. Keep it like a password, and never send it to anyone.": "Um ficheiro sem palavras não está encriptado. Quem o tiver passa por ti: tem as tuas chaves privadas, por isso consegue ler o que te enviaram e assinar como tu. Guarda-o como uma palavra-passe, e nunca o envies a ninguém.",
++ "Choose: with words or without.": "Escolhe: com palavras ou sem.",
+  "Clearing this browser loses it, for good.": "Limpar este navegador perde-a, para sempre.",
+  "Clearing this browser, or closing a private window, loses this key and everything that was encrypted for it, for good. Nobody can bring it back, not us either.": "Limpar este navegador, ou fechar uma janela privada, perde esta chave e tudo o que foi encriptado para ela, para sempre. Ninguém a consegue recuperar, nem nós.",
+  "Code that attacks this site, or a bad browser extension, could act as you, and copy your key.": "Um código que ataque este site, ou uma extensão má do navegador, podia agir como tu e copiar a tua chave.",
+  "From before, in this browser only. It is not in the file of your persona, nor in Google Drive.": "De antes, só neste navegador. Não está no ficheiro da tua persona, nem no Google Drive.",
++ "I wrote the eight words down": "Escrevi as oito palavras",
+  "If this key is ever copied, nothing can switch it off: tell your contacts, and make a new persona.": "Se esta chave alguma vez for copiada, nada a consegue desligar: avisa os teus contactos e cria uma nova persona.",
+  "Keep this name": "Guardar este nome",
+  "Kept in your Google Drive, Google can read it, and so can our other sites that share this sign-in.": "Guardada no teu Google Drive, a Google consegue lê-la, e também os nossos outros sites que partilham esta entrada.",
+  "Kept in your Google Drive, when that comes, Google can read it.": "Guardada no teu Google Drive, quando isso chegar, a Google consegue lê-la.",
++ "Save it without words": "Guardar sem palavras",
++ "Save it without words instead": "Guardar antes sem palavras",
++ "Save the encrypted file": "Guardar o ficheiro encriptado",
++ "Saved, encrypted with your eight words. Keep the words apart from the file: without them nobody can open it.": "Guardado, encriptado com as tuas oito palavras. Guarda as palavras longe do ficheiro: sem elas ninguém o consegue abrir.",
+  "Signing out keeps your persona in this browser, so delete it if others use this browser.": "Sair deixa a tua persona neste navegador, por isso apaga-a se outras pessoas usarem este navegador.",
+  "Take it with you →": "Levar comigo →",
++ "The file is encrypted with these eight words. Write them down now, or put them in a password manager: they are shown only once. Whoever loses the words loses this backup. Nobody can bring them back, not us either.": "O ficheiro é encriptado com estas oito palavras. Escreve-as agora, ou põe-nas num gestor de palavras-passe: só aparecem uma vez. Quem perder as palavras perde esta cópia de segurança. Ninguém as consegue trazer de volta, nem nós.",
+  "These contacts came into your persona with your key:": "Estes contactos entraram na tua persona com a tua chave:",
+  "This contact came into your persona with your key:": "Este contacto entrou na tua persona com a tua chave:",
+  "This is you, here": "Isto és tu, aqui",
+  "To keep this key when the browser is cleared, save this persona as a file:": "Para manteres esta chave se o navegador for limpo, guarda esta persona num ficheiro:",
+  "You need no account. Nothing is kept yet: when you keep it, a key of your own is made here, and it stays in this browser.": "Não precisas de conta. Ainda nada está guardado: quando o guardares, é feita aqui uma chave tua, e fica neste navegador.",
+  "Your key is kept in this browser in a form that can be copied out, so that your persona can move to another browser as a file. Whoever has such a file is you: they can read what was sent to you and sign as you.": "A tua chave está guardada neste navegador numa forma que pode ser copiada para fora, para que a tua persona possa mudar para outro navegador num ficheiro. Quem tiver um ficheiro desses passa por ti: consegue ler o que te foi enviado e assinar como tu.",
+- "Your key is kept in your persona. Saved as a file, it outlives this browser. Whoever has the file is you: keep it to yourself.": "A tua chave está guardada na tua persona. Guardada num ficheiro, sobrevive a este navegador. Quem tiver o ficheiro és tu: guarda-o só para ti."
++ "Your key is kept in your persona. Saved as a file, encrypted with words that the page shows you, it outlives this browser. Whoever has the file and the words is you.": "A tua chave está guardada na tua persona. Guardada num ficheiro, encriptado com palavras que a página te mostra, sobrevive a este navegador. Quem tiver o ficheiro e as palavras passa por ti."
+ }
+diff --git a/website/lang/pt/login-area.json b/website/lang/pt/login-area.json
+index 6d13000af..05ad538a0 100644
+--- a/website/lang/pt/login-area.json
++++ b/website/lang/pt/login-area.json
+@@ -39,7 +39,6 @@
+  "This browser may clear it by itself when it runs short of space.": "Este navegador pode limpá-la sozinho quando tiver pouco espaço.",
+  "This browser said no, or did not answer. It decides by itself, often by how much this site is used.": "Este navegador disse que não, ou não respondeu. Decide sozinho, muitas vezes conforme o uso que se dá a este site.",
+  "This browser said yes: it keeps your persona until you clear it.": "Este navegador disse que sim: guarda a tua persona até a limpares.",
+- "This file is not encrypted. Whoever has it is you, with your contacts and any access keys kept here. Keep it like a house key, and delete it when the move is done.": "Este ficheiro não está encriptado. Quem o tiver passa por ti, com os teus contactos e as chaves de acesso guardadas aqui. Guarda-o como a chave de casa, e apaga-o quando a mudança estiver feita.",
+  "To anybody, encrypted in this browser": "Para qualquer pessoa, encriptado neste navegador",
+  "What you can do now": "O que podes fazer agora",
+  "What you have": "O que tens",
+diff --git a/website/lang/pt/login-end.json b/website/lang/pt/login-end.json
+index 01dd3ea5c..64fc83576 100644
+--- a/website/lang/pt/login-end.json
++++ b/website/lang/pt/login-end.json
+@@ -20,7 +20,6 @@
+  "Something in this file points at a server that Send does not use.": "Há neste ficheiro alguma coisa que aponta para um servidor que o Send não usa.",
+  "Something in this file points at a server that Send does not use. It is {}. Leave it out of the file, and save the rest?": "Há neste ficheiro alguma coisa que aponta para um servidor que o Send não usa. É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
+  "Something in this file points at a server that Send does not use. Nothing was kept.": "Há neste ficheiro alguma coisa que aponta para um servidor que o Send não usa. Nada ficou guardado.",
+- "Take it with you saves one file that is not encrypted.": "Levar comigo guarda um só ficheiro, que não está encriptado.",
+  "The card of a contact in this file does not verify.": "O cartão de um contacto deste ficheiro não passa na verificação.",
+  "The card of a contact in this file does not verify. It is {}. Leave it out of the file, and save the rest?": "O cartão de um contacto deste ficheiro não passa na verificação. É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
+  "The card of a contact in this file does not verify. Nothing was kept.": "O cartão de um contacto deste ficheiro não passa na verificação. Nada ficou guardado.",
+@@ -43,7 +42,6 @@
+  "Type a name.": "Escreve um nome.",
+  "What is in your persona goes: the list of what you sent in it and the keys to open those files, and its contacts.": "O que está na tua persona desaparece: a lista do que enviaste nela e as chaves para abrir esses ficheiros, e os contactos dela.",
+  "What it cannot do: the files themselves still open for whoever has their picture, until they end. To stop one for everybody, do it first in What you sent.": "O que isto não consegue fazer: os ficheiros continuam a abrir para quem tiver a imagem deles, até acabarem. Para parares um para toda a gente, faz isso primeiro em O que enviaste.",
+- "Whoever has it is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Keep it to yourself.": "Quem o tiver passa por ti: tem as tuas chaves, os teus contactos, as chaves de acesso e o que enviaste, por isso consegue ler o que te foi enviado, assinar como tu, e parar o que enviaste. Guarda-o só para ti.",
+  "cannot go into the file.": "não pode ir no ficheiro.",
+  "is here, from its file:": "está aqui, vinda do seu ficheiro:",
+  "is here, from your Google Drive:": "está aqui, vinda do teu Google Drive:",
+diff --git a/website/lang/pt/login-first.json b/website/lang/pt/login-first.json
+index 23e21ac34..eccc3ef88 100644
+--- a/website/lang/pt/login-first.json
++++ b/website/lang/pt/login-first.json
+@@ -16,13 +16,16 @@
+  "Start with a new one": "Começar com uma nova",
+  "Start without it": "Começar sem ele",
+  "Start without them": "Começar sem eles",
++ "Take it with you saves one file, encrypted with words that the page shows you once.": "Levar comigo guarda um só ficheiro, encriptado com palavras que a página te mostra uma vez.",
+  "The contact in this browser comes with you. Did you not keep it? Start without it: nothing is deleted.": "O contacto que está neste navegador vem contigo. Não foste tu que o guardaste? Começa sem ele: nada é apagado.",
+  "The file has your keys in it, and it is not encrypted: Google can read it, and so can whoever gets into your Google account, and our other sites that share this sign-in.": "O ficheiro tem as tuas chaves e não está encriptado: a Google consegue lê-lo, e também quem entrar na tua conta Google, e os nossos outros sites que partilham esta entrada.",
++ "The file is encrypted with words that this page shows you once, when you save it. Whoever has the file and the words is you, with your contacts and any access keys kept here. Delete the file when the move is done.": "O ficheiro é encriptado com palavras que esta página te mostra uma vez, quando o guardas. Quem tiver o ficheiro e as palavras passa por ti, com os teus contactos e as chaves de acesso guardadas aqui. Apaga o ficheiro quando a mudança estiver feita.",
+  "The {} contacts in this browser come with you. Did you not keep them? Start without them: nothing is deleted.": "Os {} contactos que estão neste navegador vêm contigo. Não foste tu que os guardaste? Começa sem eles: nada é apagado.",
+  "This browser has keys and contacts from before. If they are yours, one press brings them into your persona. If not, start with a new one: it deletes nothing.": "Este navegador tem chaves e contactos de antes. Se são teus, carrega uma vez e passam para a tua persona. Se não são, começa com uma nova: não apaga nada.",
+  "This browser still has keys and contacts from before.": "Este navegador ainda tem chaves e contactos de antes.",
+  "Welcome back": "Bem-vindo de volta",
+  "Where is it kept?": "Onde está guardada?",
++ "Whoever has the file and the words is you: it holds your keys, your contacts, any access keys and what you sent, so it can read what was sent to you, sign as you, and stop what you sent. Whoever loses the words loses the file.": "Quem tiver o ficheiro e as palavras passa por ti: tem as tuas chaves, os teus contactos, as chaves de acesso e o que enviaste, por isso consegue ler o que te enviaram, assinar como tu, e parar o que enviaste. Quem perder as palavras perde o ficheiro.",
+  "Whoever has the file of your persona is you: they can read what was sent to you and sign as you.": "Quem tiver o ficheiro da tua persona é tu: pode ler o que te enviaram e assinar por ti.",
+  "You can take it with you as a file, at any time.": "Podes levá-la contigo num ficheiro, quando quiseres.",
+  "You give it to somebody, and they can write to you alone. It is made when you keep this.": "Dás a chave a alguém, e essa pessoa pode escrever só para ti. É feita quando guardares isto.",
+diff --git a/website/lang/pt/use-agents.json b/website/lang/pt/use-agents.json
+index 8fc72513c..a219a066c 100644
+--- a/website/lang/pt/use-agents.json
++++ b/website/lang/pt/use-agents.json
+@@ -1,6 +1,9 @@
+ {
+  ", and wait until the value of": ", e espera até o valor de",
+- ". The browser downloads the file of the persona, with your key in it. It is not encrypted: keep it where you keep secrets.": ". O navegador descarrega o ficheiro da persona, com a tua chave. Não está encriptado: guarda-o onde guardas segredos.",
++ ", once: keep them where you keep secrets, apart from the file. Tick": ", uma só vez: guarda-as onde guardas segredos, longe do ficheiro. Marca",
++ ", then press": ", e depois carrega em",
++ ". The browser downloads the file of the persona, with your key in it, encrypted with those words.": ". O navegador descarrega o ficheiro da persona, com a tua chave, encriptado com essas palavras.",
++ ". The page shows eight words in": ". A página mostra oito palavras em",
+  "A drawing: a small robot and a secret that is now the picture with the planet Saturn, with a closed lock.": "Um desenho: um pequeno robô e um segredo que agora é a imagem com o planeta Saturno, com um cadeado fechado.",
+  "A drawing: a small robot with a key, and a log that says opened.": "Um desenho: um pequeno robô com uma chave, e um registo que diz opened (aberto).",
+  "A drawing: one small robot gives an open lock to another.": "Um desenho: um pequeno robô dá um cadeado aberto a outro.",
+diff --git a/website/parts/agent-steps.md b/website/parts/agent-steps.md
+index 4baeb5b0e..54d2693f9 100644
+--- a/website/parts/agent-steps.md
++++ b/website/parts/agent-steps.md
+@@ -19,7 +19,7 @@ The public key, the picture and the encrypted text may be in a log. The first ca
+ 
+ 1. Open the page `https://send.sgit.ai/use-cases/ask-for-a-secret/`. Is `#receive-key` there already? Then you have a key: go on with step 4.
+ 2. Press `#make-key`, and wait until `#file-offer` is there. The key is kept in this browser now, in a persona that this press started.
+-3. Press `#file-offer summary`, then `#save-persona-file`. The browser downloads the file of the persona, with your key in it. It is not encrypted: keep it where you keep secrets.
++3. Press `#file-offer summary`, then `#save-persona-file`. The page shows eight words in `#file-words-shown`, once: keep them where you keep secrets, apart from the file. Tick `#wrote`, then press `#save-sealed`. The browser downloads the file of the persona, with your key in it, encrypted with those words.
+ 4. Wait for `#receive-key`. Its text is your public key: it starts with `to.` and is one long line. It is in a part of the page that is closed, so read its `textContent`. Give it to the sender, and say what `#my-key .compare` shows. The same key as a picture: press `#save-public-picture`.
+ 
+ ### The sender: encrypt the secret
