@@ -1,0 +1,121 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 6988877df9..389a2aecfe 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -81,6 +81,7 @@
+   {"file": "viewers", "part": "table", "seconds": 5, "about": "a CSV or TSV file as a table (Issues__Send #467, step 4)"},
+   {"file": "viewers", "part": "markdown", "seconds": 4, "about": "a Markdown file as a page, built from elements (Issues__Send #467)"},
+   {"file": "viewers", "part": "looks", "seconds": 74},
++  {"file": "file_changed", "part": "all", "seconds": 30, "about": "A file that was saved again or moved after it was chosen: said in our words, and it can be chosen again (Issues__Send #749)"},
+   {"file": "file", "part": "look", "seconds": 20, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
+   {"file": "file", "part": "going", "seconds": 34},
+   {"file": "file", "part": "ways", "seconds": 29},
+diff --git a/tests/test_file_changed.mjs b/tests/test_file_changed.mjs
+new file mode 100644
+index 0000000000..d38e20c10c
+--- /dev/null
++++ b/tests/test_file_changed.mjs
+@@ -0,0 +1,24 @@
++/* test_file_changed.mjs: somebody chooses a file, saves it again, and then sends it (Issues__Send #749). The browser does not read it any more. The page says what to do, and choosing the same file once more works.
++ *   node --test tests/test_file_changed.mjs          the settings are those of browser.mjs */
++import { test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import path from 'node:path'
++import { WAIT, start, end, visitor, go, toSend } from './browser.mjs'
++import { pt } from './lang.mjs'
++
++const SAYS = 'This file was changed or moved after you chose it. Choose it once more.'
++let dir; before(async () => { await start(); dir = await mkdtemp(path.join(tmpdir(), 'changed-')) }); after(async () => { await rm(dir, { recursive: true }); await end() })
++const told = (p, words) => p.waitForFunction(w => document.querySelector('#progress')?.innerText.startsWith(w), words, { timeout: WAIT })
++const choose = async (p, f, via) => { await p.setInputFiles('#file', f); await p.waitForTimeout(1200); await p.evaluate(v => { document.querySelector('#more').open = true; document.querySelector(`input[name=via][value=${v}]`).click() }, via); await p.waitForTimeout(800) }
++
++for (const [name, at, via, more, words] of [['in a picture', '/send/', 'picture', {}, () => SAYS], ['by a link', '/send/', 'transfer', { token: true }, () => SAYS], ['in Portuguese', '/pt/send/', 'picture', {}, () => pt(SAYS)]]) test(`saved again before it goes, ${name}: said in our words, and the same file goes when it is chosen again`, async () => {
++    const f = path.join(dir, `plan-${via}.txt`), v = await visitor(more), p = v.page; await writeFile(f, 'one'); await toSend(p); if (at !== '/send/') { await go(p, at); await p.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }) } await choose(p, f, via); await writeFile(f, 'two is longer'); await p.click('#go'); await told(p, words())
++    assert.doesNotMatch(await p.innerText('#progress'), /permission|reference/); assert.equal(await p.inputValue('#file'), '', 'else the browser gives the old file once more'); await choose(p, f, via); await p.click('#go'); await p.waitForSelector('#file-picture, #file-card', { timeout: WAIT }); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('moved away: the same sentence', async () => { const f = path.join(dir, 'moved.txt'), v = await visitor(), p = v.page; await writeFile(f, 'one'); await toSend(p); await choose(p, f, 'picture'); await rename(f, f + '.old'); await p.click('#go'); await told(p, SAYS); await v.context.close() })
++test('into a vault', async () => {
++    const f = path.join(dir, 'vault.txt'), v = await visitor({ token: true }), p = v.page; await writeFile(f, 'one'); await go(p, '/vaults/'); await p.fill('#new-name', 'Made up'); await p.click('#create'); await p.waitForSelector('#add-files', { state: 'attached', timeout: WAIT }); await p.setInputFiles('#add-files', f); await writeFile(f, 'two is longer'); await p.click('#add'); await told(p, SAYS); assert.equal(await p.inputValue('#add-files'), '')
++    await p.setInputFiles('#add-files', f); await p.click('#add'); await p.waitForFunction(() => document.querySelector('#files')?.textContent.includes('vault.txt'), null, { timeout: WAIT }); await v.context.close()
++})
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 526e97c256..06f1948a5e 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -10,7 +10,7 @@
+  *   data-decided="what who to"     which of these choices this job has made: site.css hides them
+  * One picture is looked at beside that, in this browser: it may hold a secret for this person, see picture.js. */
+ import { loadApi, settings, openUrl, canBeKey, keyWorks, freeKey, accountNow } from './api.js'
+-import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
++import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, fileGone, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
+ import { tooLarge, writeAll } from './size.js'
+ import { wire, orStop } from './wire.js'
+ import { isPicture, glance, ask, about, passOn } from './picture.js'
+@@ -514,7 +514,7 @@ el.form.addEventListener('submit', async e => {
+         if (!job.what) noteIt(secret, how)                       // a page for one job keeps no badges
+     } catch (err) {
+         const ours = what() === 'file' && !google.radio.checked        // Google has words of its own
+-        tell(null, view?.signal.aborted ? 'stopped' : 'failed')
++        tell(null, view?.signal.aborted ? 'stopped' : 'failed'); if (fileGone(err)) $('#file').value = ''          // else choosing the same file again is no change for the browser, and it gives the old one
+         if (view?.signal.aborted) status(el.prog, err.why === 'stopped' ? err.message : 'Stopped. Nothing was sent.')          // Cancel. The file is still chosen
+         else if (usedFree && err.code === 'EAUTH') {
+             status(el.prog, '', 'error'); el.prog.append(...noneLeft(begun ? 'The sending was not finished, so there is no link. ' : 'Nothing was sent. '))
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index 48231ae8b7..fd31fab802 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -63,14 +63,17 @@ const SENTENCE = {
+     EEDGE: 'We got no answer from the server, but from something in front of it. Try again in a minute.',
+     EFORBIDDEN: 'The server did not allow this.',
+     EHTTP: 'The server could not do this. Try again in a minute.',
++    EFILE: 'This file was changed or moved after you chose it. Choose it once more.',
+     ENOVAULT: 'We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again.',
+ }
+ /** No answer has another wording in each of three browsers, and the vault library passes it on as it is. */
+ const NO_ANSWER = /failed to fetch|networkerror|load failed/i
+ /** A vault key or read key whose vault the server does not have: the vault library says only "Vault not found: HEAD ref missing", with no code. The plain words go first, its own words nowhere (a usability round on /vaults/). */
+ const NO_VAULT = /^Vault not found\b/
++/** A file that was saved again, moved or renamed after it was chosen: the browser does not read it any more, and says so in English words of its own, another wording in each browser (Issues__Send #749). */
++export const fileGone = e => e?.name === 'NotReadableError' || e?.name === 'NotFoundError' && /file/i.test(e.message)
+ /** The code of an error. A key that no header can carry never leaves the browser, so that is about the key and not about the connection. */
+-const codeOf = e => e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
++const codeOf = e => fileGone(e) ? 'EFILE' : e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
+ const sentenceOf = e => SENTENCE[codeOf(e)] || e?.message || String(e)
+ const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (codeOf(e) === 'EHTTP' && e.status ? ` ${e.status}` : '')
+ 
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index 3d9b7667c9..fe39875c89 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -2,7 +2,7 @@
+  * share it with its read key as a link and a QR code. The vault key never leaves the keyring; the read key is the
+  * one that may be shared. Publishing uses compare-and-swap, so two devices never overwrite each other. */
+ import { loadApi, settings, openUrl } from './api.js'
+-import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, qrOf } from './ui.js'
++import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, fileGone, qrOf } from './ui.js'
+ import { vaultRows } from './vault-list.mjs'
+ import { tooLarge, writeAll } from './size.js'
+ 
+@@ -86,7 +86,7 @@ async function open(entry, keep = '') {
+                 status(el.prog, 'Publishing with compare-and-swap…')
+                 const p = await send.vault.publish(v)
+                 open(entry, `Committed ${w.added} new and ${w.updated} updated file(s)${p.merged ? ', merged with another device\'s commits' : ''}.`)
+-            } catch (err) { failed(el.prog, err); add.disabled = false }
++            } catch (err) { failed(el.prog, err); if (fileGone(err)) picker.value = ''; add.disabled = false }
+         }
+     } catch (err) { failed(el.prog, err) }
+ }
+diff --git a/website/lang/pt/every-persona.json b/website/lang/pt/every-persona.json
+index 8e8e327638..a10c4e3125 100644
+--- a/website/lang/pt/every-persona.json
++++ b/website/lang/pt/every-persona.json
+@@ -65,6 +65,7 @@
+  "Their words": "As palavras dessa pessoa",
+  "There is no persona to take the key in.": "Não há persona para receber a chave.",
+  "They can read it too.": "Também conseguem lê-lo.",
++ "This file was changed or moved after you chose it. Choose it once more.": "Este ficheiro foi alterado ou mudou de sítio depois de o escolheres. Escolhe-o outra vez.",
+  "This is my message: move it": "É a minha mensagem: passá-la para lá",
+  "This makes a new persona, kept in your Google Drive. If one is there already, you choose.": "Isto faz uma persona nova, guardada no teu Google Drive. Se já lá está uma, escolhes tu.",
+  "This site counts page views, six steps, the files chosen and sent, and when its own code does not load, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas, seis passos, os ficheiros escolhidos e enviados e quando o seu próprio código não carrega, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
