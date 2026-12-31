@@ -5,6 +5,8 @@
 > **[Comment on issue #228](https://github.com/SovereignWebsite/Issues__Send/issues/228)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-228/)
 <!-- /nav -->
 
+> **For [#1045](https://github.com/SovereignWebsite/Issues__Send/issues/1045) (review a workflow on the site, 31 Dec 2026):** this is its last piece, for people who use Send: after the review works for Dinis, and after security and the words on /about/privacy/.
+
 > **For Dinis, by voice:** When a message from the page has your signature, may agents act on it as your word? The proposal is under "To decide".
 
 Part of [send-521](../send-521/README.md), the admin section.
