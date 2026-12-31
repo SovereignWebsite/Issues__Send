@@ -72,4 +72,4 @@ Drawn (only in this mock-up):
 Considered and not done: preselecting nothing in "Who is it for?". The issue asks for two presses and "a link for anybody" first, so it stays preselected and the press itself now names who can open it.
 
 
-Cost: helper runs 6 (one to build, three changes, of which each followed a made-up person; about 600,000 tokens in all). CI minutes: the weigh check only.
+Cost: helper runs 7 (one to build, three made-up people, three rounds of changes; 643,500 tokens in all). CI minutes: the weigh check only.
