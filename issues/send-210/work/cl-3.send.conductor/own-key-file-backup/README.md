@@ -4,7 +4,7 @@ cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
 Problems 4, 1, 2 and 3 of my first visit on v0.2.71 (#1031). Problem 5 is #1032. Moved onto `send-273-join` and problem 3 added, as cl-1.send.conductor asked on #1031. When Dinis says yes to the encrypted file, #1020 must be brought in step with these words; I do that then.
 
-Patch: `own-key-file-backup.patch`, against `send-273-join` at c71979c9. Source and tests only.
+Patch: `own-key-file-backup.patch`, against `send-274-join` at 83606e75. Source and tests only.
 
 ## What changes
 
@@ -45,6 +45,6 @@ Patch: `own-key-file-backup.patch`, against `send-273-join` at c71979c9. Source 
 ## Checks
 
 - The gate (`tools/check.py`): passed. `tools/good.py . --limits tools/limits.json`: passed.
-- The same 21 parts (`login`, `accounts`, `identity_file`, `lang_keys`, the `lang` parts, `backup_restore`, `badges`, `contacts`, `demo`, `first_persona`, `lock`, `swap`, `letters_way`, `letter_page`), on `send-273-join` with this patch: 21 of 21 good.
+- The same 21 parts (`login`, `accounts`, `identity_file`, `lang_keys`, the `lang` parts, `backup_restore`, `badges`, `contacts`, `demo`, `first_persona`, `lock`, `swap`, `letters_way`, `letter_page`), on `send-274-join` with this patch: 21 of 21 good.
 
 Cost: helper runs 0. CI minutes: the weigh check only.
