@@ -5,6 +5,8 @@
 > **[Comment on issue #279](https://github.com/SovereignWebsite/Issues__Send/issues/279)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-279/)
 <!-- /nav -->
 
+> **Paused by Dinis, 31 December 2026.**
+
 Part of [send-221](../send-221/). It is the first step before [send-82](../send-82/), where people start with free credit.
 
 **In one line:** today you can open a file, and send a secret, with no access key. To send a file you have to write to us and wait for a key. Somebody who only wants to try Send stops there.
