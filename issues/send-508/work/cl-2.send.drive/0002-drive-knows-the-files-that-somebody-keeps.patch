@@ -1,0 +1,332 @@
+From 31a59a02fc4aa0bfd3967ed9250d614198b97aeb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:21:46 +0000
+Subject: [PATCH] /drive/ knows the files that somebody keeps with Send
+ (Issues__Send #508)
+
+A file with the mark send-kept (place-drive.mjs) was called one of another site of ours, and in the bin
+its bytes were read as a text. Now it is a kind of its own, always taken as encrypted. The sums of
+/sent/used/ count it with what Send made.
+
+Agent: cl-2.send.drive@dinis
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBrEcvvy7LQYZrpnKH
+---
+ tests/test_drive_list.mjs         |  4 ++++
+ tests/test_drive_page.mjs         |  8 ++++++++
+ tests/test_place_drive.mjs        |  2 ++
+ tests/test_used.mjs               |  2 +-
+ website/assets/app/drive-check.js |  3 ++-
+ website/assets/app/drive-list.mjs | 10 ++++++----
+ website/assets/app/drive-page.js  | 14 +++++++++-----
+ website/assets/app/drive-view.mjs | 13 +++++++------
+ website/assets/app/used-sum.mjs   |  6 +++---
+ website/lang/pt/drive-page.json   |  5 +++++
+ 10 files changed, 47 insertions(+), 20 deletions(-)
+
+diff --git a/tests/test_drive_list.mjs b/tests/test_drive_list.mjs
+index c7c27af8..0756058b 100644
+--- a/tests/test_drive_list.mjs
++++ b/tests/test_drive_list.mjs
+@@ -33,6 +33,7 @@ describe('drive_list: the files of one Google Drive (#657)', { concurrency: 4, s
+         const file = (n, more) => ({ id: id(n), name: 'Send, encrypted file, 2026-12-11', createdTime: '2026-12-11T10:00:00.000Z', shared: true, ...more })
+         const { ours, others, identities, missing } = join([file(1), file(2, { appProperties: { kind: 'send-file' } }), file(3), file(4, { name: 'other.json' }), file(5, { appProperties: { kind: 'send-identity' } }), file(6, { appProperties: { kind: 'something' } })], [entry(1, 'a.txt'), entry(9, 'b.txt'), { ...entry(4, 'not in Drive'), where: undefined }])
+         assert.deepEqual(ours.map(x => [x.file.id, realName(x), x.sure]), [[id(1), 'a.txt', true], [id(2), null, true], [id(3), null, false]]); assert.deepEqual(others.map(f => f.id), [id(4), id(6)], 'a file with the mark of another site is not ours, whatever its name'); assert.equal(identities, 1); assert.deepEqual(missing.map(e => e.fileId), [id(9)])
++        const more = join([file(1), file(2, { appProperties: { kind: 'send-kept' } })], []); assert.deepEqual([more.kept.map(f => f.id), more.ours.map(x => x.file.id), more.others], [[id(2)], [id(1)], []], 'a file that somebody keeps (#508) was not sent, and is not of another site')
+         const x = { file: file(1), entry: entry(1, 'a') }; assert.equal(canOpen(x), true)
+         for (const no of [{ entry: null }, { file: file(1, { shared: false }) }, { entry: entry(1, 'a', { revoked: 'x' }) }, { entry: entry(1, 'a', { value: `g.${id(1)}/p.${KEY}` }) }, { entry: entry(1, 'a', { value: `g.${id(2)}/${KEY}` }) }]) assert.equal(canOpen({ ...x, ...no }), false, JSON.stringify(no))
+         const odd = '.'.repeat(33); assert.equal(canOpen({ file: file(1, { id: odd }), entry: entry(1, 'a') }), false, 'an id is text, and no pattern: dots do not stand for any letter'); assert.equal(canOpen({ file: file(1, { id: '(' }), entry: entry(1, 'a') }), false)
+@@ -47,6 +48,9 @@ describe('drive_list: the files of one Google Drive (#657)', { concurrency: 4, s
+         assert.deepEqual([...new Set(g.log.filter(r => r.url.startsWith('/drive') || r.url.startsWith('/upload')).filter(r => r.method !== 'OPTIONS').map(r => r.method))], ['GET']); assert.equal(g.log.filter(r => r.method === 'GET' && r.url.startsWith('/drive/files')).length, 1, 'one request for the whole list')
+         for (const secret of [KEY, 'tulips', 'rowing']) for (const s of [...v.sent, ...g.log.map(r => r.url + r.body)]) assert.ok(!s.includes(secret), secret); assert.deepEqual(v.faults, [])
+     })
++    test('files that somebody keeps are named apart, and not as files of another site (#508)', async () => {
++        const g = await full(); put(g, 9, 'Send, encrypted file, 2026-12-15', { kind: 'send-kept', day: 15, shared: false }); const { page } = await visit(g); await says(page, /^4 files that Send made/); assert.match(await page.textContent('#trial-kept'), /Kept with Send: 1/); assert.match(await page.textContent('#trial-others'), /Not made by Send: 1/)
++    })
+     test('more than one page of Google: all of them are listed, and the number is true', async () => {
+         const g = await pretend({ page: 40 }, { origin, cleanup }); for (let n = 1; n <= 130; n++) put(g, n, 'Send, encrypted file, 2026-12-10', { kind: 'send-file' })
+         const { page } = await visit(g, { ring: null }); await says(page, /^130 files that Send made/); assert.equal(await page.locator('#trial-ours > li').count(), 130)
+diff --git a/tests/test_drive_page.mjs b/tests/test_drive_page.mjs
+index dfcef45d..0692917c 100644
+--- a/tests/test_drive_page.mjs
++++ b/tests/test_drive_page.mjs
+@@ -60,6 +60,14 @@ describe('drive: what is in your Google Drive', { concurrency: 3, skip: parts('a
+         v.accept = false; await page.click('#dv-away'); assert.match(v.asked, /Another site of ours made it, and may need it/); assert.equal(g.files.get(id(5)).trashed, false, 'no is no'); v.accept = true; await page.click('#dv-away'); await says(page, '#dv-says', /in the bin of your Google Drive/); assert.equal(g.files.get(id(5)).trashed, true)
+         await page.click('[data-kind=bin]'); await one(page, 5); await page.click('#dv-away'); await says(page, '#dv-says', /back in your Google Drive/); assert.equal(g.files.get(id(5)).trashed, false); assert.equal(g.deleted, 0); assert.deepEqual(v.faults, []); await v.context.close()
+     })
++    test('a file that somebody keeps with Send (#508): it is of Send, and not of another site; it is never read as a text, also in the bin; and into the bin and back, after a question that says what it is', async () => {
++        const kept = { appProperties: { kind: 'send-kept', v: '1' }, data: Buffer.from('MADE-UP-TEXT, that nobody should see as one') }, { g, v, page } = await visit({ files: [file(2), file(5, kept), file(7, { ...kept, trashed: true })] }); await signIn(page)
++        assert.deepEqual(await page.$$eval('#dv-kinds button', l => l.map(b => b.dataset.kind)), ['all', 'file', 'kept', 'bin']); assert.match(await page.innerText('[data-kind=kept]'), /Kept with Send\s+1 · 43 B/); await page.click('[data-kind=kept]'); assert.deepEqual(await names(page), ['A file that you keep']); await one(page, 5)
++        assert.match(await page.innerText('#dv-side'), /You keep it with Send, encrypted\. Google has neither its name nor its key\./); assert.doesNotMatch(await page.innerText('#dv-list') + await page.innerText('#dv-side'), /another site of ours/i); assert.match(await inside(page), /This is what Google has: encrypted[\s\S]*4d 41 44 45/); assert.equal(g.log.at(-1).headers.range, 'bytes=0-255'); assert.equal(await page.locator('#dv-text, #dv-open').count(), 0); await look(page, 'drive-kept')
++        v.accept = false; await page.click('#dv-away'); assert.match(v.asked, /You keep it with Send, and this page does not know its name[\s\S]*30 days/); assert.equal(g.files.get(id(5)).trashed, false, 'no is no'); v.accept = true; await page.click('#dv-away'); await says(page, '#dv-says', /in the bin of your Google Drive/); assert.equal(g.files.get(id(5)).trashed, true)
++        await page.click('[data-kind=bin]'); assert.deepEqual(await names(page), ['An encrypted file', 'An encrypted file']); await one(page, 7); assert.match(await inside(page), /This is what Google has: encrypted/); assert.equal(await page.locator('#dv-text').count(), 0); await page.click('#dv-away'); await says(page, '#dv-says', /back in your Google Drive/); assert.equal(g.files.get(id(7)).trashed, false); assert.equal(g.deleted, 0)
++        for (const s of v.sent) assert.ok(!s.includes('MADE-UP-TEXT')); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('a file of Send: stopped for everybody first, then in the bin with its preview, and What you sent knows it', async () => {
+         const { g, v, page } = await visit(); await signIn(page); await one(page, 1); await page.click('#dv-away'); assert.match(v.asked, /Stop "made-up tulips\.pdf" for everybody/); await says(page, '#dv-says', /It is stopped/); const f = g.files.get(id(1)); assert.deepEqual([f.trashed, f.permissions.filter(p => p.type === 'anyone').length, g.files.get(id(3)).trashed], [true, 0, true])
+         assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.keyring.v1')).entries[0].revoked)); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/tests/test_place_drive.mjs b/tests/test_place_drive.mjs
+index 9cea6a5f..f6abb24b 100644
+--- a/tests/test_place_drive.mjs
++++ b/tests/test_place_drive.mjs
+@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
+ import { pretend } from './pretend-google.mjs'
+ import { parts } from './stop.mjs'
+ import { start, end, visitor, origin, says, WAIT } from './browser.mjs'
++import { join } from '../website/assets/app/drive-list.mjs'
+ 
+ const cleanup = []; before(start); after(async () => { for (const f of cleanup) f(); await end() })
+ /** Two devices of one person: each a browser of its own, signed in to the same pretend Google. In the page: P the place, S(text) sealed bytes, T(blob) their text, tried(f) what came out, or the code of the fault. */
+@@ -27,6 +28,7 @@ describe('Google Drive as a place for files (508)', { concurrency: 3, skip: part
+         const { g, page, close } = await devices(), r = await page.evaluate(async () => { const steps = [], a = await P.write(S('one'), { progress: (n, all) => steps.push([n, all]) }), b = await P.write(S('two'), { from: a.id }); return { a, b, text: [await T(await P.read(a.id)), await T(await P.read(b.id))], list: await all(), last: steps.at(-1), can: P.can(), room: await P.room() } })
+         assert.deepEqual(r.text, ['one', 'two']); assert.equal(r.b.from, r.a.id); assert.equal(r.a.size, 10); assert.deepEqual(r.last, [10, 10]); assert.deepEqual(r.list.map(e => e.id).sort(), [r.a.id, r.b.id].sort()); assert.ok(r.list.every(e => Object.keys(e).every(k => ['id', 'place', 'size', 'made', 'changed', 'version', 'from'].includes(k)))); assert.deepEqual(r.room, { used: 4026531840, free: 12079595520 })
+         for (const f of g.files.values()) { assert.match(f.name, /^Send, encrypted file, \d{4}-\d\d-\d\d$/); assert.ok(Object.keys(f.appProperties).every(k => ['kind', 'v', 'from'].includes(k))); assert.ok(!f.permissions.some(p => p.type === 'anyone'), 'shared with nobody') }
++        const seen = join([...g.files.values()], []); assert.deepEqual([seen.kept.length, seen.ours.length, seen.others.length], [2, 0, 0], '/drive/ knows them as files that somebody keeps')
+         assert.equal(r.can.notices, 'looks-first'); assert.deepEqual(r.can.stays.bin, { where: 'the bin of Google Drive', days: 30 }); assert.equal(r.can.stays.remove.days, null); await close()
+     })
+     test('the answer to a write gets lost: the file is found by the id that was asked for before, and a second try makes no second file; the same id for other bytes is refused', async () => {
+diff --git a/tests/test_used.mjs b/tests/test_used.mjs
+index 0b2328d6..30ade95c 100644
+--- a/tests/test_used.mjs
++++ b/tests/test_used.mjs
+@@ -29,7 +29,7 @@ describe('used: what you used, and what is left', { concurrency: 4, skip: parts(
+     test('the numbers: what works, ends this week, has ended; what is not known is counted as not known; Google\'s numbers are text, and anything else is no number', () => {
+         const u = ofFiles(LIST, now); assert.deepEqual([u.works.length, u.room, u.unsized, u.noEnd, u.over.map(e => e.id), u.soon.map(s => s.name)], [4, 2 * 1048576 + 2097152, 1, 1, ['e4', 'e5'], ['made-up tulips.pdf', 'made-up <b>plan</b>.txt']])
+         const f = (n, kind, size, name = 'Send, encrypted file, 2026-12-11') => ({ id: id(n), name, size, appProperties: kind && { kind }, createdTime: '2026-12-11T10:00:00.000Z' })
+-        assert.deepEqual(ofDrive([f(6, 'send-file', '100'), f(7, 'send-preview', '10'), f(8, 'send-identity', '5'), f(9, null, '7', 'made-up.json'), f(10, 'send-file', 'x')], LIST), { made: 2, room: 110, personas: 1, others: 1, othersRoom: 7 })
++        assert.deepEqual(ofDrive([f(6, 'send-file', '100'), f(7, 'send-preview', '10'), f(8, 'send-identity', '5'), f(9, null, '7', 'made-up.json'), f(10, 'send-file', 'x')], LIST), { made: 2, room: 110, personas: 1, others: 1, othersRoom: 7 }); assert.deepEqual(ofDrive([f(6, 'send-file', '100'), f(7, 'send-kept', '30')], LIST), { made: 2, room: 130, personas: 0, others: 0, othersRoom: 0 }, 'a file that somebody keeps is of Send (#508)')
+         assert.deepEqual(ofRoom({ limit: '100', usage: '30', usageInDriveTrash: '4' }), { used: 30, limit: 100, left: 70, bin: 4 }); assert.equal(ofRoom({ usage: '30' }).left, null); assert.equal(ofRoom({ limit: '10', usage: '30' }).left, 0); for (const no of [null, {}, { usage: '-1' }, { usage: '1e9' }, { usage: 5 }]) assert.equal(ofRoom(no), null)
+     })
+     test('on the page: this browser first, and nobody is asked; Google only after a press; each number says where it is from, and what we do not know says so', async () => {
+diff --git a/website/assets/app/drive-check.js b/website/assets/app/drive-check.js
+index 0c248cb0..74d088f9 100644
+--- a/website/assets/app/drive-check.js
++++ b/website/assets/app/drive-check.js
+@@ -23,10 +23,11 @@ function one(x) {
+ const apart = (id, title, words, names) => names.length ? h('details', { id }, h('summary', {}, title), h('p', {}, words), h('ul', {}, names.map(n => h('li', { translate: 'no' }, n)))) : ''
+ 
+ function draw(files, entries) {
+-    const { ours, others, identities, missing } = join(files, entries)
++    const { ours, kept, others, identities, missing } = join(files, entries)
+     list.replaceChildren(...ours.length ? [h('h2', {}, 'Files that Send made'), h('ul', { class: 'list', id: 'trial-ours' }, ours.map(one))] : [],
+         identities ? h('p', { id: 'trial-identities' }, `${many(identities, 'One persona of Send is', 'personas of Send are')} kept in this Drive too.`) : '',
+         apart('trial-missing', `Sent from here, and not in this Drive: ${missing.length}`, 'They were deleted, or they are in the Drive of another Google account. We cannot tell which.', missing.map(entry => realName({ entry }))),
++        apart('trial-kept', `Kept with Send: ${kept.length}`, 'Encrypted, and shared with nobody. Their names are not known here.', kept.map(f => f.name)),
+         apart('trial-others', `Not made by Send: ${others.length}`, 'Other sites of ours share this sign-in, so Google shows their files here too. Send does not open, change or delete them.', others.map(f => f.name)))
+     status(says, ours.length ? `${many(ours.length, 'One file', 'files')} that Send made in this Drive.` : 'No file that Send made is in this Drive, or Google does not show them here.', ours.length ? 'ok' : 'error')
+ }
+diff --git a/website/assets/app/drive-list.mjs b/website/assets/app/drive-list.mjs
+index a14e1132..48168a89 100644
+--- a/website/assets/app/drive-list.mjs
++++ b/website/assets/app/drive-list.mjs
+@@ -1,29 +1,31 @@
+ /* drive-list.mjs: the files of one Google Drive and what one identity sent, as one list (Issues__Send #657). Pure: it asks nobody, and keeps nothing.
+  * The two are joined by the id of the file in Drive, never by a name. Google shows a page every file that was made with this sign-in, also by other sites of ours.
+  *
+- *   join(files, entries) -> { ours, others, identities, missing }
++ *   join(files, entries) -> { ours, kept, others, identities, missing }
+  *       ours        [{ file, entry | null, sure }], the newest first. entry: what this identity knows of it, its real name and its key. sure: false when only the name in Drive says that Send made it
++ *       kept        files that somebody keeps with Send (#508, place-drive.mjs): encrypted, shared with nobody, and not sent. Their names are in the list of the persona, and not here
+  *       others      files that Send did not make, or that do not say so: to look at, and nothing else
+  *       identities  how many files are an identity of Send (#605): never listed as a file
+  *       missing     what this identity sent to a Drive and is not in this one: deleted, or in another account. Google does not say which */
+ import { nameOf, google as inDrive } from './sent-list.mjs'
+ 
+-export const MARK = 'send-file', IDENTITY = 'send-identity', PREVIEW = 'send-preview', NAMED = /^Send, encrypted file, \d{4}-\d\d-\d\d$/
++export const MARK = 'send-file', KEPT = 'send-kept', IDENTITY = 'send-identity', PREVIEW = 'send-preview', NAMED = /^Send, encrypted file, \d{4}-\d\d-\d\d$/
+ const WHOLE = /^[\w-]{43}$/          // a key that needs nothing beside it
+ const newest = (a, b) => a < b ? 1 : a > b ? -1 : 0
+ 
+ export function join(files, entries) {
+-    const sent = entries.filter(e => inDrive(e) && e.fileId), known = new Map(sent.map(e => [e.fileId, e])), here = new Set(files.map(f => f.id)), ours = [], others = []; let identities = 0
++    const sent = entries.filter(e => inDrive(e) && e.fileId), known = new Map(sent.map(e => [e.fileId, e])), here = new Set(files.map(f => f.id)), ours = [], kept = [], others = []; let identities = 0
+     for (const file of files) {
+         const kind = file.appProperties?.kind, entry = known.get(file.id) ?? null
+         if (kind === IDENTITY) identities++
+         else if (kind === PREVIEW) continue          // the preview of a large file goes with it, and is no file of its own (#840)
++        else if (kind === KEPT) kept.push(file)
+         else if (entry || kind === MARK) ours.push({ file, entry, sure: true })
+         else if (!kind && NAMED.test(file.name)) ours.push({ file, entry: null, sure: false })          // from before the mark: its name is a sign, and no proof
+         else others.push(file)
+     }
+     ours.sort((a, b) => newest(a.file.createdTime, b.file.createdTime))
+-    return { ours, others, identities, missing: sent.filter(e => !here.has(e.fileId) && !e.revoked).sort((a, b) => newest(a.created, b.created)) }
++    return { ours, kept, others, identities, missing: sent.filter(e => !here.has(e.fileId) && !e.revoked).sort((a, b) => newest(a.created, b.created)) }
+ }
+ /** The name as the person knows it, or null when this identity does not know the file. */
+ export const realName = ({ entry }) => entry ? nameOf(entry) : null
+diff --git a/website/assets/app/drive-page.js b/website/assets/app/drive-page.js
+index 38182f05..eeeadf46 100644
+--- a/website/assets/app/drive-page.js
++++ b/website/assets/app/drive-page.js
+@@ -15,8 +15,8 @@ import { leaveNote } from '../secret/pass-on.mjs'
+ 
+ const $ = id => document.getElementById(id), HERE_LANG = /^\/[a-z]{2}(?=\/)/.exec(location.pathname)?.[0] ?? '', says = $('dv-says'), side = $('dv-side'), wide = matchMedia('(min-width: 900px)')
+ const when = t => Number.isNaN(Date.parse(t)) ? '' : new Date(t).toLocaleString(document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }), many = (n, one, more) => n === 1 ? one : more(n)
+-const KIND = { all: ['All of it', 'drive'], file: ['Files of Send', 'file'], persona: ['Personas', 'people'], preview: ['Previews', 'look'], other: ['Other sites of ours', 'browser'], hidden: ['Hidden folder', 'secret'], bin: ['In the bin', 'bin'] }
+-const SUB = { file: 'Encrypted, made by Send' }, ONE = { file: 'An encrypted file', persona: 'A persona of Send', preview: 'The preview of a large file', other: 'A file of another site of ours', hidden: 'In the hidden folder of our apps', bin: 'In the bin of your Drive' }
++const KIND = { all: ['All of it', 'drive'], file: ['Files of Send', 'file'], kept: ['Kept with Send', 'file'], persona: ['Personas', 'people'], preview: ['Previews', 'look'], other: ['Other sites of ours', 'browser'], hidden: ['Hidden folder', 'secret'], bin: ['In the bin', 'bin'] }
++const SUB = { file: 'Encrypted, made by Send', kept: 'Encrypted, only for you' }, ONE = { file: 'An encrypted file', kept: 'A file that you keep', persona: 'A persona of Send', preview: 'The preview of a large file', other: 'A file of another site of ours', hidden: 'In the hidden folder of our apps', bin: 'In the bin of your Drive' }
+ const send = await loadApi(), entries = () => settings(send).ring.list({ kind: send.KEYRING_KINDS.TRANSFER }), MOST = 1024 * 1024, FIRST = 256
+ let seen = null, hidden = null, all = [], show = { kind: 'all', words: '', order: 'new' }, open = null, own = null, turn = 0, era = 0          // seen: the files of the Drive, hidden: those of the hidden folder; null while nobody looked. era: goes up when it is signed out, so that an answer that was on its way then is dropped
+ 
+@@ -57,6 +57,7 @@ function look(r) {
+ const isHere = r => current()?.drive?.fileId === r.file.id
+ const whose = r => isHere(r) ? null : h('p', { id: 'dv-whose' }, personas().some(a => a.drive?.fileId === r.file.id) ? 'This is not the persona of this tab. It is in this browser too: change to it at the top of the page.' : 'This is not the persona of this tab. You can bring it into this browser in your user area.')
+ const about = r => r.kind === 'persona' ? 'Your name, your keys, your contacts and what you sent. It is not encrypted: whoever can read this Drive can be this persona.'
++    : r.kind === 'kept' ? 'You keep it with Send, encrypted. Google has neither its name nor its key.'
+     : r.kind === 'preview' ? 'A small picture of a large file, encrypted too. It is shown before somebody downloads the file.'
+     : r.kind === 'other' ? 'Another site of ours made it, with the same sign-in.'
+     : r.kind === 'hidden' ? 'One of our apps keeps it in the folder that Google does not show you. Google does not say which app.'
+@@ -64,16 +65,18 @@ const about = r => r.kind === 'persona' ? 'Your name, your keys, your contacts a
+     : r.entry ? 'Encrypted. This persona has its key, and Google does not.' : r.sure ? 'Encrypted. This persona has no key for it: another persona or another device sent it.' : 'It has the name that Send gives, so it looks like a file of Send. This persona has no key for it.'
+ 
+ const askOf = r => r.kind === 'hidden' ? secret.ask : undefined, isMe = r => r.kind === 'persona' || r.file.appProperties?.kind === 'send-identity'
++/** Files that this page cannot name as encrypted by Send. In the bin, one of Send has no name here (null), or an entry. */
++const strange = r => r.kind === 'other' || r.kind === 'hidden' || r.kind === 'bin' && r.name !== null && !r.entry
+ async function within(r, box, prog) {
+     const mine = ++turn, here = () => mine === turn && open === r.file.id; status(prog, 'Getting it from your Google Drive…'); box.replaceChildren()
+     try {
+-        const m = await mineOf(), locked = r.kind === 'file' || r.kind === 'preview' || r.kind === 'bin' && r.name === null || !!r.entry, { bytes, whole } = await m.peek(r.file.id, locked ? FIRST : MOST, askOf(r)), text = locked ? null : asText(bytes, !whole); if (!here()) return
++        const m = await mineOf(), locked = r.kind === 'file' || r.kind === 'kept' || r.kind === 'preview' || r.kind === 'bin' && r.name === null || !!r.entry, { bytes, whole } = await m.peek(r.file.id, locked ? FIRST : MOST, askOf(r)), text = locked ? null : asText(bytes, !whole); if (!here()) return
+         const drawn = text !== null || isMe(r) ? inWords(r, text ?? '', whole) : asBytes(r, bytes.subarray(0, FIRST), whole && bytes.length <= FIRST); status(prog, ''); box.replaceChildren(...drawn)
+     } catch (e) { if (here()) status(prog, e.message, 'error'); doors() }
+ }
+ function asBytes(r, bytes, whole) {
+     const table = h('pre', { class: 'dv-hex', translate: 'no', tabindex: '0', role: 'group', 'aria-label': 'The first bytes of the file' }, hex(bytes).map(l => h('span', {}, h('i', {}, l.at), ` ${l.bytes.padEnd(47)}  `, h('b', {}, l.text), '\n')))
+-    return [h('h3', {}, whole ? 'All of its bytes' : 'Its first bytes'), h('p', {}, r.kind === 'other' || r.kind === 'hidden' || r.kind === 'bin' && !r.entry ? 'This page does not know this kind of file, so it shows it as it lies there.' : 'This is what Google has: encrypted. Without the key nobody can read it.'), table]
++    return [h('h3', {}, whole ? 'All of its bytes' : 'Its first bytes'), h('p', {}, strange(r) ? 'This page does not know this kind of file, so it shows it as it lies there.' : 'This is what Google has: encrypted. Without the key nobody can read it.'), table]
+ }
+ function inWords(r, text, whole) {
+     const kind = isMe(r) ? 'persona' : 'other'; let json
+@@ -99,7 +102,7 @@ function cover(c) {
+ }
+ async function copyOf(r, prog) {
+     const mine = turn; status(prog, 'Getting it from your Google Drive…')
+-    try { const blob = await (await mineOf()).fetchAll(r.file.id, askOf(r)); if (mine !== turn) return; saveAs(blob, r.file.name, r.file.mimeType || undefined); status(prog, r.kind === 'other' || r.kind === 'hidden' || r.kind === 'bin' && !r.entry ? 'Saved to this device.' : 'Saved, encrypted, as Google has it.', 'ok') }
++    try { const blob = await (await mineOf()).fetchAll(r.file.id, askOf(r)); if (mine !== turn) return; saveAs(blob, r.file.name, r.file.mimeType || undefined); status(prog, strange(r) ? 'Saved to this device.' : 'Saved, encrypted, as Google has it.', 'ok') }
+     catch (e) { if (mine === turn) status(prog, e.message, 'error'); doors() }
+ }
+ 
+@@ -118,6 +121,7 @@ function away(r, prog) {
+         if (gone.binned === false) but('It is stopped, but Google did not put it in the bin. You can do that in Google Drive.'); if (!small) but('The file is stopped. Its preview, a small picture of it, is not: stop that too, under Previews.')
+     }, 'It is stopped, and in the bin of your Google Drive.')
+     if (r.kind === 'other') return act('Put it in the bin', `Put "${name}" in the bin of your Google Drive?\n\nAnother site of ours made it, and may need it. Google keeps it in the bin for 30 days, and you can take it back until then.`, m => m.bin(r.file.id, true), 'It is in the bin of your Google Drive.')
++    if (r.kind === 'kept') return act('Put it in the bin', 'Put this file in the bin of your Google Drive?\n\nYou keep it with Send, and this page does not know its name. Google keeps it in the bin for 30 days, and you can take it back until then.', m => m.bin(r.file.id, true), 'It is in the bin of your Google Drive.')
+     if (r.kind === 'bin') return act('Bring it back', '', m => m.bin(r.file.id, false), 'It is back in your Google Drive.')
+     if (r.kind === 'hidden') return act('Delete it for good', `Delete "${name}" from the hidden folder?\n\nThe app of ours that made it may need it. Google has no bin for this folder: it is gone at once, and nobody can bring it back. You can save a copy first.`, () => secret.destroy(r.file.id), 'It is deleted from the hidden folder.')
+ }
+diff --git a/website/assets/app/drive-view.mjs b/website/assets/app/drive-view.mjs
+index f9ac89a4..1d96367e 100644
+--- a/website/assets/app/drive-view.mjs
++++ b/website/assets/app/drive-view.mjs
+@@ -1,7 +1,7 @@
+ /* drive-view.mjs: what lies in one Google Drive, for the page that shows it, /drive/ (Issues__Send #509, #74). Pure: it asks nobody, keeps nothing, and draws nothing. Owner: cl-1.send.drive.
+  *
+  *   rows(files, entries, hidden = []) -> [{ file, entry, kind, name, sure, of }]      files: what listAll() gave; entries: the keyring of this persona
+- *       kind   'file' of Send, 'persona', 'preview' of a large file, 'other': made by another site of ours, 'bin': in the bin of the Drive, whatever it is. 'hidden': in the hidden folder (google-hidden.mjs)
++ *       kind   'file' of Send, 'kept': somebody keeps it with Send (#508), 'persona', 'preview' of a large file, 'other': made by another site of ours, 'bin': in the bin of the Drive, whatever it is. 'hidden': in the hidden folder (google-hidden.mjs)
+  *       name   as the person knows it, or null; of: the row that a preview belongs to, or null
+  *   groups(rows) -> [{ kind, n, bytes }]                                 only the kinds that are there, 'all' first
+  *   pick(rows, { kind, words, order }) -> rows                           order: 'new' | 'large' | 'name'
+@@ -9,15 +9,16 @@
+  *       In a file of another site a field whose name sounds like a secret is covered, and the page may uncover it at a press
+  *   asText(bytes, cut) -> the text, or null when it is none
+  *   hex(bytes) -> [{ at, bytes, text }], 16 to a line */
+-import { join, realName, IDENTITY, PREVIEW } from './drive-list.mjs'
++import { join, realName, IDENTITY, PREVIEW, KEPT } from './drive-list.mjs'
+ 
+ export function rows(files, entries, hidden = []) {
+-    const here = files.filter(f => !f.trashed), { ours, others } = join(here, entries)
+-    const out = [...ours.map(x => ({ ...x, kind: 'file', name: realName(x), of: null })), ...others.map(file => ({ file, entry: null, kind: 'other', name: file.name, sure: true, of: null }))]
++    const here = files.filter(f => !f.trashed), { ours, kept, others } = join(here, entries)
++    const out = [...ours.map(x => ({ ...x, kind: 'file', name: realName(x), of: null })), ...kept.map(file => ({ file, entry: null, kind: 'kept', name: null, sure: true, of: null })),
++        ...others.map(file => ({ file, entry: null, kind: 'other', name: file.name, sure: true, of: null }))]
+     for (const file of here) if (file.appProperties?.kind === IDENTITY) out.push({ file, entry: null, kind: 'persona', name: file.name, sure: true, of: null })
+     const whole = new Map(out.filter(r => r.file.properties?.preview).map(r => [r.file.properties.preview, r]))
+     for (const file of here) if (file.appProperties?.kind === PREVIEW) { const of = whole.get(file.id) ?? null; out.push({ file, entry: null, kind: 'preview', name: of?.name ?? null, sure: true, of }) }
+-    for (const file of files) if (file.trashed) { const x = join([file], entries).ours[0]; out.push({ file, entry: x?.entry ?? null, kind: 'bin', name: x ? realName(x) : file.name, sure: x?.sure ?? true, of: null }) }
++    for (const file of files) if (file.trashed) { const x = join([file], entries).ours[0]; out.push({ file, entry: x?.entry ?? null, kind: 'bin', name: x ? realName(x) : file.appProperties?.kind === KEPT ? null : file.name, sure: x?.sure ?? true, of: null }) }
+     for (const file of hidden) out.push({ file, entry: null, kind: 'hidden', name: file.name, sure: true, of: null })
+     return sorted(out, 'new')
+ }
+@@ -27,7 +28,7 @@ function sorted(list, order) {
+     const by = { new: newest, large: (a, b) => size(b) - size(a) || newest(a, b), name: (a, b) => (a.name === null) - (b.name === null) || String(a.name ?? '').localeCompare(String(b.name ?? ''), undefined, { numeric: true, sensitivity: 'base' }) || newest(a, b) }
+     return [...list].sort(by[order] ?? by.new)
+ }
+-export const KINDS = ['all', 'file', 'persona', 'preview', 'other', 'hidden', 'bin']
++export const KINDS = ['all', 'file', 'kept', 'persona', 'preview', 'other', 'hidden', 'bin']
+ /** always: kinds that are named also when they are empty. */
+ export function groups(list, always = []) {
+     const live = list.filter(r => r.kind !== 'bin'), of = (kind, l) => ({ kind, n: l.length, bytes: l.reduce((n, r) => n + size(r), 0) })
+diff --git a/website/assets/app/used-sum.mjs b/website/assets/app/used-sum.mjs
+index ee10dc29..92c9c481 100644
+--- a/website/assets/app/used-sum.mjs
++++ b/website/assets/app/used-sum.mjs
+@@ -2,7 +2,7 @@
+  *   ofFiles(entries, now) -> { works: [entries], room, soon: [{ e, name, ends }], noEnd, unsized, over: [entries] }
+  *       works  not stopped and not past its end, as far as this browser knows. room: the bytes of those whose size is known; unsized: how many have none
+  *       soon   those that end in the next seven days, the first one first. noEnd: how many never end, or we do not know when. over: stopped, or past their end
+- *   ofDrive(files, entries) -> { made, room, personas, others, othersRoom }      files: what listMine() gave. The preview of a large file counts in room, and not as a file
++ *   ofDrive(files, entries) -> { made, room, personas, others, othersRoom }      files: what listMine() gave. made: what was sent and what somebody keeps (#508). The preview of a large file counts in room, and not as a file
+  *   ofRoom(quota)           -> { limit, used, left, bin } in bytes; limit and left are null when Google names no limit; or null when it said nothing that is a number */
+ import { stateOf, nameOf } from './sent-list.mjs'
+ import { join, PREVIEW } from './drive-list.mjs'
+@@ -14,8 +14,8 @@ export function ofFiles(entries, now = Date.now()) {
+         soon: works.filter(e => e.ends && e.ends - now <= WEEK).sort((a, b) => a.ends - b.ends).map(e => ({ e, name: nameOf(e), ends: e.ends })) }
+ }
+ export function ofDrive(files, entries) {
+-    const { ours, others, identities } = join(files, entries)
+-    return { made: ours.length, room: sum(ours.map(x => x.file.size)) + sum(files.filter(f => f.appProperties?.kind === PREVIEW).map(f => f.size)), personas: identities, others: others.length, othersRoom: sum(others.map(f => f.size)) }
++    const { ours, kept, others, identities } = join(files, entries)
++    return { made: ours.length + kept.length, room: sum([...ours.map(x => x.file), ...kept].map(f => f.size)) + sum(files.filter(f => f.appProperties?.kind === PREVIEW).map(f => f.size)), personas: identities, others: others.length, othersRoom: sum(others.map(f => f.size)) }
+ }
+ export function ofRoom(q) {
+     const n = x => typeof x === 'string' && /^\d{1,18}$/.test(x) ? Number(x) : null, used = n(q?.usage), limit = n(q?.limit); if (used === null) return null
+diff --git a/website/lang/pt/drive-page.json b/website/lang/pt/drive-page.json
+index c33fdf1f..af6b7e33 100644
+--- a/website/lang/pt/drive-page.json
++++ b/website/lang/pt/drive-page.json
+@@ -1,6 +1,7 @@
+ {
+  "/ What is in your Google Drive": "/ O que está no teu Google Drive",
+  "A file of another site of ours": "Um ficheiro de outro site nosso",
++ "A file that you keep": "Um ficheiro que guardas",
+  "A persona of Send": "Uma persona do Send",
+  "A small picture of a large file, encrypted too. It is shown before somebody downloads the file.": "Uma imagem pequena de um ficheiro grande, também encriptada. Mostra-se antes de alguém descarregar o ficheiro.",
+  "All of it": "Tudo",
+@@ -18,6 +19,7 @@
+  "Delete \"{}\" from the hidden folder?\n\nThe app of ours that made it may need it. Google has no bin for this folder: it is gone at once, and nobody can bring it back. You can save a copy first.": "Apagar \"{}\" da pasta escondida?\n\nA nossa aplicação que o fez pode precisar dele. A Google não tem lixo para esta pasta: desaparece logo, e ninguém o consegue trazer de volta. Podes guardar uma cópia primeiro.",
+  "Delete it for good": "Apagar para sempre",
+  "Encrypted, made by Send": "Encriptado, feito pelo Send",
++ "Encrypted, only for you": "Encriptado, só para ti",
+  "Encrypted. This persona has its key, and Google does not.": "Encriptado. Esta persona tem a chave, e a Google não.",
+  "Encrypted. This persona has no key for it: another persona or another device sent it.": "Encriptado. Esta persona não tem a chave: foi enviado por outra persona ou por outro aparelho.",
+  "Files of Send": "Ficheiros do Send",
+@@ -38,6 +40,7 @@
+  "It is stopped, and in the bin of your Google Drive.": "Está parado, e no lixo do teu Google Drive.",
+  "It is stopped, but Google did not put it in the bin. You can do that in Google Drive.": "Está parado, mas a Google não o pôs no lixo. Podes fazer isso no Google Drive.",
+  "Its first bytes": "Os primeiros bytes",
++ "Kept with Send": "Guardados com o Send",
+  "Largest first": "Maiores",
+  "Look again": "Ver outra vez",
+  "Look at what Send and our other sites keep in your own Google Drive: each file, each persona, its size and its day, and what is inside it. Also the hidden folder, which Google does not show you.": "Vê o que o Send e os nossos outros sites guardam no teu próprio Google Drive: cada ficheiro, cada persona, o tamanho e o dia, e o que tem dentro. E também a pasta escondida, que a Google não te mostra.",
+@@ -56,6 +59,7 @@
+  "Private keys, and the keys of what you sent, are not shown here.": "As chaves privadas, e as chaves do que enviaste, não se mostram aqui.",
+  "Put \"{}\" in the bin of your Google Drive?\n\nAnother site of ours made it, and may need it. Google keeps it in the bin for 30 days, and you can take it back until then.": "Pôr \"{}\" no lixo do teu Google Drive?\n\nFoi feito por outro site nosso, que pode precisar dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
+  "Put it in the bin": "Pôr no lixo",
++ "Put this file in the bin of your Google Drive?\n\nYou keep it with Send, and this page does not know its name. Google keeps it in the bin for 30 days, and you can take it back until then.": "Pôr este ficheiro no lixo do teu Google Drive?\n\nGuarda-lo com o Send, e esta página não sabe o nome dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
+  "Save a copy": "Guardar uma cópia",
+  "Saved to this device.": "Guardado neste aparelho.",
+  "Saved, encrypted, as Google has it.": "Guardado, encriptado, tal como a Google o tem.",
+@@ -95,6 +99,7 @@
+  "Whoever has its link": "Quem tiver o link",
+  "Why Google asks you again: this folder needs a permission of its own, and Google shows it nowhere else, not even to you. The question is about this folder and nothing else. Your answer holds for this page only, and is forgotten when the page closes. Folders that apps of others keep are closed to us.": "Porque é que a Google te pergunta outra vez: esta pasta precisa de uma autorização própria, e a Google não a mostra em mais lado nenhum, nem a ti. A pergunta é sobre esta pasta e nada mais. A tua resposta vale só para esta página, e é esquecida quando a página se fecha. As pastas das aplicações de outros estão fechadas para nós.",
+  "You did not agree in the Google window, so this page cannot look into the hidden folder.": "Não aceitaste na janela da Google, por isso esta página não pode ver a pasta escondida.",
++ "You keep it with Send, encrypted. Google has neither its name nor its key.": "Guarda-lo com o Send, encriptado. A Google não tem o nome dele nem a chave.",
+  "Your name, your keys, your contacts and what you sent. It is not encrypted: whoever can read this Drive can be this persona.": "O teu nome, as tuas chaves, os teus contactos e o que enviaste. Não está encriptado: quem puder ler este Drive pode ser esta persona.",
+  "empty": "vazio",
+  "there, and not shown": "existe, e não se mostra"
+-- 
+2.43.0
+

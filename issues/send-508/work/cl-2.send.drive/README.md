@@ -24,7 +24,19 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. For t
 - [places/suite.mjs](places/suite.mjs): the checks. It imports nothing, so it runs in Node and inside a page. A place brings a "world": its storage, and what can go wrong with it. The top of the file says how
 - [places/broken.test.mjs](places/broken.test.mjs): the 27 faults
 - [0001-the-shared-checks-on-google-drive.patch](0001-the-shared-checks-on-google-drive.patch): for the site, on top of the branch `send-279-place-drive` (ce8dbd15). It adds the checks as a part of the tests, and changes one line of place-drive.mjs: `can()` says `from`, and no longer `rename`, `move` and `folders`. Without www/, which the build writes
+- [0002-drive-knows-the-files-that-somebody-keeps.patch](0002-drive-knows-the-files-that-somebody-keeps.patch): for the site, after 0001, without www/. See below
 - [dropbox/place-dropbox.mjs](dropbox/place-dropbox.mjs): the adapter, a trial for #1112
+
+## /drive/ knows the files that somebody keeps
+Needed before a page keeps files in Google Drive. **Nobody has such a file today.** Without 0002, /drive/ says that another site of ours made it, and in the bin it reads its bytes as a text.
+
+- **On /drive/** they are a kind of their own, "Kept with Send". They are always taken as encrypted. Into the bin after a question, and back
+- **On /sent/used/** they count with what Send made. On /admin/drive-check/ they have a line of their own
+- **What it cannot do yet:** say the name of such a file, or open it. The names are in the list of the persona, and that comes with `files`
+- **Security reads /drive/ again.** It was read at 5931ca96, and drive-page.js, drive-view.mjs and drive-list.mjs change
+- **It works without 0001 too,** on `send-279-join` (c2628a2d): leave out tests/test_place_drive.mjs, which is not there
+
+**Tried,** with the pretend Google in Chromium: four tests were red without the change and are green with it. All of drive_page (20), and the parts drive_list, used, place_drive, place_suite, sent and all four of the language (`lang`). The gate passed. By eye at 320 (Portuguese, dark), 390 and 1280 pixels. The whole test run was not done.
 
 ## What Dropbox needed
 The module was made before the form was final: it takes a name, and gives no id before the write. The adapter needs no change of the module:
