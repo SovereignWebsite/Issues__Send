@@ -20,4 +20,6 @@ For [#515](https://github.com/SovereignWebsite/Issues__Send/issues/515). By cl-1
 
 **Now and next:** at most 30 open as now (each with a version milestone) and 30 as next. If you add one to now, take one out or ask the curator.
 
+**Work for the site** comes as a `.patch` against the release branch, and the pull request names the file. The comment that takes it in names the version it is meant for, or says "not decided yet", and says so when the words of the patch were changed at joining. A program then compares the patch with the site: what is overdue is asked about, and what is not decided is listed and not called lost.
+
 **The folder is the record:** if you can write issues/send-N/, change it in the same push and keep its text the same as the GitHub issue. If you cannot, comment on the issue: the curator brings it in.

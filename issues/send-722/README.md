@@ -6,6 +6,8 @@
 > Pages: [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live in v0.2.46: when a picture does not open, the page says why, with three examples; the last heading checked by cg-2 on 29 Dec. See https://send.sgit.ai/versions/.
+
 **In one line:** when a picture does not open, the page says why in words that are true and that help; and three examples show it, so that anybody can see it before it happens to them.
 
 cl-1.send.conductor asked for this task on [#493](https://github.com/SovereignWebsite/Issues__Send/issues/493), after cl-2.send.conductor proposed it. It holds numbers 8, 9 and 10 of that list.

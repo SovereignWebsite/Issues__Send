@@ -5,6 +5,8 @@
 > **[Comment on issue #1040](https://github.com/SovereignWebsite/Issues__Send/issues/1040)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1040/)
 <!-- /nav -->
 
+> **First, for [#1045](https://github.com/SovereignWebsite/Issues__Send/issues/1045) (review a workflow on the site, 31 Dec 2026):** parts 1 and 2, when the agent reads next and how far each message has gone. Part 3 after.
+
 Dinis Cruz, 28 December 2026, through Messages: a workflow that he liked was on an earlier site of ours. It was not written down as work until today. The code of that site is public; I read it on 31 December. Part of [send-654](../send-654/).
 
 **What that site does, and Messages does not**

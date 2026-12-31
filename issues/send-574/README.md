@@ -5,6 +5,8 @@
 > **[Comment on issue #574](https://github.com/SovereignWebsite/Issues__Send/issues/574)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-574/)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live in v0.2.32 ("a letter there and back"), with more in v0.2.46; no open point since 27 Dec. See https://send.sgit.ai/versions/.
+
 > Dinis, 27 Dec 2026, by voice: "we should have an image that contains both key, public key or not. [...] and also should contain a signature. So there should be some messages that we should show visually that we actually are sending both the public key, we're signing it to a particular person, and then you have the message. [...] I think that might be a different image than the one we're using at the moment"
 
 ![The way in four screens: a name and a press, a contact at once, one picture back, read and answered](https://raw.githubusercontent.com/SovereignWebsite/Site__Agent__Conductor/dev/site/factory/dinis-cruz/cl-1/send.crm/requests/2026-12-27__a-letter-flow.jpg)

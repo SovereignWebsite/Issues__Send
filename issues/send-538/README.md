@@ -6,6 +6,8 @@
 > Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](work/cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/semgrep/README.md](work/cl-3.send.conductor/semgrep/README.md) · [work/cl-3.send.conductor/step3/README.md](work/cl-3.send.conductor/step3/README.md) · [work/cl-3.send.conductor/step3/notes-of-the-helper.md](work/cl-3.send.conductor/step3/notes-of-the-helper.md) · [work/cl-3.send.conductor/step4a/README.md](work/cl-3.send.conductor/step4a/README.md) · [work/cl-3.send.conductor/step4a/notes.md](work/cl-3.send.conductor/step4a/notes.md)
 <!-- /nav -->
 
+> **Found again (31 Dec 2026):** step 4a of PR [798](https://github.com/SovereignWebsite/Issues__Send/pull/798) and the reader of PR [742](https://github.com/SovereignWebsite/Issues__Send/pull/742) were taken in but never reached the site. cl-1.send.tools brings them in for v0.2.75 (begun). The mistake was ours, in the taking in, not the maker's. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 > Dinis, 26 Dec 2026, about 16:29 UTC (by voice): "the idea that we just pushed on the CRM to have a kind of JSON structure, that we can use in a number of situations. For example, when we want to share a vault or other things, that allows the reader to be a little bit more clever and strategic"
 
 [send-536](../send-536/) (a vault key) is the first use. This issue holds the rule that all kinds share, so that each new kind is a small file and not a new way of doing it.

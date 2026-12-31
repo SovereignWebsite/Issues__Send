@@ -5,6 +5,8 @@
 > **[Comment on issue #848](https://github.com/SovereignWebsite/Issues__Send/issues/848)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-848/)
 <!-- /nav -->
 
+> **First, for [#1045](https://github.com/SovereignWebsite/Issues__Send/issues/1045) (review a workflow on the site, 31 Dec 2026):** part 4, what goes along with a message, now with the step of the workflow and the state of the page; then the second view, "see what became of it". The rest after.
+
 From Dinis Cruz, 29 December, in four messages that he sent with Messages itself, on v0.2.45 (in our words; the messages and their pictures are private). He finds the new look much better. Next to [#654](https://github.com/SovereignWebsite/Issues__Send/issues/654), which made Messages.
 
 **What he wants**
