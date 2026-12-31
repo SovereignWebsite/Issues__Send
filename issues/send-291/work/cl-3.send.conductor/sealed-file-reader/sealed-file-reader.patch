@@ -1,0 +1,163 @@
+diff --git a/tests/test_identity_file.mjs b/tests/test_identity_file.mjs
+index 97fe8fc74..0137f977f 100644
+--- a/tests/test_identity_file.mjs
++++ b/tests/test_identity_file.mjs
+@@ -93,3 +93,41 @@ describe('the file of a persona (605 piece F)', () => {
+         clean(v); await v.context.close(); clean(one); await one.context.close()
+     })
+ })
++
++/** The sealed form (Issues__Send #291): a file encrypted with eight words is read with them, and only with them; a file of the open form is read as before. */
++describe('the file of a persona, encrypted with eight words (#291)', () => {
++    test('read(): the old open file still opens; a sealed one opens with its words, not with a wrong word or none; damage is told; the words are not in it', async () => {
++        const v = await visitor(), { page } = v, saved = await saveOne(page)
++        const got = await page.evaluate(async body => {
++            const send = await (await import('/assets/app/api.js')).loadApi(), F = await import('/assets/app/identity-file.mjs'), words = 'amber river candle meadow pocket violin thunder maple'
++            const code = p => p.then(() => 'opened', e => e.code), sealed = await F.seal({ send, text: body, words })
++            const back = await F.read({ send, text: sealed, words: '  Amber RIVER candle meadow pocket violin thunder   maple ' })
++            const at = sealed.lastIndexOf('A'), broken = sealed.slice(0, at) + (sealed[at + 1] === 'B' ? 'C' : 'B') + sealed.slice(at + 1)
++            return { open: (await F.read({ send, text: body })).identity.name, back: back.identity.name, keys: back.keys.length, first: sealed.split('\n')[0], sealedIs: F.isSealed(sealed), openIs: F.isSealed(body),
++                wrong: await code(F.read({ send, text: sealed, words: 'amber river candle meadow pocket violin thunder maples' })), none: await code(F.read({ send, text: sealed })),
++                damaged: await code(F.read({ send, text: sealed.slice(0, -20) + '\n', words })), changed: await code(F.read({ send, text: broken, words })),
++                words: ['amber', 'meadow', 'thunder'].filter(w => sealed.toLowerCase().includes(w)), name: sealed.includes(JSON.parse(body.slice(body.indexOf('\n{') + 1)).identity.name), crlf: (await F.read({ send, text: sealed.replace(/\n/g, '\r\n'), words })).identity.name }
++        }, saved.body)
++        assert.equal(got.open, saved.me.name, 'a file saved before still opens'); assert.equal(got.back, saved.me.name); assert.equal(got.keys, 1); assert.equal(got.crlf, saved.me.name)
++        assert.equal(got.first, 'This file is a Send persona with its private keys, encrypted with eight words. Without the words nobody can open it, not us either.'); assert.ok(got.sealedIs); assert.ok(!got.openIs)
++        assert.equal(got.wrong, 'EWRONG'); assert.equal(got.none, 'EWORDS'); assert.ok(['EDAMAGED', 'EWRONG'].includes(got.damaged), got.damaged); assert.ok(['EDAMAGED', 'EWRONG'].includes(got.changed), got.changed)
++        assert.deepEqual(got.words, [], 'no word of the words is in the file'); assert.equal(got.name, false, 'nor the name of the persona')
++        clean(v); await v.context.close()
++    })
++    test('/login/, 390 px: a sealed file asks for its words; a wrong word keeps nothing; the right words bring the persona in; the words are kept nowhere', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, saved = await saveOne(page), words = 'amber river candle meadow pocket violin thunder maple', asked = []
++        const sealed = await page.evaluate(async ({ body, words }) => (await import('/assets/app/identity-file.mjs')).seal({ send: await (await import('/assets/app/api.js')).loadApi(), text: body, words }), { body: saved.body, words })
++        await page.click('#sign-out'); await page.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT })
++        page.on('request', r => asked.push(r.url() + ' ' + (r.postData() ?? '')))
++        const before = (await accounts(page)).length
++        await page.setInputFiles('#from-file-input', { name: 'made-up.txt', mimeType: 'text/plain', buffer: Buffer.from(sealed) }); await page.waitForSelector('#file-words', { timeout: WAIT })
++        assert.equal(await page.evaluate(() => document.activeElement.id), 'file-words', 'the field has the focus'); assert.ok(await page.locator('#open-file').isVisible())
++        await page.fill('#file-words', words.replace('maple', 'maples')); await page.click('#open-file'); await says(page, '#from-file-says', /These words do not open this file/)
++        assert.equal((await accounts(page)).length, before, 'a wrong word keeps nothing')
++        await page.fill('#file-words', words); await page.click('#open-file'); await page.waitForSelector('#mine', { timeout: WAIT }); assert.equal(await page.innerText('#mine'), saved.me.name)
++        assert.equal((await accounts(page)).length, before + 1); assert.equal(await page.locator('#file-words').count(), 0, 'the field is gone')
++        const stored = await page.evaluate(async () => { const out = [JSON.stringify(localStorage), JSON.stringify(sessionStorage), location.href, document.cookie]; for (const d of await indexedDB.databases()) out.push(d.name); return out.join(' ') })
++        for (const w of ['amber', 'meadow', 'thunder']) { assert.ok(!stored.includes(w), `${w} is kept nowhere`); assert.ok(!asked.some(a => a.includes(w)), `${w} is sent nowhere`) }
++        clean(v); await v.context.close()
++    })
++})
+diff --git a/website/assets/app/identity-file.mjs b/website/assets/app/identity-file.mjs
+index 1e7cc44da..e0b96b02f 100644
+--- a/website/assets/app/identity-file.mjs
++++ b/website/assets/app/identity-file.mjs
+@@ -5,7 +5,7 @@
+  *   write({ send, account, keys, contacts, ring, now })  -> the file as an object (keys for one exchange stay behind: they never leave)
+  *   asText(file)                                          -> the file as a person sees it: security's first line, the identity, its date and its
+  *                                                            fingerprints, a checksum of the JSON, then the JSON (security, principle 7)
+- *   read({ send, text })                                 -> { identity, keys, contacts, sent, other }, each key as keystore.js keeps it (extractable,
++ *   read({ send, text, words })                          -> { identity, keys, contacts, sent, other }, each key as keystore.js keeps it (extractable,
+  *                                                            as in any identity), or an Error with a code and a sentence. All or nothing.
+  * Nothing here stores anything: login.js keeps what read() gives, in a new identity. */
+ import { readCard } from '../secret/key-card.mjs'
+@@ -15,6 +15,24 @@ import { ENDPOINTS } from './api.js'
+ export const FORMAT = 'send.sgit.ai identity', VERSION = 1, MOST = 5 * 1024 * 1024
+ /** Security's first line, word for word (advice on principle 7). */
+ export const FIRST = 'This file is a Send identity with its private keys. It is not encrypted. Whoever has it can read what was sent to this identity and sign as it.'
++/** The sealed form (Issues__Send #291): the same text inside, encrypted with eight words, as the backup of a key is (send.secret, a passphrase, no end date).
++ *  Its first line says so; then the sealed text. The words are never in the file. A file of the open form is read as before. */
++export const SEALED = 'This file is a Send persona with its private keys, encrypted with eight words. Without the words nobody can open it, not us either.'
++export const MOST_SEALED = Math.ceil(MOST * 4 / 3) + 4096
++const TEMPLATE = 'identity', wordsOf = w => String(w ?? '').normalize('NFC').toLowerCase().trim().split(/\s+/).filter(Boolean).join(' ')
++export const isSealed = given => typeof given === 'string' && given.replace(/\r\n?/g, '\n').startsWith(SEALED + '\n')
++/** The open text of asText(), sealed with the words. */
++export async function seal({ send, text: open, words }) {
++    if (!wordsOf(words)) throw fault('EWORDS')
++    return `${SEALED}\n\n${send.secret.toText(await send.secret.seal({ text: open, template: TEMPLATE, opens: 'passphrase', passphrase: wordsOf(words), endsAt: null }))}\n`
++}
++async function unseal(send, given, words) {
++    if (given.length > MOST_SEALED) throw fault('EBIG')
++    if (!wordsOf(words)) throw fault('EWORDS')
++    let out; try { out = await send.secret.open(send.secret.fromText(given.replace(/\r\n?/g, '\n').slice(SEALED.length).trim()), { passphrase: wordsOf(words) }) } catch (e) { throw fault(e.code === 'EOPEN' ? 'EWRONG' : 'EDAMAGED') }
++    if (out.template !== TEMPLATE || isSealed(out.text)) throw fault('EFORMAT')
++    return out.text
++}
+ const hex = async text => [...new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(x => x.toString(16).padStart(2, '0')).join('')
+ 
+ export async function asText(file) {
+@@ -54,6 +72,8 @@ const SAYS = {
+     ECARD: 'A card in this file is not the card of its key. Nothing was kept.',
+     ECONTACT: 'The card of a contact in this file does not verify. Nothing was kept.',
+     EHOST: 'Something in this file points at a server that Send does not use. Nothing was kept.',
++    EWORDS: 'This file of a persona is encrypted. Type its eight words to open it.',
++    EWRONG: 'These words do not open this file. Check each word, and try again. Nothing was kept.',
+ }
+ const fault = (code, more = '') => Object.assign(new Error(SAYS[code] + more), { code })
+ const text = (x, most = 100000) => typeof x === 'string' && x.length <= most
+@@ -83,8 +103,9 @@ export async function write({ send, account, keys, contacts, ring, removed = [],
+ }
+ 
+ /** What a file gives, checked whole before anything is kept: a key must open what is encrypted to its public half, and sign what that verifies. */
+-export async function read({ send, text: given }) {
++export async function read({ send, text: given, words }) {          // words: for a sealed file, its eight words (#291)
+     if (typeof given !== 'string') throw fault('EJSON')
++    if (isSealed(given)) given = await unseal(send, given, words)
+     if (given.length > MOST) throw fault('EBIG')
+     let f; try { f = JSON.parse(await jsonOf(given)) } catch (e) { throw e.code ? e : fault('EJSON') }
+     if (!f || typeof f !== 'object' || f.format !== FORMAT) throw fault('EFORMAT')
+diff --git a/website/assets/app/login.js b/website/assets/app/login.js
+index cf885520e..8d8435856 100644
+--- a/website/assets/app/login.js
++++ b/website/assets/app/login.js
+@@ -279,15 +279,27 @@ const driveOn = async () => personasInDrive()
+ async function fromFile(input) {
+     const said = box.querySelector('#from-file-says'), file = input.files[0], tell = (t, kind = 'error') => status(said, t, kind); if (!file) return
+     try {
+-        if (file.size > 5 * 1024 * 1024) return tell('This file is too large to be the file of a persona.')
+-        await bringText(await file.text(), tell)
++        const F = await import('./identity-file.mjs')
++        if (file.size > F.MOST_SEALED) return tell('This file is too large to be the file of a persona.')
++        const text = await file.text(); box.querySelector('#file-words-form')?.remove()
++        if (F.isSealed(text)) return askWords(text, tell)          // encrypted with eight words (#291): asked here, kept nowhere
++        await bringText(text, tell)
+     } catch (e) { tell(e.message) } finally { input.value = '' }
+ }
++/** The eight words of a sealed file: a field beside the file, read once at the press, then dropped with the form. */
++function askWords(text, tell) {
++    const field = h('input', { type: 'text', id: 'file-words', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', 'aria-describedby': 'file-words-says' })
++    const form = h('form', { id: 'file-words-form', class: 'ask', onsubmit: async ev => { ev.preventDefault(); const words = field.value; go.disabled = true
++        try { await bringText(text, tell, { words }) } catch (e) { tell(e.message); field.select() } finally { go.disabled = false } } },
++        h('p', { id: 'file-words-says' }, 'This file is encrypted. Type the eight words that you wrote down when you saved it.'),
++        h('p', {}, h('label', { for: 'file-words' }, 'The eight words'), ' ', field), h('p', { class: 'row-actions' }, h('button', { class: 'btn', type: 'submit', id: 'open-file' }, 'Open it'))), go = form.querySelector('#open-file')
++    box.querySelector('#from-file-says').before(form); tell('', 'ok'); field.focus()
++}
+ /** The text of an identity file, kept as a new identity: from a file (piece F) or from Google Drive (piece E: drive is { fileId, revision }). Always a new
+  *  identity, never merged; all or nothing, read back before it is said to be done. */
+-async function bringText(text, tell, { drive = null } = {}) {
++async function bringText(text, tell, { drive = null, words } = {}) {
+     const [{ loadApi }, F] = await Promise.all([import('./api.js'), import('./identity-file.mjs')])
+-    const got = await F.read({ send: await loadApi(), text }), twice = await alreadyHere(got.keys.map(k => k.fingerprint))
++    const got = await F.read({ send: await loadApi(), text, words }), twice = await alreadyHere(got.keys.map(k => k.fingerprint))
+     if (twice && !sure(`A key in this file is already in this browser, in ${twice}. Keep a second copy of it, in a new persona?`)) return tell('Nothing was kept.', 'ok')
+     const kept = await keepNew(got, { drive }); looks(kept, got.identity.look)
+     await area({ said: [{ name: got.identity.name }, ' ', ...(drive ? ['is here, from your Google Drive:', ' ', ...whatCame(got), 'It stays in step with Drive when you press Bring it in step now.'] : ['is here, from its file:', ' ', ...whatCame(got), 'Delete the file now that the move is done.'])] })
+diff --git a/website/lang/pt/login-end.json b/website/lang/pt/login-end.json
+index 1a8e7b722..01dd3ea5c 100644
+--- a/website/lang/pt/login-end.json
++++ b/website/lang/pt/login-end.json
+@@ -24,14 +24,18 @@
+  "The card of a contact in this file does not verify.": "O cartão de um contacto deste ficheiro não passa na verificação.",
+  "The card of a contact in this file does not verify. It is {}. Leave it out of the file, and save the rest?": "O cartão de um contacto deste ficheiro não passa na verificação. É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
+  "The card of a contact in this file does not verify. Nothing was kept.": "O cartão de um contacto deste ficheiro não passa na verificação. Nada ficou guardado.",
++ "The eight words": "As oito palavras",
+  "The list of personas cannot be read.": "Não é possível ler a lista de personas.",
+  "The name in this file is not one that a card can hold.": "O nome neste ficheiro não é um nome que um cartão possa ter.",
+  "There is no such persona in this browser.": "Não há essa persona neste navegador.",
++ "These words do not open this file. Check each word, and try again. Nothing was kept.": "Estas palavras não abrem este ficheiro. Confirma cada palavra, e tenta outra vez. Nada foi guardado.",
+  "This file holds the same key twice.": "Este ficheiro tem a mesma chave duas vezes.",
++ "This file is encrypted. Type the eight words that you wrote down when you saved it.": "Este ficheiro está encriptado. Escreve as oito palavras que anotaste quando o guardaste.",
+  "This file is too large to be the file of a persona.": "Este ficheiro é demasiado grande para ser o ficheiro de uma persona.",
+  "This file of a persona is damaged: it is not what was saved. Nothing was kept.": "Este ficheiro de uma persona está estragado: não é o que foi guardado. Nada ficou guardado.",
+  "This file of a persona is damaged: something in it is not what it should be.": "Este ficheiro de uma persona está estragado: há nele alguma coisa que não é o que devia ser.",
+  "This file of a persona is damaged: something in it is not what it should be. It is {}. Leave it out of the file, and save the rest?": "Este ficheiro de uma persona está estragado: há nele alguma coisa que não é o que devia ser. É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
++ "This file of a persona is encrypted. Type its eight words to open it.": "Este ficheiro de uma persona está encriptado. Escreve as oito palavras dele para o abrir.",
+  "This file was made by a newer page of Send. Load this page again, and try once more.": "Este ficheiro foi feito por uma página mais recente do Send. Carrega esta página outra vez, e tenta de novo.",
+  "This is not a file of a persona of Send.": "Isto não é o ficheiro de uma persona do Send.",
+  "This is not a file of a persona: it cannot be read as one.": "Isto não é o ficheiro de uma persona: não se consegue ler como tal.",
