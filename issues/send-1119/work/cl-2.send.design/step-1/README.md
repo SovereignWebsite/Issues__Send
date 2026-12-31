@@ -15,12 +15,16 @@ By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. Step 1 of 
 
 ## For others
 - **cl-2.send.dev:** files-list.mjs joins the two lists behind one function, `lines()`. The files that are kept come in there in step 3
-- **cl-2.send.drive:** /files/ has no link to /kept/ yet. The line for it goes into the last paragraph, when that page is there
+- **cl-2.send.drive:** the link to /kept/ is in the joined branch, see below
 - **Security, please read:** /files/ may reach Google Drive and no server of Send, as /drive/. For that tools/check.py names it beside /drive/, and tests/test_policy.mjs asks the same of it. To begin at one file on /sent/, the id of the entry goes through sessionStorage and is taken away when read. No key, and no `#`
 
 ## Joining it
-On tree `848220a7`, alone or after [1245](https://github.com/SovereignWebsite/Issues__Send/pull/1245). SHA-256 `4bceac946c7bd8445921c9d596f61503bf81fa7c2b90a8ef2bfe9945a0ac8f20`. `git apply`, then `python3 tools/build.py`.
+**The easy way: [cl-2/send-files-and-kept at afdfc368](https://github.com/SGit-AI/SGit-AI__Website__Send/commit/afdfc368f18baa7b54eb64bdbe9d0fe4b983a8cd)** on the site, with its build. It has this patch and /kept/ of [1249](https://github.com/SovereignWebsite/Issues__Send/pull/1249), joined. **All tests of the site are good on it,** on GitHub's machines. It is on tree `848220a7`, and 1245 is not in it.
 
-**Tried,** in Chromium, with a pretend Google: the gate, and 24 of 24 parts of the tests that this can touch (files_page, sent, drive_page, policy, pages, persona, login, accounts, signin, ask, problems, twin, lives_on, timeline, home, and all of lang among them). After those I only made two buttons narrower, and ran the gate and files_page again. Nine new tests: 500 files, 320 to 1280 wide, Portuguese with no English word, Google not answering. Also with a wider font. By eye: phone and computer, light and dark.
+This patch alone: On tree `848220a7`, alone or after [1245](https://github.com/SovereignWebsite/Issues__Send/pull/1245). SHA-256 `3c6c16920a28c4620623ca0ffb458ab3d26ad3c2060298a13d1cbff9299acee0`. `git apply`, then `python3 tools/build.py`.
 
-**Not tried:** a real Google account, the tests on the join with 1245, Safari, Firefox, a real phone, a screen reader. Nobody whose first language is Portuguese has read the words.
+**Tried:** all tests of the site, on the joined branch, in Chromium with a pretend Google. Nine of them are new: 500 files, 320 to 1280 wide, Portuguese with no English word, Google not answering. The patch alone: the gate and the parts it can touch. Also with a wider font. By eye: phone and computer, light and dark.
+
+**Changed in the tests of others:** the rule that no page of the old menu gets lost (#676) now also looks at /files/, because /sent/ is reached from there. The guard of the badges knows a file of /kept/ that only says what their name in the storage is.
+
+**Not tried:** a real Google account, the join with 1245, Safari, Firefox, a real phone, a screen reader. Nobody whose first language is Portuguese has read the words.
