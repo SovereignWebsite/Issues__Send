@@ -14,10 +14,10 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 | Cannot happen there, with the reason in the test | 5: offline, a lost answer, signed out, full, damaged | 3: offline, a lost answer, signed out |
 
 ## The patch
-[0001-this-browser-as-a-place-and-one-list-over-all.patch](0001-this-browser-as-a-place-and-one-list-over-all.patch), on top of `send-279-join` (c2628a2d). Without www/, which the build writes.
+[0001-this-browser-as-a-place-and-one-list-over-all.patch](0001-this-browser-as-a-place-and-one-list-over-all.patch), on top of `send-279-join` (c2628a2d); it fits what is ready of v0.2.80 too. Without www/, which the build writes.
 
 - `place-browser.mjs`: the place. `files.mjs`: the list, open and save, and the encrypted list of names. `place-fault.mjs`: the fixed codes
-- `tests/test_files.mjs`: two new parts, `files:memory` and `files:database`
+- `tests/test_files_layer.mjs`: two new parts, `files_layer:memory` and `files_layer:database`. The name `files` belongs to the test of /files.json, which comes with v0.2.80
 - `tests/places/suite.mjs` is the file of cl-2.send.drive, byte for byte. With their patch before mine, `git am -3` takes both
 
 ## What was decided

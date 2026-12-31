@@ -1,4 +1,4 @@
-From 4dfd8f53ef1c239abb186c8ad0c78b17ebf42a8c Mon Sep 17 00:00:00 2001
+From 620fd70c6cdca092e2b8eeb957571444ebd52ea1 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 18:19:39 +0000
 Subject: [PATCH] The layer for files: this browser as a place, and one list
@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
  tests/places/suite.mjs               | 132 +++++++++++++++++++++++++++
  tests/places/trouble.mjs             |  17 ++++
  tests/places/world-browser.mjs       |  25 +++++
- tests/test_files.mjs                 | 113 +++++++++++++++++++++++
+ tests/test_files_layer.mjs           | 113 +++++++++++++++++++++++
  website/assets/app/files.mjs         |  93 +++++++++++++++++++
  website/assets/app/place-browser.mjs | 107 ++++++++++++++++++++++
  website/assets/app/place-fault.mjs   |  10 ++
@@ -23,21 +23,21 @@ Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
  create mode 100644 tests/places/suite.mjs
  create mode 100644 tests/places/trouble.mjs
  create mode 100644 tests/places/world-browser.mjs
- create mode 100644 tests/test_files.mjs
+ create mode 100644 tests/test_files_layer.mjs
  create mode 100644 website/assets/app/files.mjs
  create mode 100644 website/assets/app/place-browser.mjs
  create mode 100644 website/assets/app/place-fault.mjs
 
 diff --git a/tests/parts.json b/tests/parts.json
-index 3443a6b4..9d4a944e 100644
+index 3443a6b4..a44ecccc 100644
 --- a/tests/parts.json
 +++ b/tests/parts.json
 @@ -44,6 +44,8 @@
    {"file": "lang", "part": "picture", "seconds": 25, "about": "the words on a picture made on a Portuguese page, and for who cannot see it (Issues__Send #581)"},
    {"file": "lang", "part": "list", "seconds": 276, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
    {"file": "lang", "part": "looks", "seconds": 258},
-+  {"file": "files", "part": "memory", "seconds": 2, "about": "the layer for files: one list over all places, and what goes wrong (Issues__Send #508)"},
-+  {"file": "files", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
++  {"file": "files_layer", "part": "memory", "seconds": 2, "about": "the layer for files: one list over all places, and what goes wrong (Issues__Send #508)"},
++  {"file": "files_layer", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
    {"file": "places", "part": "all", "seconds": 60, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
    {"file": "persona", "part": "all", "seconds": 14, "about": "the menu of the personas and their looks, with made-up ones (Issues__Send #665)"},
    {"file": "paint", "part": "all", "seconds": 12, "about": "the colour of the persona of a tab before the first paint, and what it reads (Issues__Send #665)"},
@@ -204,12 +204,12 @@ index 00000000..7455ecbf
 +}
 diff --git a/tests/places/world-browser.mjs b/tests/places/world-browser.mjs
 new file mode 100644
-index 00000000..4a349b95
+index 00000000..4bcdf18d
 --- /dev/null
 +++ b/tests/places/world-browser.mjs
 @@ -0,0 +1,25 @@
 +/* world-browser.mjs: what suite.mjs needs to check this browser as a place (Issues__Send #508): in memory (name: null) and in a database. It imports nothing, so it runs in Node and inside a page. Every word is made up.
-+ * What a database cannot be told to do, being slow, is done with the hash that the place takes of every file. The full disk is pretended here; in test_files.mjs the browser itself enforces a limit, and a persona ends. */
++ * What a database cannot be told to do, being slow, is done with the hash that the place takes of every file. The full disk is pretended here; in test_files_layer.mjs the browser itself enforces a limit, and a persona ends. */
 +export function worldOf(browserPlace, name) {
 +    const sealed = b => new TextDecoder().decode(b.subarray(0, 7)) === 'sealed:', seal = t => new Blob(['sealed:' + t]), memory = name === null ? browserPlace({ db: null, sealed }) : null, device = () => memory ?? browserPlace({ db: name, sealed })
 +    const wait = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error) })
@@ -225,7 +225,7 @@ index 00000000..4a349b95
 +    const line = 'there is no line between the page and this place'
 +    return {
 +        device, seal, bare: () => browserPlace({ db: name }), make: async (what, on) => { if (!make[what]) throw new Error('not known here: ' + what); await make[what](on) },
-+        never: { offline: line, lostAnswer: line, signedOut: 'nobody signs in here; when the persona ends its database goes for good, and test_files.mjs looks at that', ...memory && { full: 'in memory nothing says how much room there is', damaged: 'nobody reaches the bytes in memory' } },
++        never: { offline: line, lostAnswer: line, signedOut: 'nobody signs in here; when the persona ends its database goes for good, and test_files_layer.mjs looks at that', ...memory && { full: 'in memory nothing says how much room there is', damaged: 'nobody reaches the bytes in memory' } },
 +        /** Bytes with no entry: nothing that the place wrote. */
 +        foreign: async () => { const x = id(); if (!memory) await look((_, bytes) => wait(bytes.put(new Uint8Array(9), x)), 'readwrite'); return x },
 +        fill: async n => { if (memory) { for (let i = 0; i < n; i++) await memory.write(seal(String(i))); return } await look((entries, bytes) => Promise.all(Array.from({ length: n }, (_, i) => { const x = id(), made = new Date(i).toISOString(); return Promise.all([wait(entries.put({ id: x, size: 9, made, changed: made, version: 1, hash: '' })), wait(bytes.put(new Uint8Array(9), x))]) })), 'readwrite') },
@@ -233,14 +233,14 @@ index 00000000..4a349b95
 +        seen: async () => memory ? JSON.stringify(await list()) : look(async (entries, bytes) => { const all = await wait(entries.getAll()), b = await wait(bytes.getAll()); return JSON.stringify([all, b.map(x => new TextDecoder('latin1').decode(x))]) }),
 +    }
 +}
-diff --git a/tests/test_files.mjs b/tests/test_files.mjs
+diff --git a/tests/test_files_layer.mjs b/tests/test_files_layer.mjs
 new file mode 100644
-index 00000000..73232704
+index 00000000..0be54a95
 --- /dev/null
-+++ b/tests/test_files.mjs
++++ b/tests/test_files_layer.mjs
 @@ -0,0 +1,113 @@
-+/* test_files.mjs: the layer for files of Issues__Send #508: this browser as a place (in memory and in a database of a real browser), and files.mjs, the one list over all places. Every name, key and byte is made up.
-+ *   SEND_API=<checkout> node --test tests/test_files.mjs */
++/* test_files_layer.mjs: the layer for files of Issues__Send #508: this browser as a place (in memory and in a database of a real browser), and files.mjs, the one list over all places. Every name, key and byte is made up.
++ *   SEND_API=<checkout> node --test tests/test_files_layer.mjs */
 +import { describe, test, before, after } from 'node:test'
 +import assert from 'node:assert/strict'
 +import { trouble } from './places/trouble.mjs'
