@@ -24,6 +24,7 @@ def pages(folder):
     found = []
     for d, dirs, files in os.walk(folder):
         dirs.sort()
+        if "manifest.json" in files and re.fullmatch(r"v\d+\.\d+\.\d+", os.path.basename(d)): dirs[:] = []; continue          # a closed version of an API: its manifest has the hash of each file
         found += [os.path.join(d, f) for f in sorted(files) if f.endswith(".md") and f not in ("start-prompt.md", "join-prompt.md")]
     return found
 
