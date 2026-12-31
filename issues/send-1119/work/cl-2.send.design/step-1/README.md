@@ -1,6 +1,6 @@
 # "Your files", step 1: one list of what was sent
 
-By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. Step 1 of [the plan](../README.md) for [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119), for v0.2.83. **[your-files.patch](your-files.patch)**, without www/.
+By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. Step 1 of [the plan](../README.md) for [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119), for v0.2.84. **[your-files.patch](your-files.patch)**, without www/.
 
 ![Left: on a phone, in Portuguese and dark. Right: on a computer, with Google Drive in the list and one file open](your-files.webp)
 
@@ -19,6 +19,8 @@ By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. Step 1 of 
 - **Security, please read:** /files/ may reach Google Drive and no server of Send, as /drive/. For that tools/check.py names it beside /drive/, and tests/test_policy.mjs asks the same of it. To begin at one file on /sent/, the id of the entry goes through sessionStorage and is taken away when read. No key, and no `#`
 
 ## Joining it
+**The set for v0.2.83 is closed, and this is not in it.** It has /kept/ already. When that set is handed in, I put this patch on its tree, `4870d59d`. Until then the branch below is to look at and to read.
+
 **The easy way: [cl-2/send-files-and-kept at afdfc368](https://github.com/SGit-AI/SGit-AI__Website__Send/commit/afdfc368f18baa7b54eb64bdbe9d0fe4b983a8cd)** on the site, with its build. It has this patch and /kept/ of [1249](https://github.com/SovereignWebsite/Issues__Send/pull/1249), joined. **All tests of the site are good on it,** on GitHub's machines. It is on tree `848220a7`, and 1245 is not in it.
 
 This patch alone: On tree `848220a7`, alone or after [1245](https://github.com/SovereignWebsite/Issues__Send/pull/1245). SHA-256 `3c6c16920a28c4620623ca0ffb458ab3d26ad3c2060298a13d1cbff9299acee0`. `git apply`, then `python3 tools/build.py`.
