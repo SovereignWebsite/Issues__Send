@@ -1,0 +1,644 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index b26793847c..adb539d1a0 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -171,6 +171,8 @@
+   {"file": "letters_program", "part": "all", "seconds": 15, "about": "the program for agents writes, opens and compares letters by code alone (Issues__Send #574 A5)"},
+   {"file": "letters_way", "part": "all", "seconds": 70, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
+   {"file": "two_tabs", "part": "all", "seconds": 27, "about": "two identities of one person in two tabs of one browser: they swap keys and write to each other, both ways (the principles of Send, 1, 2, 4 and 8; Issues__Send #605)"},
++  {"file": "check", "part": "all", "seconds": 30, "about": "/check/ and /pt/check/: every file of this version against our list by its SHA-256, an old one named, and Repair only after a press (Issues__Send #528, point 5)"},
++  {"file": "files", "part": "all", "seconds": 10, "about": "/files.json and the list of each build: every file with its size and SHA-256, held by the gate (Issues__Send #528, point 4)"},
+   {"file": "identity_file", "part": "all", "seconds": 10, "about": "an identity leaves as one file and another browser takes it in; a damaged or strange file is refused whole (the principles of Send, 7; Issues__Send #605 piece F)"},
+   {"file": "backup_restore", "part": "all", "seconds": 15, "about": "a backup saved in a swap comes back on /keys/ and opens what was sent to that key (Issues__Send #574)"},
+   {"file": "feedback_page", "part": "page", "seconds": 65, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
+diff --git a/tests/test_check.mjs b/tests/test_check.mjs
+new file mode 100644
+index 0000000000..d63d3f1a66
+--- /dev/null
++++ b/tests/test_check.mjs
+@@ -0,0 +1,100 @@
++/* test_check.mjs: /check/ and /pt/check/ (Issues__Send #528, point 5). A good build says that every file is the one we published, with the SHA-256 of the list. An old
++ * file in place of a new one is named by its path, and Repair, only after a press, loads that file again past the browser's store and makes it right. At 390 and 1280
++ * pixels with nothing sideways and axe clean, in English and in Portuguese.
++ *
++ * How an old file is made here: the browser asks for it as any page does, and gets an older copy, as from its own store. When the page asks past its store (cache: 'reload'),
++ * it gets the file of the site, and from then on that one, as its store would then keep it. Playwright does not show the cache mode of a request, so the browser of the
++ * test writes it in a header of its own (x-test-cache), as the page asked for it: the code of the page is not changed.
++ *
++ *   node --test tests/test_check.mjs          See browser.mjs for what it needs */
++import { test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFile } from 'node:fs/promises'
++import { createHash } from 'node:crypto'
++import path from 'node:path'
++import { WWW, WAIT, origin, start, end, visitor, go, look } from './browser.mjs'
++import { english, pt } from './lang.mjs'
++
++before(start); after(end)
++const current = JSON.parse(await readFile(path.join(WWW, 'files.json'), 'utf8')), list = JSON.parse(await readFile(path.join(WWW, current.list.slice(1)), 'utf8'))
++const N = list.files.length, NOTE = 'https://dev.send.sgraph.ai/api/vault/append/write/'
++const OK = `Every file that this browser has for ${current.version} is the one we published (${N} files).`, BAD = 'This browser has an old or changed file:'
++const ONE = 'Repair loads only this file again, from the site and not from what this browser keeps, and then loads this page again.', MORE = 'Repair loads only these {} files again, from the site and not from what this browser keeps, and then loads this page again.'
++/** Two files of the build that /check/ does not load itself. */
++const OLD = list.files.map(f => f.path).filter(p => /\/assets\/app\/(api|ui)\.js$/.test(p)).sort(); assert.equal(OLD.length, 2)
++
++/** These paths come as an older copy until the browser asks for them past its store. Gives what was asked past the store. */
++async function stale(context, paths) {
++    const fresh = new Set(), past = []
++    for (const p of paths) await context.route(origin + p, async r => {
++        if (r.request().headers()['x-test-cache'] === 'reload') { fresh.add(p); past.push(p) }
++        if (fresh.has(p)) return r.continue()
++        return r.fulfill({ contentType: 'text/javascript', body: '/* an older copy */\n' + await readFile(path.join(WWW, p), 'utf8') })
++    })
++    return past
++}
++/** A browser of the tests, with the two files that browser.mjs changes for other tests as they are published: here a changed file is what the page looks for. */
++async function plain(options) {
++    const v = await visitor(options); for (const f of ['**/assets/secret/drawn/engine.mjs', '**/assets/secret/strip.mjs']) await v.context.unroute(f)
++    await v.context.addInitScript(() => { const real = window.fetch; window.fetch = (what, how = {}) => real(what, how.cache ? { ...how, headers: { ...how.headers, 'x-test-cache': how.cache } } : how) })
++    return v
++}
++const result = page => page.locator('#result').innerText()
++const waitFor = (page, words) => page.waitForFunction(w => document.querySelector('#result')?.innerText.startsWith(w), words, { timeout: WAIT })
++const shown = page => page.locator('#result .c-files code').allTextContents()
++
++test('a good build: every file is the one we published, with the SHA-256 of the list, no Repair, and nothing sent but GETs of our own files', async () => {
++    const v = await plain({ viewport: { width: 1280, height: 900 } }), { page } = v
++    await go(page, '/check/'); await page.waitForSelector('#check:not([hidden])', { timeout: WAIT }); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.equal(await result(page), '')
++    const from = v.sent.length; await page.click('#check'); await waitFor(page, OK)
++    assert.equal((await result(page)).split('\n')[0], OK); assert.equal(await page.locator('#result code').innerText(), current.sha256); assert.equal(await page.locator('#repair-box').isVisible(), false)
++    const sum = async where => createHash('sha256').update(await readFile(path.join(WWW, new URL(where, origin).pathname.slice(1)))).digest('hex')
++    assert.equal(await sum(await page.locator('#result a.c-at').getAttribute('href')), current.sha256, 'the number shown is the SHA-256 of the file it names')
++    assert.equal(await sum(await page.locator('#list-file').getAttribute('href')), current.sha256, 'the sentence of the fold names the same file')
++    const asked = v.sent.slice(from).filter(s => !s.includes(NOTE)), ours = new Set(['/files.json', current.list, ...list.files.map(f => f.path)])
++    for (const s of asked) {
++        const [method, url] = s.split(' '), where = new URL(url).pathname, mode = JSON.parse(s.slice(method.length + url.length + 2, s.indexOf('}') + 1))['x-test-cache']
++        assert.equal(method, 'GET', s.slice(0, 120)); assert.ok(url.startsWith(origin + '/'), url); assert.ok(ours.has(where), url); assert.equal(mode, where.endsWith('files.json') ? 'no-store' : 'default', url)
++    }
++    assert.equal(new Set(asked.map(s => new URL(s.split(' ')[1]).pathname)).size, N + 2, 'the two lists and each file once'); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('an old file in place of a new one: named by its path, Repair says what it loads and does nothing before the press, and after it all is right', async () => {
++    const v = await plain({ viewport: { width: 1280, height: 900 } }), { page } = v, past = await stale(v.context, [OLD[0]])
++    await go(page, '/check/'); await page.click('#check', { timeout: WAIT }); await waitFor(page, BAD)
++    assert.deepEqual(await shown(page), [OLD[0]]); assert.equal(await page.locator('#repair-says').innerText(), ONE); assert.ok(await page.locator('#repair').isVisible())
++    assert.deepEqual(past, [], 'nothing is loaded again before the press'); await page.waitForTimeout(300); assert.deepEqual(past, [])
++    await Promise.all([page.waitForEvent('load', { timeout: WAIT }), page.click('#repair')]); await waitFor(page, OK)
++    assert.deepEqual(past, [OLD[0]], 'only that file, past the store'); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('a file that could not be read is said apart, not as old or changed, and has no Repair', async () => {
++    const v = await plain({ lost: true, viewport: { width: 1280, height: 900 } }), { page } = v
++    await v.context.route(origin + OLD[0], r => r.abort())
++    await go(page, '/check/'); await page.click('#check', { timeout: WAIT }); await waitFor(page, 'One file could not be read just now. Press again:')
++    assert.deepEqual(await page.locator('#result .c-unread code').allTextContents(), [OLD[0]]); assert.deepEqual(await shown(page), [])
++    assert.equal(await page.locator('#repair-box').isVisible(), false); await v.context.close()
++})
++test('when a new version came while the page stood open: it says that it is from the version before, and names no file for it', async () => {
++    const v = await plain({ viewport: { width: 1280, height: 900 } }), { page } = v, NEW = 'ffffffffff', from = `/r/${list.build}/`, to = `/r/${NEW}/`
++    const next = JSON.stringify({ ...list, build: NEW, files: list.files.map(f => ({ ...f, path: f.path.replace(from, to) })) })
++    const named = { ...current, build: NEW, list: `${to}files.json`, sha256: createHash('sha256').update(next).digest('hex') }
++    await v.context.route(origin + '/files.json', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(named) }))
++    await v.context.route(origin + to + '**', async r => { const where = new URL(r.request().url()).pathname; return where === named.list ? r.fulfill({ contentType: 'application/json', body: next }) : r.fulfill({ body: await readFile(path.join(WWW, where.replace(to, from).slice(1))) }) })
++    await go(page, '/check/'); await page.click('#check', { timeout: WAIT }); await waitFor(page, 'This page is from the version before. Load it again, and press again.')
++    assert.deepEqual(await shown(page), [], 'no file is called old or changed'); assert.equal(await page.locator('#repair-box').isVisible(), false); assert.deepEqual(v.faults, []); await v.context.close()
++})
++for (const width of [390, 1280]) test(`at ${width} pixels: nothing sideways and axe clean, before, with an old file, with the fold open, and after Repair`, async () => {
++    const v = await plain({ viewport: { width, height: 844 } }), { page } = v; await stale(v.context, OLD)
++    await go(page, '/check/'); await page.waitForSelector('#check:not([hidden])', { timeout: WAIT }); await look(page, `check-${width}`)
++    await page.click('#check'); await waitFor(page, BAD); assert.deepEqual(await shown(page), OLD); await look(page, `check-${width}-old`)
++    await page.locator('details.c-more > summary').click(); await look(page, `check-${width}-fold`)
++    await Promise.all([page.waitForEvent('load', { timeout: WAIT }), page.click('#repair')]); await waitFor(page, OK); await look(page, `check-${width}-good`); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('in Portuguese: no English word on the way, two old files said in Portuguese, and Repair makes it right', async () => {
++    const v = await plain({ locale: 'pt-PT', viewport: { width: 390, height: 844 } }), { page } = v, past = await stale(v.context, OLD)
++    await go(page, '/pt/check/'); await page.waitForSelector('#check:not([hidden])', { timeout: WAIT }); assert.deepEqual(await english(page), [])
++    await page.locator('details.c-more > summary').click(); assert.deepEqual(await english(page), [], 'with the fold open')
++    await page.click('#check'); await waitFor(page, pt(BAD)); assert.deepEqual(await shown(page), OLD); assert.equal(await page.locator('#repair-says').innerText(), pt(MORE, '2')); assert.deepEqual(await english(page), [], 'with two old files')
++    assert.equal(await page.locator('#repair').innerText(), pt('Repair')); await look(page, 'check-pt-old')
++    await Promise.all([page.waitForEvent('load', { timeout: WAIT }), page.click('#repair')]); const good = pt('Every file that this browser has for {} is the one we published ({} files).', current.version, String(N)); await waitFor(page, good)
++    assert.equal((await result(page)).split('\n')[0], good); assert.deepEqual(await english(page), [], 'when all is right'); assert.deepEqual(past.sort(), OLD); await look(page, 'check-pt-good'); await page.setViewportSize({ width: 1280, height: 900 }); await look(page, 'check-pt-1280'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/tests/test_files.mjs b/tests/test_files.mjs
+new file mode 100644
+index 0000000000..b060b2f8b8
+--- /dev/null
++++ b/tests/test_files.mjs
+@@ -0,0 +1,71 @@
++/* test_files.mjs: the list of the files of each build (Issues__Send #528, point 4). The build writes /r/<id>/files.json, with the path, size and SHA-256 of every
++ * file of that build, and /files.json names it with its SHA-256. Here every file is hashed again, apart from the build, and one byte changed in a copy must fail the check
++ * of the gate (tools/files.py --check, and Gate.listed() of tools/check.py).
++ *
++ *   node --test tests/test_files.mjs          needs www/ built: python3 tools/build.py */
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
++import { existsSync } from 'node:fs'
++import { spawnSync } from 'node:child_process'
++import os from 'node:os'
++import path from 'node:path'
++import { stop } from './stop.mjs'
++
++const ROOT = path.resolve(import.meta.dirname, '..'), WWW = path.join(ROOT, 'www')
++if (!existsSync(path.join(WWW, 'files.json'))) stop('www/files.json is not there: run python3 tools/build.py')
++const sha = b => createHash('sha256').update(b).digest('hex'), read = async f => JSON.parse(await readFile(f, 'utf8'))
++const current = await read(path.join(WWW, 'files.json')), version = await read(path.join(ROOT, 'tools/version.json'))
++const files = async dir => (await readdir(dir, { recursive: true, withFileTypes: true })).filter(f => f.isFile()).map(f => path.join(f.parentPath, f.name))
++const python = (...args) => spawnSync('python3', args, { cwd: ROOT, encoding: 'utf8' })
++
++/** www/files.json and the folder of the build, alone, in a folder of its own. */
++async function copy() {
++    const at = await mkdtemp(path.join(os.tmpdir(), 'files-')), www = path.join(at, 'www')
++    await cp(path.join(WWW, 'files.json'), path.join(www, 'files.json')); await cp(path.join(WWW, 'r', current.build), path.join(www, 'r', current.build), { recursive: true })
++    return { at, www }
++}
++const checked = www => python('tools/files.py', '--check', www)
++/** What the gate's own step says of a copy: its failures. */
++const gate = www => JSON.parse(python('-c', `import sys, json; sys.path.insert(0, 'tools'); import check; from pathlib import Path; check.WWW = Path(${JSON.stringify(www)}); g = check.Gate(); g.listed(); print(json.dumps(g.failures))`).stdout.trim().split('\n').pop())
++
++test('/files.json names the build that the pages load, and the SHA-256 of its list', async () => {
++    const page = await readFile(path.join(WWW, 'send/index.html'), 'utf8'), [, rid] = /\/r\/([0-9a-f]{10})\/assets\//.exec(page)
++    assert.deepEqual(Object.keys(current), ['version', 'build', 'list', 'sha256'])
++    assert.equal(current.build, rid); assert.equal(current.version, version.version); assert.equal(current.list, `/r/${rid}/files.json`)
++    assert.equal(sha(await readFile(path.join(WWW, current.list))), current.sha256)
++})
++test('the list has every file of the build, sorted, with its size and SHA-256, and the version and the date', async () => {
++    const list = await read(path.join(WWW, current.list)), dir = path.join(WWW, 'r', current.build)
++    assert.equal(list.version, version.version); assert.equal(list.date, version.date); assert.equal(list.build, current.build)
++    const paths = list.files.map(f => f.path); assert.deepEqual(paths, [...paths].sort()); assert.ok(paths.length > 100, `${paths.length} files`)
++    const have = (await files(dir)).filter(f => f !== path.join(dir, 'files.json'))
++    assert.deepEqual(have.map(f => '/' + path.relative(WWW, f).split(path.sep).join('/')).sort(), paths, 'the same files, none more and none fewer')
++    for (const f of list.files) { const b = await readFile(path.join(WWW, f.path)); assert.deepEqual({ size: b.length, sha256: sha(b) }, { size: f.size, sha256: f.sha256 }, f.path) }
++})
++test('the check of the gate holds a copy that is right, and fails when one byte of one file changes, its size the same', async () => {
++    const { at, www } = await copy()
++    try {
++        const right = checked(www); assert.equal(right.status, 0, right.stdout + right.stderr); assert.deepEqual(gate(www), [])
++        const list = await read(path.join(www, current.list)), one = list.files.find(f => f.path.endsWith('.js') && f.size > 10), file = path.join(www, one.path), b = await readFile(file)
++        b[Math.floor(b.length / 2)] ^= 1; await writeFile(file, b); assert.equal(b.length, one.size)
++        const wrong = checked(www); assert.notEqual(wrong.status, 0); assert.match(wrong.stdout, new RegExp(`^${one.path.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}: not the file of the list`, 'm'))
++        const failures = gate(www); assert.equal(failures.length, 1); assert.match(failures[0], new RegExp(one.path.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')))
++    } finally { await rm(at, { recursive: true, force: true }) }
++})
++test('a file that the list does not have, one that it has and is gone, and a list that is not the one /files.json names: each fails', async () => {
++    for (const harm of [
++        async www => writeFile(path.join(www, 'r', current.build, 'assets', 'more.js'), 'export const more = 1\n'),
++        async www => rm(path.join(www, (await read(path.join(www, current.list))).files[0].path)),
++        async www => { const f = path.join(www, current.list); await writeFile(f, (await readFile(f, 'utf8')).replace('"files": [', '"files" : [')) },
++        async www => writeFile(path.join(www, 'files.json'), JSON.stringify({ ...current, build: 'ffffffffff', list: '/r/ffffffffff/files.json' }))]) {
++        const { at, www } = await copy()
++        try { await harm(www); const r = checked(www); assert.notEqual(r.status, 0, harm.toString()); assert.notDeepEqual(gate(www), [], harm.toString()) } finally { await rm(at, { recursive: true, force: true }) }
++    }
++})
++test('the gate runs this check, and the build writes the list from what it hashed as it wrote', async () => {
++    const gateCode = await readFile(path.join(ROOT, 'tools/check.py'), 'utf8')
++    assert.match(gateCode, /def run\(self\):[\s\S]*self\.listed\(\)/)
++    assert.match(await readFile(path.join(ROOT, 'tools/sitekit.py'), 'utf8'), /files\.write\(out, self\.version, rid, listed\)/)
++})
+diff --git a/tools/check.py b/tools/check.py
+index e7104e4258..1faecb9a54 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -30,6 +30,8 @@ What it checks, each of which has caught a real defect somewhere in the estate (
+  19. where the home page and Prices name a file size, in English and Portuguese, it is the limit of the way named beside it, as
+      website/data/features.json says: up to 20 MB inside a picture, up to 100 MB in your own Google Drive, under 4 MB through our
+      server (Issues__Send #682 and #687)
++ 20. every file of the build matches the list that the build wrote, /r/<id>/files.json, by size and SHA-256, and /files.json names that list
++     with its SHA-256: tools/files.py --check (Issues__Send #528)
+ """
+ import base64
+ import concurrent.futures
+@@ -46,6 +48,7 @@ import sys
+ from pathlib import Path
+ 
+ import frame
++import files
+ import free
+ import versions
+ import counted
+@@ -73,6 +76,7 @@ TRIPWIRE = [
+ # conductor's decision of 27 December 2026). identity-file.mjs writes the first line of a PEM block, so that importPrivateKey reads the key.
+ EXCEPTIONS = {'assets/app/identity-file.mjs': '68ddb5714dcad2f804a7fe8da1cfec470cf523a72db7b3338452a1454ab8d12d'}          # the SHA-256 of the line, so that this file holds no key text itself
+ ADMIN_READS = {f'admin/{p}index.html' for p in ('', 'decisions/', 'status/', 'agents/', 'numbers/')}          # the only pages that may read what cl-1.send.conductor keeps on conductor.agents.sovereignweb.site
++CHECKS = {'check/index.html', 'pt/check/index.html'}          # the only pages that may read the files of this site with fetch: /check/ hashes them (Issues__Send #528)
+ PUBLISHED = {'sha256:f83654de98b396f7', 'sha256:0f9ca791331dd922', 'sha256:f32052a8fbab5c7f'}
+ # The six pictures of their keys, by SHA-256. A picture can carry a key that no text search finds, so no other PNG is accepted.
+ PICTURES = {'39e2c15449e7fa75ebe3a29f3f99e2e9ee11b5ef36aebf4dda3d30e484635495', '9c2d9311828f17c4489b4256b566bd4931f703c7053c63fc937bb9f224de027d',          # the marks of Google, website/assets/google/README.md, looked at by cl-1.send.drive on 29 December 2026
+@@ -350,6 +354,7 @@ class Gate:
+             notes = notes or (rel.as_posix() == 'admin/issues/index.html' and rule.get('connect-src') == ['https://sovereignwebsite.github.io/Issues__Send/', 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /admin/issues/ reads the published files of our issues and asks GitHub for the comments of one, and reaches nothing else (Issues__Send #515)
+             notes = notes or (rel.as_posix() == 'admin/activity/index.html' and rule.get('connect-src') == ['https://maestro.agent.sovereignweb.site/observatory/data/activity.json', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /admin/activity/ reads one file, and reaches nothing else (Issues__Send #1052)
+             notes = notes or (rel.as_posix() in ('drive/index.html', 'pt/drive/index.html') and rule.get('connect-src') == ['https://www.googleapis.com', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /drive/ holds the permission for the hidden folder: it reaches Google, and no server (cl-1.security.semgrep, Issues__Send #74)
++            notes = notes or (rel.as_posix() in CHECKS and rule.get('connect-src') == ["'self'", 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /check/ reads the files of this site again, to hash them, and reaches nothing else (Issues__Send #528)
+             if rule['default-src'] != ["'none'"] or (rule.get('connect-src', only) != only and not notes) or 'require-trusted-types-for' not in rule: self.fail(f'{rel}: the policy is wider than it should be')
+             if not notes and ('connect-src' in rule) != ('assets/policy.js' in ours): self.fail(f'{rel}: a page that talks to a server needs assets/policy.js, and only such a page')
+             if re.search(r'localhost|127\.0\.0\.1', policy + ''.join(re.findall(r'data-connect="[^"]*"', text))): self.fail(f'{rel}: the live policy allows this machine')
+@@ -678,6 +683,11 @@ class Gate:
+             if loads and 'http-equiv="Content-Security-Policy"' in text and 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp' not in text and 'connect-src https:' not in text:
+                 self.fail(f'{rel}: loads the counter, and its policy cannot reach the note address')
+ 
++    def listed(self):
++        """The list of the files of the build (tools/files.py): each file of /r/<id>/ is read and hashed once here, and the build hashed it once as it wrote it."""
++        print('== the list of the files of the build: tools/files.py --check')
++        for what in files.problems(WWW): self.fail(f'files.json: {what}')
++
+     def run(self):
+         self.run_step('python3 tools/build.py --check', [sys.executable, 'tools/build.py', '--check'])
+         self.run_step('python3 tools/people.py --check', [sys.executable, 'tools/people.py', '--check'])
+@@ -687,7 +697,7 @@ class Gate:
+         self.run_step('python3 tools/hashes.py --check', [sys.executable, 'tools/hashes.py', '--check'])
+         self.run_step('python3 tools/words.py', [sys.executable, 'tools/words.py'])
+         self.run_step('python3 tools/persona.py', [sys.executable, 'tools/persona.py'])          # "persona", and not "identity" (Issues__Send #665)
+-        self.syntax(); self.skips(); self.media(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.counted(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.limits(); self.use_page(); self.versions()
++        self.listed(); self.syntax(); self.skips(); self.media(); self.links(); self.pin(); self.speed(); self.storyboards_pin(); self.tripwire(); self.free_key(); self.prose(); self.previews(); self.reality(); self.counted(); self.groups(); self.obs_pin(); self.imported(); self.two_ways(); self.limits(); self.use_page(); self.versions()
+         for a in self.advisories: print(f'advisory: {a}')
+         for f in self.failures: print(f'FAIL: {f}')
+         print(f'gate: {"PASSED" if not self.failures else "FAILED"} ({len(self.failures)} failure(s), {len(self.advisories)} advisory)')
+diff --git a/tools/files.py b/tools/files.py
+new file mode 100644
+index 0000000000..8faa6ebc9a
+--- /dev/null
++++ b/tools/files.py
+@@ -0,0 +1,79 @@
++#!/usr/bin/env python3
++"""files.py: the list of the files of each build, with their sizes and SHA-256 (Issues__Send #528, point 4).
++
++Each build has an address of its own, /r/<id>/ (tools/versions.py). Beside its code the build writes /r/<id>/files.json: for every file
++of that folder its path, its size in bytes and its SHA-256, sorted by path, with the version and the date. And /files.json names the
++build that is current, with the SHA-256 of its list, so that /check/ knows what to fetch and somebody can compare the list with the
++release notes. The build hashes each file once, from the bytes that it writes (versions.place); nothing reads them back for it.
++
++  python3 tools/files.py --check [www]    every list in www/ matches its files byte for byte, and /files.json names a list that is there.
++                                          The gate runs this (tools/check.py)
++
++A kept folder of the release before carries the list that its own build wrote, if it had one: it is checked the same way."""
++import hashlib
++import json
++import sys
++from pathlib import Path
++
++NAME = 'files.json'
++
++
++def entry(path, data):
++    """One line of the list: the address of a file, from the root of the site, its size and its SHA-256."""
++    return {'path': path, 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
++
++
++def text(version, rid, entries):
++    """The list as it is published: one file on each line, so that a person can read it and a change shows as one line."""
++    head = json.dumps({'version': version['version'], 'date': version['date'], 'build': rid}, separators=(', ', ': '))[:-1]
++    lines = ',\n'.join(json.dumps(e, separators=(', ', ': ')) for e in sorted(entries, key=lambda e: e['path']))
++    return f'{head}, "files": [\n{lines}\n]}}\n'
++
++
++def write(out, version, rid, entries):
++    """/r/<id>/files.json and /files.json. entries: what versions.place hashed while it wrote the files."""
++    listed = text(version, rid, entries).encode('utf-8')
++    (out / 'r' / rid / NAME).write_bytes(listed)
++    current = {'version': version['version'], 'build': rid, 'list': f'/r/{rid}/{NAME}', 'sha256': hashlib.sha256(listed).hexdigest()}
++    (out / NAME).write_text(json.dumps(current, separators=(', ', ': ')) + '\n', encoding='utf-8')
++    return current
++
++
++def problems(www):
++    """What does not match, as sentences. Every file under a folder with a list is read once."""
++    www, out = Path(www), []
++    try: current = json.loads((www / NAME).read_text(encoding='utf-8'))
++    except (OSError, ValueError) as e: return [f'/{NAME}: missing or not JSON ({e.__class__.__name__})']
++    rid = str(current.get('build', ''))
++    if current.get('list') != f'/r/{rid}/{NAME}': out.append(f'/{NAME}: its list is not /r/{rid}/{NAME}')
++    listed_file = www / 'r' / rid / NAME
++    if not listed_file.is_file(): return out + [f'/{NAME}: names the build {rid}, and /r/{rid}/{NAME} is not there']
++    if hashlib.sha256(listed_file.read_bytes()).hexdigest() != current.get('sha256'): out.append(f'/{NAME}: the SHA-256 of /r/{rid}/{NAME} is not the one it names')
++    for folder in sorted(d for d in (www / 'r').iterdir() if d.is_dir()):
++        f = folder / NAME
++        if not f.is_file():
++            if folder.name == rid: out.append(f'/r/{rid}/: no {NAME}')
++            continue
++        try: listed = json.loads(f.read_text(encoding='utf-8'))
++        except ValueError: out.append(f'/r/{folder.name}/{NAME}: not JSON'); continue
++        if listed.get('build') != folder.name: out.append(f'/r/{folder.name}/{NAME}: says it is the build {listed.get("build")}')
++        if folder.name == rid and listed.get('version') != current.get('version'): out.append(f'/r/{rid}/{NAME}: is for {listed.get("version")}, and /{NAME} says {current.get("version")}')
++        want = {e['path']: e for e in listed.get('files', [])}
++        paths = [e['path'] for e in listed.get('files', [])]
++        if paths != sorted(paths) or len(paths) != len(want): out.append(f'/r/{folder.name}/{NAME}: not sorted, or a file twice')
++        have = {'/' + p.relative_to(www).as_posix(): p for p in folder.rglob('*') if p.is_file() and p != f}
++        for path in sorted(set(want) - set(have)): out.append(f'{path}: in the list, and not in www/')
++        for path in sorted(set(have) - set(want)): out.append(f'{path}: in www/, and not in the list')
++        for path in sorted(set(want) & set(have)):
++            data = have[path].read_bytes()
++            if len(data) != want[path]['size'] or hashlib.sha256(data).hexdigest() != want[path]['sha256']: out.append(f'{path}: not the file of the list (size or SHA-256)')
++    return out
++
++
++if __name__ == '__main__':
++    if sys.argv[1:2] != ['--check']: sys.exit(__doc__)
++    www = Path(sys.argv[2]) if sys.argv[2:] else Path(__file__).resolve().parents[1] / 'www'
++    wrong = problems(www)
++    if wrong: print('\n'.join(wrong)); sys.exit(f'{len(wrong)} file(s) do not match their list: run python3 tools/build.py')
++    current = json.loads((www / NAME).read_text(encoding='utf-8'))
++    print(f'every file of the build {current["build"]} matches its list ({current["version"]}, SHA-256 of the list {current["sha256"][:16]})')
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index a9d5e91d15..8040e02e1d 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -21,6 +21,7 @@ from pathlib import Path
+ ROOT  = Path(__file__).resolve().parents[1]
+ sys.path.insert(0, str(Path(__file__).resolve().parent))
+ import bounty
++import files
+ import free
+ import lang
+ import examples_page, letters_page, media
+@@ -579,7 +580,8 @@ class Site:
+     DRAWER = tuple(f'/admin/{p}' for p in ('', 'decisions/', 'status/', 'agents/', 'numbers/', 'links/', 'requests/', 'review/', 'timeline/', 'issues/', 'activity/'))
+     # These pages may talk to few or none, and still hold the drawer of messages, which is of the same origin and can read the page around it (security, 30 December 2026). So: a page stands here only while it holds in memory
+     # nothing but what is public or what the storage of this site gives to every page of ours. No key, no token, no secret that somebody types. A page that holds one is taken off, and Messages opens there in a second window
+-    HOSTS = {'drive':         'https://www.googleapis.com',       # a file in somebody's own Google Drive
++    HOSTS = {'self':          "'self'",                           # the files of this site, read again to check them: /check/ only (Issues__Send #528)
++             'drive':         'https://www.googleapis.com',       # a file in somebody's own Google Drive
+              'drive-sign-out': 'https://oauth2.googleapis.com',   # ends a sign-in with Google
+              'drive-photo':   'https://lh3.googleusercontent.com',  # the photo of whoever is signed in, fetched and drawn, never an <img> (Issues__Send #385)
+              'vault-files':   'https://*.amazonaws.com',          # a Send server hands out addresses there for the large files of a vault
+@@ -890,7 +892,9 @@ class Site:
+             for rel, data in page.get('files', {}).items():
+                 (out / rel).parent.mkdir(parents=True, exist_ok=True)
+                 (out / rel).write_text(data, encoding='utf-8')
+-        self.rid = rid = versions.place(out, old)                   # one version of the code for each page (tools/versions.py)
++        listed = []
++        self.rid = rid = versions.place(out, old, listed)           # one version of the code for each page (tools/versions.py)
++        files.write(out, self.version, rid, listed)                 # its list, with the size and SHA-256 of each file, hashed as they were written (tools/files.py, Issues__Send #528)
+         previews = versions.preview_urls(out, self.cfg)
+         static = self.root / 'website' / 'static'
+         if static.exists():
+diff --git a/tools/versions.py b/tools/versions.py
+index 1bc473da16..e14345c726 100644
+--- a/tools/versions.py
++++ b/tools/versions.py
+@@ -19,6 +19,8 @@ import shutil
+ import tempfile
+ from pathlib import Path
+ 
++import files
++
+ CODE = ('.js', '.mjs', '.css')
+ REF = re.compile(r'''(?<=["'`(=\s])/assets/([A-Za-z0-9_./-]+?\.(?:m?js|css))(?=["'`)\s?>])''')
+ RELEASE = Path(__file__).resolve().parent / 'release.json'
+@@ -134,15 +136,17 @@ def save_old(www):
+     return tmp
+ 
+ 
+-def place(out, old):
+-    """After out/assets is written: this build's folder, the kept ones, and the frozen code back at /assets/. Gives the id."""
++def place(out, old, listed=None):
++    """After out/assets is written: this build's folder, the kept ones, and the frozen code back at /assets/. Gives the id.
++    listed: a list that gets, for each file of this build's folder, its path, size and SHA-256 (tools/files.py), from the bytes as they are written."""
+     rid = build_id(out / 'assets')
+     named = ' '.join(f.read_text(encoding='utf-8', errors='ignore') for f in (out / 'assets').rglob('*') if f.is_file() and f.suffix in CODE + ('.md', '.json', '.txt'))
+     for p in code_files(out / 'assets'):
+         to = out / 'r' / rid / 'assets' / p.relative_to(out / 'assets'); to.parent.mkdir(parents=True, exist_ok=True)
+         rel, text = p.relative_to(out / 'assets').as_posix(), p.read_text(encoding='utf-8')
+         verbatim = 'vendor' in p.parts or hashlib.sha256(p.read_bytes()).hexdigest() in named          # a copy of somebody's file, checked by its hash: byte for byte
+-        to.write_text(text if verbatim else rewrite(lean(text, rel, p.suffix == '.css'), rid), encoding='utf-8')
++        data = (text if verbatim else rewrite(lean(text, rel, p.suffix == '.css'), rid)).encode('utf-8'); to.write_bytes(data)
++        if listed is not None: listed.append(files.entry('/' + to.relative_to(out).as_posix(), data))
+     for rid_old in kept().get('keep', []):
+         if rid_old != rid and (old / 'r' / rid_old).exists(): shutil.copytree(old / 'r' / rid_old, out / 'r' / rid_old)
+     if (old / 'frozen').exists():
+diff --git a/website/assets/check.css b/website/assets/check.css
+new file mode 100644
+index 0000000000..26923d8340
+--- /dev/null
++++ b/website/assets/check.css
+@@ -0,0 +1,9 @@
++/* check.css: /check/ (Issues__Send #528). A path or a SHA-256 is long and has no spaces: it breaks anywhere, so that a phone never scrolls sideways. */
++.c-result { margin-top: var(--sg-sp-4); }
++.c-result:empty { display: none; }
++.c-result code, .c-files code { overflow-wrap: anywhere; word-break: break-all; }
++.c-sum { display: block; }
++.c-ok, .c-bad { font-weight: 600; }
++.c-files { padding-left: var(--sg-sp-4); }
++.c-repair { margin-top: var(--sg-sp-3); }
++.c-more { margin-top: var(--sg-sp-6); }
+diff --git a/website/assets/check.mjs b/website/assets/check.mjs
+new file mode 100644
+index 0000000000..65f683c2ab
+--- /dev/null
++++ b/website/assets/check.mjs
+@@ -0,0 +1,98 @@
++/* check.mjs: /check/ (Issues__Send #528, point 5). Is each file of this version, as this browser fetches it, the one we published?
++ *
++ * One press: it reads /files.json and the list that it names (tools/files.py), always fresh from the site, and checks the list by its SHA-256. Then it
++ * fetches each file of the list as any page would (cache: 'default', so from what this browser keeps when it has it), and hashes it here (SubtleCrypto).
++ * Repair appears only when a file does not match. Only after a press it fetches those files, and no other, past the browser's store (cache: 'reload'),
++ * and loads the page again; then it checks once more by itself. It sends nothing: every request is a GET of a file of this site, and the policy of
++ * the page allows no other address. Every path is put in as text, never as markup. */
++const $ = id => document.getElementById(id)
++const MANY = 6                                                                                  // files at a time: a phone keeps answering
++const AGAIN = 'send.sgit.ai.check.again'                                                        // one press of Repair, for the load after it: then it checks by itself, once
++const HERE = (/\/r\/([0-9a-f]{10})\/assets\//.exec(import.meta.url) ?? [])[1]                  // the build of this page's own code
++const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('')
++const sha256 = async data => hex(await crypto.subtle.digest('SHA-256', data))
++const button = $('check'), result = $('result'), box = $('repair-box'), mend = $('repair')
++let wrong = [], unread = []
++const link = $('list-file')
++if (link && HERE) link.href = `/r/${HERE}/files.json`                                       // the list itself, whose SHA-256 the release message carries
++
++async function get(path, cache) {
++    const r = await fetch(path, { cache, credentials: 'same-origin', redirect: 'error' })
++    if (!r.ok) throw new Error(String(r.status))
++    return r.arrayBuffer()
++}
++
++/** Each of these, MANY at a time. */
++async function each(list, work) {
++    let next = 0
++    await Promise.all(Array.from({ length: Math.min(MANY, list.length) }, async () => { while (next < list.length) await work(list[next++]) }))
++}
++
++/** What the result says: lines of text, and a list of paths or a SHA-256, all as text. */
++function show(...parts) {
++    result.replaceChildren(...parts.map(([tag, words, cls]) => {
++        const el = document.createElement(tag)
++        if (Array.isArray(words)) for (const w of words) { const li = document.createElement('li'), code = document.createElement('code'); code.textContent = w; li.append(code); el.append(li) }
++        else if (tag === 'code') { el.textContent = words; el.translate = false }
++        else if (tag === 'a') { el.href = words; el.textContent = location.origin + words; el.translate = false }
++        else el.textContent = words
++        if (cls) el.className = cls
++        return el
++    }))
++}
++
++/** The current list, checked by the SHA-256 that /files.json names. Throws a sentence for the person. */
++async function theList() {
++    let current, bytes
++    try { current = JSON.parse(new TextDecoder().decode(await get('/files.json', 'no-store'))); bytes = await get(current.list, 'no-store') }
++    catch { throw new Error('The list of our files could not be read. Check that this browser is online, and press again.') }
++    const build = String(current.build ?? '')
++    if (!/^[0-9a-f]{10}$/.test(build) || current.list !== `/r/${build}/files.json` || await sha256(bytes) !== current.sha256) throw new Error('The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.')
++    const list = JSON.parse(new TextDecoder().decode(bytes)), files = Array.isArray(list.files) ? list.files : []
++    if (list.build !== build || !files.length || files.some(f => typeof f.path !== 'string' || !f.path.startsWith(`/r/${build}/`) || f.path.includes('..') || !/^[0-9a-f]{64}$/.test(f.sha256) || !Number.isInteger(f.size))) throw new Error('The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.')
++    return { version: String(list.version), build, sha: current.sha256, files, at: current.list }
++}
++
++async function check() {
++    button.disabled = true; box.hidden = true; wrong = []; unread = []
++    show(['p', 'Reading the list of our files…'])
++    try {
++        const { version, build, sha, files, at } = await theList()
++        if (link) link.href = at
++        show(['p', `Checking ${files.length} files…`])
++        await each(files, async f => {
++            try { const b = await get(f.path, 'default'); if (b.byteLength !== f.size || await sha256(b) !== f.sha256) wrong.push(f.path) }
++            catch { unread.push(f.path) }                                                       // not read is not old or changed: it is said apart, and Repair is not for it
++        })
++        const before = HERE && HERE !== build                                                   // this page itself is of the version before: it says so, and names no file for it
++        wrong.sort(); unread.sort()
++        if (!wrong.length && !unread.length && !before) show(['p', `Every file that this browser has for ${version} is the one we published (${files.length} files).`, 'c-ok'], ['p', 'The SHA-256 of the list, to compare with the one in the message of this release on GitHub:'], ['code', sha, 'c-sum'], ['p', 'It is the SHA-256 of this file:'], ['a', at, 'c-at'])
++        else {
++            const parts = []
++            if (before) parts.push(['p', 'This page is from the version before. Load it again, and press again.', 'c-bad'])
++            if (wrong.length) parts.push(['p', 'This browser has an old or changed file:', 'c-bad'], ['ul', wrong, 'c-files'])
++            if (unread.length) parts.push(['p', unread.length === 1 ? 'One file could not be read just now. Press again:' : `${unread.length} files could not be read just now. Press again:`, 'c-bad'], ['ul', unread, 'c-unread'])
++            show(...parts)
++            if (!wrong.length) { button.disabled = false; return }
++            $('repair-says').textContent = wrong.length === 1 ? 'Repair loads only this file again, from the site and not from what this browser keeps, and then loads this page again.'
++                : `Repair loads only these ${wrong.length} files again, from the site and not from what this browser keeps, and then loads this page again.`
++            box.hidden = false; mend.disabled = false
++        }
++    } catch (e) { show(['p', e.message, 'c-bad']) }
++    button.disabled = false
++}
++
++async function repair() {
++    mend.disabled = true; button.disabled = true
++    show(['p', 'Loading the files again…'])
++    await each(wrong, async path => { await fetch(path, { cache: 'reload', credentials: 'same-origin', redirect: 'error' }).catch(() => {}) })
++    try { sessionStorage.setItem(AGAIN, '1') } catch { /* no storage: the person presses again */ }
++    location.reload()
++}
++
++button.addEventListener('click', check)
++mend.addEventListener('click', repair)
++button.hidden = false
++let again = false
++try { again = sessionStorage.getItem(AGAIN) === '1'; sessionStorage.removeItem(AGAIN) } catch { /* no storage */ }
++if (again) check()
+diff --git a/website/data/page-kinds.json b/website/data/page-kinds.json
+index 47f57ca4bb..129aed55ca 100644
+--- a/website/data/page-kinds.json
++++ b/website/data/page-kinds.json
+@@ -17,6 +17,7 @@
+   "admin/status": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
+   "admin/timeline": {"talks": []},
+   "briefing": {"talks": [], "closed": true, "picture": true},
++  "check": {"talks": ["self"], "why": "reads the files of this version again, from this site only, to check each against the list"},
+   "contacts": {"talks": [], "closed": true},
+   "drive": {"talks": ["drive"], "why": "shows what Send and our other sites keep in somebody's own Google Drive and its hidden folder. It holds the permission for that folder in memory, so it reaches Google and no server (cl-1.security.semgrep)"},
+   "examples": {"talks": ["server", "vault-files"], "why": "its large files are in a public vault", "picture": true, "media": true},
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index aae4184a76..26fd489416 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -76,12 +76,13 @@
+   "/answers/send-an-api-key/": ["every-*", "answers-api-key", "answers"],
+   "/answers/photo-location/": ["every-*", "answers-location", "answers"],
+   "/for/msps/": ["every-*", "for-msps", "for-every"],
++  "/check/": ["every-*", "check"],
+   "/examples/": ["every-*", "examples", "vault-files", "shared-examples"],
+   "/use/chat-licence/": ["every-*", "use-chat-licence", "use-with-agent"],
+   "/use/with-your-agent/": ["every-*", "use-with-agent"],
+   "/skills/": ["every-*", "use-with-agent", "skills"],
+   "/use/agents/picture/": ["every-*", "agents-common", "use-agents-steps", "agents-picture"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/sent/used/", "/drive/", "/keys/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
++ "whole": ["/", "/send/", "/sent/", "/sent/used/", "/drive/", "/keys/", "/check/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/check.json b/website/lang/pt/check.json
+new file mode 100644
+index 0000000000..bac5d8c629
+--- /dev/null
++++ b/website/lang/pt/check.json
+@@ -0,0 +1,36 @@
++{
++ "/ Check this browser": "/ Verificar este navegador",
++ ": sha256sum of that file gives it.": ": o sha256sum desse ficheiro dá-o.",
++ "And this page is itself one of the files that it checks, so a changed one could say that all is well. The honest check is that number on GitHub, compared by hand with the SHA-256 of": "E esta página é ela própria um dos ficheiros que verifica, por isso uma alterada poderia dizer que está tudo bem. A verificação honesta é esse número no GitHub, comparado à mão com o SHA-256 da",
++ "Are the files of Send that your browser has the ones we published? One press checks each file of this version against our list, by its SHA-256, in your browser, and says which one is old or changed.": "Os ficheiros do Send que o teu navegador tem são os que publicámos? Um toque compara cada ficheiro desta versão com a nossa lista, pelo seu SHA-256, no teu navegador, e diz qual está antigo ou alterado.",
++ "Check the files of this browser": "Verificar os ficheiros deste navegador",
++ "Check this browser": "Verificar este navegador",
++ "Check this browser, send.sgit.ai": "Verificar este navegador, send.sgit.ai",
++ "Checking {} files…": "A verificar {} ficheiros…",
++ "Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes. The list of the version that is live is named, with the SHA-256 of the list itself, at": "Cada vez que o site é construído, fica escrita uma lista de todos os ficheiros do código dessa versão: o endereço, o tamanho e o SHA-256 de cada um, uma espécie de impressão digital que muda quando muda um só byte do ficheiro. A lista da versão que está no ar está indicada, com o SHA-256 da própria lista, num só",
++ "Every file that this browser has for {} is the one we published ({} files).": "Cada ficheiro que este navegador tem para a {} é o que publicámos ({} ficheiros).",
++ "It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. A page opened before a release also keeps using the files of its own version, which stay on this site for a while after it; this page checks only those of the version that is live now, and loading the older page again moves it to them. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site:": "Verifica os ficheiros como este navegador os vai buscar agora. Uma página que já está aberta guarda na memória o código que carregou, e nenhuma outra página pode ver lá dentro: depois de uma reparação, carrega essa página de novo. Uma página aberta antes de uma nova versão continua também a usar os ficheiros da sua própria versão, que ficam neste site durante algum tempo depois dela; esta página só verifica os da versão que está agora em uso, e carregar de novo a página antiga passa-a para esses. E a lista vem deste mesmo site, por isso quem pudesse alterar os nossos ficheiros também poderia alterar a lista. A verificação mostra que os ficheiros batem certo com a lista. Que a lista é nossa mostra-o o seu SHA-256 na mensagem desta versão no GitHub, um lugar fora deste site:",
++ "It is the SHA-256 of this file:": "É o SHA-256 deste ficheiro:",
++ "Loading the files again…": "A carregar os ficheiros de novo…",
++ "One file could not be read just now. Press again:": "Não foi possível ler um ficheiro agora mesmo. Carrega de novo:",
++ "Reading the list of our files…": "A ler a lista dos nossos ficheiros…",
++ "Repair": "Reparar",
++ "Repair loads only these {} files again, from the site and not from what this browser keeps, and then loads this page again.": "Reparar carrega de novo só estes {} ficheiros, do site e não do que este navegador guarda, e depois carrega esta página de novo.",
++ "Repair loads only this file again, from the site and not from what this browser keeps, and then loads this page again.": "Reparar carrega de novo só este ficheiro, do site e não do que este navegador guarda, e depois carrega esta página de novo.",
++ "The SHA-256 of the list, to compare with the one in the message of this release on GitHub:": "O SHA-256 da lista, para comparar com o que está na mensagem desta versão no GitHub:",
++ "The list of our files could not be read. Check that this browser is online, and press again.": "Não foi possível ler a lista dos nossos ficheiros. Vê se este navegador tem ligação, e carrega de novo.",
++ "The list of our files does not match its SHA-256. Load this page again, and if this stays, please tell us.": "A lista dos nossos ficheiros não bate certo com o seu SHA-256. Carrega esta página de novo e, se continuar assim, diz-nos, por favor.",
++ "This browser has an old or changed file:": "Este navegador tem um ficheiro antigo ou alterado:",
++ "This check runs in your browser, so it needs JavaScript. Switch it on and load the page again.": "Esta verificação corre no teu navegador, por isso precisa de JavaScript. Liga-o e carrega a página de novo.",
++ "This page checks that each file of Send that this browser fetches for this version is the one we published. It cannot see what a page that is already open holds in its memory, and our list comes from this same site: so it shows that the files fit the list, and the message of this release on GitHub is what shows that the list is ours.": "Esta página verifica que cada ficheiro do Send que este navegador vai buscar para esta versão é o que publicámos. Não consegue ver o que uma página já aberta tem na memória, e a nossa lista vem deste mesmo site: por isso mostra que os ficheiros batem certo com a lista, e é a mensagem desta versão no GitHub que mostra que a lista é nossa.",
++ "This page is from the version before. Load it again, and press again.": "Esta página é da versão anterior. Carrega esta página de novo, e depois carrega outra vez no botão.",
++ "This page sends nothing anywhere. It reads files of this site, as every page does, and counts its view, as every page does.": "Esta página não envia nada para lado nenhum. Lê ficheiros deste site, como todas as páginas, e conta a sua visita, como todas as páginas.",
++ "What it cannot know.": "O que não pode saber.",
++ "What it checks, and what it cannot know": "O que verifica, e o que não pode saber",
++ "When you press the button, this page reads that list, fetches each file the way this browser fetches it for any page, from what it keeps when it has it, and works out its SHA-256 here, in your browser. A file that does not match is old, or it was changed on the way.": "Quando carregas no botão, esta página lê essa lista, vai buscar cada ficheiro como este navegador o vai buscar para qualquer página, ao que guarda quando o tem, e calcula o seu SHA-256 aqui, no teu navegador. Um ficheiro que não bate certo está antigo, ou foi alterado pelo caminho.",
++ "appears only when a file does not match, and says which files it will load again. Only after you press it, it fetches those files again from the site, past what this browser keeps, and loads this page again. Nothing else is deleted or changed.": "só aparece quando um ficheiro não bate certo, e diz que ficheiros vai carregar de novo. Só depois de carregares nele vai buscar esses ficheiros de novo ao site, sem passar pelo que este navegador guarda, e carrega esta página de novo. Nada mais é apagado ou alterado.",
++ "one address": "endereço",
++ "the list of this version": "lista desta versão",
++ "the releases of Send on GitHub": "as versões do Send no GitHub",
++ "{} files could not be read just now. Press again:": "Não foi possível ler {} ficheiros agora mesmo. Carrega de novo:"
++}
+diff --git a/website/pages/check/index.html b/website/pages/check/index.html
+new file mode 100644
+index 0000000000..7857f86b6e
+--- /dev/null
++++ b/website/pages/check/index.html
+@@ -0,0 +1,27 @@
++---
++title: Check this browser
++description: Are the files of Send that your browser has the ones we published? One press checks each file of this version against our list, by its SHA-256, in your browser, and says which one is old or changed.
++policy: [self]
++head: <link rel="stylesheet" href="/assets/check.css">
++---
++<h1>Check the files of this browser</h1>
++<p class="sg-lead">This page checks that each file of Send that this browser fetches for this version is the one we published. It cannot see what a page that is already open holds in its memory, and our list comes from this same site: so it shows that the files fit the list, and the message of this release on GitHub is what shows that the list is ours.</p>
++<noscript><p class="sg-note">This check runs in your browser, so it needs JavaScript. Switch it on and load the page again.</p></noscript>
++<p class="row-actions"><button type="button" class="btn" id="check" hidden>Check this browser</button></p>
++<div class="c-result" id="result" role="status"></div>
++<div class="c-repair" id="repair-box" hidden>
++<p id="repair-says"></p>
++<p class="row-actions"><button type="button" class="btn" id="repair">Repair</button></p>
++</div>
++<details class="more c-more">
++<summary>What it checks, and what it cannot know</summary>
++<div>
++<p>Each time the site is built, the build writes a list of every file of the code of that version: its address, its size and its SHA-256, a fingerprint that changes when one byte of the file changes. The list of the version that is live is named, with the SHA-256 of the list itself, at <a href="/files.json">one address</a>.</p>
++<p>When you press the button, this page reads that list, fetches each file the way this browser fetches it for any page, from what it keeps when it has it, and works out its SHA-256 here, in your browser. A file that does not match is old, or it was changed on the way.</p>
++<p><strong>What it cannot know.</strong> It checks the files as this browser fetches them now. A page that is already open keeps the code that it loaded in its memory, and no other page can look there: after a repair, load such a page again. A page opened before a release also keeps using the files of its own version, which stay on this site for a while after it; this page checks only those of the version that is live now, and loading the older page again moves it to them. And the list comes from this same site, so whoever could change our files could change the list too. The check shows that the files fit the list. That the list is ours is shown by its SHA-256 in the message of this release on GitHub, a place outside this site: <a href="https://github.com/SGit-AI/SGit-AI__Website__Send/commits/dev">the releases of Send on GitHub</a>.</p>
++<p>And this page is itself one of the files that it checks, so a changed one could say that all is well. The honest check is that number on GitHub, compared by hand with the SHA-256 of <a href="/files.json" id="list-file">the list of this version</a>: sha256sum of that file gives it.</p>
++<p><strong>Repair</strong> appears only when a file does not match, and says which files it will load again. Only after you press it, it fetches those files again from the site, past what this browser keeps, and loads this page again. Nothing else is deleted or changed.</p>
++<p>This page sends nothing anywhere. It reads files of this site, as every page does, and counts its view, as every page does.</p>
++</div>
++</details>
++<script type="module" src="/assets/check.mjs"></script>
+diff --git a/website/pages/versions/index.md b/website/pages/versions/index.md
+index 4ede1a7008..175ca6be0e 100644
+--- a/website/pages/versions/index.md
++++ b/website/pages/versions/index.md
+@@ -6,7 +6,7 @@ head: <script src="/assets/live-time.js" defer></script>
+ 
+ # Version history
+ 
+-These are the versions of the 0.2 line. [The 0.1 line, 20 October to 25 December 2026](/versions/0.1/), has a page of its own. The number stands at the top of every page.
++These are the versions of the 0.2 line. [The 0.1 line, 20 October to 25 December 2026](/versions/0.1/), has a page of its own. The number stands at the top of every page. [Check this browser](/check/) says whether the files that your browser has for it are the ones we published.
+ 
+ Each version that went live has a tag on GitHub: "what changed" shows every line of code between it and the one before. The time says when it went live. Some went live together with a later one, and have only the day. The list is made from [one file of data](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/dev/website/data/versions.json). The code that encrypts and decrypts has [a history of its own](https://api.send.sgit.ai/versions/).
+ 

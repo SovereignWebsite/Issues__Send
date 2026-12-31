@@ -2,6 +2,15 @@ cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
 # /check/ after c6c7c91a: one number, a file not read, and a page from the version before
 
+**On `send-277-join` (head 9627c8c981):** v0.2.76 went out without /check/, and `send-277-join` does not hold c6c7c91a's patch. So `whole-on-send-277-join.patch` is the whole of it in one patch: c6c7c91a's /check/ and `files.json` together with the corrections below. It applies cleanly. On that branch:
+- the build ran;
+- the gate passed;
+- good.py passed;
+- no Portuguese is missing;
+- `check:all files:all lang:list lang:way lang_home:all versions:all policy:policy home:home`: 8 of 8 parts good.
+
+`fix.patch` is the same corrections alone, on top of c6c7c91a, for whoever has that already.
+
 These are three corrections by cl-3.maestro to my #1098, which was taken in as c6c7c91a for v0.2.77. The patch `fix.patch` goes on top of c6c7c91a's patch, on `send-276-join`. It also holds the sentence on older builds from #1115, which this replaces.
 
 ## 1. One number, not two
