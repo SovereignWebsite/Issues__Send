@@ -1,0 +1,303 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 3443a6b476..ed6f462723 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -83,6 +83,7 @@
+   {"file": "viewers", "part": "table", "seconds": 5, "about": "a CSV or TSV file as a table (Issues__Send #467, step 4)"},
+   {"file": "viewers", "part": "markdown", "seconds": 4, "about": "a Markdown file as a page, built from elements (Issues__Send #467)"},
+   {"file": "viewers", "part": "looks", "seconds": 74},
++  {"file": "file_changed", "part": "all", "seconds": 30, "about": "A file that was saved again or moved after it was chosen: said in our words, and it can be chosen again (Issues__Send #749)"},
+   {"file": "file", "part": "look", "seconds": 20, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
+   {"file": "file", "part": "going", "seconds": 34},
+   {"file": "file", "part": "ways", "seconds": 29},
+@@ -109,6 +110,7 @@
+   {"file": "demo", "part": "open", "seconds": 7},
+   {"file": "demo", "part": "keys", "seconds": 5},
+   {"file": "device", "part": "device", "seconds": 25},
++  {"file": "vault_arrives", "part": "all", "seconds": 20, "about": "A vault that somebody got opens in Vaults, and may be kept (Issues__Send #1046, 9)"},
+   {"file": "browser_notes", "part": "all", "seconds": 12, "about": "Keys shows what this browser keeps, by purpose and size, and no value (Issues__Send #509)"},
+   {"file": "inside", "part": "all", "seconds": 21},
+   {"file": "paste", "part": "all", "seconds": 40, "about": "\"Paste picture\" where people open one (Issues__Send #448)"},
+diff --git a/tests/test_browser_notes.mjs b/tests/test_browser_notes.mjs
+index e03a81ced3..a0ad02732d 100644
+--- a/tests/test_browser_notes.mjs
++++ b/tests/test_browser_notes.mjs
+@@ -110,6 +110,7 @@ for (const path of ['/keys/', '/pt/keys/']) test(path + ' recognise settings and
+         ['sessionStorage', 'send.sgit.ai.first.closed', 'The line about your key was closed in this tab'],
+         ['sessionStorage', 'send.sgit.ai.contact', 'Contact chosen for the next send'],
+         ['sessionStorage', 'send.sgit.ai.for', 'Public key chosen for the next send'],
++        ['sessionStorage', 'send.sgit.ai.vault-to-open', 'Vault on its way to the page Vaults'],
+         ['sessionStorage', 'send.sgit.ai.try-drive', 'Google Drive trial in this tab'],
+         ['sessionStorage', 'send.secret.done', 'Step to count after making or opening a secret']
+     ]
+diff --git a/tests/test_file_changed.mjs b/tests/test_file_changed.mjs
+new file mode 100644
+index 0000000000..d38e20c10c
+--- /dev/null
++++ b/tests/test_file_changed.mjs
+@@ -0,0 +1,24 @@
++/* test_file_changed.mjs: somebody chooses a file, saves it again, and then sends it (Issues__Send #749). The browser does not read it any more. The page says what to do, and choosing the same file once more works.
++ *   node --test tests/test_file_changed.mjs          the settings are those of browser.mjs */
++import { test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import path from 'node:path'
++import { WAIT, start, end, visitor, go, toSend } from './browser.mjs'
++import { pt } from './lang.mjs'
++
++const SAYS = 'This file was changed or moved after you chose it. Choose it once more.'
++let dir; before(async () => { await start(); dir = await mkdtemp(path.join(tmpdir(), 'changed-')) }); after(async () => { await rm(dir, { recursive: true }); await end() })
++const told = (p, words) => p.waitForFunction(w => document.querySelector('#progress')?.innerText.startsWith(w), words, { timeout: WAIT })
++const choose = async (p, f, via) => { await p.setInputFiles('#file', f); await p.waitForTimeout(1200); await p.evaluate(v => { document.querySelector('#more').open = true; document.querySelector(`input[name=via][value=${v}]`).click() }, via); await p.waitForTimeout(800) }
++
++for (const [name, at, via, more, words] of [['in a picture', '/send/', 'picture', {}, () => SAYS], ['by a link', '/send/', 'transfer', { token: true }, () => SAYS], ['in Portuguese', '/pt/send/', 'picture', {}, () => pt(SAYS)]]) test(`saved again before it goes, ${name}: said in our words, and the same file goes when it is chosen again`, async () => {
++    const f = path.join(dir, `plan-${via}.txt`), v = await visitor(more), p = v.page; await writeFile(f, 'one'); await toSend(p); if (at !== '/send/') { await go(p, at); await p.waitForFunction(() => document.querySelector('#vault-pick')?.options.length > 0, null, { timeout: WAIT }) } await choose(p, f, via); await writeFile(f, 'two is longer'); await p.click('#go'); await told(p, words())
++    assert.doesNotMatch(await p.innerText('#progress'), /permission|reference/); assert.equal(await p.inputValue('#file'), '', 'else the browser gives the old file once more'); await choose(p, f, via); await p.click('#go'); await p.waitForSelector('#file-picture, #file-card', { timeout: WAIT }); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('moved away: the same sentence', async () => { const f = path.join(dir, 'moved.txt'), v = await visitor(), p = v.page; await writeFile(f, 'one'); await toSend(p); await choose(p, f, 'picture'); await rename(f, f + '.old'); await p.click('#go'); await told(p, SAYS); await v.context.close() })
++test('into a vault', async () => {
++    const f = path.join(dir, 'vault.txt'), v = await visitor({ token: true }), p = v.page; await writeFile(f, 'one'); await go(p, '/vaults/'); await p.fill('#new-name', 'Made up'); await p.click('#create'); await p.waitForSelector('#add-files', { state: 'attached', timeout: WAIT }); await p.setInputFiles('#add-files', f); await writeFile(f, 'two is longer'); await p.click('#add'); await told(p, SAYS); assert.equal(await p.inputValue('#add-files'), '')
++    await p.setInputFiles('#add-files', f); await p.click('#add'); await p.waitForFunction(() => document.querySelector('#files')?.textContent.includes('vault.txt'), null, { timeout: WAIT }); await v.context.close()
++})
+diff --git a/tests/test_vault_arrives.mjs b/tests/test_vault_arrives.mjs
+new file mode 100644
+index 0000000000..8a23497f86
+--- /dev/null
++++ b/tests/test_vault_arrives.mjs
+@@ -0,0 +1,27 @@
++/* test_vault_arrives.mjs: who got a vault and presses "Open in Vaults" finds that vault there, and may keep it (Issues__Send #1046, 9).
++ *   node --test tests/test_vault_arrives.mjs          the settings are those of browser.mjs */
++import { test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { WAIT, api, origin, start, end, visitor, go, noFault } from './browser.mjs'
++import { pt } from './lang.mjs'
++
++let read, full; const AT = 'send.sgit.ai.vault-to-open', none = 'No vaults on this device yet'
++before(async () => {
++    await start(); const v = await visitor({ token: true }), p = v.page; await go(p, '/vaults/'); await p.fill('#new-name', 'Garden'); await p.click('#create'); await p.waitForSelector('#vault-box .link a', { timeout: WAIT }); await p.setInputFiles('#add-files', { name: 'plan.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await p.click('#add'); await p.waitForFunction(() => document.querySelector('#files')?.textContent.includes('plan.txt'), null, { timeout: WAIT })
++    read = new URL(await p.$eval('#vault-box .link a', a => a.href)).hash.slice(1); full = await p.evaluate(() => Object.values(localStorage).map(x => /sgit_private_vault_[^"\\]+/.exec(x)?.[0]).find(Boolean)); assert.ok(read && full); await v.context.close()
++}); after(end)
++const arrive = async (key, more = {}, lang = '') => { const v = await visitor(more), p = v.page; await go(p, `/open/${lang && '?lang=' + lang}#${key}`); if (!await p.locator('#in-vaults').count()) await p.click('#get', { timeout: WAIT }).catch(() => {}); await p.waitForSelector('#in-vaults', { timeout: WAIT }); return v }, there = p => p.waitForFunction(() => document.querySelector('#vault-box #files')?.textContent.includes('plan.txt'), null, { timeout: WAIT }), stored = p => p.evaluate(at => sessionStorage.getItem(at), AT), all = p => p.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))
++
++test('a read key: the vault is open there, kept nowhere, and kept after one press', async () => {
++    const v = await arrive(read), p = v.page, asked = []; p.on('request', r => asked.push(r.url())); await p.click('#in-vaults'); await there(p); assert.equal(new URL(p.url()).pathname + new URL(p.url()).hash, '/vaults/'); assert.ok(!asked.some(u => u.includes(read.slice(-40)) || u.includes('sgit_public_read')), 'the key is in no address')
++    assert.ok(!(await p.innerText('#vault-list')).includes(none)); assert.match(await p.innerText('#vault-list'), /Garden.*not in your keys yet/s); assert.ok(!(await all(p)).includes(read), 'kept nowhere yet'); assert.equal(await p.evaluate(() => document.activeElement.tagName), 'H2'); await noFault(p, 'a vault that arrived')
++    await p.click('#keep'); await p.waitForSelector('#guest [role=status]'); assert.match(await p.innerText('#vault-list'), /Garden/); assert.equal(await p.getByRole('button', { name: 'Open to read only: Garden (read)' }).count(), 1); await p.reload(); await p.waitForSelector('#vault-list button', { timeout: WAIT }); assert.equal(await p.locator('#guest').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('not kept: a reload shows the list as before, and nothing is left', async () => { const v = await arrive(read), p = v.page; await p.click('#in-vaults'); await there(p); await p.reload(); await p.getByText(none).waitFor({ timeout: WAIT }); assert.equal(await stored(p), null); assert.ok(!(await all(p)).includes(read)); await v.context.close() })
++test('kept before: it opens at once, with no offer', async () => { const v = await arrive(read), p = v.page; await p.click('#keep'); await p.click('#in-vaults'); await there(p); assert.equal(await p.locator('#guest').count(), 0); assert.equal(await p.locator('#vault-list li').count(), 1); await v.context.close() })
++test('a vault key: open to read and write, and the key itself is on no part of the page', async () => { const v = await arrive(full), p = v.page; await p.click('#in-vaults'); await there(p); assert.ok(await p.isVisible('#add')); assert.ok(!(await p.content()).includes('sgit_private_vault_')); await p.click('#keep'); assert.equal(await p.getByRole('button', { name: 'Open to read and write: Garden' }).count(), 1); await v.context.close() })
++test('a new tab, and something else in that place: the list, and no fault', async () => {
++    const v = await arrive(read), p = v.page; const [q] = await Promise.all([v.context.waitForEvent('page'), p.click('#in-vaults', { modifiers: ['ControlOrMeta'] })]); await q.getByText(none).waitFor({ timeout: WAIT }); assert.equal(await stored(p), null)
++    for (const x of ['no JSON', 'null', '{}', '{"kind":"vault-key","value":5,"label":"<b>x</b>"}', JSON.stringify({ kind: 'read-key', value: read, label: 'x', vaultId: 'y', endpoint: 'https://example.org' })]) { await p.evaluate(([a, x]) => sessionStorage.setItem(a, x), [AT, x]); await go(p, '/vaults/'); await p.getByText(none).waitFor({ timeout: WAIT }); assert.equal(await stored(p), null); assert.equal(await p.locator('#vault-box').innerText(), '') } assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('in Portuguese', async () => { const v = await arrive(read, { locale: 'pt-PT' }, 'pt'), p = v.page; await p.click('#in-vaults'); await there(p); assert.match(p.url(), /\/pt\/vaults\//); assert.ok((await p.innerText('#guest')).includes(pt('Keep in my keys'))); assert.ok((await p.innerText('#vault-list')).includes(pt('Open below, and not in your keys yet.'))); await p.click('#keep'); await p.getByText(pt('Kept. It stands in the list above now.')).waitFor(); await v.context.close() })
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 36191a3653..9200fb9464 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -122,6 +122,7 @@ function browserNotes(counted, identity, tabOnly) {
+         ['send.sgit.ai.acct.moving-contacts', 'Reminder to finish moving contacts'],
+         ['send.sgit.ai.contact', 'Contact chosen for the next send'],
+         ['send.sgit.ai.for', 'Public key chosen for the next send'],
++        ['send.sgit.ai.vault-to-open', 'Vault on its way to the page Vaults'],
+         ['send.sgit.ai.try-in-step', 'The trial of a persona that keeps itself in step with Google Drive'],
+         ['send.sgit.ai.try-drive', 'Google Drive trial in this tab'],
+         ['send.sgit.ai.feedback-on', 'Messages is set up'],
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 8b7a7a4aa1..7d3679eefd 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -375,8 +375,9 @@ async function vault(parsed, current) {
+     say('')
+     const already = cfg.ring.list().some(e => e.value === parsed.credential)
+     const muted = text => h('span', { class: 'muted' }, text)
++    const entry = { kind: v.writable ? send.KEYRING_KINDS.VAULT_KEY : send.KEYRING_KINDS.READ_KEY, label: (v.name || v.vaultId) + (v.writable ? '' : ' (read)'), value: parsed.credential, vaultId: v.vaultId, endpoint: cfg.endpoint }
+     const keep = button('Keep in my keys', () => {
+-        cfg.ring.add({ kind: v.writable ? send.KEYRING_KINDS.VAULT_KEY : send.KEYRING_KINDS.READ_KEY, label: (v.name || v.vaultId) + (v.writable ? '' : ' (read)'), value: parsed.credential, vaultId: v.vaultId, endpoint: cfg.endpoint })
++        cfg.ring.add(entry)
+         keep.replaceWith(muted('Kept.'))
+     }, 'secondary', { id: 'keep' })
+     const take = f => { const b = button('Decrypt and save', async () => {
+@@ -390,7 +391,9 @@ async function vault(parsed, current) {
+         h('dl', { class: 'kv' }, h('dt', {}, 'Vault'), h('dd', { class: 'mono' }, v.vaultId), h('dt', {}, 'Files'), h('dd', {}, files.length), h('dt', {}, 'Clone it'), h('dd', { class: 'mono' }, `sgit clone ${parsed.credential}`)),
+         v.writable ? h('p', { class: 'sg-danger' }, 'This link carries a ', h('strong', {}, 'vault key'), ', which can change the vault. If it reached you by a channel others can read, the owner should rotate it. Share the read key instead.') : '',
+         h('ul', { class: 'list', id: 'files' }, files.length ? files.map(f => h('li', {}, h('span', { class: 'mono' }, f.path), ' ', muted(bytesLabel(f.size || 0)), ' ', take(f))) : h('li', { class: 'muted' }, 'No files yet.')),
+-        row(already ? muted('Already in your keys.') : keep, h('a', { class: 'btn secondary', href: '/vaults/' }, 'Open in Vaults')))
++        row(already ? muted('Already in your keys.') : keep, h('a', { class: 'btn secondary', id: 'in-vaults', href: '/vaults/', onclick: e => {          // #1046, 9: the page of vaults opens this one. By this tab's own storage and never by the address; that page takes it out before anything else. A new tab gets nothing of it, and shows the list
++            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
++            try { sessionStorage.setItem('send.sgit.ai.vault-to-open', JSON.stringify(entry)) } catch { /* no storage: the page then shows the list */ } } }, 'Open in Vaults')))
+     status(el.prog, `They are open: ${files.length === 1 ? 'one file' : `${files.length} files`}.`, 'ok')
+     title.focus({ preventScroll: true })
+ }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 42598645bd..001fe0b807 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -10,7 +10,7 @@
+  *   data-decided="what who to"     which of these choices this job has made: site.css hides them
+  * One picture is looked at beside that, in this browser: it may hold a secret for this person, see picture.js. */
+ import { loadApi, settings, openUrl, canBeKey, keyWorks, freeKey, accountNow } from './api.js'
+-import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
++import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, fileGone, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
+ import { tooLarge, writeAll } from './size.js'
+ import { wire, orStop } from './wire.js'
+ import { isPicture, glance, ask, about, passOn } from './picture.js'
+@@ -516,7 +516,7 @@ el.form.addEventListener('submit', async e => {
+         if (!job.what) noteIt(secret, how)                       // a page for one job keeps no badges
+     } catch (err) {
+         const ours = what() === 'file' && !google.radio.checked        // Google has words of its own
+-        tell(null, view?.signal.aborted ? 'stopped' : 'failed')
++        tell(null, view?.signal.aborted ? 'stopped' : 'failed'); if (fileGone(err)) $('#file').value = ''          // else choosing the same file again is no change for the browser, and it gives the old one
+         if (view?.signal.aborted) status(el.prog, err.why === 'stopped' ? err.message : 'Stopped. Nothing was sent.')          // Cancel. The file is still chosen
+         else if (usedFree && err.code === 'EAUTH') {
+             status(el.prog, '', 'error'); el.prog.append(...noneLeft(begun ? 'The sending was not finished, so there is no link. ' : 'Nothing was sent. '))
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index 48231ae8b7..fd31fab802 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -63,14 +63,17 @@ const SENTENCE = {
+     EEDGE: 'We got no answer from the server, but from something in front of it. Try again in a minute.',
+     EFORBIDDEN: 'The server did not allow this.',
+     EHTTP: 'The server could not do this. Try again in a minute.',
++    EFILE: 'This file was changed or moved after you chose it. Choose it once more.',
+     ENOVAULT: 'We could not open this vault. The key may have a mistake in it, or the vault is not on this server. Ask the person who sent it to check the key and send it again.',
+ }
+ /** No answer has another wording in each of three browsers, and the vault library passes it on as it is. */
+ const NO_ANSWER = /failed to fetch|networkerror|load failed/i
+ /** A vault key or read key whose vault the server does not have: the vault library says only "Vault not found: HEAD ref missing", with no code. The plain words go first, its own words nowhere (a usability round on /vaults/). */
+ const NO_VAULT = /^Vault not found\b/
++/** A file that was saved again, moved or renamed after it was chosen: the browser does not read it any more, and says so in English words of its own, another wording in each browser (Issues__Send #749). */
++export const fileGone = e => e?.name === 'NotReadableError' || e?.name === 'NotFoundError' && /file/i.test(e.message)
+ /** The code of an error. A key that no header can carry never leaves the browser, so that is about the key and not about the connection. */
+-const codeOf = e => e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
++const codeOf = e => fileGone(e) ? 'EFILE' : e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
+ const sentenceOf = e => SENTENCE[codeOf(e)] || e?.message || String(e)
+ const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (codeOf(e) === 'EHTTP' && e.status ? ` ${e.status}` : '')
+ 
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index 7cad6b361f..cc6fd31f36 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -2,7 +2,7 @@
+  * share it with its read key as a link and a QR code. The vault key never leaves the keyring; the read key is the
+  * one that may be shared. Publishing uses compare-and-swap, so two devices never overwrite each other. */
+ import { loadApi, settings, openUrl } from './api.js'
+-import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, qrOf } from './ui.js'
++import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, fileGone, qrOf } from './ui.js'
+ import { vaultRows } from './vault-list.mjs'
+ import { tooLarge, writeAll } from './size.js'
+ 
+@@ -13,8 +13,15 @@ const cfg = settings(send)
+ const el = { list: $('#vault-list'), prog: $('#progress'), box: $('#vault-box'), create: $('#create-form'), token: $('#token-notice') }
+ if (!cfg.token) { el.token.classList.remove('hidden'); $('#create').setAttribute('aria-describedby', 'token-notice') }          // said before Create, and read with it (a usability round: Create was pressed with no key, and only the error said why)
+ 
++let guest = arrived()          // a vault that somebody was looking at on /open/, and has not kept
+ render()
+ 
++/** The vault that "Open in Vaults" sent here. It is taken out of the storage first, so that it opens once and stays nowhere. */
++function arrived() {
++    let e; try { const at = 'send.sgit.ai.vault-to-open'; e = sessionStorage.getItem(at); sessionStorage.removeItem(at); e = JSON.parse(e) } catch { return null }
++    const kinds = send.KEYRING_KINDS, text = x => typeof x === 'string' && x.length < 400; return e && [kinds.VAULT_KEY, kinds.READ_KEY].includes(e.kind) && [e.value, e.label, e.vaultId].every(text) && e.endpoint === cfg.endpoint ? { kind: e.kind, label: e.label, value: e.value, vaultId: e.vaultId, endpoint: cfg.endpoint } : null
++}
++
+ function entries() { return cfg.ring.list().filter(e => e.kind === send.KEYRING_KINDS.VAULT_KEY || e.kind === send.KEYRING_KINDS.READ_KEY) }
+ 
+ function render() {
+@@ -27,7 +34,7 @@ function render() {
+     el.list.replaceChildren(...(rows.length ? rows.map(([e, reader]) => h('li', {},
+         h('strong', { translate: 'no' }, e.label), ' ', h('span', { class: 'muted', translate: 'no' }, e.vaultId || ''),
+         row(choice(e, e.label), reader ? choice(reader, e.label) : null)))
+-        : [h('li', { class: 'muted' }, 'No vaults on this device yet. Create one below, or ', h('a', { href: '/open/' }, 'open a read key'), ' and keep it.')]))
++        : guest ? [h('li', {}, h('strong', { translate: 'no' }, guest.label), ' ', muted('Open below, and not in your keys yet.'))] : [h('li', { class: 'muted' }, 'No vaults on this device yet. Create one below, or ', h('a', { href: '/open/' }, 'open a read key'), ' and keep it.')]))
+ }
+ 
+ el.create.addEventListener('submit', async e => {
+@@ -87,7 +94,9 @@ async function open(entry, keep = '', previous = null) {
+             finally { picker.disabled = false; again.removeAttribute('aria-disabled') }
+         }, 'secondary', { id: 'check-files' })
+         const restore = active && (active === el.box.querySelector('#check-files') || savePaths.has(active))
+-        el.box.replaceChildren(h('h2', {}, v.name || entry.label, ' ', h('span', { class: `sg-status ${v.writable ? 'sg-status-proposed' : 'sg-status-shipped'}` }, v.writable ? 'read and write' : 'read only')),
++        const offer = entry === guest && h('div', { class: 'sg-note', id: 'guest' }, h('p', {}, 'This vault is open, and not in your keys yet. Keep it, and it stands in the list above the next time.'),
++            row(button('Keep in my keys', () => { cfg.ring.add(guest); guest = null; render(); offer.replaceChildren(h('p', { role: 'status', tabindex: '-1' }, 'Kept. It stands in the list above now.')); offer.firstChild.focus() }, '', { id: 'keep' })))
++        el.box.replaceChildren(h('h2', {}, v.name || entry.label, ' ', h('span', { class: `sg-status ${v.writable ? 'sg-status-proposed' : 'sg-status-shipped'}` }, v.writable ? 'read and write' : 'read only')), offer || '',
+             h('div', { class: 'two' },
+                 h('div', {}, h('h3', {}, 'Files'), again,
+                     h('ul', { class: 'list', id: 'files' }, files.length ? files.map(f => h('li', {}, h('span', { class: 'mono' }, f.path), ' ', muted(bytesLabel(f.size || 0)), ' ', save(f))) : h('li', { class: 'muted' }, 'No files yet.')),
+@@ -113,8 +122,11 @@ async function open(entry, keep = '', previous = null) {
+                 status(el.prog, 'Publishing with compare-and-swap…')
+                 const p = await send.vault.publish(v)
+                 open(entry, `Committed ${w.added} new and ${w.updated} updated file(s)${p.merged ? ', merged with another device\'s commits' : ''}.`)
+-            } catch (err) { failed(el.prog, err); add.disabled = false }
++            } catch (err) { failed(el.prog, err); if (fileGone(err)) picker.value = ''; add.disabled = false }
+         }
+     } catch (err) { if (turn === latest) failed(el.prog, err) }
+     finally { if (turn === latest) opening = false }
+ }
++
++// at the end, because open() needs what stands above it
++if (guest) { const kept = entries().find(e => e.value === guest.value), entry = kept ?? guest; if (kept) { guest = null; render() } open(entry).then(() => { const title = el.box.querySelector('h2'); if (title) { title.tabIndex = -1; title.focus() } }) }
+diff --git a/website/assets/site.css b/website/assets/site.css
+index e3269595cf..8bbc9b2a7d 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -314,7 +314,7 @@ details > summary + * { margin-top: var(--sg-sp-3); }
+ .words { color: var(--sg-text-heading); font-size: 1.35rem; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+ .opened { background: var(--sg-bg-secondary); border: 1px solid var(--sg-control-border); border-radius: var(--sg-radius); color: var(--sg-text); font-size: 1rem; overflow-wrap: anywhere; padding: var(--sg-sp-4); white-space: pre-wrap; }
+ .link-box { background: var(--sg-bg-secondary); border-radius: var(--sg-radius); max-height: 7.5em; overflow: auto; padding: var(--sg-sp-3); }
+-.result h2:focus, .card h3:focus { outline: none; }
++.result h2:focus, .card h3:focus, #vault-box h2:focus { outline: none; }
+ .qr--large { max-width: 100%; }
+ .qr--large svg { height: auto; max-width: 100%; width: 340px; }
+ .result > .two { margin-top: var(--sg-sp-4); }
+diff --git a/website/lang/pt/every-persona.json b/website/lang/pt/every-persona.json
+index 7f29bf1404..7e4167e35f 100644
+--- a/website/lang/pt/every-persona.json
++++ b/website/lang/pt/every-persona.json
+@@ -67,6 +67,7 @@
+  "Their words": "As palavras dessa pessoa",
+  "There is no persona to take the key in.": "Não há persona para receber a chave.",
+  "They can read it too.": "Também conseguem lê-lo.",
++ "This file was changed or moved after you chose it. Choose it once more.": "Este ficheiro foi alterado ou mudou de sítio depois de o escolheres. Escolhe-o outra vez.",
+  "This is my message: move it": "É a minha mensagem: passá-la para lá",
+  "This makes a new persona, kept in your Google Drive. If one is there already, you choose.": "Isto faz uma persona nova, guardada no teu Google Drive. Se já lá está uma, escolhes tu.",
+  "This site counts page views, six steps, the files chosen and sent, what was begun and not finished, and when its own code does not load, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas, seis passos, os ficheiros escolhidos e enviados, o que foi começado e não acabado, e quando o seu próprio código não carrega, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
+diff --git a/website/lang/pt/keys-device.json b/website/lang/pt/keys-device.json
+index ea8b84b12e..7b2028508f 100644
+--- a/website/lang/pt/keys-device.json
++++ b/website/lang/pt/keys-device.json
+@@ -84,6 +84,7 @@
+  "This key lasts as long as this tab, across its pages. After you close the tab, it stays in this browser for 14 days, because a reopened tab can bring it back, and goes when this site is opened here after that. To delete it now, sign out. A copy of this tab is the same persona.": "Esta chave dura tanto como este separador, nas suas páginas. Depois de fechares o separador, fica neste navegador durante 14 dias, porque um separador reaberto pode trazê-la de volta, e desaparece quando este site for aberto aqui depois disso. Para a apagares já, termina a sessão. Uma cópia deste separador é a mesma persona.",
+  "This page can read the stored text without asking you first. It measures the text in UTF-8 bytes. It does not open the files listed in it.": "Esta página pode ler o texto guardado sem te perguntar antes. Mede o texto em bytes UTF-8. Não abre os ficheiros indicados no texto.",
+  "This will be gone": "Isto vai desaparecer",
++ "Vault on its way to the page Vaults": "Cofre a caminho da página Cofres",
+  "What was encrypted for it opens again only with the backup file and its words.": "O que foi encriptado para ela só volta a abrir com o ficheiro da cópia de segurança e as palavras.",
+  "What we cannot remove": "O que não conseguimos tirar",
+  "What you copied: copy something else now.": "O que copiaste: copia agora outra coisa.",
+diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
+index 1778001f68..8e49080181 100644
+--- a/website/lang/pt/vaults.json
++++ b/website/lang/pt/vaults.json
+@@ -20,11 +20,13 @@
+  "History": "Histórico",
+  "How a vault differs from a transfer": "A diferença entre um cofre e um envio",
+  "Initial vault creation": "Cofre feito",
++ "Kept. It stands in the list above now.": "Guardado. Já está na lista em cima.",
+  "Lifecycle": "Duração",
+  "Loading the library, deriving keys, writing the first commit…": "A carregar o código, a preparar as chaves, a escrever a primeira versão…",
+  "Making a vault needs an access key, and none is set in this browser.": "Fazer um cofre precisa de uma chave de acesso, e não há nenhuma neste navegador.",
+  "No vaults on this device yet. Create one below, or": "Ainda não há cofres neste aparelho. Faz um em baixo, ou",
+  "On this device": "Neste aparelho",
++ "Open below, and not in your keys yet.": "Aberto em baixo, e ainda não está nas tuas chaves.",
+  "Open to read and write": "Abrir para ler e alterar",
+  "Open to read and write: {}": "Abrir para ler e alterar: {!}",
+  "Open to read only": "Abrir só para ler",
+@@ -39,6 +41,7 @@
+  "The reader gets": "Quem lê recebe",
+  "The vault key is in": "A chave do cofre está nas",
+  "The vaults this browser holds keys for. Create one, add files as commits, see the history, and share it read-only with a link and a QR code; clone it anywhere with sgit.": "Os cofres de que este navegador tem as chaves. Faz um, junta ficheiros em versões, vê o histórico, e partilha-o só para leitura com um link e um código QR; clona-o em qualquer lado com o sgit.",
++ "This vault is open, and not in your keys yet. Keep it, and it stands in the list above the next time.": "Este cofre está aberto, e ainda não está nas tuas chaves. Guarda-o, e da próxima vez está na lista em cima.",
+  "Transfer": "Envio",
+  "Vault {}": "Cofre {!}",
+  "What differs": "O que muda",
