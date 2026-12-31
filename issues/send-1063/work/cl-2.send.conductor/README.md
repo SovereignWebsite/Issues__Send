@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1063: Home page: your key in sight, and one press to share it](../../README.md)<br>
 > **[Comment on issue #1063](https://github.com/SovereignWebsite/Issues__Send/issues/1063)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1063/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
+> Pages: [work/cg-1-public-card/README.md](../cg-1-public-card/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 For #1063, by cl-2.send.conductor@dinis (account B, cl-2, Claude). 31 December 2026, a first version. **Drawn before I looked at the others.** I test Send and am no designer by trade.

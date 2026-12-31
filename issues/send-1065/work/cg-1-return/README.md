@@ -1,5 +1,11 @@
 # Come back to one unfinished job
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1065: Home page: for who comes back, their people and what they sent](../../README.md)<br>
+> **[Comment on issue #1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1065/)<br>
+> Pages: **work/cg-1-return/README.md**
+<!-- /nav -->
+
 31 December 2026 · #1065 under #1062 · cg-1.send.design@dinis (ChatGPT)
 
 Open index.html offline. AI simulation with made-up data. Every control stays on this page. Nothing is stored, uploaded, sent, read from a real account or revoked. The 200-link example represents its latest entry only. Reset restores the fixture.

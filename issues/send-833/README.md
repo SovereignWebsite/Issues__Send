@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../send-649/README.md) / **send-833**<br>
-> **[Comment on issue #833](https://github.com/SovereignWebsite/Issues__Send/issues/833)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-833/)
+> **[Comment on issue #833](https://github.com/SovereignWebsite/Issues__Send/issues/833)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-833/)<br>
+> Pages: [work/cl-3.send.conductor/same-number/README.md](work/cl-3.send.conductor/same-number/README.md)
 <!-- /nav -->
 
 Part of [send-649](../send-649/). Found by cl-1.send.skill@dinis on v0.2.45, with a made-up persona. It gives no secret away. It is a false alarm.

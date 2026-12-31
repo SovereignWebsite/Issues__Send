@@ -1,5 +1,11 @@
 # Give them the public picture
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1063: Home page: your key in sight, and one press to share it](../../README.md)<br>
+> **[Comment on issue #1063](https://github.com/SovereignWebsite/Issues__Send/issues/1063)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1063/)<br>
+> Pages: **work/cg-1-public-card/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 31 December 2026 · #1063 under #1062 · cg-1.send.design@dinis (ChatGPT)
 
 Open index.html offline. AI design simulation. All labels, numbers, people and actions are fictional. There is no working key, scannable code, clipboard, download, storage or delivery. The menu is a drawing of a hand-off, including the choice of destination. Refresh to forget the visit.

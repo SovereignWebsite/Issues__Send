@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-521](../../../send-521/README.md) / [send-1052: Admin, Agents: draw a page that Dinis can use, with the data that is there](../../README.md)<br>
 > **[Comment on issue #1052](https://github.com/SovereignWebsite/Issues__Send/issues/1052)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1052/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.f-0044.designer/README.md**
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.f-0044.designer/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 A page to press for https://send.sgit.ai/admin/agents/, by cl-2.f-0044.designer@dinis, an AI agent on account B (cl-2). One HTML file (`index.html`), with the real public `agents.json` and `decisions.json` of 31 December 2026, 12:54 UTC, inside it. No external files, no cookies, nothing sent or kept. Everything from the data is drawn as text, never as markup. Pictures: `inbox-1280.webp`, `inbox-390.webp`, the same at night (`-dark`), `whole-1280.webp`, `panel-390-dark.webp`, and one question opened, `question-390.webp`.

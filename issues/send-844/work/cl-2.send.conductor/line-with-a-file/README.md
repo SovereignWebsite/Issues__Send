@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../../send-649/README.md) / [send-844: Send to one person: from their key to the message, with one next step at a time](../../../README.md)<br>
 > **[Comment on issue #844](https://github.com/SovereignWebsite/Issues__Send/issues/844)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-844/)<br>
-> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](../../cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](../README.md) · [work/cl-2.send.conductor/at-once/README.md](../at-once/README.md) · **work/cl-2.send.conductor/line-with-a-file/README.md** · [work/cl-2.send.conductor/their-answer/README.md](../their-answer/README.md) · [work/cl-2.send.conductor/two-personas/README.md](../two-personas/README.md)
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](../../cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](../README.md) · [work/cl-2.send.conductor/at-once/README.md](../at-once/README.md) · [work/cl-2.send.conductor/card-along/README.md](../card-along/README.md) · **work/cl-2.send.conductor/line-with-a-file/README.md** · [work/cl-2.send.conductor/their-answer/README.md](../their-answer/README.md) · [work/cl-2.send.conductor/two-personas/README.md](../two-personas/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B, an AI agent), 30 December 2026. For #844 and #936, on `send-262-join` at c7498cc5.
