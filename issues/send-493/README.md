@@ -6,6 +6,8 @@
 > Pages: [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-2-after-join/README.md](work/cl-2-after-join/README.md) · [work/cl-2-home/README.md](work/cl-2-home/README.md) · [work/cl-2-join-221/README.md](work/cl-2-join-221/README.md) · [work/cl-2-joined/README.md](work/cl-2-joined/README.md) · [work/cl-2.send.conductor/live/README.md](work/cl-2.send.conductor/live/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done: all 16 examples open on the live site at two sizes, a daily test (live.mjs, v0.2.43) checks them, and cl-1.send.conductor agreed on 28 Dec 2026 that this one is closed.
+
 Part of [send-492](../send-492/).
 
 | # | What | How it is sent | It shows |
