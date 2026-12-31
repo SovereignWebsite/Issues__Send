@@ -1,0 +1,67 @@
+diff --git a/tests/test_identity_file.mjs b/tests/test_identity_file.mjs
+index 0137f977f..524e95027 100644
+--- a/tests/test_identity_file.mjs
++++ b/tests/test_identity_file.mjs
+@@ -106,9 +106,10 @@ describe('the file of a persona, encrypted with eight words (#291)', () => {
+             return { open: (await F.read({ send, text: body })).identity.name, back: back.identity.name, keys: back.keys.length, first: sealed.split('\n')[0], sealedIs: F.isSealed(sealed), openIs: F.isSealed(body),
+                 wrong: await code(F.read({ send, text: sealed, words: 'amber river candle meadow pocket violin thunder maples' })), none: await code(F.read({ send, text: sealed })),
+                 damaged: await code(F.read({ send, text: sealed.slice(0, -20) + '\n', words })), changed: await code(F.read({ send, text: broken, words })),
+-                words: ['amber', 'meadow', 'thunder'].filter(w => sealed.toLowerCase().includes(w)), name: sealed.includes(JSON.parse(body.slice(body.indexOf('\n{') + 1)).identity.name), crlf: (await F.read({ send, text: sealed.replace(/\n/g, '\r\n'), words })).identity.name }
++                words: ['amber', 'meadow', 'thunder'].filter(w => sealed.toLowerCase().includes(w)), name: sealed.includes(JSON.parse(body.slice(body.indexOf('\n{') + 1)).identity.name), crlf: (await F.read({ send, text: sealed.replace(/\n/g, '\r\n'), words })).identity.name,
++                mail: await Promise.all(['\uFEFF' + sealed, '\n\n' + sealed, '\uFEFF\r\n  \r\n' + sealed.replace(/\n/g, '\r\n')].map(async t => [F.isSealed(t), (await F.read({ send, text: t, words })).identity.name])) }
+         }, saved.body)
+-        assert.equal(got.open, saved.me.name, 'a file saved before still opens'); assert.equal(got.back, saved.me.name); assert.equal(got.keys, 1); assert.equal(got.crlf, saved.me.name)
++        assert.equal(got.open, saved.me.name, 'a file saved before still opens'); assert.equal(got.back, saved.me.name); assert.equal(got.keys, 1); assert.equal(got.crlf, saved.me.name); for (const [is, name] of got.mail) { assert.ok(is, 'a BOM or a blank line first: still told as encrypted'); assert.equal(name, saved.me.name) }
+         assert.equal(got.first, 'This file is a Send persona with its private keys, encrypted with eight words. Without the words nobody can open it, not us either.'); assert.ok(got.sealedIs); assert.ok(!got.openIs)
+         assert.equal(got.wrong, 'EWRONG'); assert.equal(got.none, 'EWORDS'); assert.ok(['EDAMAGED', 'EWRONG'].includes(got.damaged), got.damaged); assert.ok(['EDAMAGED', 'EWRONG'].includes(got.changed), got.changed)
+         assert.deepEqual(got.words, [], 'no word of the words is in the file'); assert.equal(got.name, false, 'nor the name of the persona')
+diff --git a/tests/test_send_program.mjs b/tests/test_send_program.mjs
+index ae6461416..fca6ee282 100644
+--- a/tests/test_send_program.mjs
++++ b/tests/test_send_program.mjs
+@@ -153,6 +153,8 @@ part('make', 'persona: a new one as the file of our page, private, with its card
+       const good = py('for-mia.png', 'mia-sealed.txt', 'mia-words.txt'); assert.equal(good.status, 0, good.stdout + good.stderr); assert.ok(good.stdout.includes(TEXT.trim().split('\n')[0]), good.stdout)
+       const none = py('for-mia.png', 'mia-sealed.txt'); assert.equal(none.status, 2); assert.match(none.stdout, /encrypted with eight words\. Write them in a text file, and then: python3 read\.py PICTURE PERSONA WORDS/)
+       const bad = py('for-mia.png', 'mia-sealed.txt', 'mia-wrong.txt'); assert.equal(bad.status, 1); assert.match(bad.stdout + bad.stderr, /These words do not open this file of a persona/); assert.ok(!(bad.stdout + bad.stderr).includes('amber'))
++      writeFileSync(at('mia-mail.txt'), '\uFEFF\r\n' + sealed.replace(/\n/g, '\r\n'))          // as a mail program can leave it: a BOM and a blank line first
++      const mail = py('for-mia.png', 'mia-mail.txt', 'mia-words.txt'); assert.equal(mail.status, 0, mail.stdout + mail.stderr); assert.equal(asJson(['open', 'for-mia.png', '--persona', 'mia-mail.txt', '--key-words', 'mia-words.txt'], { shows: true }).from_the_picture.text, TEXT)
+       const open = py('for-mia.png', 'mia.txt'); assert.equal(open.status, 0, 'the open file still opens there'); assert.ok(open.stdout.includes(TEXT.trim().split('\n')[0])) }
+     const bad = async (name, body, code, exit) => { writeFileSync(at(name), body); const args = ['open', 'for-mia.png', '--persona', name], a = asJson(args), t = run(args); assert.deepEqual([a.code, a.exit], [code, exit], a.say); for (const h of halves) for (const said of [JSON.stringify(a), t.out, t.err]) assert.ok(!said.includes(h.slice(40, 60)), name) }
+     await bad('cut.txt', text.slice(0, -300), 'damaged', 1); await bad('not.json', `{"keys": ["${halves[0]}`, 'usage', 2); await bad('newer.json', JSON.stringify({ ...file, version: 2 }), 'newer', 1); await bad('mixed.json', JSON.stringify({ ...file, keys: [{ ...file.keys[0], encrypt: { ...file.keys[0].encrypt, private: halves[0].slice(0, -20) } }] }), 'usage', 2)
+diff --git a/website/assets/app/identity-file.mjs b/website/assets/app/identity-file.mjs
+index e0b96b02f..feb2c542d 100644
+--- a/website/assets/app/identity-file.mjs
++++ b/website/assets/app/identity-file.mjs
+@@ -20,7 +20,8 @@ export const FIRST = 'This file is a Send identity with its private keys. It is
+ export const SEALED = 'This file is a Send persona with its private keys, encrypted with eight words. Without the words nobody can open it, not us either.'
+ export const MOST_SEALED = Math.ceil(MOST * 4 / 3) + 4096
+ const TEMPLATE = 'identity', wordsOf = w => String(w ?? '').normalize('NFC').toLowerCase().trim().split(/\s+/).filter(Boolean).join(' ')
+-export const isSealed = given => typeof given === 'string' && given.replace(/\r\n?/g, '\n').startsWith(SEALED + '\n')
++const lead = given => given.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').replace(/^\s*\n/, '')          // a mail program can put a BOM or a blank line before the first line
++export const isSealed = given => typeof given === 'string' && lead(given).startsWith(SEALED + '\n')
+ /** The open text of asText(), sealed with the words. */
+ export async function seal({ send, text: open, words }) {
+     if (!wordsOf(words)) throw fault('EWORDS')
+@@ -29,7 +30,7 @@ export async function seal({ send, text: open, words }) {
+ async function unseal(send, given, words) {
+     if (given.length > MOST_SEALED) throw fault('EBIG')
+     if (!wordsOf(words)) throw fault('EWORDS')
+-    let out; try { out = await send.secret.open(send.secret.fromText(given.replace(/\r\n?/g, '\n').slice(SEALED.length).trim()), { passphrase: wordsOf(words) }) } catch (e) { throw fault(e.code === 'EOPEN' ? 'EWRONG' : 'EDAMAGED') }
++    let out; try { out = await send.secret.open(send.secret.fromText(lead(given).slice(SEALED.length).trim()), { passphrase: wordsOf(words) }) } catch (e) { throw fault(e.code === 'EOPEN' ? 'EWRONG' : 'EDAMAGED') }
+     if (out.template !== TEMPLATE || isSealed(out.text)) throw fault('EFORMAT')
+     return out.text
+ }
+diff --git a/website/static/agents/read/read.py b/website/static/agents/read/read.py
+index 2e7b8bb4c..61705a8ef 100644
+--- a/website/static/agents/read/read.py
++++ b/website/static/agents/read/read.py
+@@ -928,7 +928,8 @@ def other(path, words_path=None):  # the file WITH: the bytes of another picture
+     return [Private(num(b[1:257]), num(b[257:513]))]
+   try: text = data.decode('utf-8-sig')
+   except UnicodeDecodeError: raise Wrong('The second file is no picture and no text.') from None
+-  if text.replace('\r\n', '\n').startswith(SEALED + '\n'): text = unsealed(text.replace('\r\n', '\n'), words_path)
++  lead = re.sub(r'^\s*\n', '', text.replace('\r\n', '\n').lstrip('\ufeff'))  # a BOM or a blank line before the first line, as a mail program can leave them
++  if lead.startswith(SEALED + '\n'): text = unsealed(lead, words_path)
+   elif words_path is not None: raise TypeError
+   if '"send.sgit.ai identity"' in text:
+     try: return [Private.der(k['encrypt']['private']) for k in json.JSONDecoder().raw_decode(text[text.index('{'):])[0]['keys']]
