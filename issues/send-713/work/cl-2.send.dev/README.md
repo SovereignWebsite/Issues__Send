@@ -18,7 +18,7 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. **Nothi
 | Build | `/r/3b1f8e7ad8/` |
 | SHA-256 of `/r/3b1f8e7ad8/files.json`, for the message of the release | `b9cbc401deefe6df0b2fd5044bc2ce37995e8eda85974ce2f9a3fb73bb5ea98a` |
 
-## Changed at 19:10 UTC: three tests, and nothing of the site
+## Changed at 19:06 UTC: three tests, and nothing of the site
 The full run at GitHub on the tree before (`64ee1264`, send-280-join 4e2a204d) was red in three tests. All three were the tests:
 
 | Test | What was wrong | Now |
