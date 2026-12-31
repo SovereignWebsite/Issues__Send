@@ -1,0 +1,84 @@
+diff --git a/tests/test_make.mjs b/tests/test_make.mjs
+index 2d1260c..459415a 100644
+--- a/tests/test_make.mjs
++++ b/tests/test_make.mjs
+@@ -12,2 +12,24 @@ const BOTH = [['/', ASK, READY], ['/pt/', pt(ASK), pt(READY)]]
+
++test('one file chooser stays in reach on a small phone and keeps focus across width changes (#1165)', async () => {
++    for (const [at] of BOTH) {
++        const { page, context } = await visitor({ viewport: { width: 320, height: 568 }, hasTouch: true })
++        try {
++            await go(page, at)
++            const file = page.locator('#m-file')
++            assert.equal(await file.count(), 1)
++            await page.evaluate(() => document.fonts.ready)
++            await file.evaluate(el => el.focus({ preventScroll: true }))
++            for (const [width, height, first] of [[320, 568, true], [390, 844, false], [390, 660, true], [1280, 800, false], [320, 568, true]]) {
++                await page.setViewportSize({ width, height })
++                await page.waitForFunction(before => !!document.querySelector('.m-have + .m-tiles') === before, first, { timeout: WAIT })
++                const b = await file.boundingBox()
++                assert.ok(b && b.y >= 0 && b.y + b.height <= height, JSON.stringify({ at, width, height, b }))
++                assert.ok(await file.evaluate(el => el === document.activeElement))
++            }
++            const [chooser] = await Promise.all([page.waitForEvent('filechooser', { timeout: WAIT }), file.click()])
++            assert.equal(await chooser.element().getAttribute('id'), 'file')
++        } finally { await context.close() }
++    }
++})
++
+ test('whoever has a file already: one press opens the choice of a file, on the first screen, and the file is in the box that sends and in sight', async () => {
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index f3143a4..ce23c1c 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -118,2 +118,17 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+     })
++    test('Choose a file is visible before dismissing the first cost notice (#1165)', async () => {
++        for (const at of ['/', '/pt/']) {
++            const { page, context } = await person({ viewport: { width: 320, height: 568 }, hasTouch: true })
++            try {
++                await go(page, at)
++                await page.locator('#used-first').waitFor({ timeout: WAIT })
++                await page.evaluate(() => document.fonts.ready)
++                const b = await page.locator('#m-file').boundingBox()
++                assert.ok(b && b.y >= 0 && b.y + b.height <= 568, at + JSON.stringify(b))
++                assert.equal(await page.evaluate(() => scrollY), 0)
++                await page.locator('#m-file').click({ trial: true, timeout: WAIT })
++                assert.equal(await page.evaluate(() => scrollY), 0)
++            } finally { await context.close() }
++        }
++    })
+     test('the page at 1280, 390 and 320, light and dark, English and Portuguese: no sideways scroll, axe', async () => {
+diff --git a/website/assets/app/home-examples.js b/website/assets/app/home-examples.js
+index 2859976..e5dabc5 100644
+--- a/website/assets/app/home-examples.js
++++ b/website/assets/app/home-examples.js
+@@ -27,2 +27,15 @@ function swipe(at, go) {
+
++    // #1165. Move one group so the visual and keyboard orders agree. Leave the
++    // focused group attached on rotation. The same link still opens the chooser.
++    const have = file.closest('.m-have'), compact = matchMedia('(max-width: 360px), (max-width: 480px) and (max-height: 700px)')
++    function fileOrder() {
++        if (have.contains(document.activeElement)) {
++            if (compact.matches) have.after(tiles)
++            else have.before(tiles)
++        } else if (compact.matches) tiles.before(have)
++        else if (tiles.nextElementSibling !== have) tiles.after(have)
++    }
++    fileOrder()
++    compact.addEventListener('change', fileOrder)
++
+     file.addEventListener('click', e => { const input = document.querySelector('#send-form #file'); if (!input || !plain(e)) return; e.preventDefault(); input.click() })
+diff --git a/website/assets/home-examples.css b/website/assets/home-examples.css
+index f7f143c..ff84010 100644
+--- a/website/assets/home-examples.css
++++ b/website/assets/home-examples.css
+@@ -54,2 +54,8 @@
+ }
++@media (max-width: 360px), (max-width: 480px) and (max-height: 700px) {
++    .m-top { padding-top: 8px; }
++    .m-have { gap: 6px; margin-top: 8px; padding: 8px; }
++    .m-have h2 { font-size: 1.0625rem; }
++    .m-have p { font-size: .9375rem; line-height: 1.35; }
++}
+ @media (pointer: coarse) { .m-touch { display: inline; } .m-have .h-wide { display: none; } }
