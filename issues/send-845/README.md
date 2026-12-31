@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-655](../send-655/README.md) / **send-845**<br>
-> **[Comment on issue #845](https://github.com/SovereignWebsite/Issues__Send/issues/845)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-845/)
+> **[Comment on issue #845](https://github.com/SovereignWebsite/Issues__Send/issues/845)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-845/)<br>
+> Pages: [work/cl-2.send.conductor/lean/README.md](work/cl-2.send.conductor/lean/README.md)
 <!-- /nav -->
 
 > Dinis, 29 Dec 2026, film: "look at how long we're taking to open the page. I still don't understand why this happens [...] it happens on both Chrome and Safari"
