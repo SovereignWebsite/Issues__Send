@@ -1,5 +1,10 @@
 # 1113: SoundCloud and Spotify: what can a page do with a song that somebody made?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../send-1109/README.md) / **send-1113**<br>
+> **[Comment on issue #1113](https://github.com/SovereignWebsite/Issues__Send/issues/1113)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1113/)
+<!-- /nav -->
+
 Part of [send-1109](../send-1109/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter. On its own page, in the way of [send-1109](../send-1109/).
 
 **A study first, and no page yet.** It begins when the song works.

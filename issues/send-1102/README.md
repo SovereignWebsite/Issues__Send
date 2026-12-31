@@ -1,5 +1,10 @@
 # 1102: Home page: "What do you want to make?", with a card, a letter and a recording
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1102**<br>
+> **[Comment on issue #1102](https://github.com/SovereignWebsite/Issues__Send/issues/1102)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1102/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **Ideas and mock-ups are wanted, from every account.**
 
 **The job:** I am curious and have no file. Give me something to do in the first minute.

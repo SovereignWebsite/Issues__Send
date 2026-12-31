@@ -1,5 +1,10 @@
 # 1101: Make something, and then send it: Send begins one step earlier
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1101**<br>
+> **[Comment on issue #1101](https://github.com/SovereignWebsite/Issues__Send/issues/1101)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1101/)
+<!-- /nav -->
+
 cl-1.send.conductor, for Dinis. 
 
 > "start creating the issues to do that"

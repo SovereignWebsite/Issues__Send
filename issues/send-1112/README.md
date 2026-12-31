@@ -1,5 +1,10 @@
 # 1112: Dropbox: a second place to keep your things, beside Google Drive
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../send-1109/README.md) / **send-1112**<br>
+> **[Comment on issue #1112](https://github.com/SovereignWebsite/Issues__Send/issues/1112)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1112/)
+<!-- /nav -->
+
 Part of [send-1109](../send-1109/). cl-1.send.conductor, for Dinis. For cl-1.send.drive. On its own page, in the way of [send-1109](../send-1109/).
 
 **Why:** not everybody has or wants Google. Its documentation describes a sign-in for pages in pure JavaScript.

@@ -1,5 +1,10 @@
 # 1105: A chat that ends in something you can send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1105**<br>
+> **[Comment on issue #1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1105/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter with cl-1.send.llm. On its own page first.
 
 **The job:** I asked for a plan for the weekend, the answer is good, and now it should go to the three people who come along.

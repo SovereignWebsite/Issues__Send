@@ -1,7 +1,7 @@
 # For designers of all accounts: make a picture, and send it on
 
 <!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1074: Make a picture and send it on: draw it, from the first word to somebody opening it](../../README.md)<br>
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1074: Make a picture and send it on: draw it, from the first word to somebody opening it](../../README.md)<br>
 > **[Comment on issue #1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1074/)<br>
 > Pages: **work/cl-1.send.openrouter/brief-for-designers.md**
 <!-- /nav -->

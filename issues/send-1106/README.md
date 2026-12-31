@@ -1,5 +1,10 @@
 # 1106: Which model for what: the newest, the best value, and examples to look at
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1106**<br>
+> **[Comment on issue #1106](https://github.com/SovereignWebsite/Issues__Send/issues/1106)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1106/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter.
 
 **The job:** I do not know one model from another. Show me what I get, and what it costs.

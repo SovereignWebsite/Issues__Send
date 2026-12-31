@@ -1,5 +1,10 @@
 # 1104: A song: words and a voice, on your own account, and then sent
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1104**<br>
+> **[Comment on issue #1104](https://github.com/SovereignWebsite/Issues__Send/issues/1104)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1104/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter: on its own page first, away from the main site.
 
 **The job:** my friend has a birthday. I want a song with their name in it.

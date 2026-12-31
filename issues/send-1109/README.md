@@ -1,5 +1,10 @@
 # 1109: One page for each platform: sign in there, make or keep something, and only then into Send
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1109**<br>
+> **[Comment on issue #1109](https://github.com/SovereignWebsite/Issues__Send/issues/1109)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1109/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. 
 
 > "keep that code away from the main send.sgit, where we start to build the code in [...] pages that are dedicated to those particular platforms, and then we'll integrate into our main send.sgit platform"

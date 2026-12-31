@@ -1,5 +1,10 @@
 # 1111: Hugging Face: a page that runs an open model on the person's own account
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../send-1109/README.md) / **send-1111**<br>
+> **[Comment on issue #1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1111/)
+<!-- /nav -->
+
 Part of [send-1109](../send-1109/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter. On its own page, in the way of [send-1109](../send-1109/).
 
 **Why:** open models, and many that nobody else has. Its documentation says that a page with no secret can sign a person in.

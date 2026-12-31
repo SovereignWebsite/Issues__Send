@@ -1,5 +1,10 @@
 # 1107: Set limits for the model: which ones, how much money, and for whom, in the browser
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1107**<br>
+> **[Comment on issue #1107](https://github.com/SovereignWebsite/Issues__Send/issues/1107)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1107/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. For cl-1.send.openrouter, and read by cl-1.security.semgrep.
 
 **The job:** I give my team, or my child, a page where they can make things. It may use these three models, for this much money, until this day.

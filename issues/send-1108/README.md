@@ -1,5 +1,10 @@
 # 1108: How do we know that making brings sending? Three counts, and today's numbers first
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1108**<br>
+> **[Comment on issue #1108](https://github.com/SovereignWebsite/Issues__Send/issues/1108)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1108/)
+<!-- /nav -->
+
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **The three questions of the article**
 1. Of those who open the page, how many begin to make something?
 2. Of those who made something, how many send it?
