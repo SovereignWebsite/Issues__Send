@@ -17,10 +17,16 @@ Patch: `own-key-file-backup.patch`, against `send-273-join` at c71979c9. Source 
   - The form knows a persona file by its shape: the open one by its first line or its format, and the encrypted one of #1014 by its first line too, so it holds when that comes.
   - It says: "This is the file of a persona, not the backup of one key. It comes in on the page of your persona: bring it in from its file there. Nothing of it was kept here." The link goes to the user area in the language of the page.
   - Pressing "Bring my key back" anyway does the same, and opens nothing.
-- **Problem 2, "Backup: None" for a key in a persona.** The page says only what it knows:
-  - Before a file is saved: "None yet. Save your persona as a file with Take it with you: if this browser is cleared without one, this key is lost, with everything encrypted for it."
-  - After one is saved from this browser: "In the file of your persona, if you still have it: one was saved from this browser on <day>. If this browser is cleared, that file brings the key back."
-  - What it remembers is one entry in the persona's own storage (`send.sgit.ai.file-saved`, the day and time of the last save, written by `persona-save.mjs`). It goes with the persona when that ends, and it says nothing of where the file is or whether it still exists.
+- **Problem 2, "Backup: None" for a key in a persona.** The page says only what it knows, in this order:
+  - The key was in a file saved from this browser: "In the file of your persona, if you still have it: one was saved from this browser on <day>. If this browser is cleared, that file brings the key back."
+  - The persona is kept in Google Drive too: "In the copy of your persona in your Google Drive, once it is in step with this browser: Bring it in step now, on its Google Drive page." The page knows that the persona is kept there, not what the copy holds now.
+  - A file was saved from this browser, but before this key was made or brought in: "The file that you saved from this browser on <day> does not have this key yet. Save your persona again with Take it with you."
+  - No file yet: "None yet. Save your persona as a file with Take it with you: if this browser is cleared without one, this key is lost, with everything encrypted for it."
+  - What it remembers:
+    - On each key's own entry in the key store (`filed`), the time of the last file that held it, written by `persona-save.mjs` just before the file is handed out, after it was read back.
+    - In the persona's storage, the time of the last save (`send.sgit.ai.file-saved`).
+  - No fingerprint goes into other storage: the badges test checks that.
+  - Nothing says where the file is, or whether it still exists.
 - **Problem 3, "delete it" only for somebody who moves.**
   - Beside "Take it with you": "… Keep it like a house key for as long as it is your backup. If you saved it only to move to another browser, delete it when the move is done."
   - After a persona comes in from its file: "If the file was only for this move, delete it now. If it is your backup, keep it safe." This replaces "Delete the file now that the move is done."
@@ -31,6 +37,7 @@ Patch: `own-key-file-backup.patch`, against `send-273-join` at c71979c9. Source 
 
 `tests/test_login.mjs`, one test in English and one in Portuguese, at 390 x 844:
 - A first key made on Keys says "None yet…". After "Take it with you", Keys says that a file was saved from this browser today.
+- A second test, in both languages: a key that a file saved earlier does not hold says "does not have this key yet. Save … again"; with the persona kept in Google Drive, the words of Drive, and neither "None yet" nor "lost".
 - The persona file given to the backup form: the message and the link to the user area; pressing anyway changes nothing; no key was added.
 - "Try it" goes to Send in the language of Keys. The notice and the small text speak of one's own key.
 - The words beside "Take it with you" (problem 3). `test_identity_file.mjs` expects the new line after a persona comes in from its file.
