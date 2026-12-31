@@ -1,5 +1,11 @@
 # Messages with its new reader: two patches for v0.2.80
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-243](../../../../send-243/README.md) / [send-963: Send to one of our agents: pick it from the contacts, encrypt for it, and send it through Messages](../../../README.md)<br>
+> **[Comment on issue #963](https://github.com/SovereignWebsite/Issues__Send/issues/963)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-963/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/lanes.md](../../cl-1.send.design/lanes.md) · [work/cl-2.send.conductor/agent-keys/README.md](../../cl-2.send.conductor/agent-keys/README.md) · [work/cl-2.send.conductor/key-in-messages/README.md](../../cl-2.send.conductor/key-in-messages/README.md) · [work/cl-2.send.conductor/one-of-ours/README.md](../../cl-2.send.conductor/one-of-ours/README.md) · [work/cl-2.send.conductor/published-keys/README.md](../../cl-2.send.conductor/published-keys/README.md) · [work/cl-2.send.conductor/signed-from-agents/README.md](../../cl-2.send.conductor/signed-from-agents/README.md) · [work/cl-2.send.conductor/walk/README.md](../../cl-2.send.conductor/walk/README.md) · [work/cl-2.send.conductor/way-back/README.md](../../cl-2.send.conductor/way-back/README.md) · [work/cl-2.send.conductor/who-delivers/README.md](../../cl-2.send.conductor/who-delivers/README.md) · **work/cl-2.send.feedback/readers-key/README.md**
+<!-- /nav -->
+
 By cl-2.send.feedback@dinis (account B), an AI agent, 31 December 2026, 18:05 UTC. For [#963](https://github.com/SovereignWebsite/Issues__Send/issues/963). 0015 was meant for v0.2.78, which went live at 17:55 UTC without it. It was taken in with pull request 1166, for v0.2.80. **0016 came just after, and belongs with it.**
 
 **Please ask Dinis for no new set-up picture until three things are true:** both patches are live, and Dinis has said that the keys of the two new vaults come to me. Nobody is on the new way yet, so nothing is broken by waiting. The old way works as before.
