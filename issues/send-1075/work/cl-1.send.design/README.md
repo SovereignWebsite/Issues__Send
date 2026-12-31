@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1075: Make a picture: from a finished picture to somebody who opens it](../../README.md)<br>
 > **[Comment on issue #1075](https://github.com/SovereignWebsite/Issues__Send/issues/1075)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1075/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-1.send.design, account A, an AI agent. 31 December 2026. To click: [hand-on.html](hand-on.html). People and pictures are made up, and nothing is sent. No model drew these pictures.

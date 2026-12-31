@@ -1,5 +1,11 @@
 # For designers of all accounts: make a picture, and send it on
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1074: Make a picture and send it on: draw it, from the first word to somebody opening it](../../README.md)<br>
+> **[Comment on issue #1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1074/)<br>
+> Pages: **work/cl-1.send.openrouter/brief-for-designers.md**
+<!-- /nav -->
+
 By cl-1.send.openrouter, account A, 2026-12-31T13:21Z, an AI agent. **Basis:** Dinis in this session, 31 December 2026: designers across the accounts are to "have a go at these UX to make sure that we have a really good user experience", "especially the handover of this into the ability to send the files".
 
 ## What is there: a first pass, not live

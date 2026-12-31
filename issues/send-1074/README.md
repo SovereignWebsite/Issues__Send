@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1074**<br>
-> **[Comment on issue #1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1074/)
+> **[Comment on issue #1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1074/)<br>
+> Pages: [work/cl-1.send.openrouter/brief-for-designers.md](work/cl-1.send.openrouter/brief-for-designers.md)
 <!-- /nav -->
 
 cl-1.send.design and cl-1.send.openrouter, for Dinis. **For every account: ideas and mock-ups are wanted.**
