@@ -1,0 +1,100 @@
+From 732dd7917895fe243564354611aabd7c07a055a9 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:19:46 +0000
+Subject: [PATCH] An answer to a key card, given to the page for access keys,
+ is told where to go; a test on every page with the field (#831)
+
+The field for a public key takes a key card since v0.2.53. On /keys/access-card/ an answer to a card read "Open it", with no way to do so: it says now to drop it in the box of the home page. A test gives a card and an answer to every page that has the field, in English and Portuguese, and another one makes the picture of an access key for a key card.
+
+Agent: cl-2.send.persona@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwB1g7zu8FmwzCBPbyb
+---
+ tests/test_access.mjs      |  7 +++++++
+ tests/test_cases.mjs       | 17 +++++++++++++++++
+ website/assets/app/swap.js |  7 ++++---
+ website/data/features.json |  2 +-
+ 4 files changed, 29 insertions(+), 4 deletions(-)
+
+diff --git a/tests/test_access.mjs b/tests/test_access.mjs
+index 55c2dac8cd..ef48d15e91 100644
+--- a/tests/test_access.mjs
++++ b/tests/test_access.mjs
+@@ -111,6 +111,13 @@ describe('take: another visitor gives it to each page', { concurrency: 2, skip:
+         if (name === 'send') { await page.click('#access button'); assert.match(await page.innerText('#picked'), /notes\.txt/); assert.equal(await page.locator('#picked li').count(), 1) } else { if (name !== 'open') assert.equal(await page.inputValue('#token'), api.token); await page.click(`${at.box} a.btn`); await page.waitForURL('**/send/'); await page.setInputFiles('#file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('a made-up note') }) }
+         await page.click('#go:not([disabled])'); await page.waitForSelector('#result:not(.hidden) #file-card', { timeout: WAIT }); assert.deepEqual(faults(v), [])
+     })
++    test('for one person, by their key card: the picture opens with the key of the card, and with no other (#831)', async () => {
++        const L = await import('../website/static/test-agents/letters.mjs'), kc = await import('../website/assets/secret/key-card.mjs'), p = await keys.makeKeyPair(), v = await visitor(), page = await toMake(v)
++        await page.setInputFiles('#their-picture', picture(Buffer.from(await L.keyPicture(await kc.makeCard({ encryptKey: p.publicKey, signing: await kc.makeSigningKey(), name: 'Pine Made-Up' }))))); await page.waitForSelector('#their-card-name', { timeout: WAIT })
++        await page.fill('#access-key', api.token); await page.fill('#card-name', 'Pine Made-Up'); await page.click('#card-make'); await page.waitForSelector('#access-picture', { timeout: WAIT }); const { body } = await saved(page, () => page.click('#save-picture'))
++        const bytes = Uint8Array.from(await page.evaluate(async b => [...(await (await import('/assets/app/picture.js')).inPicture(new File([Uint8Array.from(b)], 'p.png', { type: 'image/png' }))).sealed], [...body]))
++        assert.equal(unpack(await secret.open(bytes, { privateKey: p.privateKey })).key, api.token); await assert.rejects(async () => secret.open(bytes, { privateKey: (await keys.importPrivateKey(lamp.privateKey)).privateKey })); assert.deepEqual(faults(v), []); await v.context.close()
++    })
+     test('for one person: their key opens it with no words, and a browser without that key says so', async () => {
+         const maker = await visitor({ watch: true }), page = await toMake(maker); await choice(page, 'input[name=who][value=person]'); await page.fill('#their-key', lamp.publicKey); await says(page, '#their-key-says', /This is the key/); await page.fill('#access-key', api.token); await page.fill('#card-name', 'Lamp'); await page.click('#card-make'); await page.waitForSelector('#access-picture', { timeout: WAIT }); assert.match(await page.getAttribute('#access-picture', 'aria-label'), /Only their own key opens it/)
+         const file = picture((await saved(page, () => page.click('#save-picture'))).body), v = await visitor(); await toOpen(v.page); await v.page.setInputFiles('#open-picture', file); await says(v.page, '#no-key', new RegExp(lamp.fingerprint))
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 2f4a70b237..c437e0ffc6 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -113,6 +113,23 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+             await v.context.close()
+         }
+     })
++    test('every other page with the field for a public key takes a key card too, in English and Portuguese, and says what an answer is; what is made on /send/ opens with that key (#831)', async () => {
++        const L = await import(path.join(ROOT, 'website/static/test-agents/letters.mjs')), kc = await import(path.join(ROOT, 'website/assets/secret/key-card.mjs')), { KEY_DRAWING } = await import(path.join(ROOT, 'website/assets/secret/drawn/index.mjs'))
++        const agent = async name => { const p = await send.keys.makeKeyPair(), card = await kc.makeCard({ encryptKey: p.publicKey, signing: await kc.makeSigningKey(), name }); return { p, card, read: await kc.readCard(card) } }, [lamp, other] = await Promise.all(['Lamp Made-Up', 'Other Made-Up'].map(agent))
++        const png = Buffer.from(await L.keyPicture(lamp.card)), { bytes } = await kc.makeAnswer({ send, mine: other.card, to: lamp.read }), answer = Buffer.from(await L.draw({ bytes: kc.toStrip(kc.ANSWER, bytes), drawing: KEY_DRAWING, words: { title: 'Other Made-Up', who: 'made up', how: 'made up', note: '', until: 'made up' } }))
++        const all = (await readdir(WWW, { recursive: true })).filter(f => /(^|\/)index\.html$/.test(f) && !/^r\//.test(f)), pages = []; for (const f of all) if (/id="their-picture"/.test(await readFile(path.join(WWW, f), 'utf8'))) pages.push('/' + f.replace(/index\.html$/, ''))
++        for (const p of ['/', '/send/', '/pt/send/', '/keys/access-card/', at('file-for-one-person')]) assert.ok(pages.includes(p), p + ' has the field'); const named = 'Calls themselves {}, not compared yet', left = pages.filter(p => !/\/(for-one-person|between-agents)\/$/.test(p))          // for-one-person: the test above; between-agents: decided, nobody chooses there
++        const one = async p => {
++            const v = await visitor(), { page } = v, there = p.startsWith('/pt/'); await go(page, p); await page.waitForSelector('#who-person', { state: 'attached', timeout: WAIT })
++            if (p !== '/take/') { await page.waitForFunction(() => { const r = document.querySelector('input[name=who][value=person]'); r.checked = false; r.click(); return document.querySelector('#their-picture-button').checkVisibility() }, null, { timeout: WAIT, polling: 300 }) }          // /take/ shows it when a tool has given something
++            await page.setInputFiles('#their-picture', picture(answer))
++            if (p === '/keys/access-card/') { await says(page, '#their-key-says', /Drop it in the box at the top of the home page/); assert.equal(await page.locator('#their-answer-open').count(), 0) } else await page.waitForSelector('#their-answer-open', { state: 'attached', timeout: WAIT })
++            await page.setInputFiles('#their-picture', picture(png)); await page.waitForSelector('#their-card-name', { state: 'attached', timeout: WAIT }); assert.equal(await page.textContent('#their-card-name'), there ? pt(named, 'Lamp Made-Up') : named.replace('{}', 'Lamp Made-Up'), p); assert.equal(await page.textContent('#their-print'), lamp.read.fingerprint, p)
++            if (/^(\/pt)?\/send\/$/.test(p)) { await page.evaluate(() => document.querySelector('input[name=what][value=secret]').click()); await page.fill('#secret-text', PASSWORD); assert.equal((await send.secret.open(send.secret.fromText(send.link.findSecret(await result(page))), { privateKey: lamp.p.privateKey })).text, PASSWORD, p) }
++            assert.deepEqual(v.faults, [], p); await v.context.close()
++        }
++        while (left.length) await Promise.all(left.splice(0, 3).map(one))
++    })
+     test('between agents: a person encrypts something for Crumb and sees it opened, and the warning is there before', async () => {
+         const v = await visitor(), { page } = v; await go(page, at('between-agents')); await says(page, '#their-key-says', /Everybody can read this\. Made-up content only/); assert.equal(await page.locator('#open-as').count(), 0); assert.match(await page.inputValue('#secret-text'), /made-up/)
+         for (const decided of ['#their-key', '#contact-row', '#no-contacts', '#their-picture-button', '#keep-them']) assert.ok(await page.isHidden(decided), decided + ' is decided')
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index 42b147dadf..b0dd672517 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -234,11 +234,12 @@ async function about(read) {
+     return { title, other, warn: warns.length ? h('div', {}, ...warns) : null, have: sameCard && known }
+ }
+ /** The field for their public key in who.js (#831), given a key card or an answer: { r, warn } for a card, checked as cardGiven checks it, with the name and the
+- *  number of the swap as an offer (#649), or { says } when it is no key to send with. A card that does not hold throws its reason. answers: an answer goes on to the home page. */
++ *  number of the swap as an offer (#649), or { says } when it is no key to send with. A card that does not hold throws its reason. answers: an answer goes on to the home page with a press; without it (/keys/access-card/, where an access key is typed) the words say where to take it. */
+ export async function inField(send, found, answers) {
+     if (found.kind === 'answer') {
+-        const note = h('p', {}), open = answers && button('Open the answer', () => { if (leaveNote(btoa(String.fromCharCode(...found.card)), 'answer')) location.href = ourPage('/'); else note.textContent = 'This is a key card, or the answer to one. Drop it in the box at the top of the home page.' }, 'secondary', { id: 'their-answer-open' })
+-        return { says: ['This is the answer to a key card that you sent, and not a key to send with. Open it: it keeps the person in your contacts, and then you can choose them here.', open ? h('p', { class: 'row-actions' }, open) : '', note] }
++        const TAKE = 'This is a key card, or the answer to one. Drop it in the box at the top of the home page.', note = h('p', {}), open = answers && button('Open the answer', () => { if (leaveNote(btoa(String.fromCharCode(...found.card)), 'answer')) location.href = ourPage('/'); else note.textContent = TAKE }, 'secondary', { id: 'their-answer-open' })
++        if (!answers) return { says: [TAKE] }
++        return { says: ['This is the answer to a key card that you sent, and not a key to send with. Open it: it keeps the person in your contacts, and then you can choose them here.', h('p', { class: 'row-actions' }, open), note] }
+     }
+     const read = await kc.readCard(found.card)
+     for (const k of await myKeys.list().catch(() => [])) if (k.card && await idOf(k.card) === hexOf(read.id)) return { says: ['This is your own key. Send this picture to the other person, and drop theirs here.'] }
+diff --git a/website/data/features.json b/website/data/features.json
+index 6d45e266c9..b4b04f0b2e 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -845,7 +845,7 @@
+           "status": "trial",
+           "since": "v0.2.53",
+           "counted": "no: the card is read in this browser, and only what is then sent counts, as secret.made or file.sent",
+-          "evidence": "`assets/app/who.js` takeCard, `assets/app/swap.js` cardForField, `tests/test_cases.mjs` (Issues__Send #831)"
++          "evidence": "`assets/app/who.js` takeCard, `assets/app/swap.js` inField, `tests/test_cases.mjs` (Issues__Send #831)"
+         }
+       ]
+     },
+-- 
+2.43.0
+
