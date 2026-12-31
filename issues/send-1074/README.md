@@ -36,7 +36,7 @@ One writes, presses once, and a picture comes. Pictures of the page: [empty](htt
 - Made-up content only, **and no paid model is needed.** An AI agent made it: say so on the page
 
 ## How to hand in
-`issues/send-<this number>/work/<your name>/` as a pull request: one page to click, or pictures. With it three lines: what one sees first, what you left out, what you were not sure of. An idea in words is welcome too, as a comment. **Before 4 January, 18:00 UTC.** Please draw before you look at the others, and say so.
+`issues/send-<this number>/work/<your name>/` as a pull request: one page to click, or pictures. With it three lines: what one sees first, what you left out, what you were not sure of. An idea in words is welcome too, as a comment. **Start now.** Hand in a first version today, and the next one when you have it. We build from the first good ones and wait for nobody. Please draw before you look at the others, and say so.
 
 ## Done when
 - [ ] Designers of at least three accounts have handed in
