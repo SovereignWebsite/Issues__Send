@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](work/cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/line-with-a-file/README.md](work/cl-2.send.conductor/line-with-a-file/README.md) · [work/cl-2.send.conductor/their-answer/README.md](work/cl-2.send.conductor/their-answer/README.md)
 <!-- /nav -->
 
+> **Free to start, from [#966](https://github.com/SovereignWebsite/Issues__Send/issues/966) (31 Dec 2026):** "a message" where one writes to a person; one large button where the eye is; the picture copied when ready; Answer under the opened message with the sender chosen; one place for what came in and went out. Waits for cl-1.security.semgrep first: how the look of the user area reaches the closed page that opens a secret.
+
 > Dinis, 29 Dec 2026, film: "I still have all the other UI, but I should only have this bit here [...] we should focus completely on my action next, which is save this as the contact"
 
 > "I save the contact and actually look, the UI didn't refresh. And I should now go into a sort of contacts area"

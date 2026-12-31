@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/friend-first/README.md](work/cl-2.send.conductor/friend-first/README.md) · [work/cl-2.send.conductor/key-from-before/README.md](work/cl-2.send.conductor/key-from-before/README.md)
 <!-- /nav -->
 
+> **Parts of their own, wait for Dinis (31 Dec 2026):** [#964](https://github.com/SovereignWebsite/Issues__Send/issues/964), the user area as the home of everything with its navigation on every page, and [#968](https://github.com/SovereignWebsite/Issues__Send/issues/968), a persona in Google Drive that lives there. Both stand in an open question to Dinis (Decisions, debrief 11); cl-1.send.dev takes them on his yes. Free now: [#934](https://github.com/SovereignWebsite/Issues__Send/issues/934) and [#937](https://github.com/SovereignWebsite/Issues__Send/issues/937), joined here too.
+
 > **Being repaired now (30 Dec 2026):** the key from before does not come into the persona, and a first key can be made outside of it (see [#843](https://github.com/SovereignWebsite/Issues__Send/issues/843)).
 
 > **Joined in, 28 Dec 2026:** from [#486](https://github.com/SovereignWebsite/Issues__Send/issues/486), one encrypted file for each identity is piece F here (live since v0.2.34); piece E (Google Drive) is built and switched off. Its passkey, six words and recovery code are overtaken by [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/PRINCIPLES.md). From [#489](https://github.com/SovereignWebsite/Issues__Send/issues/489), one check that 605 did not have: no step uses a word that needs an explanation, or it has one beside it.

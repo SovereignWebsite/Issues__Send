@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/handover-copy/README.md](work/cg-1.send.design/handover-copy/README.md) · [work/cg-1.send.design/seven-tools/README.md](work/cg-1.send.design/seven-tools/README.md)
 <!-- /nav -->
 
+> **A part of its own, waits for Dinis (31 Dec 2026):** [#977](https://github.com/SovereignWebsite/Issues__Send/issues/977), a page under Tools to see what is inside a picture. It stands in an open question to Dinis (Decisions, debrief 11); cl-1.send.dev takes it on his yes.
+
 > Dinis, 29 December 2026: "our tools need a lot of love, a lot of design, because that's how a lot of people also use this. But also we should be moving a lot of our picture editing and picture manipulation tools that should be available [...] that will drive usage to this. And in fact, I think we should have a tools agent, ask the conductor to create one, that should just be working, and also a whole set of issues that should just be working on the tools to make sure that they have maximum quality."
 
 ## What there is
