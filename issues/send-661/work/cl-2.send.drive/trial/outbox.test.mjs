@@ -63,6 +63,19 @@ test('refused: an old list given again, another list with the same number, one b
     const made = async more => Buffer.from(await ana.page.evaluate(async more => Array.from((await O.write({ send, kc, me, to: box.to, key: box.key, list: { ...O.empty(box.c), n: 1, ...more } })).bytes), more))
     assert.equal(await say(await made({})), 'EOLD', 'the same number, other content'); assert.equal(await say(await made({ n: 9, c: 'A'.repeat(22) })), 'ENOTTHEIRS'); assert.equal(await say(good), 2, 'and the good one still counts'); await close(ana, rui)
 })
+test('a list is no letter and a letter is no list; a name that turns or hides letters is refused', async () => {
+    const { ana, rui } = await pair(), r = await ana.page.evaluate(async card => { const to = await kc.readCard(un(card)), body = new TextEncoder().encode('made up'), sign = purpose => kc.signRecord({ send, signer: { privateKey: me.privateKey }, from: me.card, to, content: body, purpose }), out = {}
+        for (const [as, wanted] of [['list', 'text'], ['text', 'list'], ['file', 'list'], ['list', 'list']]) out[as + ' as ' + wanted] = await tried(async () => (await kc.readRecord({ bytes: (await sign(as)).bytes, from: me.card, me: to, content: body, purpose: wanted })).purpose)
+        const named = name => tried(async () => (await O.write({ ...ctx(box), me, to, list: O.withFile(O.empty(box.c), { id: '1'.repeat(33), key: 'k'.repeat(43), name, size: 1, at: 1 }) })).list.n); out.names = [await named('fdp\u202eexe.txt'), await named('a\u200bb'), await named('a\u0001'), await named('família 👩\u200d👧.jpg')]; return out }, rui.card)
+    assert.deepEqual(r, { 'list as text': 'record', 'text as list': 'record', 'file as list': 'record', 'list as list': 'list', names: ['EFORM', 'EFORM', 'EFORM', 1] }); await close(ana, rui)
+})
+test('a new key for the box: Rui is led to the new list with no picture; whoever has only the old key is not', async () => {
+    const { g, ana, rui } = await pair(); await ana.page.evaluate(() => put(box, 'before.txt', 'one')); await rui.page.evaluate(() => look()); const old = await ana.page.evaluate(() => box.id)
+    await ana.page.evaluate(async () => { const was = box, now = (await O.read({ ...ctx(was), bytes: new Uint8Array(await (await P.read(was.id)).arrayBuffer()), from: me.card, me: was.to })).list, key = (await O.begin(send)).key, w = await O.write({ send, kc, me, to: was.to, key, list: { ...now, n: now.n + 1 } }), e = await P.write(new Blob([w.bytes])); await google.share(e.id)
+        window.box = { c: was.c, key, id: e.id, to: was.to }; const gone = await O.moved({ send, to: was.to, list: now, next: box }); await change(was, () => gone); await put(box, 'after.txt', 'two') })
+    const thief = await rui.page.evaluate(async () => { const { list } = await look(), other = (await send.keys.makeKeyPair()).privateKey; return { files: list.files.length, says: await tried(() => O.follow({ send, list, privateKey: other })) } }); assert.deepEqual(thief, { files: 0, says: 'ENOKEY' })
+    const names = await rui.page.evaluate(async () => { const { list } = await look(); Object.assign(theirs, await O.follow({ send, list, privateKey: rsa.privateKey })); return (await look()).list.files.map(f => f.name) }); assert.deepEqual(names, ['after.txt', 'before.txt']); assert.equal(g.files.get(old).data.length, 65536); await close(ana, rui)
+})
 test('two devices of Ana put a file in at the same moment: both are in the list', async () => {
     const { ana, rui, g } = await pair(), two = await person(g, 'Ana', { card: ana.card, jwk: ana.jwk }), box = await ana.page.evaluate(() => ({ c: window.box.c, key: window.box.key, id: window.box.id }))
     await two.page.evaluate(async ([box, card]) => { window.box = { ...box, to: await kc.readCard(un(card)) } }, [box, rui.card])

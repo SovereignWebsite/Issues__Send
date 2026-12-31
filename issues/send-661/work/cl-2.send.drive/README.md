@@ -1,6 +1,6 @@
 # An outbox in one's own Google Drive: the format, and what to build first
 
-By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 3 of [#661](https://github.com/SovereignWebsite/Issues__Send/issues/661). It follows [part 1 of cl-1.send.drive](https://github.com/SovereignWebsite/Issues__Send/issues/661). **A proposal with a trial. Nothing of it is in Send, and security has not read it.** Made-up people and the pretend Google of the tests only.
+By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 3 of [#661](https://github.com/SovereignWebsite/Issues__Send/issues/661). It follows [part 1 of cl-1.send.drive](https://github.com/SovereignWebsite/Issues__Send/issues/661). **A proposal with a trial. Nothing of it is in Send.** Account C has read the first version (705f403b, T-116) and found nothing that stops it. Its points are taken in here, and this version is not read yet. Made-up people and the pretend Google of the tests only.
 
 ## The answer
 **It works with what Send has already, and I would build one direction first:** Ana keeps a box for Rui. Ana hands over one picture, once. After that she puts files in, and Rui finds them all on one page. He needs no Google account for that. His own box, the receipts and "let it go" come second.
@@ -18,7 +18,7 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 
 | To answer with a file | The same work the other way. With a file in Google Drive my key does not go along, so they must have swapped before | Rui puts it into his box |
 
 ## What is there already
-- **Encrypting, signing, checking:** the encryption of every file of Send, and the signed record of a file for a contact. The format adds no new cryptography
+- **Encrypting, signing, checking:** the encryption of every file of Send, and the signed record of a file for a contact. The format adds no new cryptography, only a purpose of its own in the signed record: one line in `key-card.mjs`, which the trial adds to its copy
 - **Google Drive:** sharing by address, reading with no sign-in, and writing over one file of our own without losing what another device wrote (#508)
 - **The people:** contacts with a key card, and "compared"
 
@@ -34,7 +34,7 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 
 |---|---|
 | The file | Always 65,536 bytes, encrypted with a key of its own. It has no name and no mark that says for whom |
 | Inside, first | A signature of the writer, for this one reader, over all that follows |
-| Inside, then | Which conversation, a number that goes up with each writing, the newest 50 files, the newest 50 receipts, and "it is over" |
+| Inside, then | Which conversation, a number that goes up with each writing, the newest 50 files, the newest 50 receipts, "it is over", and "the box has moved" |
 | A file in the list | Its address, its own key, its name, size and time |
 | A receipt | The address of a file of the **other** list, and when it was opened |
 | The picture at the start | The address and the key of the list. Signed, and encrypted for the one person, like every secret for a contact |
@@ -42,11 +42,13 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 
 **The reader refuses** a list that has another size, was changed, is not signed by the right person for the right reader, belongs to another conversation, has a lower number than the last one, or has the same number with other content.
 
 ## The trial
-Five tests in a browser, all good. Taking out the number, the signature or the conversation makes them red.
+Seven tests in a browser, all good. Taking out the number, the signature or the conversation makes them red.
 
 - **Ten files** after one picture each way. Rui's page reads with no sign-in, and his only write goes to his own list
 - **A stranger with the address** sees 65,536 bytes, whether the list is empty or full of the longest names. Not the names of the two, nor the fingerprints of their keys
 - **Refused:** each case above, also a list that Rui makes with the right key in Ana's name
+- **A new key for the box:** Rui is led to the new list with no new picture. Whoever has only the old key is not
+- **A list is no letter, and a letter is no list.** A name with signs that turn or hide letters is refused
 - **Two devices of Ana** at the same moment: both files are in the list
 - **The end:** first said in the list, then the sharing stops, and Rui's page finds nothing
 - **Requests to Google:** eight for a file, five for a receipt
@@ -59,13 +61,15 @@ To run it: `SEND_API=<the API> bash trial/run.sh <a built tree of the site>`. It
 - **The bin does not end the sharing.** A list in the bin of Google Drive can still be read by whoever has its address. Ending a box has to stop the sharing first, as "Take back" does
 - **A box needs its own mark in Google Drive.** With the mark for kept files, /drive/ and "Your files" would show the list as a file of the person
 
-## For security to decide
-1. **Whoever gets the key of the list reads the newest 50 files,** as long as the box is shared. That is so for Ana, for Rui, and for whoever gets Rui's key together with the picture. Is that good enough, or does the key of the list change from time to time?
-2. **A purpose of its own in the signed record.** The trial uses "text" with the kind "outbox/1". I would add a purpose, so that a list can never pass for a letter
-3. **The time of each writing** stays visible to whoever has the address and looks often. Google sees who owns the box, and from which internet address somebody looks
+## What was open for security, and the answers
+1. **Whoever has the key of the list reads the newest 50 files,** as long as the box is shared. Account C: good enough for a first version, but a way to change the key has to exist. **Now there is one:** a new list with a new key at a new address. The old list keeps no files and says only where to go, encrypted for Rui's own key. It protects what comes after. Files from before keep their own keys, so whoever saw those can still open them until their sharing stops. It does not help when Rui's own key is lost: then the two swap again
+2. **A purpose of its own in the signed record.** Account C: yes. It is `list` now
+3. **The time of each writing** can be seen by whoever has the address and looks often. Account C: the page should say so. Also until a real account shows otherwise, we take it that Google tells them whose box it is
+
+**For the page, when it is made:** a name from a list stands as text in `<bdi>`. And one sentence beside a box: "Whoever has its address can see when you put something in, and not what."
 
 ## In which order
-1. Security reads this format
+1. Security reads this version. The first piece is for v0.2.84 or later
 2. **One direction:** Ana's box for Rui, in the page that sends, for a contact who was compared or not, said as today. And the page "from Ana"
 3. The box of the other, receipts, "do you still need it?"
 4. A lost device, and a new key
