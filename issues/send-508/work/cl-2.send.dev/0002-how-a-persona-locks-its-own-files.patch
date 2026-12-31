@@ -1,8 +1,7 @@
-From 9aba049df9055a3b0f5ef06e076bb78fa04eade6 Mon Sep 17 00:00:00 2001
+From ad810417816c8055fe5de014ecab3e4f9c738bd8 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Thu, 31 Dec 2026 19:31:05 +0000
-Subject: [PATCH] How a persona locks its own files: file-lock.mjs, and the
- layer binds each file to its id and its hash (#508)
+Date: Thu, 31 Dec 2026 19:44:18 +0000
+Subject: [PATCH] How a persona locks its own files (#508)
 
 Agent: cl-2.send.dev@dinis
 Account: riskmandate-agent
@@ -10,19 +9,19 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
 ---
  tests/parts.json                 |   2 +
- tests/test_file_lock.mjs         | 100 +++++++++++++++++++++++++++++++
+ tests/test_file_lock.mjs         | 115 +++++++++++++++++++++++++++++++
  tests/test_files_layer.mjs       |   4 +-
- website/assets/app/file-lock.mjs |  79 ++++++++++++++++++++++++
- website/assets/app/files.mjs     |  58 +++++++++++-------
- 5 files changed, 219 insertions(+), 24 deletions(-)
+ website/assets/app/file-lock.mjs |  86 +++++++++++++++++++++++
+ website/assets/app/files.mjs     |  58 ++++++++++------
+ 5 files changed, 241 insertions(+), 24 deletions(-)
  create mode 100644 tests/test_file_lock.mjs
  create mode 100644 website/assets/app/file-lock.mjs
 
 diff --git a/tests/parts.json b/tests/parts.json
-index debe57c5..3afc8c3e 100644
+index 04356cdd..a8137425 100644
 --- a/tests/parts.json
 +++ b/tests/parts.json
-@@ -102,6 +102,8 @@
+@@ -104,6 +104,8 @@
    {"file": "google", "part": "google", "seconds": 92},
    {"file": "signin", "part": "signin", "seconds": 20, "about": "the sign-in with Google, kept in this browser (Issues__Send #658)"},
    {"file": "place_drive", "part": "all", "seconds": 30, "about": "a person's Google Drive as a place for files: lost answers, two devices, the bin, and only its own files (Issues__Send #508)"},
@@ -33,10 +32,10 @@ index debe57c5..3afc8c3e 100644
    {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
 diff --git a/tests/test_file_lock.mjs b/tests/test_file_lock.mjs
 new file mode 100644
-index 00000000..36f557a9
+index 00000000..29bbadc8
 --- /dev/null
 +++ b/tests/test_file_lock.mjs
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,115 @@
 +/* test_file_lock.mjs: how a persona locks its own files (Issues__Send #508): file-lock.mjs with real keys, alone, under files.mjs, and in a browser with the keys of a persona. Every name, key and byte is made up.
 + *   SEND_API=<checkout> node --test tests/test_file_lock.mjs */
 +import { describe, test, before, after } from 'node:test'
@@ -73,7 +72,8 @@ index 00000000..36f557a9
 +        assert.equal(send.secret.inspect(send.secret.fromText(head.keys[0])).opens, 'person', 'the seal for one person of the release, and no other (2)'); assert.equal((await lock.open(await bytesOf(await lock.seal(new Uint8Array(0), { id: ID })), { id: ID })).bytes.length, 0)
 +    })
 +    test('a stranger who has the public key can make a file for this persona, and it is refused before anything is opened (4)', async () => {
-+        const forged = await bytesOf(await fileLock({ send, kc, keys: async () => [{ ...bruno }, { fingerprint: ana.fingerprint, publicText: ana.publicText }] }).seal(enc('Pay this other account'), { id: ID }))
++        const theirs = await kc.makeSigningKey(), card = b64(await kc.makeCard({ encryptKey: (await send.keys.readPublicKey(ana.publicText)).publicKey, signing: theirs, name: 'Ana Made Up' }))          // a card for the key of Ana, with a key of the stranger that signs
++        const forged = await bytesOf(await fileLock({ send, kc, keys: async () => [{ ...bruno }, { fingerprint: ana.fingerprint, publicText: ana.publicText, card, signingKey: theirs.privateKey }] }).seal(enc('Pay this other account'), { id: ID }))
 +        let opened = 0; const spy = { ...send, secret: { ...send.secret, openKey: (...a) => { opened++; return send.secret.openKey(...a) } } }; await code(() => fileLock({ send: spy, kc, keys: async () => [ana] }).open(forged, { id: ID }), 'EDAMAGED', /signature of this file does not fit[\s\S]*the file stays/); assert.equal(opened, 0)
 +        assert.equal(dec((await lockOf(bruno).open(forged, { id: ID })).bytes), 'Pay this other account', 'the file itself is whole: only its signature is a stranger\'s'); await code(() => lockOf(bruno).open(file, { id: ID }), 'ENOKEY')
 +    })
@@ -91,6 +91,20 @@ index 00000000..36f557a9
 +        const once = { ...bruno, until: Date.now() + 1e6 }, early = { ...bruno, before: true }, b = await bytesOf(await lockOf(ana, second, once).seal(text, { id: ID })); assert.equal(headOf(b).head.keys.length, 2)
 +        for (const k of [ana, second]) assert.equal(dec((await lockOf(k).open(b, { id: ID })).bytes), dec(text)); assert.equal(dec((await lockOf(second, ana).open(file, { id: ID })).bytes), dec(text), 'a file from before the newest key, signed with the older one'); await code(() => lockOf(bruno).open(b, { id: ID }), 'ENOKEY'); await code(() => lockOf(second).open(file, { id: ID }), 'ENOKEY')
 +        assert.equal(headOf(await bytesOf(await lockOf(ana, early).seal(text, { id: ID }))).head.keys.length, 1, 'nor one from before the persona'); await code(() => lockOf(early).seal(text, { id: ID }), 'ECANNOT'); assert.equal(dec((await lockOf({ ...ana, before: true }).open(file, { id: ID })).bytes), dec(text), 'which still opens what was locked for it')
++    })
++    test('while a key that stays has no card, or no half that signs, nothing is locked, and why() says it: its files would be lost with the other key (cl-2.send.persona)', async () => {
++        const { signingKey, card, ...bare } = second; for (const half of [bare, { ...bare, card }, { ...bare, signingKey }, { ...second, card: bruno.card }]) for (const l of [lockOf(ana, half), lockOf(half, ana)]) { assert.match(await l.why(), /has no card yet[\s\S]*Make its card on Keys/); await code(() => l.seal(text, { id: ID }), 'ECANNOT', /has no card yet/) }
++        for (const more of [{ until: Date.now() + 1e6 }, { before: true }]) { const l = lockOf(ana, { ...bare, ...more }); assert.equal(await l.why(), ''); assert.deepEqual(l.opensWith(await bytesOf(await l.seal(text, { id: ID }))), [ana.fingerprint]) }
++        const f = await bytesOf(await lockOf(ana, second).seal(text, { id: ID })); assert.equal(dec((await lockOf(second).open(f, { id: ID })).bytes), dec(text)); assert.equal(dec((await lockOf(ana, bare).open(f, { id: ID })).bytes), dec(text), 'a half key stops no reading')
++    })
++    test('with more than 16 keys every key still opens its files; only a new file is cut to 16, those from before the persona do not count, and left() says how many are left out (cl-2.send.persona)', async () => {
++        const many = await Promise.all(Array.from({ length: 17 }, (_, i) => keyOf('Made Up ' + i))), old = many.map(k => ({ ...k, before: true })); assert.equal(dec((await lockOf(...many, ana).open(file, { id: ID })).bytes), dec(text))
++        const l = lockOf(...old, ana); assert.equal(await l.why(), ''); assert.equal(await l.left(), 0); assert.deepEqual(l.opensWith(await bytesOf(await l.seal(text, { id: ID }))), [ana.fingerprint])
++        const m = lockOf(...many, ana); assert.equal(await m.left(), 2); const f = await bytesOf(await m.seal(text, { id: ID })); assert.deepEqual(m.opensWith(f), many.slice(0, 16).map(k => k.fingerprint)); assert.equal(dec((await lockOf(many[15]).open(f, { id: ID })).bytes), dec(text)); await code(() => lockOf(ana).open(f, { id: ID }), 'ENOKEY')
++    })
++    test('which keys open a file can be asked without opening it, for the question before a key is removed: a key made after the file is not among them (cl-2.send.persona)', async () => {
++        const both = lockOf(ana, second), f = await bytesOf(await both.seal(text, { id: ID })); assert.deepEqual(both.opensWith(f), [ana.fingerprint, second.fingerprint]); assert.deepEqual(both.opensWith(file), [ana.fingerprint]); await code(() => lockOf(second).open(file, { id: ID }), 'ENOKEY')
++        for (const x of [new Uint8Array(0), text, file.subarray(0, 40)]) assert.deepEqual(both.opensWith(x), [])
 +    })
 +    test('with no key that signs, or with the card of another key, nothing is locked, and why() says what to do; a clock that is wrong shuts nobody out', async () => {
 +        const { signingKey, card, ...bare } = ana; for (const k of [bare, { ...bare, card }, { ...bare, signingKey }, { ...ana, card: bruno.card }]) { const l = lockOf(k); assert.match(await l.why(), /Make a card on Keys/); await code(() => l.seal(text, { id: ID }), 'ECANNOT', /no key that signs/) }
@@ -154,10 +168,10 @@ index 0be54a95..eb0d33bf 100644
  
 diff --git a/website/assets/app/file-lock.mjs b/website/assets/app/file-lock.mjs
 new file mode 100644
-index 00000000..08a0fad0
+index 00000000..8cd398ce
 --- /dev/null
 +++ b/website/assets/app/file-lock.mjs
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,86 @@
 +/* file-lock.mjs: how a persona locks its own files, before any place gets them (Issues__Send #508). No page uses it yet. The six points of security of 31 December 2026 are marked (1) to (6).
 + *
 + *   const lock = fileLock({ send, kc, keys })      send: the release of the Send API; kc: ../secret/key-card.mjs; keys: async () => the keys of the persona, as keystore.js gives them
@@ -165,6 +179,8 @@ index 00000000..08a0fad0
 + *   lock.why()                                     '' when this persona can keep files, else a sentence that says why not and what to do. For before a press is offered
 + *   lock.seal(bytes, { id, from })  -> Blob        id: the id that the place gave before the write; none when it gives none. from: the id of the file that it was made from
 + *   lock.open(bytes, { id })        -> { bytes, bound }      bound: false when the file does not say its id, because its place gave none; the caller compares the hash in the persona's list (5)
++ *   lock.opensWith(bytes)           -> [fingerprint]   the keys that open this file, read from its head: nothing is opened, and nothing in it is believed. For the question before a key is removed: how many files only that key opens
++ *   lock.left()                     -> number      how many keys no file is locked for, because the persona has more than 16. The page says it
 + *   lock.sealed(bytes)              -> boolean     are these bytes of this form? For a place, which takes nothing else
 + *
 + * The form:  "send.file" | version, 1 byte | length of the head, 4 bytes | the head, JSON | what is encrypted, with its tag | the signatures, 64 bytes each
@@ -172,11 +188,11 @@ index 00000000..08a0fad0
 + *   (1) each seal has a new random key of 256 bits and a new random IV, also for the same bytes and the same id
 + *   (3) everything up to the head's end is protected by the encryption: a place cannot give a file under another id, or as another version of the form
 + *   (4) signed with the key of the persona's card, over the SHA-256 of all that stands before the signatures, and checked before anything is decrypted. The public key of a persona is public, so
-+ *       without it anybody, the place too, could make a file that opens. Each key that has a card signs, so that a key which stays can both open and check a file when another one goes
++ *       without it anybody, the place too, could make a file that opens. Each key that a file is locked for signs it, so that a key which stays can both open and check a file when another one goes. While one of them has no card, nothing is locked: its files could not be checked later
 + *   (6) no name, folder or word stands outside what is encrypted
 + * Whoever holds the file sees: its id, the id of what it was made from, how large it is, and the fingerprints of the keys that open it, so also that two files are of the same persona.
 + * A key for one exchange (until) is left out: it goes after a day. A key from before the persona (before) opens what it can, and no file is locked for it: it is not in the file of the persona, so another device has it not.
-+ * This module makes no key and mends none. Whoever removes a key has to say before it that files which only this key opens will open no more. */
++ * This module makes no key and mends none. Whoever removes a key has to say before it that files which only this key opens will open no more: a key opens only files that were written after it was made. */
 +import { no } from './place-fault.mjs'
 +
 +const enc = s => new TextEncoder().encode(s), MARK = enc('send.file'), VERSION = 1, HEAD = MARK.length + 5, SIGN = 64, MOST = { head: 65536, keys: 16 }
@@ -184,6 +200,7 @@ index 00000000..08a0fad0
 +const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length } return out }
 +const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), text = s => typeof s === 'string' && /^[\w-]{0,200}$/.test(s)
 +const NONE = 'This persona has no key that signs, so nobody could tell its files from those of a stranger. Make a card on Keys, and try again.'
++const HALF = 'A key of this persona has no card yet, and files that are kept now could be lost with it. Make its card on Keys, and try again.'
 +const UNSIGNED = 'The signature of this file does not fit the keys that this persona has here. Nothing of it was opened, and the file stays where it is.'
 +const CHANGED = 'This file is not as it was written. Nothing of it was opened, and it stays where it is.'
 +
@@ -203,27 +220,31 @@ index 00000000..08a0fad0
 +    const { bytesToBase64url, base64urlToBytes, randomBytes } = send.crypto
 +    /** The keys that stay, each with what checks its signature. A card that is not the one of its key counts as none. Its date is not asked: a wrong clock is no reason to lose one's files. */
 +    async function mine() {
-+        const all = (await keys()).filter(k => !k.until).slice(0, MOST.keys)
++        const all = (await keys()).filter(k => !k.until)
 +        return Promise.all(all.map(async k => { const c = k.card && await kc.readCard(base64urlToBytes(k.card), { now: Infinity }).catch(() => null); return { ...k, check: c && c.fingerprint === k.fingerprint ? c.signKey : null } }))
 +    }
-+    const signers = all => all.filter(k => k.check && k.signingKey)
++    /** The keys that a file is locked for: the first 16 of those that stay. Cut only here: what is there already opens with any key. */
++    const staying = async () => (await mine()).filter(k => !k.before), whole = k => k.check && k.signingKey, lacks = all => !all.some(whole) ? NONE : all.every(whole) ? '' : HALF
++    const locks = p => p.keys.map(k => { try { return send.secret.inspect(send.secret.fromText(k)).to } catch { return null } })          // whose key opens each one
 +    const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]), extra = before => join(DOMAIN.seal, before), toSign = async signed => join(DOMAIN.sign, await sha256(signed))
 +    return {
-+        async why() { return signers((await mine()).filter(k => !k.before)).length ? '' : NONE },
++        async why() { return lacks((await staying()).slice(0, MOST.keys)) },
++        async left() { return Math.max(0, (await staying()).length - MOST.keys) },
++        opensWith: b => { const p = parts(b); return p?.version === VERSION ? locks(p).filter(Boolean) : [] },
 +        sealed: b => parts(b)?.version === VERSION,
 +        async seal(bytes, { id, from } = {}) {
-+            const all = (await mine()).filter(k => !k.before), sign = signers(all); if (!sign.length) no('ECANNOT', NONE)
++            const all = (await staying()).slice(0, MOST.keys), not = lacks(all); if (not) no('ECANNOT', not)
 +            const raw = randomBytes(32), iv = randomBytes(12), keyString = bytesToBase64url(raw)
 +            const locked = await Promise.all(all.map(async k => send.secret.sealKey({ keyString, opens: 'person', to: (await send.keys.readPublicKey(k.publicText)).publicKey })))
-+            const head = enc(JSON.stringify({ id: id ?? '', from, iv: bytesToBase64url(iv), keys: locked, signs: sign.length })), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, head.length)
++            const head = enc(JSON.stringify({ id: id ?? '', from, iv: bytesToBase64url(iv), keys: locked, signs: all.length })), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, head.length)
 +            const before = join(MARK, Uint8Array.of(VERSION), size, head)
 +            const signed = join(before, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: extra(before) }, await aes(raw, 'encrypt'), bytes))), what = await toSign(signed)
-+            const signs = await Promise.all(sign.map(async k => { const s = await kc.signBytes(k.signingKey, what); return await kc.verifyBytes(k.check, s, what) ? s : no('ECANNOT', 'The key that signs is not the one of its card. Nothing was kept.') }))
++            const signs = await Promise.all(all.map(async k => { const s = await kc.signBytes(k.signingKey, what); return await kc.verifyBytes(k.check, s, what) ? s : no('ECANNOT', 'The key that signs is not the one of its card. Nothing was kept.') }))
 +            return parts(join(before, new Uint8Array(16), ...signs)) ? new Blob([signed, ...signs]) : no('ECANNOT')          // never a file that this page would not read again
 +        },
 +        async open(bytes, { id } = {}) {
 +            const p = parts(bytes); if (!p) no('EDAMAGED'); if (p.version !== VERSION) no('ECANNOT', 'A newer version of Send made this file.')
-+            const all = await mine(), to = p.keys.map(k => { try { return send.secret.inspect(send.secret.fromText(k)).to } catch { return null } }), pick = all.map(k => [k, p.keys[to.indexOf(k.fingerprint)]]).find(([, k]) => k)
++            const all = await mine(), to = locks(p), pick = all.map(k => [k, p.keys[to.indexOf(k.fingerprint)]]).find(([, k]) => k)
 +            if (!pick) no('ENOKEY')
 +            const what = await toSign(p.signed), fits = await Promise.all(all.filter(k => k.check).flatMap(k => p.signs.map(s => kc.verifyBytes(k.check, s, what)))); if (!fits.includes(true)) no('EDAMAGED', UNSIGNED)
 +            if (p.id && p.id !== id) no('EDAMAGED', 'The place gave another file than the one that was asked for. Nothing of it was opened.')
