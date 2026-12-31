@@ -1,7 +1,7 @@
-/* page.mjs: the page to try Dropbox as a place. With no app key in the head of the page it makes a pretend Dropbox inside itself, and says so.
+/* page.mjs: the page to try Dropbox as a place. The head of the page says which Dropbox: an app key for the real one, or "pretend" for trying it. With neither it says so and asks nobody.
  * What it says stands in SAY and in index.html; no word of a file or of a person goes on the page but as text. */
-import { dropboxPlace } from './api/v0/v0.1/v0.1.0/dropbox.mjs'
-import { dropboxSignIn, cleaned } from './api/v0/v0.1/v0.1.0/sign-in.mjs'
+import { dropboxPlace } from './api/v0/v0.1/v0.1.1/dropbox.mjs'
+import { dropboxSignIn, cleaned } from './api/v0/v0.1/v0.1.1/sign-in.mjs'
 
 const $ = id => document.getElementById(id), show = (id, yes) => { $(id).hidden = !yes }, el = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '', ...more })
 const SAY = {
@@ -9,11 +9,11 @@ const SAY = {
     EOFFLINE: 'No connection to Dropbox. If you were putting a file in, look first if it arrived.', EROOM: 'Your Dropbox is full. Nothing was put in.', ETOOLARGE: 'This file is too large for this page.', ECANNOT: 'Dropbox cannot do this one.', EABORT: 'Stopped.', EBUSY: 'Dropbox is busy. Try again in a minute.', EDAMAGED: 'The file arrived damaged. Try again.'
 }
 const RIGHTS = { 'files.metadata.read': 'See the names, sizes and times of its files', 'files.content.read': 'Read its files', 'files.content.write': 'Put files in, change them and delete them' }
-const appKey = document.querySelector('meta[name=dropbox-app-key]').content.trim(), here = location.origin + location.pathname
+const meta = name => document.querySelector(`meta[name=${name}]`)?.content.trim() ?? '', appKey = meta('dropbox-app-key'), here = location.origin + location.pathname
 
 let box = null, session = null, place = null, entries = new Map()
-if (!appKey) { const { pretendDropbox } = await import('./api/v0/v0.1/v0.1.0/pretend.mjs'); box = pretendDropbox({ redirects: [here] }); show('pretend', true); show('wrong', true) }
-const signIn = dropboxSignIn({ appKey: appKey || 'pretendappkey', redirect: here, ...(box ? { fetch: box.fetch } : {}) })
+if (!appKey && meta('dropbox-pretend') === 'yes') { const { pretendDropbox } = await import('./api/v0/v0.1/v0.1.1/tests/pretend.mjs'); box = pretendDropbox({ redirects: [here] }); show('pretend', true); show('wrong', true) }
+const connected = !!(appKey || box), signIn = connected && dropboxSignIn({ appKey: appKey || 'pretendappkey', redirect: here, ...(box ? { fetch: box.fetch } : {}) })
 
 /* Sealing, for this page alone: AES-GCM with a key that never leaves the page. Send has its own way, and this is not it. */
 const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), MARK = new TextEncoder().encode('sealed-on-the-try-page\n')
@@ -68,15 +68,15 @@ async function begin() {
 }
 async function back(address) {
     show('ask', false)
-    try { session = await signIn.finish(address); if (!session) { show('out', true); return } } catch (e) { show('out', true); const h = $('out').querySelector('h1'); h.nextElementSibling.textContent = e.why === 'refused' ? 'You said no, and nothing was opened. You can sign in whenever you like.' : SAY[e.code] ?? 'That did not work.'; h.focus(); return }
+    try { session = await signIn.finish(address); if (!session) { show('out', true); return } } catch (e) { show('out', true); const h = $('out').querySelector('h1'); h.nextElementSibling.textContent = e.why === 'refused' ? 'You said no, and nothing was opened. You can sign in whenever you like.' : e.why === 'more rights' || e.why === 'rights not named' ? 'Dropbox gave this page other rights than it asked for. So we did not take them, and you are not signed in.' : e.why === 'rights' ? 'Dropbox gave this page fewer rights than it needs, so you are not signed in.' : SAY[e.code] ?? 'That did not work.'; h.focus(); return }
     place = dropboxPlace({ token: session.token, ...(box ? { fetch: box.fetch } : {}) }); $('until').textContent = `Signed in until ${clock(session.until)}.`; show('out', false); show('in', true); $('in').querySelector('h1').focus(); say(''); $('say').replaceChildren(); await doing($('sign-out'), list)
 }
 
-$('sign-in').onclick = () => doing($('sign-in'), begin)
+if (connected) $('sign-in').onclick = () => doing($('sign-in'), begin); else { $('sign-in').disabled = true; $('out').querySelector('h1').nextElementSibling.textContent = 'This page is not connected to Dropbox yet, so nobody can sign in. Nothing was asked of Dropbox.' }
 $('sign-out').onclick = () => doing($('sign-out'), async () => { const ended = await session.signOut(); session = place = null; $('files').replaceChildren(); $('steps').replaceChildren(); show('look', false); show('in', false); show('out', true); const h = $('out').querySelector('h1'); h.nextElementSibling.textContent = ended ? 'You are signed out. Your files are still in your Dropbox.' : 'You are signed out here. Dropbox did not answer, so its pass ends by itself in some hours.'; h.focus() })
 $('put').onsubmit = ev => { ev.preventDefault(); const b = $('put').querySelector('.go'); doing(b, async () => { const text = $('words').value, e = await place.write({ name: $('name').value }, $('seal').checked ? await seal(text) : new Blob([text])); await list(); say(`${e.name} is in your Dropbox.`, 'See what Dropbox sees', () => look(e)) }) }
 $('race').onclick = () => doing($('race'), race)
 for (const b of document.querySelectorAll('[data-wrong]')) b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; document.querySelectorAll('[data-wrong]').forEach(x => x.setAttribute('aria-pressed', String(x === b && on))); box.make = on ? { [b.dataset.wrong]: true } : {} }
 
-if (/[?&](code|error)=/.test(location.search)) { const address = location.href; history.replaceState(null, '', cleaned(address)); await back(address) }
+if (connected && /[?&](code|error)=/.test(location.search)) { const address = location.href; history.replaceState(null, '', cleaned(address)); await back(address) }
 document.documentElement.dataset.ready = 'yes'
