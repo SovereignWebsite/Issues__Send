@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../send-649/README.md) / **send-818**<br>
 > **[Comment on issue #818](https://github.com/SovereignWebsite/Issues__Send/issues/818)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-818/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](work/cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
+> Pages: [work/cg-2.send.conductor/postcard-walk/README.md](work/cg-2.send.conductor/postcard-walk/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](work/cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-649](../send-649/). It takes the beginning of [send-661](../send-661/) that needs no Google and no outbox, and it goes on from [send-574](../send-574/) (letters) and [send-410](../send-410/) (the swap).

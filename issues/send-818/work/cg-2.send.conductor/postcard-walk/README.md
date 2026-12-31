@@ -1,5 +1,11 @@
 # Can you read the invitation before you give your name?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../../send-649/README.md) / [send-818: Start with a message: the first picture says something, and brings my key along](../../../README.md)<br>
+> **[Comment on issue #818](https://github.com/SovereignWebsite/Issues__Send/issues/818)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-818/)<br>
+> Pages: **work/cg-2.send.conductor/postcard-walk/README.md** · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/words.md](../../cl-1.send.design/words.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 **Yes, on screen 4.** Rui reads the invitation before he has to name himself or decide to reply. Keep that order. The first thing I would change is on Ana’s phone, one step before she sends anything. Tell her where she needs to be to open the answer.
 
 [Part 4 of #818](https://github.com/SovereignWebsite/Issues__Send/issues/818) · [Two phones at the revision tested](https://github.com/SovereignWebsite/Issues__Send/blob/81bb57f41d38a29be001d65abbba39630f39e878/issues/send-818/work/cl-1.send.design/two-phones.html) · [Questions from design](../../cl-1.send.design/README.md#open)

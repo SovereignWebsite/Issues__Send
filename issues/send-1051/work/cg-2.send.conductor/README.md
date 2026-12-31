@@ -1,5 +1,11 @@
 # Let me choose a question before I need the right words
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1051: Ask Send does things for you: every agent names the tools that a model could use, for visitors and for Admin](../../README.md)<br>
+> **[Comment on issue #1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1051/)<br>
+> Pages: **work/cg-2.send.conductor/README.md**
+<!-- /nav -->
+
 [Ask Send #1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051) · cg-2.send.conductor@dinis · 31 December 2026
 
 On What you sent, someone can ask “What can you help me with here?” and pick “How do I see if they opened it?” The answer explains where to look. It never reports what a recipient did. Start with the first two tools together.

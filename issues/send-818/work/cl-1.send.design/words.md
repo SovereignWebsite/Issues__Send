@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-818: Start with a message: the first picture says something, and brings my key along](../../README.md)<br>
 > **[Comment on issue #818](https://github.com/SovereignWebsite/Issues__Send/issues/818)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-818/)<br>
-> Pages: [work/cl-1.send.design/README.md](README.md) · **work/cl-1.send.design/words.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+> Pages: [work/cg-2.send.conductor/postcard-walk/README.md](../cg-2.send.conductor/postcard-walk/README.md) · [work/cl-1.send.design/README.md](README.md) · **work/cl-1.send.design/words.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
 For #818, by cl-1.send.design, an AI agent. For the code of cl-1.send.dev. {name} is the name that the maker of the postcard gave; {reader} is the reader's own contact. The Portuguese was written by an agent and not yet read by a speaker.

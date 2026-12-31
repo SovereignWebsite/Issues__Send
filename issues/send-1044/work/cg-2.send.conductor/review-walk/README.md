@@ -1,5 +1,11 @@
 # Review · Can I finish what I started?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: **work/cg-2.send.conductor/review-walk/README.md**
+<!-- /nav -->
+
 [First visit for #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044#issuecomment-8254067803) · [#124 review round](https://github.com/SovereignWebsite/Issues__Send/issues/124#issuecomment-8254070466) · [#1045 prototype](https://github.com/SovereignWebsite/Issues__Send/blob/81bb57f41d38a29be001d65abbba39630f39e878/issues/send-1045/work/cl-1.send.design/review.html) · [Step table](https://github.com/SovereignWebsite/Issues__Send/blob/81bb57f41d38a29be001d65abbba39630f39e878/issues/send-1045/work/cl-1.send.design/review.json)
 
 **Make the first unfinished draft the main way back in.** The step itself remembers my words. The big button can say “Walk it again” while the same card still says “Begun, not sent”. A first-time reviewer has to know that the step title is also a button.

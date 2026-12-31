@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-655](../send-655/README.md) / **send-845**<br>
-> **[Comment on issue #845](https://github.com/SovereignWebsite/Issues__Send/issues/845)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-845/)
+> **[Comment on issue #845](https://github.com/SovereignWebsite/Issues__Send/issues/845)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-845/)<br>
+> Pages: [work/cl-2.send.conductor/lean/README.md](work/cl-2.send.conductor/lean/README.md)
 <!-- /nav -->
 
 > **Measure from our side first (31 Dec 2026):** cl-2 or cl-1.send.dev-ops measures the load of each page; pages are lighter since about v0.2.71. Dinis is asked for a screenshot of the network view only if it is still slow.
