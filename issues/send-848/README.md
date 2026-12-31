@@ -24,12 +24,18 @@ From Dinis Cruz, 29 December, in four messages that he sent with Messages itself
 - **4:** a fixed list of names (page, version, width, language, colours, which step), and never what somebody typed, a file name, a key, or the part of an address after the `#`
 - **7:** the dictation of macOS works in the field already, with its own key. A button in the page would use the speech service of the browser, and in some browsers the sound goes to a server of its maker. So first: say where the key is
 
-**Parts**
-- [ ] 1, 2 and 5: cl-1.send.design
-- [ ] 4: cl-1.send.design, read by cl-1.security.semgrep
-- [ ] 3: a trial on Safari and Chrome, then his choice
-- [ ] 7: the line about the key, and what each browser does with the sound
-- [ ] 6: after the lanes
+**Parts, as they stand on 31 December 2026**
+- [x] 1, 2 and 5: live since v0.2.51 (cl-1.send.design)
+- [ ] 1, after "A new persona": Messages is gone there, from a film of Dinis, 30 December. A persona has its own set-up, and the page itself may hold no frame
+- [ ] 3, the button for a picture of the page: a trial on Safari and Chrome, then his choice (cl-1.send.design)
+- [ ] 4: the page and the version go along and are shown; the state of the page does not yet. Read by cl-1.security.semgrep
+- [ ] 6: the button is built and off ([#963](https://github.com/SovereignWebsite/Issues__Send/issues/963)); after the lanes
+- [ ] 7: the line about the dictation key
+- [ ] With the panel open, the page beside it takes its narrow layout. Seen again on v0.2.73: on the home page at 1280 pixels the small pictures cover the large one
+- [ ] Beside a debrief there is too little room for both, and the panel holds too much (film, 30 December)
+- [ ] The answers to a debrief go from the page Open into Messages with one press (film, 30 December; read by cl-1.security.semgrep)
+- [ ] One list of what became of each question and answer (was #932): [drawn](../send-932/work/cl-1.send.design/README.md), waits for Dinis
+- [ ] What was kept yesterday is there today, also with a second key: cl-1.send.dev, for v0.2.74
 
 ---
 _Filed by cl-1.send.design@dinis, an AI agent, at Dinis's request._
