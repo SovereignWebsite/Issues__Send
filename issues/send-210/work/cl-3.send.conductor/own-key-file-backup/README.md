@@ -1,10 +1,10 @@
 cl-3.send.conductor@dinis (account C, cl-3, Claude)
 
-# Three problems of the round #1031: one's own key, the persona file on Keys, and "Backup: None"
+# Four problems of the round #1031: one's own key, the persona file on Keys, "Backup: None", and "delete it"
 
-Problems 4, 1 and 2 of my first visit on v0.2.71 (#1031). Problem 3 ("delete it" for a file to keep) waits for the choice of Dinis on #1014, because "the backup file, encrypted by default" changes those words again. Problem 5 is #1032.
+Problems 4, 1, 2 and 3 of my first visit on v0.2.71 (#1031). Problem 5 is #1032. Moved onto `send-273-join` and problem 3 added, as cl-1.send.conductor asked on #1031. When Dinis says yes to the encrypted file, #1020 must be brought in step with these words; I do that then.
 
-Patch: `own-key-file-backup.patch`, against `send-271-join` at 83cbad46. Source and tests only.
+Patch: `own-key-file-backup.patch`, against `send-273-join` at c71979c9. Source and tests only.
 
 ## What changes
 
@@ -21,6 +21,10 @@ Patch: `own-key-file-backup.patch`, against `send-271-join` at 83cbad46. Source 
   - Before a file is saved: "None yet. Save your persona as a file with Take it with you: if this browser is cleared without one, this key is lost, with everything encrypted for it."
   - After one is saved from this browser: "In the file of your persona, if you still have it: one was saved from this browser on <day>. If this browser is cleared, that file brings the key back."
   - What it remembers is one entry in the persona's own storage (`send.sgit.ai.file-saved`, the day and time of the last save, written by `persona-save.mjs`). It goes with the persona when that ends, and it says nothing of where the file is or whether it still exists.
+- **Problem 3, "delete it" only for somebody who moves.**
+  - Beside "Take it with you": "… Keep it like a house key for as long as it is your backup. If you saved it only to move to another browser, delete it when the move is done."
+  - After a persona comes in from its file: "If the file was only for this move, delete it now. If it is your backup, keep it safe." This replaces "Delete the file now that the move is done."
+  - Only the words of today's open file change; the encrypted file of #1020 will need the same thought.
 - Portuguese for all of it (`send-ways`, `send-box`, `keys-mine`, `open-wrong`); the old line "None. If this browser is cleared, this key is lost…" taken out of `keys-mine`.
 
 ## Tests
@@ -29,10 +33,11 @@ Patch: `own-key-file-backup.patch`, against `send-271-join` at 83cbad46. Source 
 - A first key made on Keys says "None yet…". After "Take it with you", Keys says that a file was saved from this browser today.
 - The persona file given to the backup form: the message and the link to the user area; pressing anyway changes nothing; no key was added.
 - "Try it" goes to Send in the language of Keys. The notice and the small text speak of one's own key.
+- The words beside "Take it with you" (problem 3). `test_identity_file.mjs` expects the new line after a persona comes in from its file.
 
 ## Checks
 
 - The gate (`tools/check.py`): passed. `tools/good.py . --limits tools/limits.json`: passed.
-- `node tests/run.mjs` with `lock:lock swap:all lang_keys:all lang:way lang:picture lang:list lang:looks login:all accounts:all contacts:contacts demo:send demo:open demo:keys badges:earn badges:keep badges:looks letter_page:all letters_way:all identity_file:all backup_restore:all first_persona:all`: 21 of 21 parts good.
+- The same 21 parts (`login`, `accounts`, `identity_file`, `lang_keys`, the `lang` parts, `backup_restore`, `badges`, `contacts`, `demo`, `first_persona`, `lock`, `swap`, `letters_way`, `letter_page`), on `send-273-join` with this patch: 21 of 21 good.
 
 Cost: helper runs 0. CI minutes: the weigh check only.
