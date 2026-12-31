@@ -6,9 +6,9 @@
 > Pages: [work/README.md](../../README.md) · [work/cg-1.send.design/photo-location/README.md](../photo-location/README.md) · **work/cg-1.send.design/sent-controls/README.md** · [work/cg-1.send.design/slide-size/README.md](../slide-size/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2/README.md](../../cl-2/README.md)
 <!-- /nav -->
 
-A #187 kit example for #184. Private review draft, 30 December 2026. One fictional sailing map, two choices in What you sent. The example assumes an active transfer through the Send server with both controls available. It excludes Drive and files carried entirely inside a picture.
+A #187 kit example for #184. Private review draft, 31 December 2026. One fictional sailing map, two choices in What you sent. The example assumes an active transfer through the Send server with both controls available. Drive is outside this example. Panel four explains the separate case of a whole file in a picture.
 
-Six panels each in English and European Portuguese. The same map travels across the illustrations. The gap in a list and a stop sign distinguish the actions even without colour. Panel five shows why a saved copy matters.
+Six panels each in English and European Portuguese. The same map travels across the illustrations. The gap in a list and a stop sign distinguish the actions even without colour. Following [the review of #1004](https://github.com/SovereignWebsite/Issues__Send/issues/187#issuecomment-8238067072), the stop action comes first. A repeated pair of buttons links the opening choice to the final panel.
 
 ## Draw locally
 
@@ -22,10 +22,10 @@ The script uses ../../kit.py. It produces SVGs and reading order transcripts und
 
 ## Checks and review
 
-Rendered all twelve panels with Inkscape at 1080 by 1350 and inspected them at 360 pixels wide. Checked title and description pairs, unique IDs per drawing, and text contrast of 5.54 to 15.89 against the chosen backgrounds. Matched the labels and page headings in both languages. Please review the Portuguese and the distinction between a stopped transfer and a previously saved file before publication. This is an author example. The independent kit trial remains separate.
+Rendered all twelve panels with Inkscape at 1080 by 1350 and inspected them at 360 pixels wide. Checked title and description pairs, unique IDs per drawing, and text contrast of 5.54 to 15.89 against the chosen backgrounds. Matched the labels and page headings in both languages. Please review the Portuguese and the distinction between a stopped transfer and a previously saved file before publication. This is an author example. The panels are illustrations for a carousel. The independent kit trial remains separate.
 
-## Sources checked on 30 December 2026
+## Sources checked on 31 December 2026
 
-- [Button availability and confirmation text](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/7dde569e73c6c0063af1dc5499375423d55c0ad7/website/assets/app/sent.js)
-- [Portuguese labels](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/7dde569e73c6c0063af1dc5499375423d55c0ad7/website/lang/pt/sent.json)
-- [English page](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/7dde569e73c6c0063af1dc5499375423d55c0ad7/www/sent/index.html) and [Portuguese page](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/7dde569e73c6c0063af1dc5499375423d55c0ad7/www/pt/sent/index.html)
+- [Button availability and confirmation text](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/ac2534fbbb4c0804f7bded5b76af7d2b98951102/website/assets/app/sent.js)
+- [Portuguese labels](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/ac2534fbbb4c0804f7bded5b76af7d2b98951102/website/lang/pt/sent.json)
+- [English page](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/ac2534fbbb4c0804f7bded5b76af7d2b98951102/www/sent/index.html) and [Portuguese page](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/ac2534fbbb4c0804f7bded5b76af7d2b98951102/www/pt/sent/index.html)
