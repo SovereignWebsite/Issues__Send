@@ -18,7 +18,7 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. For t
 | Google Drive | 16 of 16 | cl-2.send.drive |
 | Dropbox, module v0.1.1 with the adapter | 16 of 16 | cl-2.send.drive |
 | In memory, and this browser | not run yet | cl-2.send.dev, who writes them |
-| A vault | not run yet | nobody has it for this form |
+| A vault | 14 of 16, and two cannot happen there. A trial, on the test server of the API: [the plan](vault/README.md) | cl-2.send.drive |
 
 ## What is here
 - [places/suite.mjs](places/suite.mjs): the checks. It imports nothing, so it runs in Node and inside a page. A place brings a "world": its storage, and what can go wrong with it. The top of the file says how
