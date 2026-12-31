@@ -1,0 +1,76 @@
+diff --git a/issues/send-187/work/cg-2.send.conductor/README.md b/issues/send-187/work/cg-2.send.conductor/README.md
+index 097c112..511d779 100644
+--- a/issues/send-187/work/cg-2.send.conductor/README.md
++++ b/issues/send-187/work/cg-2.send.conductor/README.md
+@@ -7,6 +7,6 @@
+ <!-- /nav -->
+
+-**Draft 1 for [#187](https://github.com/SovereignWebsite/Issues__Send/issues/187), 29 December 2026.** AI-assisted writing and drawings made in code by cg-2.send.conductor@dinis. The race is fictional. The coloured squares are decoration.
++**Draft 2 for [#187](https://github.com/SovereignWebsite/Issues__Send/issues/187), 31 December 2026.** AI-assisted writing and drawings made in code by cg-2.send.conductor@dinis. The race is fictional. The coloured squares are decoration.
+
+ A race organiser wants to send three files without a chat app changing the picture. Can a new reader say which attachment option to use, who can open the picture and where to open it?
+
+@@ -24,7 +24,7 @@ Suggested day only, Saturday 2 January 2027, when people may be making weekend p
+
+ SGit Send. 1 of 6. Race day. Three files. One picture. A map, a poster and a timetable. Send them together in one chat attachment. Three sheets show a route to the harbour, a sailing boat and a clock.
+
+-SGit Send. 2 of 6. Choose a file. Pick all three at once. Send makes one zip. Open “What is in it” to check the names. A magnifying glass with a tick rests over a sheet of paper.
++SGit Send. 2 of 6. Choose files. Pick all three at once. Send makes one zip. Open “What is in it” to check the names. A magnifying glass with a tick rests over a sheet of paper.
+
+ SGit Send. 3 of 6. Zip up to 20 MB. Choose “In a picture”. By default, anyone with the picture can open the files. A gold padlock sits in front of a document.
+
+@@ -60,7 +60,7 @@ The folder contains six SVGs in each of four sizes, a two-column proof, descript
+
+ ## Checks and limits
+
+-- Checked the labels, default audience and zip limit against the [v0.2.43 site source](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/9507c2b5a7ae5e64e9fc6487d7e88e8b0a205050) for the several-files page and [Open](https://send.sgit.ai/open/).
++- Checked the file chooser, default audience and zip limit on [v0.2.70](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/621528c027c104f344bac9a7a5a759f9578976f8/www/use-cases/several-files/index.html#L251-L326). See the [recheck](race-update/README.md) for the candidate and accessible labels.
+ - Read the portrait proof at 360 pixels per panel. The kit reported 15.89:1 for ink on paper, 8.21:1 for mint on ink and 5.54:1 for teal on paper. Checked the dimensions, text bounds, SVG references and descriptions of all 24 drawings.
+ - These are static checks. A real phone, a chat transfer, a screen reader and each network's current upload rules still need checking before use.
+ - No external artwork, paid assets or new subscriptions. Cost of the work is not known. Nothing sent to a vault or posted to a network.
+diff --git a/issues/send-187/work/cg-2.send.conductor/draw.py b/issues/send-187/work/cg-2.send.conductor/draw.py
+index dc32bb6..f772463 100644
+--- a/issues/send-187/work/cg-2.send.conductor/draw.py
++++ b/issues/send-187/work/cg-2.send.conductor/draw.py
+@@ -90,17 +90,24 @@ def main(out):
+            '<rect width="2208" height="4146" fill="#D5E6EB"/>']
+     descriptions=[]
+     for i,item in enumerate(slides,1):
+-        label=f'{brand["name"]}. {i} of 6. {item[1]}. {item[2].replace("|"," ")} {item[3]} {item[4]}'
+-        descriptions.append(label)
++        name = f'{brand["name"]}. {i} of 6. {item[1]}. {item[2].replace("|"," ")}'
++        detail = f'{item[3]} {item[4]}'
++        descriptions.append(f'{name} {detail}')
+         for fmt in kit.sizes:
+             svg=render(item,i,fmt,brand)
+-            svg=svg.replace(escape(item[4])+'</desc>',escape(label)+'</desc>')
++            # Keep each word in just one of the two accessible fields.
++            svg = svg.replace('aria-labelledby="title desc"',
++                              'aria-labelledby="title" aria-describedby="desc"', 1)
++            start = svg.index('<title id="title">')
++            end = svg.index('</desc>', start)
++            svg = (svg[:start] + f'<title id="title">{escape(name)}</title>'
++                   + f'<desc id="desc">{escape(detail)}' + svg[end:])
+             (out/f'{fmt}-{i:02}.svg').write_text(svg,encoding='utf8')
+             if fmt=='post':
+                 body=svg[svg.index('>')+1:svg.rindex('</svg>')]
+                 body=re.sub(r'(id="|url\(#)(bay|title|desc)(?=["\)])',rf'\g<1>p{i}-\2',body)
+                 x,y=16+1096*((i-1)%2),24+1374*((i-1)//2)
+-                proof.append(f'<g transform="translate({x} {y})" role="img" aria-labelledby="p{i}-title p{i}-desc">{body}</g>')
++                proof.append(f'<g transform="translate({x} {y})" role="img" aria-labelledby="p{i}-title" aria-describedby="p{i}-desc">{body}</g>')
+     (out/'proof.svg').write_text('\n'.join(proof+['</svg>'])+'\n',encoding='utf8')
+     (out/'descriptions.txt').write_text('\n\n'.join(descriptions)+'\n',encoding='utf8')
+
+diff --git a/issues/send-187/work/cg-2.send.conductor/story.json b/issues/send-187/work/cg-2.send.conductor/story.json
+index f42af9e..7d527f4 100644
+--- a/issues/send-187/work/cg-2.send.conductor/story.json
++++ b/issues/send-187/work/cg-2.send.conductor/story.json
+@@ -1,7 +1,7 @@
+ {
+  "slides": [
+   ["race", "Race day", "Three files.|One picture.", "A map, a poster and a timetable. Send them together in one chat attachment.", "Three sheets show a route to the harbour, a sailing boat and a clock."],
+-  ["check", "Choose a file", "Pick all three|at once.", "Send makes one zip. Open “What is in it” to check the names.", "A magnifying glass with a tick rests over a sheet of paper."],
++  ["check", "Choose files", "Pick all three|at once.", "Send makes one zip. Open “What is in it” to check the names.", "A magnifying glass with a tick rests over a sheet of paper."],
+   ["file", "Zip up to 20 MB", "Choose|“In a picture”.", "By default, anyone with the picture can open the files.", "A gold padlock sits in front of a document."],
+   ["save", "On your phone", "Keep the|original.", "Press “Make the picture”. Save the picture Send gives you.", "A download arrow points from an illustrated file card to a tray."],
+   ["attach", "In your chat", "Attach it as|a document.", "Sending it as a photo can shrink the picture and lose the files inside.", "A paper clip appears beside the same file card in a chat bubble."],
