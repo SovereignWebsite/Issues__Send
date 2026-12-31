@@ -1,0 +1,117 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 448709a..601424f 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -131,7 +131,13 @@ test('a key card on /open/: read, answered and compared in Portuguese, and the n
+ test('a letter in Portuguese: somebody with no key answers a card, the letter is opened, the number stands in groups to read aloud, and it is compared, with no English word (#574)', { skip: skip('way') }, async () => {
+     const theirs = ['Ana', 'Done', 'Open it'], a = await visitor(), n = await visitor(PT), { page } = n; await go(a.page, '/'); await a.page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT }); await a.page.click('#swap-keys'); await named(a.page, 'Ana'); await a.page.waitForSelector('#swap-picture img', { timeout: WAIT }); const card = await saved(a.page, () => a.page.click('#save-card'))
+     const made = page => page.locator('.mono, [translate=no], #swap-pair span').allTextContents(), none = async (page, where) => assert.deepEqual(await english(page, ...theirs, ...await made(page), ...(await page.locator('#swap-pair').allTextContents())), [], where)
+-    await go(page, '/open/'); await page.setInputFiles('#open-picture', { name: 'c.png', mimeType: 'image/png', buffer: card.body }); await page.getByRole('button', { name: pt('Write a letter to {}', 'Ana') }).click({ timeout: WAIT }); await page.waitForSelector('#letter-first-name', { timeout: WAIT }); await page.check('#letter-once'); await none(page, 'a first letter'); await page.fill('#letter-first-name', 'Done'); await page.fill('#letter-write', 'Open it'); await page.check('#letter-names'); await page.click('#letter-make'); await page.waitForSelector('#letter-picture', { timeout: WAIT }); await none(page, 'it is ready'); const letter = await saved(page, () => page.click('#letter-save'))
++    await go(page, '/open/'); await page.setInputFiles('#open-picture', { name: 'c.png', mimeType: 'image/png', buffer: card.body }); await page.getByRole('button', { name: pt('Write a letter to {}', 'Ana') }).click({ timeout: WAIT }); await page.waitForSelector('#letter-first-name', { timeout: WAIT }); await page.check('#letter-once'); await none(page, 'a first letter'); await page.fill('#letter-first-name', 'Done'); await page.fill('#letter-write', 'Open it')
++    n.accept = false
++    await page.locator('.sg-lang a[hreflang="en"]').click()
++    assert.match(n.asked, /perdes o que escreveste/, 'language switch with a letter in progress (#1046)')
++    assert.equal(await page.inputValue('#letter-write'), 'Open it')
++    n.accept = true
++    await page.check('#letter-names'); await page.click('#letter-make'); await page.waitForSelector('#letter-picture', { timeout: WAIT }); await none(page, 'it is ready'); const letter = await saved(page, () => page.click('#letter-save'))
+     await a.page.evaluate(() => { localStorage['send.sgit.ai.lang'] = 'pt' }); await go(a.page, '/open/'); await a.page.setInputFiles('#open-picture', { name: 'l.png', mimeType: 'image/png', buffer: letter.body }); await a.page.click('#swap-number summary'); await a.page.waitForSelector('#swap-same', { timeout: WAIT }); await none(a.page, 'opened'); assert.match(await a.page.textContent('#swap-pair'), /^\d{5}( \d{5}){7}$/); const tops = await a.page.locator('#swap-pair span').evaluateAll(l => l.map(x => { const { left, right, top } = x.getBoundingClientRect(); return [left, right, Math.round(top)] })); for (let i = 1; i < tops.length; i++) assert.ok(tops[i][2] > tops[i - 1][2] || tops[i][0] - tops[i - 1][1] > 3, 'a gap between the groups')
+     await a.page.click('#swap-same'); await a.page.waitForSelector('#swap-compared', { timeout: WAIT }); await none(a.page, 'compared'); assert.deepEqual([...a.faults, ...n.faults], []); await a.context.close(); await n.context.close()
+ })
+@@ -197,6 +203,34 @@ test('changing language keeps the section of a short answer (#581)', { skip: ski
+         assert.equal(await foot.getAttribute('href'), '/pt' + at + '?lang=pt')
+     } finally { await v.context.close() }
+ })
++test('changing language asks before losing a draft on Send (#1046)', { skip: skip('list') }, async () => {
++    const v = await visitor({ accept: false }), { page } = v
++    try {
++        await toSend(page)
++        await page.fill('#start-text', 'A sample line')
++        const other = page.locator('.sg-lang a[hreflang="pt"]')
++        await other.click()
++        assert.match(v.asked, /discard your draft/)
++        assert.equal(await page.inputValue('#secret-text'), 'A sample line')
++        v.accept = true
++        await other.click()
++        await page.waitForURL(origin + '/pt/send/?lang=pt')
++        await page.waitForSelector('#paste-button:not(.waits)', { timeout: WAIT })
++        assert.equal(await page.inputValue('#secret-text'), '')
++        v.accept = false
++        await page.fill('#start-text', 'Uma frase')
++        const foot = page.locator('footer a[data-other][hreflang="en"]')
++        await foot.press('Enter')
++        assert.match(v.asked, /perdes o que escreveste/)
++        assert.equal(await page.inputValue('#secret-text'), 'Uma frase')
++        await page.fill('#secret-text', '')
++        v.asked = ''
++        await foot.click()
++        await page.waitForURL(origin + '/send/?lang=en')
++        assert.equal(v.asked, '')
++        assert.deepEqual(v.faults, [])
++    } finally { await v.context.close() }
++})
+ test('changing language keeps the selected help question (#581)', { skip: skip('list') }, async () => {
+     const v = await visitor(), { page } = v
+     try {
+diff --git a/website/assets/app/letter-write.js b/website/assets/app/letter-write.js
+index 2107f83..5b9b88c 100644
+--- a/website/assets/app/letter-write.js
++++ b/website/assets/app/letter-write.js
+@@ -15,7 +15,9 @@ export async function writeBox({ send, place, contact, name = '', made = () => {
+     const text = h('textarea', { id: 'letter-write', rows: '5', maxlength: '800' }), left = h('p', { class: 'muted', role: 'status', id: 'letter-left' }), says = h('p', { class: 'progress', role: 'status', id: 'letter-write-says' }), out = h('div', { id: 'letter-made' })
+     const shown = h('input', { type: 'checkbox', id: 'letter-names' }), go = button('Make the letter', make, '', { id: 'letter-make', disabled: '' })
+     const count = () => { const n = L.LIMITS.text - enc(text.value.normalize('NFC')).length; left.textContent = n < 0 ? `${-n} too many.` : n < 200 ? `Room for ${n} more.` : ''; go.disabled = n < 0 || !text.value.trim() }
+-    text.addEventListener('input', count)
++    // Track edits per box, including a new draft beside a finished letter. Keep no copy of the words.
++    let edits = 0
++    text.addEventListener('input', () => { edits++; text.toggleAttribute('data-draft', !!text.textLength); count() })
+     { const before = globalThis.sendHalf; globalThis.sendHalf = () => (text.isConnected && text.value.trim() && !document.querySelector('#letter-done') ? 'A letter is begun, and not made yet.' : '') || before?.() || '' }          // the menu of the personas asks before it changes this tab (#665)
+     if (globalThis.sendFirst?.pending) await globalThis.sendFirst.keep().catch(() => null)          // a letter is a first act: the persona in memory is kept, and writes it (#843)
+     let first = (await myKeys.list().catch(() => [])).length ? null : firstKey(says, name || undefined, 'letter')          // no key in this browser yet: the name and how long, as Swap keys asks, before it is made (cl-1.send.crm, live)
+@@ -23,6 +25,7 @@ export async function writeBox({ send, place, contact, name = '', made = () => {
+     const stampNote = h('p', { class: 'muted', id: 'letter-names-note' }, 'Your name, their name and your stamp are shown on the picture. Anyone who sees two of your letters can tell they come from the same key.'); stampNote.hidden = true
+     shown.addEventListener('change', () => { stampNote.hidden = !shown.checked })          // security's sentence, while the switch is on
+     async function make() {
++        const revision = edits
+         go.disabled = true; status(says, 'Making your letter, in this browser…')
+         try {
+             const r = first ? first.read() : {}; if (!r) { go.disabled = false; return }
+@@ -39,6 +42,7 @@ export async function writeBox({ send, place, contact, name = '', made = () => {
+                 globalThis.ClipboardItem && navigator.clipboard?.write && button('Copy the picture', async () => { try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); status(done, 'Copied. Paste it in your chat.') } catch { status(done, 'Not copied. Save the picture.') } }, 'secondary', { id: 'letter-copy' }),
+                 button('Save the picture', async () => { saveAs(new Uint8Array(await blob.arrayBuffer()), 'a-letter.png', 'image/png'); status(done, 'Saved as a-letter.png.') }, 'secondary', { id: 'letter-save' })].filter(Boolean)
+             status(says, ''); out.replaceChildren(h('h3', {}, 'Your letter is ready'), h('p', {}, 'Send this picture in your chat. It has your message, your public key and your signature. Only their key opens it.'), h('p', { id: 'letter-answer-here' }, 'Their answer opens in this browser, where your key is.'), h('div', { class: 'letter-picture' }, canvas), row(...ways), done)
++            if (revision === edits) text.removeAttribute('data-draft')
+             const ready = out.querySelector('h3'); ready.tabIndex = -1; ready.focus({ preventScroll: true }); ready.scrollIntoView({ block: 'start' }); made(me)          // two of three people looked for the finished picture below the screen (#649)
+         } catch (e) { status(says, e.message, 'error') }
+         go.disabled = false
+diff --git a/website/assets/nav.js b/website/assets/nav.js
+index 0bf26bf..0de8b1a 100644
+--- a/website/assets/nav.js
++++ b/website/assets/nav.js
+@@ -20,6 +20,15 @@
+         window.addEventListener('hashchange', keepTopic)
+         window.addEventListener('pageshow', keepTopic)
+     }
++    // Only a language link that replaces this tab can lose the draft (#1046).
++    document.querySelectorAll('.sg-lang a[hreflang], a[data-other][hreflang], a[data-lang][hreflang]').forEach(a => a.addEventListener('click', e => {
++        if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target === '_blank') return
++        const has = s => document.querySelector(s)
++        if (!has('.letter-write-box [data-draft]') && !(has('#result.hidden') &&
++            (has('#start-text')?.textLength || has('#secret-text')?.textLength || has('#kept-text:not(.hidden)')))) return
++        const question = 'Changing language will discard your draft. Change language?'
++        if (!confirm(globalThis.sgWords?.(question) || question)) e.preventDefault()
++    }))
+     var toggle = nav.querySelector('.nav-toggle')
+     var small = { get matches() { return getComputedStyle(toggle).display !== 'none' } }, finger = window.matchMedia('(hover: none)')
+     document.addEventListener('touchstart', e => import('/assets/rest.js').then(m => m.start(e), () => {}), { once: true, passive: true })
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index 6671433..22043f2 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -22,6 +22,7 @@
+  "As drawings": "Em desenhos",
+  "Build": "Programar",
+  "Build with it": "Programar com o Send",
++ "Changing language will discard your draft. Change language?": "Se mudares de língua, perdes o que escreveste. Queres mudar de língua?",
+  "Choose a file": "Escolher um ficheiro",
+  "Contacts": "Contactos",
+  "Dark, teal": "Escuro, verde-azulado",

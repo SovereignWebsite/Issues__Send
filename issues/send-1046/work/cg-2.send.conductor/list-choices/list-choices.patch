@@ -1,0 +1,101 @@
+diff --git a/tests/test_vault_list.mjs b/tests/test_vault_list.mjs
+new file mode 100644
+index 0000000..71e44e0
+--- /dev/null
++++ b/tests/test_vault_list.mjs
+@@ -0,0 +1,24 @@
++// #1046. Run with node --test tests/test_vault_list.mjs. Only display metadata.
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { vaultRows } from '../website/assets/app/vault-list.mjs'
++
++const kinds = { VAULT_KEY: 'edit', READ_KEY: 'view' }
++const owner = Object.freeze({ label: 'Drawings', kind: 'edit', endpoint: 'one', vaultId: 'a' })
++const reader = Object.freeze({ ...owner, label: 'Drawings (read)', kind: 'view' })
++const other = Object.freeze({ ...owner, vaultId: 'b' })
++test('one row where the pair began, with the original two choices in the same order either way', () => {
++    for (const list of [[owner, other, reader], [reader, other, owner]]) {
++        const rows = vaultRows(Object.freeze(list), kinds)
++        assert.deepEqual(rows, [[owner, reader], [other]])
++        assert.equal(rows[0][0], owner)
++        assert.equal(rows[0][1], reader)
++    }
++})
++test('no guess from a shared name or an incomplete or ambiguous pair', () => {
++    for (const list of [[], [reader], [owner], [other, reader], [owner, { ...reader, endpoint: 'two' }],
++        [owner, { ...reader, label: 'My copy' }], [owner, { ...owner }], [reader, owner, { ...reader }],
++        [owner, reader].map(e => ({ ...e, endpoint: '' })), [owner, reader].map(e => ({ ...e, vaultId: '' }))]) {
++        assert.deepEqual(vaultRows(list, kinds), list.map(e => [e]))
++    }
++})
+diff --git a/website/assets/app/vault-list.mjs b/website/assets/app/vault-list.mjs
+new file mode 100644
+index 0000000..05d8722
+--- /dev/null
++++ b/website/assets/app/vault-list.mjs
+@@ -0,0 +1,20 @@
++// #1046. A newly made vault has two entries. Show the pair where the first one was,
++// keeping both choices. Leave renamed, incomplete or ambiguous entries as they are.
++export function vaultRows(entries, kinds) {
++    const groups = new Map(), rows = entries.map(e => [e])
++    for (const [index, e] of entries.entries()) {
++        if (!e.endpoint || !e.vaultId) continue
++        const id = JSON.stringify([e.endpoint, e.vaultId])
++        if (!groups.has(id)) groups.set(id, [])
++        groups.get(id).push(index)
++    }
++    for (const indices of groups.values()) {
++        if (indices.length !== 2) continue
++        const group = indices.map(i => entries[i])
++        const owner = group.find(e => e.kind === kinds.VAULT_KEY), reader = group.find(e => e.kind === kinds.READ_KEY)
++        if (!owner?.label || reader?.label !== `${owner.label} (read)`) continue
++        rows[indices[0]] = [owner, reader]
++        rows[indices[1]] = null
++    }
++    return rows.filter(Boolean)
++}
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index d07918f..aa8f371 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -3,6 +3,7 @@
+  * one that may be shared. Publishing uses compare-and-swap, so two devices never overwrite each other. */
+ import { loadApi, settings, openUrl } from './api.js'
+ import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, qrOf } from './ui.js'
++import { vaultRows } from './vault-list.mjs'
+ import { tooLarge, writeAll } from './size.js'
+
+ const muted = (...text) => h('span', { class: 'muted' }, ...text)
+@@ -17,8 +18,15 @@ render()
+ function entries() { return cfg.ring.list().filter(e => e.kind === send.KEYRING_KINDS.VAULT_KEY || e.kind === send.KEYRING_KINDS.READ_KEY) }
+
+ function render() {
+-    const es = entries()
+-    el.list.replaceChildren(...(es.length ? es.map(e => h('li', {}, h('strong', {}, e.label), ' ', muted(`${e.kind === send.KEYRING_KINDS.VAULT_KEY ? 'vault key' : 'read key'} · ${e.vaultId || ''}`), ' ', button('Open', () => open(e))))
++    const kinds = send.KEYRING_KINDS, rows = vaultRows(entries(), kinds)
++    const choice = (e, name) => {
++        const edit = e.kind === kinds.VAULT_KEY
++        return button(edit ? 'Open to read and write' : 'Open to read only', () => open(e), 'secondary',
++            { 'aria-label': edit ? `Open to read and write: ${name}` : `Open to read only: ${name}` })
++    }
++    el.list.replaceChildren(...(rows.length ? rows.map(([e, reader]) => h('li', {},
++        h('strong', { translate: 'no' }, e.label), ' ', muted(e.vaultId || ''),
++        row(choice(e, e.label), reader ? choice(reader, e.label) : null)))
+         : [h('li', { class: 'muted' }, 'No vaults on this device yet. Create one below, or ', h('a', { href: '/open/' }, 'open a read key'), ' and keep it.')]))
+ }
+
+diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
+index b8499d6..6d1ba2a 100644
+--- a/website/lang/pt/vaults.json
++++ b/website/lang/pt/vaults.json
+@@ -22,6 +22,10 @@
+  "Making a vault needs an access key, and none is set in this browser.": "Fazer um cofre precisa de uma chave de acesso, e não há nenhuma neste navegador.",
+  "No vaults on this device yet. Create one below, or": "Ainda não há cofres neste aparelho. Faz um em baixo, ou",
+  "On this device": "Neste aparelho",
++ "Open to read and write": "Abrir para ler e alterar",
++ "Open to read and write: {}": "Abrir para ler e alterar: {!}",
++ "Open to read only": "Abrir só para ler",
++ "Open to read only: {}": "Abrir só para ler: {!}",
+  "Opening…": "A abrir…",
+  "Publishing with compare-and-swap…": "A publicar, sem escrever por cima de outra versão…",
+  "Reach for it when": "Usa-o quando",
