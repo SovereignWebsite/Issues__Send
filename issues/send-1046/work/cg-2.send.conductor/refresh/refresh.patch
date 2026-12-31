@@ -1,0 +1,70 @@
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index d07918f..967861b 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -42,5 +42,11 @@ $('#create').disabled = false       // off in the page: a press before this code
+
+-async function open(entry, keep = '') {
++// Compare only what the list shows. A file can change without changing its size.
++const fileList = files => JSON.stringify(files.map(f => JSON.stringify([f.path, String(f.size)])).sort())
++let latest = 0, opening = false
++
++async function open(entry, keep = '', previous = null) {
++    const turn = ++latest
++    opening = true
+     try {
+-        status(el.prog, 'Opening…')
++        status(el.prog, previous === null ? 'Opening…' : 'Checking the file list…')
+         await send.vault.ready()
+@@ -51,2 +57,4 @@ async function open(entry, keep = '') {
+         const log = v.writable ? await send.vault.history(v, { limit: 20 }) : []
++        if (turn !== latest) return
++        if (previous !== null) keep = previous === fileList(files) ? 'File names and sizes are the same.' : 'The file list has changed.'
+         status(el.prog, keep, keep ? 'ok' : '')
+@@ -55,5 +63,14 @@ async function open(entry, keep = '') {
+         const save = f => button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) } })
++        const again = button('Check file list', async () => {
++            if (opening || add.disabled) return
++            if (picker.files.length) return status(el.prog, 'You have files selected. Add them or clear the selection before checking.')
++            again.setAttribute('aria-disabled', 'true')
++            picker.disabled = true
++            try { await open(entry, '', fileList(files)) }
++            finally { picker.disabled = false; again.removeAttribute('aria-disabled') }
++        }, 'secondary', { id: 'check-files' })
++        const focus = previous !== null && document.activeElement === el.box.querySelector('#check-files')
+         el.box.replaceChildren(h('h2', {}, v.name || entry.label, ' ', h('span', { class: `sg-status ${v.writable ? 'sg-status-proposed' : 'sg-status-shipped'}` }, v.writable ? 'read and write' : 'read only')),
+             h('div', { class: 'two' },
+-                h('div', {}, h('h3', {}, 'Files'),
++                h('div', {}, h('h3', {}, 'Files'), again,
+                     h('ul', { class: 'list', id: 'files' }, files.length ? files.map(f => h('li', {}, h('span', { class: 'mono' }, f.path), ' ', muted(bytesLabel(f.size || 0)), ' ', save(f))) : h('li', { class: 'muted' }, 'No files yet.')),
+@@ -66,2 +83,3 @@ async function open(entry, keep = '') {
+                     v.writable && h('p', { class: 'muted' }, 'The vault key is in ', h('a', { href: '/keys/' }, 'your keys'), ' and in no link on this page.'))))
++        if (focus) again.focus({ preventScroll: true })
+         async function put() {
+@@ -80,3 +98,4 @@ async function open(entry, keep = '') {
+         }
+-    } catch (err) { failed(el.prog, err) }
++    } catch (err) { if (turn === latest) failed(el.prog, err) }
++    finally { if (turn === latest) opening = false }
+ }
+diff --git a/website/lang/pt/vaults.json b/website/lang/pt/vaults.json
+index b8499d6..497f057 100644
+--- a/website/lang/pt/vaults.json
++++ b/website/lang/pt/vaults.json
+@@ -8,2 +8,7 @@
+  "Add {}": "Juntar {!}",
++ "Check file list": "Verificar a lista de ficheiros",
++ "Checking the file list…": "A verificar a lista de ficheiros…",
++ "File names and sizes are the same.": "Os nomes e os tamanhos dos ficheiros são os mesmos.",
++ "The file list has changed.": "A lista de ficheiros mudou.",
++ "You have files selected. Add them or clear the selection before checking.": "Tens ficheiros selecionados. Junta-os ou limpa a seleção antes de verificar.",
+  "Committed {} new and {} updated file(s), merged with another device's commits.": "Juntámos {} ficheiros novos e {} atualizados, em conjunto com as versões de outro aparelho.",
+diff --git a/website/pages/vaults/index.html b/website/pages/vaults/index.html
+index ca43956..2944ff0 100644
+--- a/website/pages/vaults/index.html
++++ b/website/pages/vaults/index.html
+@@ -14,3 +14,3 @@ policy: [server, vault-files]
+ </form>
+-<p id="progress" class="progress"></p>
++<p id="progress" class="progress" role="status"></p>
+ <div id="vault-box"></div>
