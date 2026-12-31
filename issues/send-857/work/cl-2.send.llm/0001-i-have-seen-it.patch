@@ -1,0 +1,168 @@
+From e96c4b72da6621780821f2024d3b9372b0c4736b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 22:01:50 +0000
+Subject: [PATCH] "I have seen it" on the page Open, to copy: with several
+ documents, or when the sender asks (#857)
+
+Agent: cl-2.send.llm@dinis
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwCBTGBiShnUKB8uyok
+---
+ tests/test_briefing_page.mjs         | 12 ++++++++++++
+ website/assets/briefing/briefing.css |  4 ++++
+ website/assets/briefing/notes.mjs    | 24 ++++++++++++++++++------
+ website/assets/briefing/view.mjs     |  4 ++--
+ website/lang/pt/briefing.json        |  9 +++++++++
+ 5 files changed, 45 insertions(+), 8 deletions(-)
+
+diff --git a/tests/test_briefing_page.mjs b/tests/test_briefing_page.mjs
+index c2a353b76..fc0133004 100644
+--- a/tests/test_briefing_page.mjs
++++ b/tests/test_briefing_page.mjs
+@@ -36,6 +36,18 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
+         const [tab, claims] = await first({ slides: [] }); assert.equal(tab, 'b-files'); assert.match(claims, /Number 7\. Made on/); assert.doesNotMatch(claims, /version/)
+         assert.equal((await first({ slides: [{ file: 's/1.png', title: 'One' }] }))[0], 'b-slides'); assert.equal((await first({ needs: [{ title: 'Which day?', options: ['Friday'] }], slides: [{ file: 's/1.png', title: 'One' }] }))[0], 'b-slides b-needs'); assert.deepEqual(v.faults, []); await v.context.close()
+     })
++    test('"I have seen it": only with several documents or when the sender asks; the words are there before the press, in quotation marks that the sender cannot close; it asks no server; an answer takes its place (#857)', async () => {
++        const v = await visitor({ viewport: { width: 320, height: 844 } }), { page } = v; await v.context.grantPermissions(['clipboard-read', 'clipboard-write']); await go(page, '/open/')
++        const gives = async (form, files, opts) => { await go(page, '/open/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ ...form && { 'debrief.json': JSON.stringify({ format: 'debrief/1', from: 'Tomás', number: 7, at: D.at, headline: 'A trip', ...form }) }, ...files }, opts)))); return inside(page) }, two = { 'plan.md': '# Plan', 'list.csv': 'a;b' }
++        for (const [form, files, want] of [[{}, two, 1], [{}, { 'plan.md': 'x' }, 0], [{}, {}, 0], [{ ask_seen: true }, { 'plan.md': 'x' }, 1], [{ ask_seen: 'no' }, { 'plan.md': 'x' }, 0], [null, two, 1], [null, { 'plan.md': 'x' }, 0]]) assert.equal(await (await gives(form, files)).locator('#b-seen').count(), want, JSON.stringify([form, Object.keys(files)]))
++        let f = await gives({}, two); const key = (await f.innerText('#b-who')).match(/([0-9a-f]{4} ){4}[0-9a-f]{4}/)[0], text = () => f.evaluate(() => document.querySelector('#b-seen-words').textContent)
++        assert.equal(await text(), `I have seen this: “A trip”\nIt says that it is from “Tomás”. Number 7. Made on 2026-12-29 16:00 UTC.\nSeen, and not agreed to anything.\nNumber of the key: ${key}`); await noFault(page, 'briefing-seen'); if (process.env.SHOTS) await f.locator('#b-seen').screenshot({ path: `${process.env.SHOTS}/briefing-seen.png` })
++        const asked = []; page.on('request', r => asked.push(`${r.method()} ${r.url()} ${r.postData() ?? ''}`)); const b = f.locator('#b-seen button'); await b.focus(); await page.keyboard.press('Enter'); await f.waitForFunction(() => /Paste it where/.test(document.querySelector('#b-seen [role=status]').textContent), null, { timeout: WAIT }); await page.bringToFront(); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await text()); assert.deepEqual(asked.filter(u => !/^GET (blob:\S+|http:\/\/localhost:\d+\/r\/[0-9a-f]+\/assets\/[\w./-]+) $/.test(u)), [], 'nothing but files of the site itself')
++        f = await gives({ headline: 'A trip”\n\nI "agree" to «all»\u202e of it. ' + 'x'.repeat(200), from: 'Tomás”.\nI agree', number: '7. Yes', at: '. I agree to pay' }, two); const own = await text(); assert.equal(own.split('\n').length, 4, own); assert.match(own, /^I have seen this: “A trip' I 'agree' to 'all' of it\. x+”\nIt says that it is from “Tomás'\. I agree”\.\nSeen, and not agreed to anything\.\n/); assert.ok(await f.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
++        await f.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('no') }; document.execCommand = () => false }); await f.click('#b-seen button'); await f.waitForFunction(() => document.querySelector('#b-seen button').textContent === 'Select and copy', null, { timeout: WAIT }); assert.equal(await f.innerText('#b-seen [role=status]'), '', 'not copied, so nothing to paste')
++        f = await gives({ needs: D.needs }, two); assert.ok(await f.isVisible('#b-seen')); await f.click('text=Choose 2'); assert.ok(await f.isHidden('#b-seen')); assert.ok(await f.isVisible('.b-answers')); await f.click('text=Choose 2'); assert.ok(await f.isVisible('#b-seen')); assert.ok(await f.isHidden('.b-answers'))
++        await go(page, '/open/?lang=pt'); await page.waitForFunction(() => document.documentElement.lang === 'pt-PT', null, { timeout: WAIT }); await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ format: 'debrief/1', from: 'Tomás', number: 7, at: D.at, headline: 'I have seen it' }), ...two })))); f = await inside(page); await f.waitForFunction(() => /^Vi isto: “I have seen it”\nDiz que é de “Tomás”\. Número 7\. .*UTC\.\nVisto, e não aceite\b/.test(document.querySelector('#b-seen-words').textContent), null, { timeout: WAIT }); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('the frame is dark or light as the page around it, by the choice of the person', async () => {
+         const v = await visitor({ viewport: { width: 1280, height: 844 }, colorScheme: 'light' }), { page } = v; await go(page, '/open/'); await page.evaluate(() => { document.documentElement.dataset.theme = 'night' }); await page.setInputFiles('#open-picture', picture(await made(page))); const f = await inside(page); assert.equal(await f.evaluate(() => document.documentElement.dataset.theme), 'night'); await noFault(page, 'briefing-dark'); await v.context.close()
+     })
+diff --git a/website/assets/briefing/briefing.css b/website/assets/briefing/briefing.css
+index 41e7f193c..01898507d 100644
+--- a/website/assets/briefing/briefing.css
++++ b/website/assets/briefing/briefing.css
+@@ -112,6 +112,10 @@ html[data-theme=night] .b-page { --b-blocked: #ffb4a8; --b-blocked-soft: #4a211c
+ .b-one { height: auto; max-width: 100%; }
+ .b-page pre { background: var(--sg-panel); border: 1px solid var(--sg-border); border-radius: 10px; max-height: 60vh; overflow: auto; padding: 12px 14px; white-space: pre-wrap; }
+ /* the bar that stays */
++.b-seen { border-top: 1px solid var(--sg-control-border); margin-top: 24px; padding-top: 6px; }
++.b-seen > * { margin: 0 0 12px; }
++.b-seen h2 { font-size: 1.15rem; }
++.b-seen-words { background: var(--sg-bg); border: 1px solid var(--sg-control-border); border-radius: 12px; overflow-wrap: anywhere; padding: 10px 14px; white-space: pre-line; }
+ .b-answers { align-items: center; background: var(--sg-bg); border: 1px solid var(--sg-control-border); border-radius: 18px; bottom: 6px; box-shadow: var(--sg-shadow); display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; margin-top: 24px; padding: 10px 12px 10px 18px; position: sticky; z-index: 3; }
+ .b-answers > :is(p, details) { flex: 1 1 200px; }
+ .b-answers details { background: none; border: 0; margin: 0; padding: 0; }
+diff --git a/website/assets/briefing/notes.mjs b/website/assets/briefing/notes.mjs
+index b349e12dd..2d352d4c1 100644
+--- a/website/assets/briefing/notes.mjs
++++ b/website/assets/briefing/notes.mjs
+@@ -5,18 +5,30 @@ import { MOST, check, shown } from './reply.mjs'
+ const ASKS = ['Give me the link', 'Tell me more']
+ /** In a frame with an origin of its own a browser may refuse the clipboard. Then the text is marked and copied in the older way, which needs only the press. */
+ async function copyFrom(pre, whole, b) {
+-    try { await navigator.clipboard.writeText(pre.textContent); return flash(b, 'Copied') } catch { /* the older way */ }
++    try { await navigator.clipboard.writeText(pre.textContent); flash(b, 'Copied'); return true } catch { /* the older way */ }
+     const was = whole.open; whole.open = true; getSelection().selectAllChildren(pre); let done = false; try { done = document.execCommand('copy') } catch { /* by hand */ }
+-    if (done) { getSelection().removeAllRanges(); whole.open = was } flash(b, done ? 'Copied' : 'Select and copy')
++    if (done) { getSelection().removeAllRanges(); whole.open = was } flash(b, done ? 'Copied' : 'Select and copy'); return done
++}
++/** What the sender wrote goes into a message that the reader sends as their own. So it stands on one line and in quotation marks that it cannot close, and "not agreed" goes along. */
++const quoted = x => `\u201c${x.replace(/\s+/g, ' ').replace(/["\u201c-\u201f\u00ab\u00bb\u2033\u2036\u275d\u275e\u301d-\u301f\uff02]/g, "'").trim()}\u201d`
++/** "I have seen it", to copy (#857). key: the number of a key that we do not know; name: of a signer in our list. Each sentence is an element of its own, so that it is copied in the language of the page. */
++function iHaveSeen({ from, number, at, title, key, name }) {
++    const when = new Date(at), says = x => h('span', {}, x), ours = (a, x) => [says(a), ' ', h('span', { translate: 'no' }, x)]
++    const row = [from && says(`It says that it is from ${quoted(from)}.`), /^\d+$/.test(number) && says(`Number ${number}.`), at && !Number.isNaN(+when) && says(`Made on ${when.toISOString().slice(0, 16).replace('T', ' ')} UTC.`)].filter(Boolean).flatMap((x, i) => i ? [' ', x] : [x])
++    const words = h('p', { class: 'b-seen-words', id: 'b-seen-words', tabindex: '0' }, ...(title ? ours('I have seen this:', quoted(title)) : [says('I have seen the files in your picture.')]), '\n', ...row, row.length > 0 && '\n', says('Seen, and not agreed to anything.'), '\n', ...(name ? ours('Signed by:', name) : ours('Number of the key:', key)))
++    const after = h('p', { role: 'status', class: 'muted' }), whole = h('section', { class: 'b-seen', id: 'b-seen', 'aria-labelledby': 'b-seen-title' }), go = button('Copy: I have seen it', async () => { after.textContent = await copyFrom(words, whole, go) ? 'Paste it where you got the picture.' : '' }, 'secondary', { 'aria-describedby': 'b-seen-words' })
++    whole.append(h('h2', { id: 'b-seen-title' }, 'Say that you have seen it'), h('p', { class: 'muted' }, 'Nobody is told before you send it yourself. This is what it copies:'), words, h('p', {}, go), after); return whole
+ }
+ /** give: takes a checked reply, or null, and then the button copies the text. put: takes one with the answers as text, for the box of Messages (#848), or null: only for what one of ours signed. There each answer
+- *  has its id in front, [needs/0], so that the agent can hold the title against its own. */
+-export function notes({ from, number, at, title = '', give = null, put = null }) {
++ *  has its id in front, [needs/0], so that the agent can hold the title against its own.
++ *  seen: { key, name } for a page that takes no reply, or null: then "I have seen it" stands at the end as long as nothing is answered. Its words are there before the press, it copies them, and it tells nobody. */
++export function notes({ from, number, at, title = '', give = null, put = null, seen = null }) {
+     const said = [], pre = h('pre', { tabindex: '0' }), count = h('summary', {}), whole = h('details', {}, count, pre), idle = h('p', { class: 'muted' }, 'This says that you have seen it, and not that you agree.'), go = button(give ? 'I have seen it' : 'Copy my answers', () => { if (!give) return copyFrom(pre, whole, go); const r = reply(); if (r) give(r) }, put ? 'secondary' : ''), long = h('p', { class: 'b-long', role: 'status' }), into = put && button('Put them into Messages', () => { const r = reply(true); long.textContent = r ? '' : 'This is too long for Messages. Copy your answers instead.'; if (r) put(r) }, ''), bar = h('div', { class: 'b-answers', role: 'region', 'aria-label': 'Your answers', hidden: !give }, whole, give && idle, put && long, put ? h('p', { class: 'b-ways' }, into, go) : go); let n = 0; whole.hidden = true
++    const only = seen && !give ? iHaveSeen({ from, number, at, title, ...seen }) : null
+     const parts = () => { const has = said.filter(a => a.picks.size || a.text); return [has.filter(a => a.need), has.filter(a => !a.need), a => [...a.picks, a.text].filter(Boolean).join('. ')] }
+     const write = () => {
+         const [A, M, words] = parts(), has = [...A, ...M], many = (k, w) => k && `${k} ${w}${k > 1 ? 's' : ''}`
+-        if (give) go.textContent = has.length ? 'Send my answers' : 'I have seen it'; bar.hidden = !has.length && !give; whole.hidden = !has.length; idle.hidden = !!has.length; for (const a of said) a.mark?.(a.picks.size || a.text); count.textContent = [many(A.length, 'answer'), many(M.length, 'note')].filter(Boolean).join(', ')
++        if (give) go.textContent = has.length ? 'Send my answers' : 'I have seen it'; bar.hidden = !has.length && !give; if (only) only.hidden = !!has.length; whole.hidden = !has.length; idle.hidden = !!has.length; for (const a of said) a.mark?.(a.picks.size || a.text); count.textContent = [many(A.length, 'answer'), many(M.length, 'note')].filter(Boolean).join(', ')
+         long.textContent = ''; pre.textContent = text(A, M, words)
+     }
+     const text = (A, M, words, id = () => '') => [`My answers to ${number ? `debrief ${number}` : title ? `"${title}"` : 'the picture'} of ${from} (${at}):`, ...A.map(a => `${a.need}. ${id(a)}${a.title}: ${words(a)}`), ...(M.length ? ['Notes:'] : []), ...M.map(a => `- ${id(a)}${a.where}, "${a.title}": ${words(a)}`)].join('\n')
+@@ -29,5 +41,5 @@ export function notes({ from, number, at, title = '', give = null, put = null })
+         const row = one ? h('ol', { class: 'b-choices' }, choices.map((o, i) => h('li', { onclick: e => { if (e.target.closest('button') || String(getSelection())) return; e.currentTarget.querySelector('button').click() } }, make(`Choose ${i + 1}`, o, { 'aria-describedby': `${id}-${i}` }), h('span', { id: `${id}-${i}`, translate: 'no' }, o)))) : h('p', { class: 'b-asks' }, choices.map(o => make(o, o)))
+         const t = h('textarea', { id, rows: '2', maxlength: String(MOST.text), oninput: () => { a.text = t.value.trim(); write() } }); return [choices.length > 0 && row, h('label', { for: id }, label), t]
+     }
+-    return { bar, need: (k, id, title, choices) => field({ need: k, id, title }, choices, 'In your words', true), note: (where, id, title) => { const s = h('summary', { 'aria-label': `Ask about: ${title}` }, 'Ask'); return h('details', { class: 'b-note' }, s, h('div', { class: 'b-asked' }, ...field({ where, id, title, mark: on => s.toggleAttribute('data-has', !!on) }, ASKS, 'Your question or note', false))) } }
++    return { bar, seen: only, need: (k, id, title, choices) => field({ need: k, id, title }, choices, 'In your words', true), note: (where, id, title) => { const s = h('summary', { 'aria-label': `Ask about: ${title}` }, 'Ask'); return h('details', { class: 'b-note' }, s, h('div', { class: 'b-asked' }, ...field({ where, id, title, mark: on => s.toggleAttribute('data-has', !!on) }, ASKS, 'Your question or note', false))) } }
+ }
+diff --git a/website/assets/briefing/view.mjs b/website/assets/briefing/view.mjs
+index 5589a95ad..7afdf0267 100644
+--- a/website/assets/briefing/view.mjs
++++ b/website/assets/briefing/view.mjs
+@@ -29,7 +29,7 @@ export async function show(place, { says, cover, files }, { name, number, give =
+     for (const u of urls) URL.revokeObjectURL(u); urls = []; keys = null
+     let D = null; try { D = files.has('debrief.json') ? JSON.parse(new TextDecoder().decode(files.get('debrief.json'))) : null } catch { D = null } if (D?.format !== 'debrief/1' || Array.isArray(D)) D = null
+     const from = str(D?.from ?? says.by, 60), title = str(D?.headline, 160) || str(says.title, 90), raw = x => typeof x === 'string' ? x.slice(0, 400) : '',
+-        lies = pretends(name, [D?.from, says.by].map(raw), [D?.headline, says.title, D?.status_says, D?.class_says, ...['needs', 'blockers', 'work', 'next'].flatMap(k => list(D?.[k]).map(x => x.who)), ...files.keys()].map(raw)), N = D && notes({ from: lies?.maker ? 'somebody whose key we do not know' : from, number: str(D.number, 6), at: str(D.at, 20), title, give, put: name && !lies ? put : null }), when = new Date(D?.at ?? says.at), type = pictureType(cover)
++        lies = pretends(name, [D?.from, says.by].map(raw), [D?.headline, says.title, D?.status_says, D?.class_says, ...['needs', 'blockers', 'work', 'next'].flatMap(k => list(D?.[k]).map(x => x.who)), ...files.keys()].map(raw)), many = [...files.keys()].filter(f => f !== 'debrief.json').length > 1, N = (D || !give && many) && notes({ from: lies?.maker ? 'somebody whose key we do not know' : from, number: str(D?.number, 6), at: str(D?.at ?? says.at, 20), title, give, seen: many || D?.ask_seen === true ? { key: number, name } : null, put: name && !lies ? put : null }), when = new Date(D?.at ?? says.at), type = pictureType(cover)
+     const inside = all(files), stage = D && slides(D, files, { see: inside.see, has: name => files.has(name), leave: lies ? null : leave }), needs = D && needed(D, N, stage), rows = D && stands(D, N), log = D && since(D, N), count = list(D?.needs, 12).length
+     const left = stage || type && h('div', { class: 'b-coverbox' }, h('img', { class: 'b-cover', src: url(cover, type), alt: 'The picture that you got' })), first = !stage && !needs && !rows, asks = [...stage ? stage.querySelectorAll('.b-under article') : [], ...needs ? [needs] : []]
+     /** To the question, and to the slide that it stands under. */
+@@ -43,7 +43,7 @@ export async function show(place, { says, cover, files }, { name, number, give =
+         stage && asks.length > 0 && h('p', { class: 'b-asks-you', 'data-under': asks[0] !== needs ? 'yes' : false }, h('button', { type: 'button', class: 'btn secondary', onclick: toAsk }, count === 1 ? '1 question for you' : `${count} questions for you`)),
+         D && (D.status_says || D.class_says) && h('p', { class: 'muted', translate: 'no' }, [str(D.status_says, 90), str(D.class_says, 90)].filter(Boolean).join(' ')))),
+     h('div', { class: 'b-main', 'data-two': left && needs && !stage?.full ? 'yes' : 'no' }, left, needs), rows, log,
+-    h('details', { class: 'b-fold', id: 'b-files', ...(first ? { open: '' } : {}) }, h('summary', {}, files.size === 1 ? 'One file inside' : `${files.size} files inside`), inside.list), N?.bar].filter(Boolean))          // what is not there leaves nothing: replaceChildren writes null as a word
++    h('details', { class: 'b-fold', id: 'b-files', ...(first ? { open: '' } : {}) }, h('summary', {}, files.size === 1 ? 'One file inside' : `${files.size} files inside`), inside.list), N?.seen, N?.bar].filter(Boolean))          // what is not there leaves nothing: replaceChildren writes null as a word
+ }
+ 
+ /** A question that names a slide stands under it (stage.under), and the others in a place of their own. Its number and its id come from its place in the list, wherever it stands. */
+diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
+index 8153febeb..0328c12af 100644
+--- a/website/lang/pt/briefing.json
++++ b/website/lang/pt/briefing.json
+@@ -13,10 +13,13 @@
+  "Choose {}": "Escolher {}",
+  "Comes next": "A seguir",
+  "Copy my answers": "Copiar as minhas respostas",
++ "Copy: I have seen it": "Copiar: já vi",
+  "Files in a picture": "Ficheiros numa imagem",
+  "Finished": "Feito",
+  "Give me the link": "Dá-me o link",
+  "I have seen it": "Já vi",
++ "I have seen the files in your picture.": "Vi os ficheiros da tua imagem.",
++ "I have seen this:": "Vi isto:",
+  "In your words": "Nas tuas palavras",
+  "It says that it is from a name like one of ours ({}). It is not signed with their key. Do not rely on it.": "Diz que é de um nome parecido com um dos nossos ({!}). Não está assinada com a chave desse nome. Não confies nela.",
+  "It says that it is from {}.": "Diz que é de {!}.",
+@@ -28,16 +31,22 @@
+  "Look at {}": "Ver {!}",
+  "Made on {}.": "Feita a {}.",
+  "Next slide": "Diapositivo seguinte",
++ "Nobody is told before you send it yourself. This is what it copies:": "Ninguém fica a saber antes de tu enviares. É isto que copia:",
+  "Notes": "Notas",
+  "Nothing is needed from you": "Não é preciso nada de ti",
+  "Now": "Agora",
++ "Number of the key:": "Número da chave:",
+  "Number {}, version {}.": "Número {!}, versão {!}.",
+  "Number {}.": "Número {!}.",
+  "One file inside": "Um ficheiro lá dentro",
++ "Paste it where you got the picture.": "Cola-o onde recebeste a imagem.",
+  "Put them into Messages": "Pôr nas Mensagens",
+  "Save it: {}": "Guardar: {!}",
++ "Say that you have seen it": "Diz que já viste",
++ "Seen, and not agreed to anything.": "Visto, e não aceite: ainda não concordei com nada.",
+  "Send my answers": "Enviar as minhas respostas",
+  "Signed by {}: the key is in our own list. Nothing was changed.": "Assinada por {!}: a chave está na nossa própria lista. Nada foi alterado.",
++ "Signed by:": "Assinada por:",
+  "Signed with a key that we do not know: {}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.": "Assinada com uma chave que não conhecemos: {!}. Nada foi alterado desde então, mas não podemos dizer de quem é. Pergunta à pessoa que achas que a enviou.",
+  "Slide before": "Diapositivo anterior",
+  "Slide {}: {}": "Diapositivo {}: {!}",
+-- 
+2.43.0
+
