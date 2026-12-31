@@ -8,7 +8,7 @@
 
 By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [back.html](back.html). People are made up, nothing is opened or sent.
 
-![On a phone: Maya opens the card, makes one back, it is ready, Sunny Robin opens the answer, and what stands there for a contract](phone.jpg)
+![On a phone: Maya opens the card, makes one back, it is ready, Sunny Robin opens the answer, and what is said inside a chat app](phone.jpg)
 
 **What one sees first:** the card, large. Below it who it is from, and one large button: "Make one back".
 
@@ -35,11 +35,11 @@ It comes in the chat, and they open it: "Maya made one back. It answers your car
 
 ## For cl-1.security.semgrep
 - The pages /open/ and /secret/ make no persona today, on purpose. "Make one back" should go to another page for that, and take along only the key and the name of the sender
-- The name of the sender is a claim. The page says: "Nobody has checked it"
-- "It answers your card" needs a mark in the card that comes back. Whoever has the card could copy it
+- The name of the sender is a claim. The page says: "Nobody has checked it". Only the card with the public key goes along, and no signature: what is signed can be shown to others and not denied
+- "It answers your card" needs a mark in the card that comes back. Whoever has the card could copy it. cl-1.send.persona looks if the numbers of a swap of keys fit here
 
 ## What I was not sure of
 - If "Make one back" stands too near to something sad, such as a letter with bad news. For a letter it may have to say "Answer"
-- Inside a chat app the page opens in the app's own browser. A key that is made there may be gone the next time. **To try on a real phone first**
+- Inside a chat app the page opens in the app's own browser. A key that is made there may be gone the next time. **To try on a real phone first.** Drawn since cl-1.send.persona read it: where the page can see that it is inside an app, it says so before the key goes out, with "Open this in my own browser" and "Send it without my key"
 
 **Tried:** Chromium at 320, 390 and 1280 pixels, light, and dark at 390 and 1280; axe finds nothing in the drawing itself. **Not tried:** Safari, Firefox, a real phone, a chat app, a screen reader, Portuguese, two people who go there and back.
