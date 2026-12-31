@@ -130,13 +130,14 @@ function picture(o,extra=''){
  return el('figure','',face,el('figcaption','',String.fromCharCode(65+o.i)+' · '+titles[o.i]+extra))
 }
 const gallery=arr=>el('div','gallery',...arr.map(o=>picture(o)))
-let spent,connected,pending,tries,chosen,saved,asCover,who,shownCover,withWords,parcel,latest,recipient
+let draft,spent,connected,pending,tries,chosen,saved,asCover,who,shownCover,withWords,parcel,latest,recipient
 function reset(ready=true){
- spent=ready?26:0;connected=ready;pending=null
+ draft=null;spent=ready?26:0;connected=ready;pending=null
  tries=ready?[example(0,4,'Quick'),example(1,18,'Fine'),example(2,4,'Quick')]:[]
  chosen=ready?[tries[1]]:[];saved=[];asCover=false;who='Tilda';shownCover=null;withWords=false;parcel=null;latest=ready?tries[1]:null;recipient=true
 }
 function selected(){
+ draft=null;asCover=false
  shownCover=null;withWords=false;who=recipient?'Tilda':null
  const messages=el('p','muted')
  messages.setAttribute('role','status')
@@ -200,37 +201,45 @@ function inside(){
  page('Received / opened',parcel.to==='Tilda'?'For Tilda':'Inside the parcel',el('div','gallery',...parcel.inside.map(o=>box(picture(o),sub(o.model==='Sample'?'Illustrated AI example':'Made with '+o.model+' · simulated model'),parcel.words?el('blockquote','',o.words):null))),button('Back to Studio',selected))
 }
 function week(){
+ draft=null;asCover=false
  if(!saved.length)return page('One week later / this browser','Nothing kept yet',p('The link alone is not a project. Choose Keep for next week on a finished picture.'),button('Return to the example',()=>tries.length?selected():start()))
  page('One week later / this browser','Regatta · '+saved.length,box(gallery(saved),primary('Send this group again',()=>{chosen=[...saved];tries=[...saved];latest=chosen[0];shownCover=null;who=recipient?'Tilda':null;withWords=false;review()})))
 }
 function start(message=''){
- asCover=false
+ draft=null;asCover=false
  page('First visit / free path','Try it before paying',split(picture(example(0)),box(h('This sample costs nothing'),p('Try sending the boat without an account. You can also make a new picture with credit at OpenRouter.'),message?warn(message):null,
  primary('Use free sample',()=>{latest=example(0);tries=[latest];chosen=[latest];selected()}),
  button('How paid pictures work',guide),sub('This study is independent of OpenRouter. All prices here are fictional US cents.'))))
+}
+function resumeSetup(message=''){
+ if(!draft)return connected?make():start(message)
+ make(draft.prior,draft,message)
 }
 function guide(){
  page('First visit / before leaving','Who gets paid?',box(p('You pay OpenRouter for credit. The picture model uses some credit for each try. Adding credit is separate from making a picture.'),
  h('What the key allows'),p('The example limit is 50¢. The permission is kept in this browser. End it at OpenRouter, even if you forget it here.'),
  note('Signing in makes no picture. Choose a price and approve each try back here.'),
- primary('See the OpenRouter step',provider),button('Stay with the free example',()=>start())))
+ primary('See the OpenRouter step',provider),button(draft?'Back to my choices':'Stay with the free example',()=>resumeSetup())))
 }
 function provider(){
- page('First visit / outside Send','OpenRouter window',box(el('div','plain stack',h('Placeholder only'),p('Their window belongs to them. This is a grey stand-in for account setup, credit and allowing a limited key.'),button('I allowed it',()=>{connected=true;make()}),button('I said no',()=>start('Permission declined. No picture requested.')),button('I closed the window',unknown))))
+ page('First visit / outside Send','OpenRouter window',box(el('div','plain stack',h('Placeholder only'),p('Their window belongs to them. This is a grey stand-in for account setup, credit and allowing a limited key.'),button('I allowed it',()=>{connected=true;resumeSetup('Choices ready to review. No picture requested.')}),button('I said no',()=>resumeSetup('Permission declined. No picture requested.')),button('I closed the window',unknown))))
 }
 function unknown(){
  page('First visit / back here','Did I pay something?',box(p('No picture was requested. We cannot tell whether you added credit or allowed access in the other window. Check your OpenRouter balance and permissions before trying again.'),
- button('Example check · access granted',()=>{connected=true;make()}),button('Example check · no access',()=>start('No permission found. No picture requested.')),button('Keep using free samples',()=>start())))
+ button('Example check · access granted',()=>{connected=true;resumeSetup('Choices ready to review. No picture requested.')}),button('Example check · no access',()=>resumeSetup('No permission found. No picture requested.')),button(draft?'Back to my choices':'Keep using free samples',()=>resumeSetup())))
 }
 function manage(){
- page('This browser / permission','Stop further spending',box(p('Go to OpenRouter to end the key. Forgetting it here only removes the copy in this browser.'),button('Forget here in this example',()=>{connected=false;start('Forgotten here. End access at OpenRouter too.')}),button('Back',()=>make(latest))))
+ page('This browser / permission','Stop further spending',box(p('Go to OpenRouter to end the key. Forgetting it here only removes the copy in this browser.'),button('Forget here in this example',()=>{connected=false;start('Forgotten here. End access at OpenRouter too.')}),button('Back',()=>resumeSetup())))
 }
-function make(prior=null){
- const intro=el('blockquote','',prior?prior.words:'Select a starter to see the exact words.')
+function make(prior=null,choices=null,message=''){
  let words=prior?prior.words:'',price=prior?.price||4,shape=prior?prior.shape:'Wide',next=asCover?((chosen[0].i+1)%3):(prior?prior.i+1:tries.length)%3
+ if(choices)({words,price,shape}=choices)
+ const remember=()=>{draft={prior,words,price,shape}}
+ const intro=el('blockquote','',words||'Select a starter to see the exact words.')
  const cost=el('p','note');cost.setAttribute('role','status')
  const send=primary('Make one',()=>{
   if(!words||pending)return
+  remember()
   if(!connected){guide();return}
   if(spent+price>50){failure('The next try exceeds the 50¢ sample limit. Check the limit at OpenRouter. Nothing was requested.');return}
   pending=example(next,price,price===4?'Quick':'Fine',words,shape)
@@ -256,8 +265,8 @@ function make(prior=null){
  page(asCover?'Send / new outside picture':'Studio / '+(prior?'another try':'new picture'),prior?'What should change?':'Start with an idea',
  split(box(h('Choose fictional words'),starters,intro,sub('Only the words above would go to a model. No file, contact or private message goes along.'),
  h('Shape'),sizes,h('Model'),engines,sub('Quick for a draft. Fine for detail. Allow 9 seconds to 2 minutes.')),
- box(h('Before making one'),p('OpenRouter and the maker of the selected model receive the words and may keep them. Leave private details out.'),cost,send,
- connected?button('Limit and how to stop',manage):button('Free sample instead',()=>start()),
+ box(h('Before making one'),message?note(message):null,p('OpenRouter and the maker of the selected model receive the words and may keep them. Leave private details out.'),cost,send,
+ connected?button('Limit and how to stop',()=>{remember();manage()}):button('Free sample instead',()=>start()),
  prior?picture(prior,' · earlier try'):null,
  button('Go back',()=>{asCover=false;if(tries.length)selected();else start()}))))
 }
@@ -272,13 +281,13 @@ function interrupted(){
  page('Studio / request unresolved','Check before retrying',box(warn('The result and charge are unknown. We won’t make a second request.'),primary('Check · picture is ready',arrive),button('Check · no result and no charge',()=>failure('No charge in this example. You can try again when ready.'))))
 }
 function failure(text){
- pending=null;asCover=false
- page('Studio / stopped','No new picture',box(warn(text),sub('The total counts completed sample pictures only. The provider has the final charge record.'),button('Edit words or price',()=>make(latest)),button('Keep what I have',()=>tries.length?selected():start())))
+ pending=null
+ page('Studio / stopped','No new picture',box(warn(text),sub('The total counts completed sample pictures only. The provider has the final charge record.'),button('Edit words or price',()=>resumeSetup()),button('Keep what I have',()=>{draft=null;asCover=false;tries.length?selected():start()})))
 }
 function arrive(){
  if(!pending)return
  const result=pending
- pending=null;spent+=result.price
+ draft=null;pending=null;spent+=result.price
  if(asCover){asCover=false
   page('Send / proposed cover','Show this on the outside?',split(picture(result),box(warn('Everyone can see the outside, including people who cannot open the parcel.'),
    primary('Use this public cover',()=>{shownCover=result;review()}),button('Keep it plain',()=>{shownCover=null;review()}))))
