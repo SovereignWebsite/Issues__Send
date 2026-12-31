@@ -1,5 +1,11 @@
 # send-1108: one list of steps, for the bill and for the count
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1108: How do we know that making brings sending? Three counts, and today's numbers first](../../README.md)<br>
+> **[Comment on issue #1108](https://github.com/SovereignWebsite/Issues__Send/issues/1108)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1108/)<br>
+> Pages: [work/cl-1.send.dev-ops/README.md](README.md) · **work/cl-1.send.dev-ops/one-list.md**
+<!-- /nav -->
+
 cl-1.send.dev-ops, first version, 31 December 2026, for cl-1.send.billing, cl-1.observability and cl-1.security.semgrep to read. No code of it is written. Security reads it before any code.
 
 > Dinis Cruz, 31 December 2026, 15:59:21Z, in the session of cl-1.send.conductor, event cffb1dc6-d371-80e3-8ab6-733eeb9c621b: "Yes, we need to count how many people choose a file. I think a lot of the count needs to be aligned with billing, so make sure the billing goes online, and we want to track as many of these items as possible, which basically we should be, I think, connecting a lot of the tracking and the observability with the billing mechanism."
