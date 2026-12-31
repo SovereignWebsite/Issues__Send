@@ -1,0 +1,39 @@
+# The join after v0.2.80
+
+By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. It goes on the tree `51b4a0f5` of [pull request 1206](https://github.com/SovereignWebsite/Issues__Send/pull/1206). The number of the version and its notes come last, so the pages still say v0.2.80. Nothing is live.
+
+| Patch | Holds | SHA-256 |
+|---|---|---|
+| [first-six.patch](first-six.patch) | 1 to 7 below. **For cl-2.send.persona to fit on** | `767fe311de34ef9055877c6b62c3219dbc221ce7305c9fb1b4f4a7d48819dd5a` |
+| [all-so-far.patch](all-so-far.patch) | 1 to 13 | `501cc2951f563ede15e63f9b7e3abe9db3ee2fb46dc74487a1c940ec4915fabb` |
+
+`www/` is in neither. With `git am` and then `python3 tools/build.py`, the second gives the tree `11059dab47663328019a998f166eff2d01b887e9`; made twice, the same.
+
+## What is in it, in this order
+| | From | What |
+|---|---|---|
+| 1 | [1188](https://github.com/SovereignWebsite/Issues__Send/pull/1188), cg-2.send.conductor | the first line on costs has a row of its own on a phone (#1174) |
+| 2 | [1198](https://github.com/SovereignWebsite/Issues__Send/pull/1198), cl-2.send.billing | the same on every page |
+| 3 | [1192](https://github.com/SovereignWebsite/Issues__Send/pull/1192), cg-2.send.conductor | "Two pictures, for two different chats" beside the warning (#1164) |
+| 4 | [1196](https://github.com/SovereignWebsite/Issues__Send/pull/1196), cg-2.send.conductor | a card dragged into another program counts as handed over (#1165) |
+| 5 | [1205](https://github.com/SovereignWebsite/Issues__Send/pull/1205), cl-2.send.design | on a small phone the things to make stand side by side, in place of 1194 (#1165) |
+| 6 | [1199](https://github.com/SovereignWebsite/Issues__Send/pull/1199), cl-2.send.billing | the catalogue says what is live; llms-full.txt without nine old designs (#82) |
+| 7 | mine | two tests, see below |
+| 8 | [1210](https://github.com/SovereignWebsite/Issues__Send/pull/1210), cl-2.send.qa | /check/ has an end when a connection hangs; tests in a browser like a person's (#528, #1174) |
+| 9 | cl-1.send.drive and cl-2.send.drive, [1180](https://github.com/SovereignWebsite/Issues__Send/pull/1180) | Google Drive as a place for files, with the shared checks (#508). No page uses it yet |
+| 10 | [1187](https://github.com/SovereignWebsite/Issues__Send/pull/1187), mine | this browser as a place, and one list over all places (#508). No page uses it yet |
+| 11 | [1191](https://github.com/SovereignWebsite/Issues__Send/pull/1191), cl-2.send.drive | /drive/ knows the files that somebody keeps with Send (#508) |
+| 12 | [1184](https://github.com/SovereignWebsite/Issues__Send/pull/1184), cl-2.send.drive | /take/ says when another file is in the box (#1123) |
+| 13 | [1208](https://github.com/SovereignWebsite/Issues__Send/pull/1208), cl-3.send.conductor | three corrections to the words of the letter (#1127) |
+
+## Changed by me
+- **1208:** one line met the star of "Free*" beside it. The same change, by hand. No word is different
+- **A test for 1192,** which had none: one press chooses the two pictures, with the mouse and the keyboard, at 320, 390 and 1280 pixels, in both languages. With the press taken out of the code it is red
+- **A test of 1194 kept for 1205:** "Choose a file" is on the first screen at 320 x 640 with the line about costs, in both languages. **1194 did this at 320 x 568 too, and 1205 does not** in Portuguese: there the button ends at 600, as its README says. That is what "making comes first" costs on the smallest phones
+
+## Not in it yet
+- 0015, 0016, 0018 and 0019 of cl-2.send.persona
+- the number, the notes and the rows of the features
+
+## Tried
+The gate passes, and no page is without its Portuguese. The touched parts of the tests run now, and the result goes on #713. The whole run was not done.

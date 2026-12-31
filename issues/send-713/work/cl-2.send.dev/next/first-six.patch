@@ -1,0 +1,759 @@
+From bb1e0ef7fd158d6576f4f18f536ededb56d01fee Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 1/7] The first line on costs has a row of its own on a phone
+ (cg-2.send.conductor, Issues__Send 1188 d15de0b3, #1174)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_usage.mjs           | 30 ++++++++++++++++++++++++++++++
+ website/assets/first-line.css  |  6 ++++++
+ website/assets/usage/first.mjs |  8 ++++++--
+ 3 files changed, 42 insertions(+), 2 deletions(-)
+
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index f3143a4f..52c46cbb 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -24,6 +24,36 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+         const v = await visitor(), { page } = v, asked = []; page.on('request', r => asked.push(r.url())); for (const p of ['/', '/use/credit/', '/learn/']) await go(page, p); await page.waitForTimeout(300)
+         assert.ok(!asked.some(a => /usage\//.test(a))); assert.deepEqual(await all(page), {}); assert.equal(await page.locator('.used-box').count(), 0); await v.context.close()
+     })
++    test('the first cost notice leaves the main actions clear on phones (#1174)', async () => {
++        for (const at of ['/', '/pt/', '/drive/', '/pt/drive/', '/open/', '/open/?lang=pt', '/login/', '/pt/login/']) {
++            const pt = at.startsWith('/pt/') || at.endsWith('lang=pt')
++            const { page, context } = await person({ viewport: { width: 320, height: 760 }, colorScheme: pt ? 'dark' : 'light' })
++            try {
++                await go(page, at)
++                const line = page.locator('#used-first')
++                await line.waitFor({ timeout: WAIT })
++                await page.evaluate(() => document.fonts.ready)
++                assert.equal(await line.locator('a').getAttribute('href'), pt ? '/pt/use/credit/' : '/use/credit/', at)
++                for (const width of [320, 360, 390, 1280, 320]) {
++                    await page.setViewportSize({ width, height: 760 })
++                    const box = await line.evaluate(el => {
++                        const b = el.getBoundingClientRect(), main = document.querySelector('main')
++                        const covered = [...main.querySelectorAll('button, a, input, [role="button"]')]
++                            .map(c => c.getBoundingClientRect()).some(r => r.width && r.height && r.top < b.bottom && r.bottom > b.top)
++                        return { position: getComputedStyle(el).position, height: b.height, right: b.right, top: b.top, bottom: b.bottom,
++                            header: document.querySelector('.sg-header').getBoundingClientRect().bottom,
++                            main: main.getBoundingClientRect().top, covered, fits: el.scrollWidth <= el.clientWidth }
++                    })
++                    const why = at + ' at ' + width + ' ' + JSON.stringify(box)
++                    if (width === 1280) { assert.equal(box.position, 'fixed', why); continue }
++                    assert.ok(box.height > 0 && box.top >= box.header - 1 && box.bottom <= box.main + 1, why)
++                    assert.ok(box.fits && box.right <= width && !box.covered, why)
++                }
++                await line.getByRole('button').click()
++                await line.waitFor({ state: 'detached', timeout: WAIT })
++            } finally { await context.close() }
++        }
++    })
+     test('a person: one line at the first visit, in the page as it is, before the one of the persona; it goes with the cross and does not come back; each page counts from the first (Dinis Cruz, 31 December 2026)', async () => {
+         for (const [at, words, scheme, width] of [['/learn/', /^This browser keeps a list of what you do here, and what it costs: 1p a page, 0\.1p a press\. Only this browser has it\. You start with £5\.00, and nobody has to pay\. See the list/, 'light', 1280], ['/pt/learn/', PT_LINE, 'dark', 390], ['/open/', /^This browser keeps a list/, 'light', 320], ['/secret/', /^This browser keeps a list/, 'dark', 390]]) {
+             const v = await person({ viewport: { width, height: 800 }, colorScheme: scheme }), { page } = v; await go(page, at); const line = page.locator('#used-first'); await line.waitFor({ timeout: WAIT }); await wait(page, 1); assert.match((await line.innerText()).replace(/\s+/g, ' '), words); assert.equal(await line.locator('a').getAttribute('href'), at.startsWith('/pt') ? '/pt/use/credit/' : '/use/credit/')
+diff --git a/website/assets/first-line.css b/website/assets/first-line.css
+index c2114929..a70ccf01 100644
+--- a/website/assets/first-line.css
++++ b/website/assets/first-line.css
+@@ -6,6 +6,12 @@
+ .first-line :focus-visible { outline: 3px solid var(--first-ink); outline-offset: -3px; }
+ body:has(.first-line) .fb-button { bottom: 100px; }          /* the feedback button, where it is switched on, goes above it */
+ @media (max-width: 760px) { .first-line { font-size: .9rem; padding: 9px 50px 9px 14px; text-align: start; } .first-line .link { right: 3px; top: 8px; } }
++/* #1174. The longer cost notice has its own row above main on a phone.
++ * Keep the close button relative to this row, and the link's tap area inside it. */
++@media screen and (max-width: 760px) {
++    #used-first.first-line { position: relative; inset: auto; z-index: auto; min-height: 60px; overflow-wrap: anywhere; }
++    #used-first.first-line a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; margin: 0; padding: 0; white-space: normal; }
++}
+ @media print { .first-line { display: none; } }
+ /* once something is in the box, its button has the lower edge of a small screen */
+ body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) .first-line { display: none; }
+diff --git a/website/assets/usage/first.mjs b/website/assets/usage/first.mjs
+index 0a776158..9a86c878 100644
+--- a/website/assets/usage/first.mjs
++++ b/website/assets/usage/first.mjs
+@@ -1,5 +1,5 @@
+ /* first.mjs: one line at the first visit, that things cost a little here and that nobody has to pay (Issues__Send #82; cl-1.security.semgrep, 31 December 2026: "on by default" with one line and the switch).
+- * It stands where the line of the persona stands (../first-line.css), which waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
++ * It precedes the page on phones (#1174). The persona line waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
+ import { PRICE } from './units.mjs'
+ import { ON, said, agree } from './log.mjs'
+ export const GONE = 'send-used-first'
+@@ -11,6 +11,10 @@ export async function tell() {
+     if (location.pathname === at) return agree()          // that page says all of it
+     const x = make('button', { type: 'button', className: 'link', onclick: () => { agree(); hide() } }, '\u2715'); x.setAttribute('aria-label', 'Close')
+     line = make('p', { id: 'used-first', className: 'first-line' }, make('span', {}, `This browser keeps a list of what you do here, and what it costs: ${pence(PRICE.page)} a page, ${pence(PRICE.press)} a press. Only this browser has it. You start with £5.00, and nobody has to pay.`), ' ', make('a', { href: at }, 'See the list'), ' ', x); line.setAttribute('role', 'status')
+-    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok }))); if (line && said() === null) document.body.append(line); else hide()
++    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok })))
++    if (line && said() === null) {
++        // The stylesheet handles rotation. Never put the notice inside the sticky header.
++        document.body.insertBefore(line, document.querySelector('body > main'))
++    } else hide()
+     addEventListener('storage', e => { if (e.key === ON && line) hide() })
+ }
+-- 
+2.43.0
+
+
+From 3878800ddd289d5a23abddddafb541df241631f0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 2/7] The same on every page (cl-2.send.billing, Issues__Send
+ 1198 f3cf8c86, #1174)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_usage.mjs           | 20 ++++++++++++++++++++
+ website/assets/first-line.css  | 11 ++++-------
+ website/assets/usage/first.mjs | 10 ++++------
+ 3 files changed, 28 insertions(+), 13 deletions(-)
+
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index 52c46cbb..a17d2c5c 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -61,6 +61,26 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+             await line.getByRole('button').click(); await line.waitFor({ state: 'detached' }); if (at.endsWith('learn/')) await page.locator('#first-line').waitFor({ timeout: WAIT }); assert.equal((await all(page))[ON], 'yes'); const n = (await lines(page)).filter(x => x.u === 'page').length; assert.equal(n, 1); await go(page, '/learn/'); await wait(page, 2); await page.waitForTimeout(300); assert.equal(await line.count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
+         }
+     })
++    test('on a phone the line has a place of its own under the bar, and lies over nothing, at the top and further down; on a wide window it stays at the lower edge (#1174)', async () => {
++        const under = p => p.evaluate(() => { const l = document.querySelector('#used-first').getBoundingClientRect(); return [...document.querySelectorAll('main, main :is(a, button, label, input, select, textarea, summary), footer a')].filter(e => e.checkVisibility() && [...e.getClientRects()].some(r => r.width && r.bottom > l.top + 1 && r.top < l.bottom - 1)).map(e => e.id || e.innerText.slice(0, 40)) })
++        await Promise.all([[320, 568], [360, 640], [390, 664]].map(async ([width, height]) => {
++            const v = await person({ viewport: { width, height }, isMobile: true, hasTouch: true }), { page } = v
++            for (const at of ['/', '/pt/', '/send/', '/pt/send/', '/open/', '/drive/', '/pt/drive/', '/login/', '/keys/', '/settings/']) {
++                await go(page, at); await page.locator('#used-first').waitFor({ timeout: WAIT }); const name = `${at} at ${width}`; assert.deepEqual(await under(page), [], name); assert.ok(await page.evaluate(() => Math.abs(document.querySelector('#used-first').getBoundingClientRect().top - document.querySelector('.sg-header').getBoundingClientRect().bottom) < 2), name)
++                for (const y of [300, 1e6]) { await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await page.waitForTimeout(50); assert.deepEqual(await under(page), [], `${name}, further down`) }
++            }
++            assert.deepEqual(v.faults, []); await v.context.close()
++        }))
++        const w = await person(); await go(w.page, '/learn/'); await w.page.locator('#used-first').waitFor({ timeout: WAIT }); assert.ok(await w.page.evaluate(() => Math.abs(document.querySelector('#used-first').getBoundingClientRect().bottom - innerHeight) < 2)); await w.context.close()
++    })
++    test('whoever has scrolled on a phone before the line comes sees nothing move (#1174)', async () => {
++        for (const holds of [true, false]) {          // false: a browser that does not hold the page by itself, as Safari
++            const v = await person({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }), { page } = v; let free; const wait = new Promise(ok => { free = ok }); await page.route('**/assets/first-line.css*', async r => { await wait; await r.continue() })
++            if (!holds) await v.context.addInitScript(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === 'overflow-anchor' ? false : s(...a); document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.overflowAnchor = 'none' }) })
++            await go(page, '/learn/'); await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' })); await page.waitForTimeout(100); const y = () => page.evaluate(() => document.querySelector('main').getBoundingClientRect().top), was = await y(); free(); await page.locator('#used-first').waitFor({ state: 'attached', timeout: WAIT }); await page.waitForTimeout(200)
++            assert.ok(Math.abs(await y() - was) < 2, `${holds}: ${was} and now ${await y()}`); assert.deepEqual(v.faults, []); await v.context.close()
++        }
++    })
+     test('a person on the page of the number: no line, for the page says it; "Stop" holds on the next pages, and nothing is asked again; a robot is left alone', async () => {
+         const v = await person(), { page } = v; await go(page, '/use/credit/'); await page.waitForSelector('.used-box li'); assert.equal(await page.locator('#used-first').count(), 0); assert.equal((await lines(page)).length, 1); assert.equal(await top(page), '£4.99'); assert.match(await page.innerText('.used-box'), /This stops your list, and not our count of steps\. That one has a switch of its own: What this site counts\./); await page.getByRole('button', { name: 'Stop writing it down' }).click(); assert.equal(await top(page), '£5.00'); assert.match(await page.innerText('.used-box'), /Switched off: pages and presses are not written down, and cost nothing\./); assert.doesNotMatch(await page.innerText('.used-box'), /false|This stops your list/)
+         const kept = await all(page); await go(page, '/learn/'); await page.waitForTimeout(500); assert.deepEqual(await all(page), kept); assert.equal(await page.locator('#used-first').count(), 0); await go(page, '/use/credit/'); await page.getByRole('button', { name: 'Write down what I do here' }).click(); await wait(page, 3); assert.equal((await all(page))[ON], 'yes'); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/website/assets/first-line.css b/website/assets/first-line.css
+index a70ccf01..3e3788a0 100644
+--- a/website/assets/first-line.css
++++ b/website/assets/first-line.css
+@@ -6,12 +6,9 @@
+ .first-line :focus-visible { outline: 3px solid var(--first-ink); outline-offset: -3px; }
+ body:has(.first-line) .fb-button { bottom: 100px; }          /* the feedback button, where it is switched on, goes above it */
+ @media (max-width: 760px) { .first-line { font-size: .9rem; padding: 9px 50px 9px 14px; text-align: start; } .first-line .link { right: 3px; top: 8px; } }
+-/* #1174. The longer cost notice has its own row above main on a phone.
+- * Keep the close button relative to this row, and the link's tap area inside it. */
+-@media screen and (max-width: 760px) {
+-    #used-first.first-line { position: relative; inset: auto; z-index: auto; min-height: 60px; overflow-wrap: anywhere; }
+-    #used-first.first-line a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; margin: 0; padding: 0; white-space: normal; }
+-}
++/* What things cost (usage/first.mjs) takes four lines on a phone, and lay over the main button of many pages. There it stands in the page, under the bar, and scrolls away with it (#1174) */
++@media (max-width: 760px) { #used-first { border-bottom: 1px solid var(--first-edge); border-top: 0; position: relative; } }
+ @media print { .first-line { display: none; } }
+ /* once something is in the box, its button has the lower edge of a small screen */
+-body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) .first-line { display: none; }
++body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) .first-line:not(#used-first) { display: none; }
++@media (min-width: 761px) { body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) #used-first { display: none; } }
+diff --git a/website/assets/usage/first.mjs b/website/assets/usage/first.mjs
+index 9a86c878..1f6f610a 100644
+--- a/website/assets/usage/first.mjs
++++ b/website/assets/usage/first.mjs
+@@ -1,20 +1,18 @@
+ /* first.mjs: one line at the first visit, that things cost a little here and that nobody has to pay (Issues__Send #82; cl-1.security.semgrep, 31 December 2026: "on by default" with one line and the switch).
+- * It precedes the page on phones (#1174). The persona line waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
++ * On a wide window it stands where the line of the persona stands (../first-line.css), which waits for it (../app/first-persona.mjs). On a phone it has a place of its own, under the bar, and lies over nothing (#1174). It goes with the cross, with the page of the number, and with a switch of the person. */
+ import { PRICE } from './units.mjs'
+ import { ON, said, agree } from './log.mjs'
+ export const GONE = 'send-used-first'
+ const pence = t => `${t / 10}p`, make = (tag, set, ...in_) => { const e = Object.assign(document.createElement(tag), set); e.append(...in_); return e }
+ let line = null
+ function hide() { line?.remove(); line = null; dispatchEvent(new Event(GONE)) }
++/** Under the bar. Whoever has scrolled already sees nothing move: the browser holds the page, and where it cannot, we do. */
++function place() { const y = scrollY; document.querySelector('nav.site').closest('header').after(line); if (y > 0 && !CSS.supports('overflow-anchor', 'auto') && getComputedStyle(line).position !== 'fixed') scrollBy({ top: line.offsetHeight, behavior: 'instant' }) }
+ export async function tell() {
+     if (line || !document.querySelector('nav.site')) return; const pt = document.documentElement.lang.startsWith('pt'), at = `${pt ? '/pt' : ''}/use/credit/`
+     if (location.pathname === at) return agree()          // that page says all of it
+     const x = make('button', { type: 'button', className: 'link', onclick: () => { agree(); hide() } }, '\u2715'); x.setAttribute('aria-label', 'Close')
+     line = make('p', { id: 'used-first', className: 'first-line' }, make('span', {}, `This browser keeps a list of what you do here, and what it costs: ${pence(PRICE.page)} a page, ${pence(PRICE.press)} a press. Only this browser has it. You start with £5.00, and nobody has to pay.`), ' ', make('a', { href: at }, 'See the list'), ' ', x); line.setAttribute('role', 'status')
+-    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok })))
+-    if (line && said() === null) {
+-        // The stylesheet handles rotation. Never put the notice inside the sticky header.
+-        document.body.insertBefore(line, document.querySelector('body > main'))
+-    } else hide()
++    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok }))); if (line && said() === null) place(); else hide()
+     addEventListener('storage', e => { if (e.key === ON && line) hide() })
+ }
+-- 
+2.43.0
+
+
+From 1cc61cad7441807ff3e4872b0c6b1eeb654c19f8 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 3/7] Two pictures for two different chats, beside the warning
+ (cg-2.send.conductor, Issues__Send 1192 af989cd3, #1164)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ website/assets/app/picture-file.js | 30 ++++++++++++++++++++++++++----
+ website/assets/app/send.js         |  9 +++++++++
+ website/lang/pt/send-box.json      |  2 ++
+ website/parts/send.html            |  2 +-
+ 4 files changed, 38 insertions(+), 5 deletions(-)
+
+diff --git a/website/assets/app/picture-file.js b/website/assets/app/picture-file.js
+index fed1d406..fa9dd628 100644
+--- a/website/assets/app/picture-file.js
++++ b/website/assets/app/picture-file.js
+@@ -89,9 +89,15 @@ export async function after({ box, file, how, made, look, again, called = { name
+         heading.textContent = n === 3 ? 'Done. Now it is their turn' : n === 1 ? made.key ? 'One thing left: give them the two pictures' : 'One thing left: give them the picture' : made.key ? 'Now send the key picture in another chat' : by === 'copy' ? 'Now paste it in your e-mail' : 'Now send it, as a file'
+         sentOne.classList.toggle('hidden', n === 3); turn.classList.toggle('hidden', n !== 3)
+     }), given = by => { if (steps.now === 1) steps.to(by === 'share' && !made.key ? 3 : 2, by) }
+-    const sentOne = sentIt(() => { steps.to(3); heading.focus({ preventScroll: true }) }), turn = h('p', { id: 'their-turn', class: 'hidden' }, 'This page does not learn when they open it. Ask them, in the chat.')
++    const sentOne = sentIt(() => {
++        if (made.key && !(taken && keyTaken)) return
++        steps.to(3); heading.focus({ preventScroll: true })
++    }), turn = h('p', { id: 'their-turn', class: 'hidden' }, 'This page does not learn when they open it. Ask them, in the chat.')
+     /** The picture is with the person now: only then is the file more than on this page. For take.js, whose tool lets go of its film at that word. */
+-    const handed = () => { if (taken && keyTaken) document.dispatchEvent(new CustomEvent('send-given', { detail: file })) }
++    const handed = () => {
++        if (made.key) pairActions()
++        if (taken && keyTaken) document.dispatchEvent(new CustomEvent('send-given', { detail: file }))
++    }
+     let taken = false
+     async function give(by) {
+         try {
+@@ -115,8 +121,24 @@ export async function after({ box, file, how, made, look, again, called = { name
+         row(canCopy && button('Copy the picture', () => give('copy'), 'secondary', { id: 'give-copy' }), canShare && button('Share the picture', () => give('share'), 'secondary', { id: 'give-share' }))))
+     let keyTaken = !made.key; const keyUrl = made.key && URL.createObjectURL(made.key.file)
+     const keyBox = made.key ? h('figure', { class: 'pair-one', id: 'pair-key' }, h('img', { src: keyUrl, alt: made.key.alt ?? '', width: '600', height: '750' }), h('figcaption', {}, h('b', {}, '2. In another chat:'), ' the key picture. It survives a photo.'),
+-        row(button('Save the key picture', () => { saveAs(made.key.file, made.key.file.name, 'image/png'); keyTaken = true; handed(); status(did, '') }, 'secondary', { id: 'save-pair-key' }))) : ''
+-    const who = made.key ? h('p', { class: 'sg-warn', id: 'pair-who' }, h('strong', {}, '1. In one chat: this picture, as a document.'), ' 2. In another chat: the key picture below. Each alone opens nothing. Whoever has both can open the file, so never send them together.') : how.opens === 'open' ? h('p', { class: 'sg-warn', id: 'anyone' }, h('strong', {}, 'Anyone who has this picture can open the file, for ever.'), ' It cannot be ended or taken back. Give it only to the right person.') : whoLine(how, 'picture')
++        row(button('Save the key picture', () => {
++            saveAs(made.key.file, made.key.file.name, 'image/png')
++            keyTaken = true
++            handed(); status(did, '')
++            if (!taken) {
++                steps.to(1)
++                buttons.querySelector('#give-save').focus()
++            }
++        }, '', { id: 'save-pair-key' }))) : ''
++    function pairActions() {
++        const done = sentOne.querySelector('#i-sent-it')
++        done.disabled = !(taken && keyTaken)
++        done.classList.toggle('secondary', done.disabled)
++        keyBox.querySelector('#save-pair-key').classList.toggle('secondary', keyTaken)
++        buttons.querySelector('#give-save').classList.toggle('secondary', taken)
++    }
++    if (made.key) pairActions()
++    const who = made.key ? h('p', { class: 'sg-warn', id: 'pair-who' }, h('strong', {}, '1. In one chat: this picture, as a document.'), ' 2. In another chat: the key picture. Each alone opens nothing. Whoever has both can open the file, so never send them together.') : how.opens === 'open' ? h('p', { class: 'sg-warn', id: 'anyone' }, h('strong', {}, 'Anyone who has this picture can open the file, for ever.'), ' It cannot be ended or taken back. Give it only to the right person.') : whoLine(how, 'picture')
+     const chat = inChat(url, NAME), yours = fileBox(file, [['Where it is', 'In the picture, encrypted'], ['Size', bytesLabel(file.size)]], note)
+     if (made.key) { steps.fill(1, 'Save this picture, for one chat', shown, buttons, asFile, did, made.says?.node ?? '', others); steps.fill(2, 'Send the key picture in another chat', keyBox, sentOne) }
+     else { steps.fill(1, 'Save the picture', shown, buttons, asFile, did, made.says?.node ?? '', others); steps.fill(2, 'Send it as a file, not as a photo', chat.node, h('p', { id: 'as-document' }, 'Attach it with "Document" or "File", and not with "Photo".'), sentOne) }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 001fe0b8..5016f0f2 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -275,6 +275,15 @@ function draw() {
+     const everybody = who.opens() === 'person' && testAgent(who.now().person?.print)          // a test agent: its private key is public, so everybody can read it (Issues__Send #950)
+     const days = Number($(secret ? '#secret-days' : '#expires').value), ends = days ? `for ${days} day${days > 1 ? 's' : ''}` : 'with no end date'
+     $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? (days ? `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + days * 86400e3)}, when our pages stop opening it. Send it only where the right person alone will see it.` : 'Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.') : everybody ? `${everybody} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it ${ends}.` : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
++    if (pic && open && files.length && !busy && !/\bwho\b/.test(job.decided ?? '')) {
++        const pair = $('input[name=who][value=pair]')
++        if (!pair.disabled) $('#goes').append(' ', button('Two pictures, for two different chats', () => {
++            more.open = true
++            whoChosen = true
++            pair.click()
++            pair.focus()
++        }, 'secondary', { id: 'choose-pair' }))
++    }
+     if (noKey) $('#goes').replaceChildren(noKey, ' ', h('a', { href: '/settings/' }, 'Put it in Settings'))
+ }
+ $$('input[name=who]').forEach(r => r.addEventListener('change', e => { if (e.isTrusted || e.detail) whoChosen = true }))          // detail: photo-in.js
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index d0ec3c00..5beb304c 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -2,6 +2,7 @@
+  "(in a new tab: what you typed stays here), and test agents to try it with nothing real. Your contacts stay in this browser.": "(num separador novo: o que escreveste fica aqui), e agentes de teste para experimentares sem nada de verdadeiro. Os teus contactos ficam neste navegador.",
+  ", and test agents to try it with nothing real. Your contacts stay in this browser.": ", e agentes de teste para experimentares sem nada de verdadeiro. Os teus contactos ficam neste navegador.",
+  ". You can change it in": ". Podes mudá-lo nas",
++ "2. In another chat: the key picture. Each alone opens nothing. Whoever has both can open the file, so never send them together.": "2. Noutra conversa, envia a imagem da chave. Cada imagem por si só não abre nada. Quem tiver as duas consegue abrir o ficheiro, por isso nunca as envies juntas.",
+  "A file, several files or a folder.": "Um ficheiro, vários ficheiros ou uma pasta.",
+  "A public key that sgit made works here too. The owner cannot open it on this site yet, because their private key is in sgit.": "Uma chave pública feita pelo sgit também serve aqui. Quem é dono dela ainda não consegue abrir neste site, porque a chave privada está no sgit.",
+  "A vault opens for whoever has its link, so it cannot be for one person only yet.": "Um cofre abre a quem tiver o link, por isso ainda não pode ser para uma só pessoa.",
+@@ -41,6 +42,7 @@
+  "Not in the same chat as the picture.": "Não no mesmo chat que a imagem.",
+  "On the Send server, until it ends": "No servidor do Send, até à data de fim",
+  "Open source": "Código aberto",
++ "Only one person, who gave you their key": "Só uma pessoa, que te deu a sua chave",
+  "Or their key as text": "Ou a chave dessa pessoa em texto",
+  "Our agents": "Os nossos agentes",
+  "Paste": "Colar",
+diff --git a/website/parts/send.html b/website/parts/send.html
+index 56e5d6f2..f68587c2 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -72,7 +72,7 @@
+     <div class="tiles">
+       <label><input type="radio" name="who" value="open" checked><span><span>Whoever has the picture</span> <small>the simplest way. Phones often keep pictures from a chat in the gallery and its backup</small></span></label>
+       <label><input type="radio" name="who" value="pair"><span><span>Two pictures, for two different chats</span> <small>one with the file, one with its key. In one chat, two pictures protect no more than one</small></span></label>
+-      <label><input type="radio" name="who" value="person"><span>One person, with their key <small>nobody else can open it, not even you</small></span></label>
++      <label><input type="radio" name="who" value="person"><span>Only one person, who gave you their key <small>nobody else can open it, not even you</small></span></label>
+     </div>
+     <div id="who-open" class="hidden"></div>
+     <div id="for-whom" class="sg-warn hidden" role="alert" tabindex="-1"></div>
+-- 
+2.43.0
+
+
+From 461adc52349690566435bff8d6bd6f721c047b11 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 4/7] A card that is dragged into another program counts as
+ handed over (cg-2.send.conductor, Issues__Send 1196 aed217ef, #1165)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_make.mjs            | 28 ++++++++++++++++++++++++++++
+ website/assets/tools/cards.mjs |  9 +++++++++
+ 2 files changed, 37 insertions(+)
+
+diff --git a/tests/test_make.mjs b/tests/test_make.mjs
+index 1abb4a9b..9488e715 100644
+--- a/tests/test_make.mjs
++++ b/tests/test_make.mjs
+@@ -73,6 +73,34 @@ test('on a phone the line to send with the card is seen to its end, with the add
+         const r = await page.evaluate(() => { const l = document.getElementById('line'), b = document.getElementById('copy-line').getBoundingClientRect(); return { cut: l.scrollHeight - l.clientHeight, gap: b.top - l.getBoundingClientRect().bottom } }); assert.ok(r.cut <= 1 && r.gap >= 8, `${at} ${width}: ${JSON.stringify(r)}`); await v.context.close()
+     }
+ })
++test('a ready card dragged away counts only after an accepted drop (#1165)', async () => {
++    const { page, context } = await visitor()
++    try {
++        await go(page, '/')
++        await page.click('[data-make=card]')
++        await page.waitForSelector('#m-card #text', { timeout: WAIT })
++        await page.fill('#text', 'Made up for the drop test')
++        await page.waitForFunction(w => !document.getElementById('save').disabled && document.getElementById('says').textContent === w, READY, { timeout: WAIT })
++        const observed = await page.evaluate(() => {
++            const card = document.getElementById('card'), seen = []
++            document.addEventListener('send-job', e => seen.push(e.detail))
++            const drag = (type, effect) => {
++                const dataTransfer = new DataTransfer()
++                dataTransfer.dropEffect = effect
++                card.dispatchEvent(new DragEvent(type, { dataTransfer }))
++            }
++            drag('dragstart', 'none')
++            drag('dragend', 'none')
++            const cancelled = seen.length
++            drag('dragstart', 'none')
++            drag('dragend', 'copy')
++            drag('dragend', 'copy')
++            return { cancelled, seen }
++        })
++        assert.deepEqual(observed, { cancelled: 0, seen: [['make-a-card', 'hand-over']] })
++    } finally { await context.close() }
++})
++
+ test('for the count, a card says two steps by name and nothing else: the first letter that somebody types, and that it was taken along; an occasion, a colour and a copy that fails are none', async () => {
+     const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await page.addInitScript(() => { window.steps = []; document.addEventListener('send-job', e => steps.push(JSON.stringify(e.detail))) }); await go(page, '/'); await page.click('[data-make=card]'); const ready = () => page.waitForFunction(w => !document.getElementById('save').disabled && document.getElementById('says').textContent === w, READY, { timeout: WAIT }), steps = () => page.evaluate(() => window.steps)
+     await ready(); await page.locator('#events input').nth(1).check(); await ready(); await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('made up')) }); if (await page.isVisible('#copy')) { await page.click('#copy'); await page.waitForTimeout(300) } assert.deepEqual(await steps(), [])
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 4725cdd9..31b61f51 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -189,6 +189,15 @@ $('copy').addEventListener('click', async () => {
+ })
+ const share = async () => { try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over') } catch (e) { if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
+ $('share').addEventListener('click', share)
++// #1165. Remember only that the drag started on a finished card. Escape and
++// rejected drops end with "none". The destination and contents are never read.
++let draggingCard = false
++$('card').addEventListener('dragstart', e => { draggingCard = !!file && !e.defaultPrevented })
++$('card').addEventListener('dragend', e => {
++    const ready = draggingCard
++    draggingCard = false
++    if (ready && ['copy', 'move', 'link'].includes(e.dataTransfer?.dropEffect)) step('hand-over')
++})
+ $('card').addEventListener('click', () => { if (file && !$('share').hidden) share() })          // on a phone a press on the picture does what the button does
+ /** The card as the friend reads it, in a new tab: the encrypted message goes there as a note of the tab, as from /open/, and never in an address. */
+ $('try').addEventListener('click', () => {
+-- 
+2.43.0
+
+
+From 74d774c37464ce35c2cdbcf8c1e7b47b1a93ae32 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 5/7] On a small phone the things to make stand side by side;
+ the test of 1196 drags for real (cl-2.send.design, Issues__Send 1205
+ d4bea534, #1165)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_make.mjs              | 47 ++++++++++++++++++--------------
+ website/assets/home-examples.css | 12 ++++++++
+ website/lang/pt/send-box.json    |  2 +-
+ 3 files changed, 39 insertions(+), 22 deletions(-)
+
+diff --git a/tests/test_make.mjs b/tests/test_make.mjs
+index 9488e715..9c77a714 100644
+--- a/tests/test_make.mjs
++++ b/tests/test_make.mjs
+@@ -73,31 +73,22 @@ test('on a phone the line to send with the card is seen to its end, with the add
+         const r = await page.evaluate(() => { const l = document.getElementById('line'), b = document.getElementById('copy-line').getBoundingClientRect(); return { cut: l.scrollHeight - l.clientHeight, gap: b.top - l.getBoundingClientRect().bottom } }); assert.ok(r.cut <= 1 && r.gap >= 8, `${at} ${width}: ${JSON.stringify(r)}`); await v.context.close()
+     }
+ })
+-test('a ready card dragged away counts only after an accepted drop (#1165)', async () => {
++test('a ready card that is dragged away counts once, only when a place took it: a real drag, because a browser keeps "none" as the effect of a made-up one (#1165)', async () => {
+     const { page, context } = await visitor()
+     try {
+-        await go(page, '/')
+-        await page.click('[data-make=card]')
+-        await page.waitForSelector('#m-card #text', { timeout: WAIT })
+-        await page.fill('#text', 'Made up for the drop test')
++        await go(page, '/'); await page.click('[data-make=card]'); await page.waitForSelector('#m-card #text', { timeout: WAIT }); await page.fill('#text', 'Made up for the drop test')
+         await page.waitForFunction(w => !document.getElementById('save').disabled && document.getElementById('says').textContent === w, READY, { timeout: WAIT })
+-        const observed = await page.evaluate(() => {
+-            const card = document.getElementById('card'), seen = []
+-            document.addEventListener('send-job', e => seen.push(e.detail))
+-            const drag = (type, effect) => {
+-                const dataTransfer = new DataTransfer()
+-                dataTransfer.dropEffect = effect
+-                card.dispatchEvent(new DragEvent(type, { dataTransfer }))
+-            }
+-            drag('dragstart', 'none')
+-            drag('dragend', 'none')
+-            const cancelled = seen.length
+-            drag('dragstart', 'none')
+-            drag('dragend', 'copy')
+-            drag('dragend', 'copy')
+-            return { cancelled, seen }
++        await page.evaluate(() => {
++            window.jobs = []; window.ends = []; document.addEventListener('send-job', e => jobs.push(e.detail)); document.getElementById('card').addEventListener('dragend', e => ends.push(e.dataTransfer.dropEffect))
++            const place = Object.assign(document.createElement('div'), { id: 'a-place' }); Object.assign(place.style, { position: 'fixed', left: 0, top: 0, width: '120px', height: '120px', zIndex: 9999 }); document.body.append(place)
++            place.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = window.takes ? 'copy' : 'none' }); place.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation() })
+         })
+-        assert.deepEqual(observed, { cancelled: 0, seen: [['make-a-card', 'hand-over']] })
++        await page.locator('#card').scrollIntoViewIfNeeded()
++        for (const [takes, end, jobs] of [[false, 'none', []], [true, 'copy', [['make-a-card', 'hand-over']]]]) {
++            await page.evaluate(t => { window.takes = t; window.ends = [] }, takes); const b = await page.locator('#card').boundingBox(), x = b.x + b.width / 2, y = Math.max(b.y, 130) + 40
++            await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 30, y + 30, { steps: 4 }); await page.mouse.move(60, 60, { steps: 6 }); await page.mouse.up()
++            await page.waitForFunction(() => window.ends.length, null, { timeout: WAIT }); assert.deepEqual(await page.evaluate(() => [window.ends, window.jobs]), [[end], jobs])
++        }
+     } finally { await context.close() }
+ })
+ 
+@@ -106,3 +97,17 @@ test('for the count, a card says two steps by name and nothing else: the first l
+     await ready(); await page.locator('#events input').nth(1).check(); await ready(); await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('made up')) }); if (await page.isVisible('#copy')) { await page.click('#copy'); await page.waitForTimeout(300) } assert.deepEqual(await steps(), [])
+     await page.fill('#text', 'A made-up secret greeting'); assert.deepEqual(await steps(), ['["make-a-card","write"]']); await ready(); await M.saved(page, () => page.click('#save')); await page.waitForFunction(() => steps.length === 2, null, { timeout: WAIT }); assert.deepEqual(await steps(), ['["make-a-card","write"]', '["make-a-card","hand-over"]']); assert.deepEqual(v.faults, []); await v.context.close()
+ })
++
++test('on a small phone what one can make comes first, side by side, and "Choose a file" is on the first screen (#1165)', async () => {
++    for (const [at] of BOTH) for (const [width, height] of [[390, 664], [360, 640], [320, 640], [320, 568]]) {
++        const { page, context } = await visitor({ viewport: { width, height }, hasTouch: true })
++        try {
++            await go(page, at); await page.evaluate(() => document.fonts.ready)
++            const tiles = await page.locator('.m-tiles > li').evaluateAll(all => all.map(x => { const r = x.getBoundingClientRect(), b = x.querySelector('b'); return { top: r.top, bottom: r.bottom, cut: b.scrollWidth > b.clientWidth } })), file = await page.locator('#m-file').boundingBox()
++            const say = JSON.stringify({ at, width, height, tiles, file })
++            assert.equal(tiles.length, 3); assert.equal(new Set(tiles.map(t => t.top)).size, 1, say); assert.ok(!tiles.some(t => t.cut), say)
++            assert.ok(tiles[0].bottom <= file.y && file.y + file.height <= height, say)
++            assert.match(await page.locator('.m-tiles a').last().ariaSnapshot(), at === '/' ? /on another page of ours/ : /./)
++        } finally { await context.close() }
++    }
++})
+diff --git a/website/assets/home-examples.css b/website/assets/home-examples.css
+index 2583a606..1d678b92 100644
+--- a/website/assets/home-examples.css
++++ b/website/assets/home-examples.css
+@@ -52,6 +52,18 @@
+     .m-key .h-wrap { grid-template-columns: minmax(0, 1fr); padding-bottom: 28px; padding-top: 26px; }
+     .m-pic { order: -1; width: 130px; }
+ }
++/* #1165: on a small phone the three things to make stand side by side, so that "Choose a file" is on the first screen, also under the line about the costs. The order stays: make first. */
++@media (max-width: 480px) and (max-height: 700px), (max-width: 360px) {
++    .m-top { padding-top: 8px; }
++    .m-tiles { gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 10px; }
++    .m-have { gap: 6px; margin-top: 8px; padding: 8px 10px; }
++    .m-have h2 { font-size: 1.0625rem; }
++    .m-have p { font-size: .9375rem; line-height: 1.35; }
++    .m-tiles a { align-content: start; grid-template-columns: minmax(0, 1fr); grid-template-rows: 52px auto; min-height: 0; row-gap: 0; }
++    .m-tiles svg { grid-row: 1; height: 52px; min-height: 0; }
++    .m-tiles b { align-self: center; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; padding: 6px 2px; text-align: center; }
++    .m-tiles span { clip-path: inset(50%); height: 1px; overflow: hidden; padding: 0; position: absolute; width: 1px; }
++}
+ @media (pointer: coarse) { .m-touch { display: inline; } .m-have .h-wide { display: none; } }
+ .x-top, .x-what, .x-now, .x-key, .x-looks { --x-mint: #56e6ca; --x-mint-ink: #08202e; --x-line: #ffffff90; --x-veil: #ffffff1a; --x-dark: #0a1f33; --x-dark-soft: #0a192dbf; --x-dusk-1: #f8c977; --x-dusk-2: #e98a66; --x-ink: #231503; --x-glow: #134a5e; --x-shade: #000c; --x-white: #fff; --x-cream: #fff3dd; }
+ .x-top { background: radial-gradient(70% 90% at 72% 8%, var(--x-glow), transparent 70%), var(--sg-stage); }
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 5beb304c..874a9f8c 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -41,8 +41,8 @@
+  "Not copied: this browser did not let the page do it. The message is selected: copy it.": "Não foi copiada: este navegador não deixou a página fazê-lo. A mensagem está selecionada: copia-a.",
+  "Not in the same chat as the picture.": "Não no mesmo chat que a imagem.",
+  "On the Send server, until it ends": "No servidor do Send, até à data de fim",
+- "Open source": "Código aberto",
+  "Only one person, who gave you their key": "Só uma pessoa, que te deu a sua chave",
++ "Open source": "Código aberto",
+  "Or their key as text": "Ou a chave dessa pessoa em texto",
+  "Our agents": "Os nossos agentes",
+  "Paste": "Colar",
+-- 
+2.43.0
+
+
+From 1c70cfbdc805674fafe75cd03e3a4231727b9b00 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:17:48 +0000
+Subject: [PATCH 6/7] The catalogue of prices says what is live, and
+ llms-full.txt leaves out nine old designs (cl-2.send.billing, Issues__Send
+ 1199 73e5e194, #82)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_twins_pt.mjs         |  5 +++++
+ tools/sitekit.py                |  4 ++--
+ website/data/usage-units.json   | 36 +++++++++++++++++++--------------
+ website/data/usage-units.sha256 |  2 +-
+ 4 files changed, 29 insertions(+), 18 deletions(-)
+
+diff --git a/tests/test_twins_pt.mjs b/tests/test_twins_pt.mjs
+index 24033b6d..43bc339e 100644
+--- a/tests/test_twins_pt.mjs
++++ b/tests/test_twins_pt.mjs
+@@ -23,3 +23,8 @@ test('each page in Portuguese: its index.md, in Portuguese, from its own page; t
+     assert.match(readFileSync(path.join(PT, 'tools', 'index.md'), 'utf8'), /Ferramentas/)
+     assert.match(readFileSync(path.join(WWW, 'llms.txt'), 'utf8'), /\[The pages in pt\]\(\/pt\/llms\.txt\)/)
+ })
++
++test('the file with every page leaves the old designs of the home page out, for they say what was true when they were drawn; llms.txt says so, and still lists them (#82)', () => {
++    const read = f => readFileSync(path.join(WWW, f), 'utf8'), full = read('llms-full.txt'), list = read('llms.txt'); assert.match(list, /every page in one request, but for the old designs of the home page/); assert.ok(full.includes(read('use/credit/index.md').trim()))
++    for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 10]) { const one = read(`designs/${n}/index.md`).trim(); assert.ok(one.length > 200 && !full.includes(one), `design ${n}`); assert.ok(list.includes(`/designs/${n}/index.md`)) }
++})
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index 75d731a3..db44b5b1 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -912,7 +912,7 @@ class Site:
+             (out / page['out']).write_text(versions.rewrite(self.chrome(page, body, headings), rid, previews), encoding='utf-8')
+             twin = (f'> {self.copied()}\n\n' if self.copied() else '') + self.twin_text(page, body)
+             (out / page['twin']).write_text(twin, encoding='utf-8')
+-            if page['url'] not in self.SILENT: full.append(twin)
++            if page['url'] not in self.SILENT and not page['url'].startswith('/designs/'): full.append(twin)          # the old designs of the home page say what was true when they were drawn, as "Opening is free" (#82)
+         for page in self.pages:
+             f = out / page['out']; text = f.read_text(encoding='utf-8')
+             if self.MODULES in text: f.write_text(text.replace(self.MODULES, modules.links(text, lambda a: (out / a).read_text(encoding='utf-8'))), encoding='utf-8')
+@@ -969,7 +969,7 @@ class Site:
+         c, v = self.cfg, self.version
+         lines = [f"# {c['name']}", '', f"> {c['description']}", '', f"Site version: {v['version']} ({v['date']}). {c['llms_intro']}", '',
+                  'Every HTML page has a markdown twin at the same path with the extension swapped; links inside the markdown point at pages. '
+-                 'If your tooling cannot follow links, fetch /llms-full.txt: every page in one request.', '', '## Pages', '']
++                 'If your tooling cannot follow links, fetch /llms-full.txt: every page in one request, but for the old designs of the home page.', '', '## Pages', '']
+         for p in self.pages:
+             if p['url'] in self.SILENT: continue
+             lines.append(f"- [{p['title']}]({'/' + p['twin']}): {p['description']}")
+diff --git a/website/data/usage-units.json b/website/data/usage-units.json
+index be5987b5..d4acdd5f 100644
+--- a/website/data/usage-units.json
++++ b/website/data/usage-units.json
+@@ -1,6 +1,6 @@
+ {
+  "schema": "billing.units/1",
+- "version": "0.1.4",
++ "version": "0.1.5",
+  "site": "send.sgit.ai",
+  "currency": "GBP",
+  "prices_in": "tenths of a penny",
+@@ -44,13 +44,13 @@
+      "count": "file.sent"
+     }
+    ],
+-   "on": false,
+-   "state": "proposed",
++   "on": true,
++   "state": "live",
+    "area": "send",
+    "value": "Somebody has my file, and nobody else could read it on the way",
+    "page": "/send/",
+    "today": 50,
+-   "price_by": "Dinis Cruz, 31 December 2026, 13:47:28Z, event 347b2dd2-6637-4dd8-be70-81f56fde2fd5: \"Keep it at 5p\"",
++   "price_by": "Dinis Cruz, 31 December 2026, 13:47:28Z, event 347b2dd2-6637-4dd8-be70-81f56fde2fd5: \"Keep it at 5p\". The split into steps was proposed by cl-1.send.billing",
+    "proof": {
+     "what": "The picture or the link was copied, shared or saved",
+     "sure": "left-here"
+@@ -88,12 +88,13 @@
+      "count": "secret.made"
+     }
+    ],
+-   "on": false,
+-   "state": "proposed",
++   "on": true,
++   "state": "live",
+    "area": "send",
+    "value": "A password went to somebody, and does not stay readable in a chat",
+    "page": "/send/",
+    "today": 20,
++   "price_by": "Dinis Cruz, 30 December 2026, 09:49 UTC, yes to the counter as built with 2p, as cl-1.send.conductor writes on Issues__Send 82. The split into steps was proposed by cl-1.send.billing",
+    "proof": {
+     "what": "The picture was copied, shared, saved or dragged",
+     "sure": "left-here"
+@@ -122,13 +123,13 @@
+      "id": "make-a-card.write",
+      "name": "Write on it",
+      "price": 5,
+-     "count": "no: a closed page"
++     "count": "make-a-card.write"
+     },
+     {
+      "id": "make-a-card.hand-over",
+      "name": "Hand it over: copy, share or save",
+      "price": 5,
+-     "count": "no: a closed page, and nothing counts its end yet"
++     "count": "make-a-card.hand-over"
+     }
+    ],
+    "on": false,
+@@ -142,9 +143,10 @@
+     "sure": "left-here"
+    },
+    "count": {
+-    "begun": "no: a closed page",
+-    "finished": "no: a closed page, and nothing counts its end yet"
+-   }
++    "begun": "make-a-card.write",
++    "finished": "make-a-card.hand-over"
++   },
++   "count_note": "Counted for a card that is made on the home page, since v0.2.79. The page for cards among the tools is closed, and counts neither"
+   },
+   {
+    "id": "write-to-each-other",
+@@ -321,8 +323,10 @@
+    "name": "A page opened, or opened again",
+    "price": 10,
+    "count": "page view",
+-   "on": false,
+-   "state": "proposed",
++   "on": true,
++   "state": "live",
++   "today": 10,
++   "price_by": "Dinis Cruz, 31 December 2026, 17:24:33Z, event c12abd8e-97c7-8b38-98e5-4db24ac46df8: \"Yes to the three\"",
+    "note": "Each time. Not when it is a step of a job"
+   },
+   {
+@@ -330,8 +334,10 @@
+    "name": "A press",
+    "price": 1,
+    "count": "no: a step says more than a press",
+-   "on": false,
+-   "state": "proposed",
++   "on": true,
++   "state": "live",
++   "today": 1,
++   "price_by": "Dinis Cruz, 31 December 2026, 17:24:33Z, event c12abd8e-97c7-8b38-98e5-4db24ac46df8: \"Yes to the three\"",
+    "note": "Not when it is a step of a job"
+   },
+   {
+diff --git a/website/data/usage-units.sha256 b/website/data/usage-units.sha256
+index 270e6991..779fd8de 100644
+--- a/website/data/usage-units.sha256
++++ b/website/data/usage-units.sha256
+@@ -1 +1 @@
+-534af349197f00224dcd557456776945c81739b02a7d391c4369a9d9ed195783
++9872683b088fa1435245caf7847ed393b5173c8a0dc252ca5c6d0dc85a1b4ed7
+-- 
+2.43.0
+
+
+From 5281cf781be7ade4d982a9de3d5302798231c1b3 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:18:01 +0000
+Subject: [PATCH 7/7] Tests: the button for two pictures (#1164), and Choose a
+ file at 320 x 640 with the line about costs (#1165)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_file_picture_page.mjs | 12 ++++++++++++
+ tests/test_usage.mjs             | 15 +++++++++++++++
+ 2 files changed, 27 insertions(+)
+
+diff --git a/tests/test_file_picture_page.mjs b/tests/test_file_picture_page.mjs
+index 36dbde82..6e00a62e 100644
+--- a/tests/test_file_picture_page.mjs
++++ b/tests/test_file_picture_page.mjs
+@@ -164,6 +164,18 @@ describe('sizes, Cancel and looks', () => {
+         assert.equal(await page.inputValue('input[name=who]:checked'), 'open'); assert.match(await goes(), says)
+         await page.evaluate(() => { document.querySelector('#more').open = true }); await page.check('input[name=who][value=pair]'); assert.equal(await goes(), 'It is encrypted here, in this browser. Then you send the picture yourself.', 'it says who sends it (#749)'); assert.ok(await page.isVisible('#goes')); assert.deepEqual(w.faults, []); await w.context.close()
+     })
++    test('beside the warning, one press chooses two pictures for two different chats, with the mouse and with the keyboard, in both languages; it goes when they are chosen, and comes back with one picture (#1164)', async () => {
++        for (const [lang, width, press] of [['', 390, 'click'], ['', 1280, 'key'], ['/pt', 320, 'click']]) {
++            const w = await visitor({ viewport: { width, height: 844 } }), { page } = w, at = `${lang || 'en'} ${width}`, chosen = () => page.inputValue('input[name=who]:checked'), button = page.locator('#choose-pair')
++            await page.goto(origin + lang + '/'); await page.waitForSelector('#file', { state: 'attached', timeout: WAIT }); await page.setInputFiles('#file', { name: 'made-up.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]')
++            await button.waitFor({ timeout: WAIT }); assert.equal(await chosen(), 'open', at); assert.equal(await button.count(), 1, at); if (!lang) assert.equal(await button.innerText(), 'Two pictures, for two different chats'); else await page.waitForFunction(() => !/Two pictures/.test(document.querySelector('#choose-pair').innerText), null, { timeout: WAIT })
++            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll: ' + at)
++            if (press === 'key') { await button.focus(); await page.keyboard.press('Enter') } else await button.click()
++            assert.equal(await chosen(), 'pair', at); assert.equal(await button.count(), 0, at); assert.equal(await page.evaluate(() => document.activeElement.value), 'pair', 'the focus is on what was chosen, and in sight'); assert.ok(await page.isVisible('input[name=who][value=pair]'), at)
++            await page.check('input[name=who][value=open]'); await button.waitFor({ timeout: WAIT }); await button.click(); await page.click('#go'); await page.waitForSelector('#pair-key img', { state: 'attached', timeout: WAIT }); assert.equal(await page.locator('#save-pair-key').count(), 1, 'two pictures were made: ' + at)
++            assert.deepEqual(w.faults, []); await w.context.close()
++        }
++    })
+     for (const [lang, two, turn] of [['', /Now send the key picture in another chat/, /Now it is their turn/], ['/pt', /imagem da chave/, /vez/]]) test(`on a phone${lang && ', in Portuguese'}: sharing the first of two pictures leads to the second, a cancelled share stays, and one picture alone is done (#881)`, async () => {
+         const w = await visitor({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } }), { page } = w; await w.context.addInitScript(() => { navigator.canShare = () => true; navigator.share = async () => { if (window.stop1) throw new DOMException('x', 'AbortError') } })
+         const make = async who => { await page.goto(origin + lang + '/send/'); await page.waitForSelector('#file', { state: 'attached', timeout: WAIT }); await page.setInputFiles('#file', { name: 'made-up.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]')
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index a17d2c5c..0b541969 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -166,6 +166,21 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+         const { PAGES, PRICE } = await code(), units = JSON.parse(await readFile(path.join(WWW, '../website/data/usage-units.json'), 'utf8')), of = u => units.around.find(x => x.id === u).price; assert.deepEqual(PRICE, { page: of('page'), press: of('press') }); assert.ok(Object.keys(PAGES).length > 60); assert.ok(!('/use/credit/thanks/' in PAGES))
+         for (const [p, kind] of Object.entries(PAGES)) if (/^\/(secret|open|keys|login|contacts)\//.test(p)) assert.equal(kind, 'private', p); const kinds = JSON.parse(await readFile(path.join(WWW, '../website/data/page-kinds.json'), 'utf8')).pages; for (const [p, x] of Object.entries(kinds)) if (x.closed && PAGES[`/${p}/`] !== undefined) assert.notEqual(PAGES[`/${p}/`], '', `${p} is closed`)
+     })
++    test('Choose a file is visible before dismissing the first cost notice (#1165)', async () => {
++        for (const at of ['/', '/pt/']) {
++            const { page, context } = await person({ viewport: { width: 320, height: 640 }, hasTouch: true })
++            try {
++                await go(page, at)
++                await page.locator('#used-first').waitFor({ timeout: WAIT })
++                await page.evaluate(() => document.fonts.ready)
++                const b = await page.locator('#m-file').boundingBox()
++                assert.ok(b && b.y >= 0 && b.y + b.height <= 640, at + JSON.stringify(b))
++                assert.equal(await page.evaluate(() => scrollY), 0)
++                await page.locator('#m-file').click({ trial: true, timeout: WAIT })
++                assert.equal(await page.evaluate(() => scrollY), 0)
++            } finally { await context.close() }
++        }
++    })
+     test('the page at 1280, 390 and 320, light and dark, English and Portuguese: no sideways scroll, axe', async () => {
+         for (const lang of ['', '/pt']) for (const [width, colorScheme] of [[1280, 'light'], [390, 'dark'], [320, 'light']]) {
+             const v = await visitor({ viewport: { width, height: 800 }, colorScheme }), { page } = v; await go(page, `${lang}/use/credit/?try=usage`); const d = await today(page); await page.evaluate(([on, pre, d]) => { localStorage.setItem(on, 'yes'); localStorage.setItem(pre + d, JSON.stringify([['page', '/', 10], ['press', '/', 1], ['press', '/', 1], ['secret', '/', 20], ['page', 'private', 10], ['page', '/use-cases/write-to-each-other/', 10]].map(([u, p, c]) => ({ t: 9, u, p, c })).concat([{ t: 9, j: 'send-a-file', s: ['open', 'choose', 'way', 'encrypt', 'hand-over'], e: 'done', c: 50 }, { t: 9, j: 'send-a-file', s: ['open'], e: 'failed', c: 0 }]))) }, [ON, PRE, d]); await page.reload(); await page.waitForSelector('.used-box li'); await wait(page, 9); await page.evaluate(() => document.querySelectorAll('.used-box details').forEach(d => { d.open = true }))
+-- 
+2.43.0
+
