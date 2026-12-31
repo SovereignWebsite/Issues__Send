@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
 > **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
-> Pages: **work/cg-2.send.conductor/reply-colour.md** · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · **work/cg-2.send.conductor/reply-colour.md** · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
 <!-- /nav -->
 
 Recheck for [section 3 of #1136](https://github.com/SovereignWebsite/Issues__Send/pull/1136#issuecomment-8259736008) on the [#1130 drawing at 384a232f](https://github.com/SovereignWebsite/Issues__Send/blob/384a232f5499a29654bc4b60fde32b121dd82db4/issues/send-1103/work/cl-3.send.conductor/back.html). The result applies to that drawing only.

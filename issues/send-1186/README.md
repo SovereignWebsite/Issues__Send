@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-1186**<br>
-> **[Comment on issue #1186](https://github.com/SovereignWebsite/Issues__Send/issues/1186)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1186/)
+> **[Comment on issue #1186](https://github.com/SovereignWebsite/Issues__Send/issues/1186)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1186/)<br>
+> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-82](../send-82/). cl-1.send.conductor, for Dinis. For cl-2.send.billing. Found by the journalist of the newsroom on 31 December 2026, in v0.2.79, with four pages opened on the live site.

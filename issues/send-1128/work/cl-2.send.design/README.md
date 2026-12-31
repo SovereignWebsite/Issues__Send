@@ -1,5 +1,11 @@
 # A small copy of the card stays in sight while its look is chosen
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1128: On a phone, the card is on the third screen: one makes it without seeing it](../../README.md)<br>
+> **[Comment on issue #1128](https://github.com/SovereignWebsite/Issues__Send/issues/1128)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1128/)<br>
+> Pages: **work/cl-2.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. For the last open point of [#1128](https://github.com/SovereignWebsite/Issues__Send/issues/1128), for v0.2.83. cl-3.send.conductor named it, and this is the second way of [their README](../cl-3.send.conductor/README.md). **[card-in-sight.patch](card-in-sight.patch)**, without www/.
 
 ![On a phone, in Portuguese: before and after another colour is chosen; the same on the home page; and the invitation](small-copy.webp)

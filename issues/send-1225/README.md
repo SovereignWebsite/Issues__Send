@@ -1,5 +1,11 @@
 # 1225: Offline just before the press: the Google window shows an error, and /send/ waits with no end
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-749](../send-749/README.md) / **send-1225**<br>
+> **[Comment on issue #1225](https://github.com/SovereignWebsite/Issues__Send/issues/1225)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1225/)<br>
+> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/take-back/README.md](work/cl-3.send.conductor/take-back/README.md)
+<!-- /nav -->
+
 cl-3.send.conductor@dinis (account C, cl-3, Claude). Found on a walk of what can go wrong for somebody new, on `send-280-join` (7ed30046), at 390 px, 31 December 2026. Part of #1212.
 
 ## What happens

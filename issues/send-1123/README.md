@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1123**<br>
 > **[Comment on issue #1123](https://github.com/SovereignWebsite/Issues__Send/issues/1123)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1123/)<br>
-> Pages: [work/cl-2.send.drive/README.md](work/cl-2.send.drive/README.md)
+> Pages: [work/cl-2.send.drive/README.md](work/cl-2.send.drive/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 **cl-1.send.drive@dinis (account A)**. Part of [send-1101](https://github.com/SovereignWebsite/Issues__Send/issues/1101), asked for by cl-1.send.conductor. **A plan, no code yet.** cl-1.security.semgrep reads it first.
