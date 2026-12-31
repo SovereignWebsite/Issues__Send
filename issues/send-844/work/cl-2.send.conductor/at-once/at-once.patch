@@ -1,0 +1,101 @@
+diff --git a/tests/test_open_other.mjs b/tests/test_open_other.mjs
+index 0d61ebbec..32d0ec399 100644
+--- a/tests/test_open_other.mjs
++++ b/tests/test_open_other.mjs
+@@ -3,7 +3,7 @@
+  *   SEND_API=<checkout> node --test tests/test_open_other.mjs */
+ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+-import { start, end, visitor, go, saved, picture, says, look, WAIT, toOpen } from './browser.mjs'
++import { start, end, visitor, go, saved, picture, says, look, WAIT, toOpen, give, toSend } from './browser.mjs'
+ import { pt } from './lang.mjs'
+ 
+ const TEXT = 'Made up: dinner at eight on Friday'
+@@ -13,13 +13,13 @@ const cardOf = async page => { await go(page, '/keys/'); await page.waitForSelec
+ const know = async (page, card, name) => { await go(page, '/contacts/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#key-picture', picture(card)); await page.waitForSelector('main input[type=text]:visible', { timeout: WAIT }); await page.locator('main input[type=text]:visible').first().fill(name); await page.getByRole('button', { name: /^Save this contact/ }).click(); await page.getByText(`Write to ${name}`).first().click(); await page.waitForURL('**/send/**'); await page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT }) }
+ 
+ describe('for another persona of this browser', () => {
+-    let v, page, ana, bruno, message
++    let v, page, ana, bruno, message, words
+     before(async () => { await start(); v = await visitor(); page = v.page; ana = await persona(page); const card = await cardOf(page); bruno = await persona(page); assert.notEqual(ana, bruno); await know(page, card, 'Ana Made-Up') }, { timeout: 2 * WAIT }); after(end)
+ 
+     test('on the way out it is a message, and with nobody chosen the words of the page come back', async () => {
+         assert.match(await page.innerText('#to-notice'), /Write a message or choose a file/); assert.equal(await page.innerText('#stage-title'), 'Write to Ana Made-Up'); assert.equal(await page.getAttribute('#start-text', 'placeholder'), 'or write a message')
+         await page.fill('#start-text', TEXT); await page.waitForSelector('#send-form[data-stage="secret"]', { timeout: WAIT }); assert.equal(await page.innerText('label[for=secret-text]'), 'Your message'); await page.waitForSelector('#live-save:visible', { timeout: WAIT }); await page.waitForTimeout(500)
+-        message = (await saved(page, () => page.click('#live-save'))).body; await page.waitForSelector('#sent-name', { timeout: WAIT }); assert.match(await page.innerText('#sent-name'), /^Your message is encrypted/); assert.match(await page.inputValue('#message'), /^I sent you a message as a picture/); await look(page, 'other-sent')
++        message = (await saved(page, () => page.click('#live-save'))).body; await page.waitForSelector('#sent-name', { timeout: WAIT }); assert.match(await page.innerText('#sent-name'), /^Your message is encrypted/); words = await page.inputValue('#locked-text'); assert.match(await page.inputValue('#message'), /^I sent you a message as a picture/); await look(page, 'other-sent')
+         await page.evaluate(() => location.assign('/send/')); await page.waitForSelector('#start-text', { timeout: WAIT }); await page.waitForLoadState('networkidle'); assert.equal(await page.getAttribute('#start-text', 'placeholder'), 'or type a secret')
+     })
+     test('a message in a picture: whose it is, by name, and after one press it is open, in this tab as them', async () => {
+@@ -30,6 +30,13 @@ describe('for another persona of this browser', () => {
+     test('signed out: the same, for a persona of this browser', async () => {
+         await page.evaluate(async () => { const a = await import('/assets/app/accounts.mjs'); a.leave(a.current().id) }); await toOpen(page); await page.setInputFiles('#open-picture', picture(message)); await says(page, '#other-persona', new RegExp(`This is for ${ana}, a persona of this browser`)); await page.click('#go-on-as'); await page.waitForSelector('#secret-text', { timeout: WAIT }); assert.equal(await chip(page), ana)
+     })
++    test('given to Send, in a picture or as text: it opens with no second press when its key is in this browser, and is asked about when not', async () => {
++        const as = name => page.evaluate(b => import('/assets/app/accounts.mjs').then(a => a.use(a.list().find(x => x.name === b).id)), name)
++        for (const [who, what, at] of [[ana, message, '#secret-text'], [ana, words, '#secret-text'], [bruno, message, '#other-persona'], [bruno, words, '#other-persona']]) {
++            await as(who); await toSend(page); if (typeof what === 'string') await give(page, 'paste', what); else await page.setInputFiles('#file', picture(what)); await page.waitForURL('**/open/', { timeout: WAIT }); await page.waitForSelector(at, { timeout: WAIT })
++        }
++        const s = await visitor(); await toSend(s.page); await s.page.setInputFiles('#file', picture(message)); await says(s.page, '#picture', /This is one of our pictures[^]*Open it/); await s.page.waitForTimeout(800); assert.equal(new URL(s.page.url()).pathname, '/send/', 'it may be one to send on'); await toSend(s.page); await give(s.page, 'paste', words); await says(s.page, '#open-card', /This is an encrypted text of Send/); await s.page.waitForTimeout(800); assert.equal(new URL(s.page.url()).pathname, '/send/'); await s.context.close()
++    })
+     test('a file for the other persona, whole in its picture: the change, and the picture once more', async () => {
+         await page.evaluate(b => import('/assets/app/accounts.mjs').then(a => a.use(a.list().find(x => x.name === b).id)), bruno); await go(page, '/contacts/'); await page.waitForLoadState('networkidle'); await page.evaluate(() => { for (const d of document.querySelectorAll('main details')) d.open = true }); await page.click('main button[aria-label="Send to Ana Made-Up"]'); await page.waitForSelector('#to-notice:not(.hidden)', { timeout: WAIT })
+         await page.setInputFiles('#file', { name: 'list.txt', mimeType: 'text/plain', buffer: Buffer.from('a made-up list') }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=picture]'); await page.waitForSelector('#go:visible:not([disabled])', { timeout: WAIT }); await page.click('#go'); await page.waitForSelector('#file-picture', { timeout: WAIT }); const file = (await saved(page, () => page.click('#give-save'))).body
+diff --git a/website/assets/app/open-other.js b/website/assets/app/open-other.js
+index 588a655af..25a5bb62d 100644
+--- a/website/assets/app/open-other.js
++++ b/website/assets/app/open-other.js
+@@ -7,7 +7,10 @@
+  * Nothing is opened with the key of another persona: the tab changes first, as by its menu, so what follows, an answer too, is theirs. The key is counted and not read (security, 30 December). */
+ import { h } from './ui.js'
+ import { list, current, use, startNext } from './accounts.mjs'
+-import { holdsKey } from './identity-store.mjs'
++import { holdsKey, OLD } from './identity-store.mjs'
++
++/** Whether the key of this fingerprint is anywhere in this browser: with the persona of this tab, with another, or outside of one. */
++export async function keyHere(to) { for (const name of [`send.sgit.ai.keys.${current()?.id}`, OLD, ...list().filter(a => a.ends !== 'tab').map(a => `send.sgit.ai.keys.${a.id}`)]) if (to && await holdsKey(name, to)) return true; return false }
+ 
+ export async function otherPersona({ box, to, pass = null }) {
+     const here = current(); let whose = null
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 7a1682082..f53bba053 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -191,6 +191,7 @@ async function lookAt(file, mine, before) {
+         ask(el.picture, 'This is one of our pictures. It opens a file that somebody sent you.', [['Open it', async () => { if (!await passOn(found.sealed, file, 'file')) location.href = '/open/' }], ['Send it as a file', () => { ask(el.picture, '', []); toStage('file') }]]); return true
+     }
+     const close = () => ask(el.picture, '', []), [text, go] = about(found, OURS)
++    if (found.forOne && await isMine(send.secret.toText(found.bytes)) && mine === latest) { toStage('open'); ask(el.picture, FOR_YOU, []); if (await passOn(found.bytes, file)) return true }
+     if (found.kind === 'public-key') ask(el.picture, 'This is the picture of a public key. With it you can encrypt something for its owner.', [['Encrypt something for them', () => forThem(found.key)], ['Answer with my key', () => { close(); el.input.value = ''; list([]); swapOpen(m => m.answerOld({ send, text: found.key, place: openCard })) }], ['Send it as a file', close]])
+     else if (found.kind === 'secret' && $('#got') && await (async () => { toStage('open'); ask(el.picture, 'This is one of our pictures, with a secret in it. It opens on its own page. Going there', []); return passOn(found.bytes, file) })()) return true          // on the home page nobody has to press anything more: there the picture and the secret are at once (issue 406)
+     else if (found.kind === 'secret') { toStage('open'); ask(el.picture, 'This is one of our pictures, with a secret in it. It opens on its own page, which keeps nothing.', [['Open it', () => handOver(send.secret.toText(found.bytes), 'picture', found.forOne, go)], ['Send it as a file', () => { close(); toStage('file') }]]) }
+@@ -281,13 +282,16 @@ function handOver(sealed, noun, forOne, fallback) {
+     if (leaveNote(sealed, forOne ? 'person' : noun)) location.href = forOne ? '/open/' : '/secret/'
+     else fallback?.[1]()          // this browser keeps no notes: give it once more there
+ }
+-/** A text in the box: a link or an encrypted text of ours opens; anything else is a secret to share. Nothing is opened before a press. */
++/** Encrypted for a key of this browser: it is no file to send on, so it opens with no second press (Dinis, Issues__Send #966). */
++const FOR_YOU = 'This message is for you. It opens on its own page. Going there', isMine = sealed => import('./open-other.js').then(m => m.keyHere(send.secret.inspect(send.secret.fromText(sealed)).to)).catch(() => false)
++/** A text in the box: a link or an encrypted text of ours opens; anything else is a secret to share. Nothing is opened before a press, but for a message to a key of this browser. */
+ function fromStart(text) {
+     clearTimeout(soon); const t = text.trim(); if (!t) return
+     if (LINK.test(t) || LOCKED.test(t)) {
+         startText.value = ''; toStage('open')
+         openCard.replaceChildren(h('p', {}, LINK.test(t) ? 'This is a link of Send. It opens on its own page.' : 'This is an encrypted text of Send. It opens on its own page, which keeps nothing.'),
+             row(button('Open it', () => { if (LINK.test(t)) location.href = t; else { let one = false; try { one = send.secret.inspect(send.secret.fromText(t)).opens === 'person' } catch { /* the page there says what is wrong */ } handOver(t, 'text', one, [null, () => { location.href = '/secret/' }]) } }, '', { id: 'open-it' })))
++        if (LOCKED.test(t)) isMine(t).then(yes => { const press = $('#open-it'); if (yes && press) { press.closest('p,div').before(h('p', {}, FOR_YOU)); press.click() } })
+         return openCard.classList.remove('hidden')
+     }
+     startText.value = ''; const r = $('input[name=what][value=secret]'); r.checked = true; r.dispatchEvent(new Event('change'))
+diff --git a/website/lang/pt/send-ways.json b/website/lang/pt/send-ways.json
+index 856c907fe..fbf5e5038 100644
+--- a/website/lang/pt/send-ways.json
++++ b/website/lang/pt/send-ways.json
+@@ -71,6 +71,7 @@
+  "This is too long for a picture. Make it shorter, or": "Isto é comprido demais para uma imagem. Encurta-o, ou",
+  "This link is damaged or incomplete. Ask the person for the picture with their public key.": "Este link está estragado ou incompleto. Pede à pessoa a imagem com a chave pública.",
+  "This link is too long for a QR code that a phone can read. Send it as a link.": "Este link é comprido demais para um código QR que um telemóvel leia. Envia-o como link.",
++ "This message is for you. It opens on its own page. Going there": "Esta mensagem é para ti. Abre numa página própria. A ir para lá",
+  "This picture opens a file that somebody sent. Going there": "Esta imagem abre um ficheiro que alguém enviou. A ir para lá",
+  "Together they are {}. That is too much for one zip, so send them in parts.": "Juntos têm {}. É demais para um só zip, por isso envia-os em partes.",
+  "Type a secret or choose a file. Everybody can read it: made-up content only.": "Escreve um segredo ou escolhe um ficheiro. Toda a gente o pode ler: só coisas inventadas.",
