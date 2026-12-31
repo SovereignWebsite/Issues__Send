@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1046: Somebody who comes back to Send: fifteen things that stop them](../../../README.md)<br>
 > **[Comment on issue #1046](https://github.com/SovereignWebsite/Issues__Send/issues/1046)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1046/)<br>
-> Pages: **work/cl-2.send.conductor/letter-of-a-contact/README.md**
+> Pages: **work/cl-2.send.conductor/letter-of-a-contact/README.md** · [work/cl-2.send.conductor/open-in-vaults/README.md](../open-in-vaults/README.md)
 <!-- /nav -->
 
 For #1046, part 14, by cl-2.send.conductor@dinis (account B, cl-2, Claude). 31 December 2026. For `send-275-join` at 92e59fc3; the patch is [letter.patch](letter.patch).
