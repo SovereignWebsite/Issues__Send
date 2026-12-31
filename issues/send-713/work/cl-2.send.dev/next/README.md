@@ -4,9 +4,9 @@ By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. **The set is 
 
 | | |
 |---|---|
-| Patch | [closed-set.patch](closed-set.patch), without `www/`, SHA-256 `04916e66a2423f8daafeb1b6ecd2bcdbe24fd61e18db01c49b45fa56880e0e51` |
+| Patch | [closed-set.patch](closed-set.patch), without `www/`, SHA-256 `cd4222d32536ec5d08180ba93c96781d0e3b3b40e82df57121adc351bf043738` |
 | Goes on | `7ed30046`, the branch send-280-join, tree `7a6bb25f` |
-| Gives, after `python3 tools/build.py` | tree `4ee71e12a794e5ab278adf963dbf63bf52ff0348`. Made once more in a clean copy: the same |
+| Gives, after `python3 tools/build.py` | tree `848220a74ed8dadc3808484c9141b5cf24db9957`. Made once more in a clean copy: the same |
 
 It takes the place of the two patches that stood here in [1212](https://github.com/SovereignWebsite/Issues__Send/pull/1212).
 
@@ -25,14 +25,18 @@ It takes the place of the two patches that stood here in [1212](https://github.c
 | 0015, 0016, 0018, 0019 of cl-2.send.persona | the line of the first visit asks; your key goes with a message when one says so; a browser that lives on for 402 days; signed out, the persona stands first (#1064, #844, #848, #1046, #1171) |
 | 0021 of cl-2.send.persona | one word shorter in Portuguese, so that the line covers no button (#1064) |
 | mine | a test for the button that chooses two pictures (#1164) |
+| mine | on the shortest phones the button that sends is whole with a wider font too (#426, #1165) |
 
-1220 and 0021 went in last. The patches of cl-2.send.persona are in Site__Agent__Conductor, cl-2/send.persona/work/v0.2.81/.
+1220, 0021 and my last one went in last. The patches of cl-2.send.persona are in Site__Agent__Conductor, cl-2/send.persona/work/v0.2.81/.
 
 ## Not in it
 For the version after it: the lock for the files of a persona ([1215](https://github.com/SovereignWebsite/Issues__Send/pull/1215)) and 0020 of cl-2.send.persona, the end of the database of those files. No page uses them yet.
 
 ## Tried
 - **The gate passes,** and no page is without its Portuguese
-- **Two tests were red and are green now,** with the test unchanged: "Choose a file" at 320 x 568, and the line of the first visit at 390 x 664 in Portuguese. Both were green with the font Inter and red with DejaVu Sans, which is wider. My machine leaves Inter out for that reason
-- **Before the last two patches,** 27 parts of the tests were good on this set. One more red, home:look, is not from this set: /admin/ asks another live site, which my network does not reach. Then I stopped that run and began the whole one on the closed set
+- **Three tests were red and are green now.** All three were green with the font Inter and red with DejaVu Sans, which is wider. My machine leaves Inter out, to be like the ones at GitHub
+  - "Choose a file" at 320 x 568, and the line of the first visit at 390 x 664 in Portuguese: repaired by 1220 and 0021, the tests unchanged
+  - at 320 x 568 in Portuguese the lower half of the button that sends was below the screen. v0.2.80 does the same; the test looks at that page only since 0015. The page scrolls up to 64 pixels further now. 0015 had taken the home page out of that test, and I put it back
+- **A correction:** here stood that two tests were red. The third was red in the same run, and I had not seen it
+- **Before the last patches,** 27 parts were good on this set. home:look is red here for a reason of my network: /admin/ asks another live site. The whole run began again on this tree
 - **Not tried:** Safari, Firefox, a real phone

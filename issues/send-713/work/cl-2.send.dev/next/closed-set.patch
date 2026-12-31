@@ -648,7 +648,7 @@ index 00000000..0be54a95
 +    })
 +})
 diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
-index c6a0e593..f7669369 100644
+index c6a0e593..a359eb55 100644
 --- a/tests/test_first_persona.mjs
 +++ b/tests/test_first_persona.mjs
 @@ -6,6 +6,7 @@
@@ -754,7 +754,7 @@ index c6a0e593..f7669369 100644
      })
      test('on a small phone the line at the lower edge never lies over the button that sends (cl-1.send.qa, 31 December 2026)', async () => {
 -        for (const [width, height] of [[320, 568], [360, 640]]) for (const at of ['/', '/send/']) {
-+        for (const [width, height] of [[320, 568], [360, 640]]) for (const at of ['/send/', '/pt/send/']) {
++        for (const [width, height] of [[320, 568], [360, 640]]) for (const at of ['/', '/send/', '/pt/send/']) {
              const v = await visitor({ userAgent: 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', viewport: { width, height }, isMobile: true, hasTouch: true }), { page } = v; await v.context.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* none */ } })          // as a person has it: a driven browser gets no line
              await go(page, at); if (at !== '/') await page.waitForSelector('.first-line', { timeout: WAIT });          /* the home page shows the key itself, and has no such line */ await page.waitForSelector('#paste-button:not(.waits)', { state: 'attached', timeout: WAIT }); await page.setInputFiles('#file', { name: 'plan.txt', mimeType: 'text/plain', buffer: Buffer.from('made up') }); await page.waitForSelector('#send-form:not([data-looking]) #go', { timeout: WAIT }); await page.waitForTimeout(1200)
              const hit = await page.evaluate(() => { const g = document.querySelector('#go').getBoundingClientRect(); return [.1, .5, .9].map(y => document.elementFromPoint(g.left + g.width / 2, g.top + g.height * y)?.closest('#go, .first-line')?.id ?? 'nothing') }); assert.deepEqual(hit, ['go', 'go', 'go'], `${width} x ${height}, ${at}`); await v.context.close()
@@ -2260,7 +2260,7 @@ index 00000000..933b2268
 +export const codeOf = e => typeof e?.code === 'string' && /^E[A-Z]+$/.test(e.code) ? e.code : e?.name === 'AbortError' ? 'EABORT' : e?.name === 'QuotaExceededError' ? 'EROOM' : 'ECANNOT'
 +export const faultOf = e => e instanceof PlaceFault ? e : new PlaceFault(codeOf(e), typeof e?.words === 'string' ? e.words : '', e?.after > 0 ? { after: e.after } : {})
 diff --git a/website/assets/app/send.js b/website/assets/app/send.js
-index 001fe0b8..54158ded 100644
+index 001fe0b8..c3a95ea7 100644
 --- a/website/assets/app/send.js
 +++ b/website/assets/app/send.js
 @@ -9,7 +9,7 @@
@@ -2272,6 +2272,19 @@ index 001fe0b8..54158ded 100644
  import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, fileGone, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
  import { tooLarge, writeAll } from './size.js'
  import { wire, orStop } from './wire.js'
+@@ -144,10 +144,10 @@ async function showLook() {
+ const saySeveral = text => { several.className = 'several sg-note'; several.setAttribute('role', 'status'); several.replaceChildren(h('p', {}, text)) }
+ /** A Google Drive that is connected is the way that is chosen first, also where our server could take the file (Dinis Cruz, 30 Dec 2026, #936 point 4). */
+ function fileStage() { handCode(); if (stageNow() !== 'file') { const r = $('input[name=what][value=file]'); if (!r.checked) r.checked = true; const connected = FIRST_WAY === 'google' && google.canSend() && google.signedIn(); if (connected || !cfg.token && !freeKey(cfg)) $(`input[name=where][value=${google.canSend() ? FIRST_WAY : 'picture'}]`).checked = true; byDefault(); toStage('file'); draw(); seen = false } }
+-/** On a short screen the box comes to the top, once, when the look of the file is there and its styles with it, so that the ways and the main button are seen together (issue 426). Never again after that: somebody may read. */
++/** On a short screen the box comes to the top, once, when the look of the file is there and its styles with it, so that the ways and the main button are seen together (issue 426). On the shortest phones with a wide font both do not fit by a few lines: then the upper edge of the box, up to 64 pixels, goes under the bar, and the button is whole. Never again after that: somebody may read. */
+ let seen = true, brought = false          // brought: the page brought it into view, and nobody has touched anything since. Then what the small picture moves, when it comes later, is made up for
+ for (const what of ['wheel', 'touchmove', 'pointerdown', 'keydown']) addEventListener(what, () => { brought = false }, { passive: true, capture: true })
+-function inView() { if (seen || el.form.dataset.looking) return; seen = brought = true; requestAnimationFrame(() => requestAnimationFrame(() => { const under = el.go.getBoundingClientRect().bottom + 12 - innerHeight, room = el.form.getBoundingClientRect().top - (document.querySelector('.sg-header')?.offsetHeight ?? 0) - 12; if (under > 0 && room > 0) scrollBy({ top: Math.min(under, room), behavior: 'instant' }) })) }
++function inView() { if (seen || el.form.dataset.looking) return; seen = brought = true; requestAnimationFrame(() => requestAnimationFrame(() => { const under = el.go.getBoundingClientRect().bottom + 12 - innerHeight, room = el.form.getBoundingClientRect().top - (document.querySelector('.sg-header')?.offsetHeight ?? 0) - 12; if (under > 0 && room > 0) scrollBy({ top: Math.min(under, room + 64), behavior: 'instant' }) })) }
+ 
+ const OURS = 'This is one of our pictures, with a secret in it. Did somebody send it to you? Then give it once more to the page that opens it: this page does not pass it on.'
+ let latest = 0             // a slow look at an earlier picture says nothing once something else was chosen
 @@ -204,7 +204,7 @@ async function lookAt(file, mine, before) {
  }
  
