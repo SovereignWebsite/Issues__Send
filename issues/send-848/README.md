@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-654](../send-654/README.md) / **send-848**<br>
-> **[Comment on issue #848](https://github.com/SovereignWebsite/Issues__Send/issues/848)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-848/)
+> **[Comment on issue #848](https://github.com/SovereignWebsite/Issues__Send/issues/848)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-848/)<br>
+> Pages: [work/cl-2.send.conductor/lives-on/README.md](work/cl-2.send.conductor/lives-on/README.md)
 <!-- /nav -->
 
 > **First, for [#1045](https://github.com/SovereignWebsite/Issues__Send/issues/1045) (review a workflow on the site, 31 Dec 2026):** part 4, what goes along with a message, now with the step of the workflow and the state of the page; then the second view, "see what became of it". The rest after.

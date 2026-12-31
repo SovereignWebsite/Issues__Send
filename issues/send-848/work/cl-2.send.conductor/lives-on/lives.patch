@@ -1,0 +1,213 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index cd41d8bed2..ba87171e18 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -34,6 +34,7 @@
+   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
+   {"file": "later", "part": "all", "seconds": 5, "about": "the date of the tests, some days later: node tests/run.mjs --later 30 (Issues__Send #535)"},
+   {"file": "lives_drive", "part": "all", "seconds": 60, "about": "a persona in Google Drive, on two browsers, over ten days: its key, what is added, forgotten and added again (Issues__Send #848)"},
++  {"file": "lives_on", "part": "all", "seconds": 90, "about": "one browser, day after day: another key, two tabs, files that end, a full storage; what was kept yesterday is there today (Issues__Send #848)"},
+   {"file": "open_other", "part": "all", "seconds": 24, "about": "a message for another persona of the same browser, and a message is called one (Issues__Send #844)"},
+   {"file": "along", "part": "all", "seconds": 60, "about": "\"Your key goes with it\" for a contact with a key card, and the answer to somebody whose card came with a message (Issues__Send #844)"},
+   {"file": "lean", "part": "all", "seconds": 5, "about": "the code that travels is the code of the repository without its comments (Issues__Send #845)"},
+diff --git a/tests/test_lives_on.mjs b/tests/test_lives_on.mjs
+new file mode 100644
+index 0000000000..fd9ca700bc
+--- /dev/null
++++ b/tests/test_lives_on.mjs
+@@ -0,0 +1,66 @@
++/* test_lives_on.mjs: a browser that lives on (Issues__Send #848). Every other test begins with a new browser, one key and one day. Here it is the same browser from day to day: another key comes in, the keys
++ * change their order, files end, the storage is full. What was kept yesterday has to be there today: in Messages, What you sent, Contacts and Keys. The date moves in the pages, and nothing else is changed.
++ *   SEND_API=<checkout> node --test tests/test_lives_on.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import path from 'node:path'
++import * as M from './browser.mjs'
++import { readBy } from './reader.mjs'
++import { pt } from './lang.mjs'
++const { go, WAIT, says, saved, picture, look, visitor } = M
++
++const T = await import(path.join(M.ROOT, 'tools/feedback.mjs')), U = await import(path.join(M.ROOT, 'website/assets/feedback/setup.mjs')), LANE = 'https://dev.send.sgraph.ai/api/vault/append/write/lryfuxhaazw6', RSA = { name: 'RSA-OAEP', modulusLength: 4096, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }
++const spki = async key => Buffer.from(await crypto.subtle.exportKey('spki', key)), pem = async key => `-----BEGIN PUBLIC KEY-----\n${(await spki(key)).toString('base64').match(/.{1,64}/g).join('\n')}\n-----END PUBLIC KEY-----\n`, fp = async key => 'sha256:' + Buffer.from(await crypto.subtle.digest('SHA-256', await spki(key))).subarray(0, 8).toString('hex')
++const store = (page, list, field) => page.evaluate(async ([list, field]) => { await (await import('/assets/app/api.js')).loadApi(); return (await (await import('/assets/app/keystore.js'))[list].list()).map(x => x[field]).sort() }, [list, field]), keysOf = page => store(page, 'myKeys', 'fingerprint'), peopleOf = page => store(page, 'contacts', 'name')
++/** The browser of somebody who has come back `days` later: every page is closed, and a new one is opened on that day. */
++async function come(v, days) { for (const p of v.context.pages()) await p.close(); await v.context.addInitScript(ms => { const D = globalThis.__D ??= Date, now = D.now; if (globalThis.__days === undefined) { globalThis.__days = ms; globalThis.Date = class extends D { constructor(...a) { super(...a.length ? a : [now.call(D) + globalThis.__days]) } static now() { return now.call(D) + globalThis.__days } } } else globalThis.__days = ms }, days * 86400e3); return v.context.newPage() }
++const file = (name, words = 'made up') => ({ name, mimeType: 'text/plain', buffer: Buffer.from(words) })
++async function sendFile(page, name) { await M.toSend(page); await page.setInputFiles('#file', file(name)); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.check('input[name=via][value=transfer]'); await page.waitForSelector('#go:not([disabled])', { timeout: WAIT }); await page.click('#go'); await page.waitForSelector('#sent-note', { state: 'attached', timeout: WAIT }) }
++/** Until localStorage takes not one letter more. */
++const fill = page => page.evaluate(() => { let n = 0; for (let k = 1 << 20; k >= 1; k >>= 1) for (;;) try { localStorage.setItem(`made-up.${n}`, 'x'.repeat(k)); n++ } catch { break } }), empty = page => page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('made-up.')) localStorage.removeItem(k) })
++
++describe('one browser, day after day', () => {
++    let v, page, friend, card, posted = 0; const wrote = [], files = [], keys = []
++    const write = async (page, words) => { await go(page, '/feedback/'); await page.waitForSelector('#fb-text', { timeout: WAIT }); await page.fill('#fb-text', words); await page.click('#fb-send'); await page.waitForFunction(w => [...document.querySelectorAll('.fb-message')].some(m => m.textContent.includes(w) && (m.matches('[data-state=server]') || m.querySelector('[data-state=server]'))), words, { timeout: WAIT }); wrote.push(words) }
++    /** Everything of the days before, on the four pages where a person looks for it. */
++    async function allThere(page, day) {
++        await go(page, '/feedback/'); await page.waitForSelector('#fb-text', { timeout: WAIT }); await page.waitForFunction(n => document.querySelectorAll('.fb-message').length >= n, wrote.length, { timeout: 20000 }).catch(() => {}); const log = await page.innerText('#feedback'); for (const w of wrote) assert.ok(log.includes(w), `${day}: Messages has lost "${w}"`)
++        await go(page, '/sent/'); await page.waitForSelector('#sent', { timeout: WAIT }); await page.waitForLoadState('networkidle'); const list = await page.innerText('main'); for (const f of files) assert.ok(list.includes(f), `${day}: What you sent has lost ${f}`)
++        assert.deepEqual(await peopleOf(page), ['Ben of the choir'], `${day}: Contacts`); await go(page, '/contacts/'); await says(page, 'main', /Ben of the choir/); const now = await keysOf(page); for (const k of keys) assert.ok(now.includes(k), `${day}: Keys has lost ${k}`)
++    }
++    before(async () => {
++        await M.start(); const reader = await crypto.subtle.generateKey(RSA, true, ['encrypt', 'decrypt']), sign = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), bundle = { label: 'Made-up Reader', encrypt: await pem(reader.publicKey), sign: await pem(sign.publicKey), fingerprint: await fp(reader.publicKey), signing_fingerprint: await fp(sign.publicKey) }
++        const setup = await T.drawSetup(U.text({ endpoint: 'https://dev.send.sgraph.ai', vault: 'lryfuxhaazw6', token: 'made-up-append-token-0123456789abcdef', bundle }), M.WWW)
++        friend = await visitor(); await go(friend.page, '/login/?new'); await friend.page.waitForSelector('#start', { timeout: WAIT }); await friend.page.click('#start'); await friend.page.waitForSelector('#mine', { timeout: WAIT }); await go(friend.page, '/keys/'); await friend.page.waitForSelector('#my-key', { timeout: WAIT }); card = (await saved(friend.page, () => friend.page.getByRole('button', { name: 'Save the picture' }).first().click())).body
++        v = await visitor({ token: true }); page = v.page; await readBy(v.context, bundle); await v.context.route(LANE, r => { posted++; return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' }) })
++        await go(page, '/login/'); await page.waitForSelector('#welcome-back', { timeout: WAIT }); await page.click('#bring-in'); await says(page, '#progress', /Brought in/)
++        await go(page, '/secret/'); await page.locator('input[type=file]').first().setInputFiles({ name: 'setup.png', mimeType: 'image/png', buffer: setup }); await page.click('#to-feedback', { timeout: WAIT }); await page.waitForURL('**/feedback/', { timeout: WAIT }); await page.click('#fb-yes', { timeout: WAIT }); await page.waitForSelector('#fb-text', { timeout: WAIT })
++    }, { timeout: 4 * WAIT }); after(M.end)
++
++    test('the first day: a message, a file, a contact and a key', async () => {
++        await write(page, 'The first made-up words'); await sendFile(page, 'plan-one.txt'); files.push('plan-one.txt')
++        await go(page, '/contacts/'); await page.waitForLoadState('networkidle'); await page.setInputFiles('#key-picture', picture(card)); await page.waitForSelector('main input[type=text]:visible', { timeout: WAIT }); await page.locator('main input[type=text]:visible').first().fill('Ben of the choir'); await page.getByRole('button', { name: /^Save this contact/ }).click(); await page.getByText('Write to Ben of the choir').first().waitFor({ timeout: WAIT })
++        keys.push(...await keysOf(page)); assert.equal(keys.length, 1); await allThere(page, 'the same day')
++    })
++    test('the next day another key comes in from its backup, and stands before the first one: nothing of yesterday is lost, and what is written now is there the day after', async () => {
++        page = await come(v, 1); await allThere(page, 'day 1'); const { words, backup, print } = await M.backupOf(); await go(page, '/keys/'); await page.waitForSelector('#my-key', { timeout: WAIT }); await page.evaluate(() => { for (const d of document.querySelectorAll('main details')) d.open = true })
++        await page.locator('#backup-file').first().setInputFiles({ name: 'backup.txt', mimeType: 'text/plain', buffer: backup }); await page.fill('#backup-phrase', words); await page.click('.ask button[type=submit]'); for (let i = 0; i < 100 && !(await keysOf(page)).includes(print); i++) await page.waitForTimeout(100); keys.push(print); assert.deepEqual(await keysOf(page).then(l => l.length), 2)
++        await allThere(page, 'day 1, with another key'); await write(page, 'The second made-up words'); await sendFile(page, 'plan-two.txt'); files.push('plan-two.txt'); page = await come(v, 2); await allThere(page, 'day 2')
++    })
++    test('two tabs on the same day: what each of them writes is there, in both and the day after', async () => {
++        const other = await v.context.newPage(); await go(other, '/feedback/'); await other.waitForSelector('#fb-text', { timeout: WAIT }); await write(page, 'The third, in one tab'); await other.fill('#fb-text', 'The fourth, in the other'); await other.click('#fb-send'); await other.waitForFunction(() => [...document.querySelectorAll('.fb-message')].some(m => m.textContent.includes('The fourth, in the other') && (m.matches('[data-state=server]') || m.querySelector('[data-state=server]'))), null, { timeout: WAIT }); wrote.push('The fourth, in the other')
++        page = await come(v, 3); await allThere(page, 'day 3')
++    })
++    test('after eight days a file has ended, and the list says so; the file, the messages and the people are still in their lists', async () => {
++        page = await come(v, 9); await allThere(page, 'day 9'); await go(page, '/sent/'); await page.waitForLoadState('networkidle'); assert.doesNotMatch(await page.innerText('main'), /It should work until/, 'both files have ended: seven days'); await look(page, 'lives-ended')
++    })
++    test('after forty days and after four hundred: nothing has gone by itself', async () => { for (const d of [40, 400]) { page = await come(v, d); await allThere(page, `day ${d}`) } })
++    test('a full browser: a file that is sent has its picture, the page says that it is in no list, and what was kept before is not touched', async () => {
++        page = await come(v, 401); await go(page, '/sent/'); await fill(page); await sendFile(page, 'plan-full.txt'); await says(page, '#no-room', /no room left for what Send keeps/); assert.ok(await page.isVisible('#no-room')); assert.doesNotMatch(await page.innerText('main'), /setItem|quota/i); assert.match(await page.innerText('#sent-note'), /It is in no list here/); assert.doesNotMatch(await page.innerText('#result'), /list of what you sent/)
++        await page.waitForSelector('#key-picture, #secret-picture, #result canvas, #result img', { timeout: WAIT }); const save = page.getByRole('button', { name: 'Save the picture' }).first(); await save.waitFor({ timeout: WAIT }); const got = await saved(page, () => save.click()); await look(page, 'lives-full')
++        const o = await visitor(); await go(o.page, '/open/'); await o.page.waitForLoadState('networkidle'); await o.page.setInputFiles('#open-picture', picture(got.body)); await says(o.page, 'main', /plan-full\.txt/); await o.context.close()
++        await go(page, '/feedback/'); await page.waitForSelector('#fb-text', { timeout: WAIT }); await page.fill('#fb-text', 'Words with no room'); await page.click('#fb-send'); await says(page, '#no-room', /no room left/); await allThere(page, 'full'); assert.ok(!(await page.innerText('main')).includes('plan-full.txt'))
++        await go(page, '/pt/sent/'); await empty(page); await allThere(page, 'with room again'); await write(page, 'The fifth, with room again'); await sendFile(page, 'plan-three.txt'); files.push('plan-three.txt'); assert.equal(await page.locator('#no-room').count(), 0); page = await come(v, 402); await allThere(page, 'day 402'); assert.ok(posted >= 5)
++    })
++    test('what the page says then is there in Portuguese too', async () => { await go(page, '/pt/send/'); await page.waitForLoadState('networkidle'); await page.evaluate(() => import('/assets/app/no-room.js').then(m => m.tell())); await says(page, '#no-room', new RegExp(pt('This browser has no room left for what Send keeps.').replace(/[.?]/g, '\\$&'))); assert.deepEqual([...v.faults, ...friend.faults].filter(f => !/quota/i.test(f)), []) })
++})
+diff --git a/website/assets/app/api.js b/website/assets/app/api.js
+index b4a2518ca8..7816557997 100644
+--- a/website/assets/app/api.js
++++ b/website/assets/app/api.js
+@@ -14,7 +14,17 @@ export const DEFAULT_ENDPOINT = ENDPOINTS[0].endpoint
+ 
+ let loading = null, account          // #507: accounts.mjs only for an account; undefined until loadApi()
+ const pointed = () => { try { return sessionStorage['send.sgit.ai.acct.tab'] || sessionStorage['send.sgit.ai.acct.chosen'] || (!sessionStorage['send.sgit.ai.acct.out'] && localStorage['send.sgit.ai.acct.here']) } catch {} }          // the identity of this tab (#605), as accounts.mjs current()
+-export const ringOf = send => new send.Keyring(accountNow() ? { storage: account.storage } : {})
++/** The storage of the ring. When this browser has no room left, what was to be written stays in the memory of this page, so that a file that was just sent still gets its picture; no-room.js says so (#848).
++ *  Once another tab writes the same list, that one is the true one again. */
++let held = null
++const noRoom = e => e?.name === 'QuotaExceededError' || e?.name === 'NS_ERROR_DOM_QUOTA_REACHED'
++const roomy = base => ({
++    getItem(k) { const now = base.getItem(k); return held?.k === k && held.was === now ? held.v : now },
++    setItem(k, v) { try { base.setItem(k, v); held = null } catch (e) { if (!noRoom(e)) throw e; held = { k, v, was: base.getItem(k) }; import('./no-room.js').then(m => m.tell()).catch(() => {}) } },
++})
++/** Is the list of this page only in its memory now? */
++export const onlyHere = () => !!held
++export const ringOf = send => { let own = null; try { own = accountNow() ? account.storage : localStorage } catch (e) { if (account === undefined) throw e }; return new send.Keyring(own ? { storage: roomy(own) } : {}) }
+ export const accountNow = () => { if (account === undefined && pointed()) throw Error('first loadApi()'); return account }
+ /** Once for the page, however many ask: nobody gets the API before the identity of this tab is known. After a fault the next one tries again. */
+ export const loadApi = () => loading ??= load().catch(e => { loading = null; throw e })
+diff --git a/website/assets/app/hand-over.js b/website/assets/app/hand-over.js
+index ed7a3e4d9f..351c111959 100644
+--- a/website/assets/app/hand-over.js
++++ b/website/assets/app/hand-over.js
+@@ -16,7 +16,7 @@ import { lockKey } from './lock.js'
+ import { whoLine } from './who.js'
+ import { testAgent } from './people.js'
+ import { demoFile } from './as-agent.js'
+-import { openUrl } from './api.js'
++import { openUrl, onlyHere } from './api.js'
+ import { googleLink } from './google.js'
+ import { styled } from './send-look.js'
+ import { giveSteps, inChat, theirPage, sentIt, fileBox } from './after-steps.js'
+@@ -193,7 +193,7 @@ export async function handOver({ send, cfg, who, whoBox, file, look, how, box, s
+     const handWays = h('fieldset', { class: 'cards', id: 'hand-ways' }, h('legend', {}, 'How do you give it to them?'), wayOf('one', 'One picture', 'it opens the file'), wayOf('two', 'A link and a picture', 'in two chats: only both together open it'))
+     const yours = fileBox(file, [['Where it is', drive ? 'Your Google Drive, encrypted' : 'The server, encrypted'], ['Size', bytesLabel(file.size)]],
+         drive && h('p', { class: 'muted', id: 'in-drive' }, h('img', { class: 'g-drive', src: '/assets/google/drive.png', alt: '', width: '20', height: '20' }), ' ', h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(address.slice(2))}/view`, target: '_blank', rel: 'noopener noreferrer' }, 'See the encrypted file in my Google Drive'), '. Google cannot show what is in it: it opens on our page, with the picture.'),
+-        h('p', { class: 'muted', id: 'sent-note' }, note, ' It is in ', h('a', { href: '/sent/' }, 'the list of what you sent'), ', on this device.'),
++        h('p', { class: 'muted', id: 'sent-note' }, note, ' ', ...onlyHere() ? ['It is in no list here: this browser has no room left.'] : ['It is in ', h('a', { href: '/sent/' }, 'the list of what you sent'), ', on this device.']),
+         h('details', { class: 'take-back' }, h('summary', {}, 'Take it back, now or later'), back))
+     box.replaceChildren(h('div', { class: 'sent-top' }, look || '', h('div', {}, heading, h('p', { id: 'sent-name' }, h('strong', {}, called.name), ' ', h('span', {}, called.one ? drive ? 'is encrypted, and in your Google Drive.' : 'is encrypted, and on the server.' : drive ? 'are encrypted, and in your Google Drive.' : 'are encrypted, and on the server.'), ' ', intro))),
+             before, steps.node, again, sides,
+diff --git a/website/assets/app/no-room.js b/website/assets/app/no-room.js
+new file mode 100644
+index 0000000000..340c9bc098
+--- /dev/null
++++ b/website/assets/app/no-room.js
+@@ -0,0 +1,10 @@
++/* no-room.js: this browser has no room left for what Send keeps (Issues__Send #848). It loads only when something could not be written. Said once on a page, at its top, and what was made is still on the page:
++ * before this, a file was sent, the browser refused the line for "What you sent", and the page showed an error in place of the picture that opens the file. */
++import { h } from './ui.js'
++
++export function tell() {
++    if (document.querySelector('#no-room')) return
++    const at = document.querySelector('#feedback') ?? document.querySelector('main'); if (!at) return
++    at.prepend(h('div', { id: 'no-room', class: 'sg-danger', role: 'alert' }, h('p', {}, h('strong', {}, 'This browser has no room left for what Send keeps.'), ' What you make on this page now works, but it is in no list here once you close the page. Save it first.'),
++        h('p', {}, 'To make room, forget what you do not need any more in ', h('a', { href: '/sent/', target: '_blank', rel: 'noopener' }, 'What you sent'), '.')))
++}
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index cee262d645..24fa642917 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -9,7 +9,7 @@
+  *   data-way="picture"             the way that is chosen first for a file, on a page that says "no account" (#888)
+  *   data-decided="what who to"     which of these choices this job has made: site.css hides them
+  * One picture is looked at beside that, in this browser: it may hold a secret for this person, see picture.js. */
+-import { loadApi, settings, openUrl, canBeKey, keyWorks, freeKey, accountNow } from './api.js'
++import { loadApi, settings, openUrl, canBeKey, keyWorks, freeKey, accountNow, onlyHere } from './api.js'
+ import { $, $$, h, bytesLabel, copyButton, button, row, status, failed, noAnswer, helpLink, fileDrop, entriesIn, qrOf, askFirst, saveAs, forFriend } from './ui.js'
+ import { tooLarge, writeAll } from './size.js'
+ import { wire, orStop } from './wire.js'
+@@ -687,7 +687,7 @@ async function sendTransfer(file, how, view) {
+     // The keyring is plain text. For a locked key it holds what was handed over, and never the bare key: hand-over.js changes it when the person chooses another way.
+     const label = how => file.name + lockedHow(how), entry = cfg.ring.add({ kind: send.KEYRING_KINDS.TRANSFER, label: label(how), value: `${id}/${locked.keyPart ?? ""}`, transferId: id, link: send.link.transferLink({ openUrl: openUrl(), transferId: id }), deleteSecret, endpoint: cfg.endpoint, size: file.size, ends: expiresAt, most: Number($('#downloads').value) })
+     return { address: id, place: 'send', until: untilLine(expiresAt || null).replace(/^Our page opens it/, 'It works'), note: days ? `It works for ${days} day${days > 1 ? 's' : ''}.` : 'It has no end date.', locked, entry, label,
+-        back: h('p', { class: 'muted' }, 'It is in ', h('a', { href: '/sent/' }, 'your list'), free ? ' on this device. To stop it before it ends, you need an access key of your own.' : ' on this device. You can stop it there.') }
++        back: onlyHere() ? h('p', { class: 'muted' }, 'It is not in your list, so it cannot be stopped later from here. It ends by itself.') : h('p', { class: 'muted' }, 'It is in ', h('a', { href: '/sent/' }, 'your list'), free ? ' on this device. To stop it before it ends, you need an access key of your own.' : ' on this device. You can stop it there.') }
+ }
+ 
+ async function sendVault(picked, view) {
+diff --git a/website/assets/feedback/page.mjs b/website/assets/feedback/page.mjs
+index dbdca3fcf4..002b7938ba 100644
+--- a/website/assets/feedback/page.mjs
++++ b/website/assets/feedback/page.mjs
+@@ -143,7 +143,7 @@ async function memory(account) {
+     /** What is kept from now on is closed with a key that stays: never with one for one exchange, which is deleted after its day, and the history with it. */
+     if (!key || key.until) key = (await myKeys.list()).find(k => !k.until) ?? await firstKey(send); const { publicKey } = await send.keys.readPublicKey(key.publicText)
+     /** One after another, so that a slow write never takes the place of a newer one. Once the history is under its own name, the old name is taken away. */
+-    const save = change => { Object.assign(has, change); has.sent = has.sent.slice(0, MOST_SENT); const text = JSON.stringify(has); return last = last.then(async () => { try { account.storage.setItem(KEPT, send.secret.toText(await send.secret.seal({ text, endsAt: null, opens: 'person', to: publicKey }))); if (get(OLD) && !keepOld) account.storage.removeItem(OLD); for (const at of freed.splice(0)) account.storage.removeItem(at) } catch (e) { console.warn('not kept', e.code ?? e.name) } }) }
++    const save = change => { Object.assign(has, change); has.sent = has.sent.slice(0, MOST_SENT); const text = JSON.stringify(has); return last = last.then(async () => { try { account.storage.setItem(KEPT, send.secret.toText(await send.secret.seal({ text, endsAt: null, opens: 'person', to: publicKey }))); if (get(OLD) && !keepOld) account.storage.removeItem(OLD); for (const at of freed.splice(0)) account.storage.removeItem(at) } catch (e) { console.warn('not kept', e.code ?? e.name); if (e.name === 'QuotaExceededError') import('../app/no-room.js').then(m => m.tell()).catch(() => {}) } }) }
+     /** Messages can be open in two tabs: what the other one wrote is taken over, or a draft here would put an old list back over it. The draft here stays.
+      *  What a tab of before writes under the old name is joined in, never put in the place of this list, and kept under the new name at once. */
+     addEventListener('storage', async e => {
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index 6671433df2..d7a3d5970b 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -42,6 +42,8 @@
+  "I cannot open a letter": "Não consigo abrir uma carta",
+  "Ideas": "Ideias",
+  "In your own site": "No teu próprio site",
++ "It is in no list here: this browser has no room left.": "Não está em nenhuma lista daqui: este navegador já não tem espaço.",
++ "It is not in your list, so it cannot be stopped later from here. It ends by itself.": "Não está na tua lista, por isso não o podes parar mais tarde a partir daqui. Termina sozinho.",
+  "Keys": "Chaves",
+  "Language": "Língua",
+  "Light, teal": "Claro, verde-azulado",
+@@ -88,9 +90,11 @@
+  "Theme": "Tema",
+  "These words are too long to go with the files.": "Estas palavras são longas demais para irem com os ficheiros.",
+  "They can open it too.": "Também conseguem abri-lo.",
++ "This browser has no room left for what Send keeps.": "Este navegador já não tem espaço para o que o Send guarda.",
+  "This page as markdown": "Esta página em markdown",
+  "This site": "Este site",
+  "This site counts page views and seven steps, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas e sete passos, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
++ "To make room, forget what you do not need any more in": "Para arranjar espaço, esquece o que já não precisas em",
+  "Tools": "Ferramentas",
+  "Understand it": "Perceber",
+  "Use cases": "Para que serve",
+@@ -105,6 +109,7 @@
+  "What needs a human": "O que precisa de uma pessoa",
+  "What the server sees": "O que o servidor vê",
+  "What works today": "O que funciona hoje",
++ "What you make on this page now works, but it is in no list here once you close the page. Save it first.": "O que fazes agora nesta página funciona, mas não fica em nenhuma lista daqui quando fechares a página. Guarda-o primeiro.",
+  "What you sent": "O que enviaste",
+  "What your agent can do": "O que o teu agente pode fazer",
+  "When something goes wrong": "Quando alguma coisa corre mal",
