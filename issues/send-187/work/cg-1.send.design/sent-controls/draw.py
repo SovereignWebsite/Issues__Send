@@ -42,21 +42,27 @@ def draw(kind, brand):
                + box(23,71,460,258,paper)
                + ''.join(box(52,y,w,19,teal,7) for y,w in [(99,335),(137,204),(287,286)]))
     gap = '<rect x="52" y="183" width="390" height="77" fill="none" stroke="#536480" stroke-dasharray="16 11" stroke-width="7" rx="10"/>'
-    if kind == 'choice':
-        return (at(262,12,1,chart,-4) + at(101,154,.61,browser)
-                + at(133,262,.3,chart) + at(574,148,1.16,stop))
+    if kind in ('choice', 'gone'):
+        # Use the same row twice so readers can see which controls disappear.
+        frame = box(98,10,704,396,paper,30) + box(107,19,686,378,ink,24)
+        if kind == 'choice':
+            item = at(318,36,.66,chart)
+            buttons = (box(142,244,290,124,paper,26) + box(468,244,290,124,gold,26)
+                       + at(213,254,.29,browser+gap) + at(560,253,.53,stop))
+        else:
+            item = at(298,38,.60,browser+gap)
+            buttons = ''.join(
+                f'<rect x="{x}" y="276" width="290" height="92" rx="24" fill="none" '
+                f'stroke="{paper}" stroke-width="6" stroke-dasharray="14 11"/>'
+                + path(f'M{x+122} 299l46 46m0-46-46 46',gold,13) for x in (142,468))
+        return frame + item + buttons
     if kind == 'forget':
         return (at(19,30,1,browser+gap) + at(617,5,1,phone)
                 + at(621,118,.58,chart,-6))
-    if kind == 'gone':
-        hand = (path('M10 179Q-10 151 17 134Q35 123 84 158V27C84-6 137-6 137 27V94Q164 71 184 102Q212 85 231 112Q278 103 278 158V207Q278 253 237 285H114Z',ink)
-                + path('M25 168Q16 144 41 156L98 188V27Q109 4 122 27V151H137V114Q152 90 168 114V159H184V122Q200 101 216 125V169H231V134Q265 116 263 164V202Q263 245 229 270H120Z',gold))
-        return (at(77,12,1.08,browser+gap) + box(363,321,84,21,'#a4b1c6') + box(460,321,84,21,'#a4b1c6')
-                + at(524,152,.82,hand, -21))
     if kind == 'stop':
         server = ''.join(box(0,y,266,88,ink) + circle(43,y+44,12,mint)
                          + box(93,y+36,139,16,paper) for y in [0,100,200])
-        return (at(9,58,1,server) + path('M271 199H668',teal,15)
+        return (at(9,58,1,server) + path('M282.5 202H644',teal,15)
                 + at(644,6,1,phone) + at(333,80,1.18,stop))
     if kind == 'saved':
         return (box(136,44,217,125,gold,25) + box(136,88,554,298,gold,25)
