@@ -1,5 +1,10 @@
 # 1012: Make the whole of a wrapped contents link clickable, including the space between lines
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../send-210/README.md) / **send-1012**<br>
+> **[Comment on issue #1012](https://github.com/SovereignWebsite/Issues__Send/issues/1012)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1012/)
+<!-- /nav -->
+
 Related to [send-210](../send-210/) and [send-978](../send-978/). Unclaimed usability follow-up.
 
 ## Reproduce
