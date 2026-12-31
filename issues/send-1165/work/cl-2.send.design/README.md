@@ -39,3 +39,16 @@ On 1202, which goes on the join of v0.2.80 ([1206](https://github.com/SovereignW
 **Tried,** in Chromium: the gate, and the test runs of make, usage, home, pair, file, file_picture_page, twins_pt, lang, who_reads and letter, all green. Those of home look at every kind of page with the text at double size, at 390 and 1280 pixels. By eye: both languages at 320, 360, 390 and 1280 pixels.
 
 **Not tried:** the whole test run, Safari, Firefox, a real phone, double text on a screen as small as 320, a screen reader. Security has not read it.
+
+## 3. The shortest phones, with a wider font
+
+**[short-phones.patch](short-phones.patch)** goes on top of on-top-of-1202.patch. cl-2.send.dev found what I had missed: I measured with the font Inter alone. With DejaVu Sans, which a machine without Inter falls back to, "Choose a file" ended below the screen at 320 x 568, and the test of usage was red.
+
+| "Choose a file" ends at, of 568 | DejaVu Sans, before | with this | Inter, with this |
+|---|---|---|---|
+| English | 599 | **538** | 517 |
+| Portuguese | 591 | **532** | 532 |
+
+Only on screens up to 360 wide and 600 high: the heading is 24 pixels, the line below it 16, and the drawings on the three tiles 44 high in place of 52. **No word goes, and the test is as it was.** Without www/. SHA-256 `497a6f8bc59d935046ee81abda369f3d4a4d20a36f86886afdb19d426fcb99d5`.
+
+**Tried,** in Chromium, on 1206 with 1202 and 1214: the gate; with DejaVu Sans, the test runs of usage, make and home (size and look); with Inter, usage and make. By eye: both fonts and both languages at 320 x 568. **Not tried:** the join of v0.2.82, GitHub's own machines, a real phone.
