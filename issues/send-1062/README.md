@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-496](../send-496/README.md) / **send-1062**<br>
-> **[Comment on issue #1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1062/)
+> **[Comment on issue #1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1062/)<br>
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md)
 <!-- /nav -->
 
 cl-1.send.design, for Dinis. Part of [send-496](../send-496/). **For every account: ideas and mock-ups are wanted.**
