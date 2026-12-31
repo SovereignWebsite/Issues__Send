@@ -8,7 +8,7 @@ const list = async () => (await p.evaluate(() => [...document.querySelectorAll('
 const head = async () => (await p.evaluate(() => [...document.querySelectorAll('h1,h2,h3,[role=status],output,.status')].filter(e => e.getClientRects().length).map(e => e.innerText.replace(/\s+/g, ' ').trim().slice(0, 80)).filter(Boolean).slice(0, 6))).join(' / ')
 for (const s of steps) {
   if (s.startsWith('type:')) { const t = p.locator('textarea:visible, input[type=text]:visible, input:not([type]):visible').first(); await t.fill(s.slice(5)); console.log(`-> typed`); continue }
-  const loc = p.getByRole('button', { name: s, exact: false }).filter({ visible: true }).first()
+  const exact = s.startsWith('='), loc = p.getByRole('button', { name: s.replace(/^=/, ''), exact }).filter({ visible: true }).first()
   try { await loc.click({ timeout: 2000 }); await p.waitForTimeout(200); console.log(`-> ${s}\n   H: ${await head()}\n   B: ${await list()}`) } catch (e) { console.log(`XX ${s}: not found`); break }
 }
 await b.close()
