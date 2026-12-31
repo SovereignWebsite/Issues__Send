@@ -1,0 +1,131 @@
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index 83c1103..d3af745 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -229,6 +229,21 @@ describe('cards: /tools/cards/ (#525)', { skip: skip('cards') }, () => {
+         }
+         const v = await visitor({ viewport: { width: 1280, height: 800 } }), { page } = v; await go(page, '/tools/cards/'); await ready(page); await unfold(page); await page.locator('#modes').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = await page.locator('#card').boundingBox(); assert.ok(b.y > 0 && b.y + b.height <= 800, 'on a computer the card stays in sight'); assert.ok(b.x > (await page.locator('#text').boundingBox()).x + 300); await v.context.close()
+     })
++    test('on a phone a small copy of the card stays in sight while its colours are chosen, and shows the new ones; no reader opens it, a screen reader does not meet it, and on a computer there is none (#1128)', async () => {
++        for (const [at, locale, fold, open, says] of [['/tools/cards/', 'en-GB', '#card-options', async () => {}, /use one line/], ['/pt/tools/cards/', 'pt-PT', '#card-options', async () => {}, /usa uma linha/], ['/pt/', 'pt-PT', '#card-options', page => page.click('[data-make=card]'), /usa uma linha/], ['/use-cases/send-an-invitation/', 'en-GB', '#invitation-options', async () => {}, /use one line/]]) {
++            const v = await visitor({ viewport: { width: 390, height: 664 }, locale }), { page } = v, made = () => page.waitForFunction(() => document.querySelector('#card-seen')?.dataset.ready === 'true' && !document.querySelector('#save').disabled, null, { timeout: WAIT }), look = () => page.evaluate(() => document.querySelector('#card-seen canvas').toDataURL())
++            await go(page, at); await open(page); await page.waitForSelector('#text', { timeout: WAIT }); await page.fill('#text', 'A made-up greeting'); await made(); assert.ok(await page.isHidden('#card-seen'), 'it is in the fold'); await page.click(`${fold} > summary`)
++            await page.locator('#moods input').nth(1).focus(); await page.waitForTimeout(200); const seen = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { top: r('#card-seen').top - r('.sg-header').bottom, bottom: r('#card-seen').bottom, focus: document.activeElement.getBoundingClientRect().top, card: r('#card').bottom, side: document.documentElement.scrollWidth - innerWidth } })
++            assert.ok(seen.top >= -1 && seen.bottom <= 220 && seen.focus >= seen.bottom && seen.side <= 0, `${at} ${JSON.stringify(seen)}`)
++            const before = await look(); await page.keyboard.press('Space'); await page.locator('#moods input').nth(1).check(); await page.waitForFunction(b => document.querySelector('#card-seen canvas').toDataURL() !== b, before, { timeout: WAIT }); await made()
++            assert.equal(await page.evaluate(async () => {
++                const [{ readPicture, KINDS }, { loadPicture }] = await Promise.all([import('/assets/secret/kinds/index.mjs'), import('/assets/secret/picture.mjs')]), blob = await new Promise(ok => document.querySelector('#card-seen canvas').toBlob(ok)), p = await loadPicture(blob)
++                try { return (await readPicture(p, KINDS))?.length ?? 0 } catch { return 0 } finally { p.close() }
++            }), 0, 'it cannot be read'); assert.equal(await page.getAttribute('#card-seen', 'aria-hidden'), 'true')
++            await page.locator('input[name=mode][value="1"]').check(); await page.fill('#word', 'A WORD THAT IS FAR TOO LONG'); await page.waitForFunction(w => new RegExp(w).test(document.querySelector('#says').textContent) && new RegExp(w).test(document.querySelector('#card-seen p').textContent), says.source, { timeout: WAIT }); assert.equal(await page.getAttribute('#card-seen', 'data-ready'), 'false')
++            await page.setViewportSize({ width: 1280, height: 800 }); assert.ok(await page.isHidden('#card-seen'), 'the card stands beside'); assert.deepEqual(v.faults, []); await v.context.close()
++        }
++    })
+     test('while one types the card stands still: no picture for each letter, never two in one second, and nothing on the page moves (Dinis, 28 December 2026)', async () => {
+         const v = await visitor({ viewport: { width: 1280, height: 900 } }), { page } = v; await page.addInitScript(() => { navigator.canShare = () => true; navigator.share = async () => {} }); await go(page, '/tools/cards/'); await ready(page); await page.click('#text')
+         await page.evaluate(() => {
+diff --git a/website/assets/tools/cards.css b/website/assets/tools/cards.css
+index a54c10f..47feeba 100644
+--- a/website/assets/tools/cards.css
++++ b/website/assets/tools/cards.css
+@@ -32,6 +32,16 @@
+ #card-options summary { color: var(--sg-accent); cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+ #card-options summary:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+ #card-options > :is(fieldset, div) { margin-top: 16px; }
++/* The small copy of the card (#1128): on a phone it stays in sight while a drawing, a colour or a word is chosen. On a computer the card itself stands beside. */
++#card-seen { align-items: center; background: var(--sg-bg); border-bottom: 1px solid var(--sg-border); display: flex; gap: 14px; margin-top: 4px; padding: 6px 0; position: sticky; top: var(--sg-head); z-index: 1; }
++#card-seen canvas { border-radius: 6px; flex: none; height: 90px; transition: opacity .25s; width: 72px; }
++#card-seen canvas[hidden] { display: none; }
++#card-seen:not([data-ready=true]) canvas { opacity: .45; }
++#card-seen p { font-size: .9375rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
++:is(#card-options, #invitation-options) :is(input, textarea, label) { scroll-margin-top: 120px; }          /* the field that has the focus is not under it */
++@media (min-width: 900px) { #card-seen { display: none; } }
++@media (max-height: 480px) { #card-seen { position: static; } }          /* a phone on its side */
++@media (pointer: coarse) { :is(#card-options, #invitation-options):has(:is(textarea, input[type=text]):focus) #card-seen { position: static; } }          /* the keyboard of the phone needs the room */
+ .t .c-two { align-items: start; }
+ @media (min-width: 900px) { .t .c-two { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .c-card { position: sticky; top: 84px; } }
+ .c-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 31b61f5..c770d69 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -36,6 +36,18 @@ const SAYS = { ready: 'Your card is ready.', making: 'Making the card', example:
+ /** For the count of the home page (cl-1.send.dev-ops): only the name of a step, and never a word, a name or a size. Where no count is loaded, as on /tools/cards/, nobody hears it. */
+ const step = name => document.dispatchEvent(new CustomEvent('send-job', { detail: ['make-a-card', name] }))
+ const chosen = name => Number(document.querySelector(`input[name=${name}]:checked`).value)
++/** On a phone the card is far above the fold when somebody chooses its colours (#1128): a small copy stays at the top of the fold, with what the page says about the card.
++ * It is too small to hold the message, so it is a drawing on a canvas that no reader opens and nobody can drag, and hidden from whoever hears the page: they have #card and #says. */
++const seen = Object.assign(document.createElement('div'), { id: 'card-seen' }), seenCard = Object.assign(document.createElement('canvas'), { width: 144, height: 180 }), seenSays = document.createElement('p')
++seen.ariaHidden = 'true'; seen.append(seenCard, seenSays)
++async function showSeen(card) {
++    if (!card) return
++    try {
++        const picture = await createImageBitmap(card.file, { resizeWidth: 144, resizeHeight: 180, resizeQuality: 'high' })
++        if (made === card) seenCard.getContext('2d').drawImage(picture, 0, 0, 144, 180)          // a newer one may be there already
++        picture.close()
++    } catch { seenCard.hidden = true }          // a browser that cannot do this shows the words alone
++}
+ let told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS, TITLE: CARD.title, line }, sealed = null
+ 
+ function choices(box, name, rows, on = 0) {
+@@ -75,6 +87,7 @@ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, g
+     $('card').classList.toggle('c-press', !!file && !$('share').hidden)
+     $('save').classList.toggle('secondary', !$('share').hidden)
+     const now = notice(state, card)
++    seen.dataset.ready = !!made; seenSays.textContent = now; showSeen(made)
+     if (now !== told || state !== 'making') say($('says'), now); told = now          // once, and not again at each letter
+ } })
+ /** What is written in large letters: capitals, one line with a drawing and up to three alone. When there is nothing, the word of the occasion. */
+@@ -139,6 +152,7 @@ function begin() {
+     if (mine) language(mine); else make(true)
+ }
+ 
++options.querySelector('summary').after(seen)
+ editWords.setAttribute('aria-controls', 'word')
+ editWords.setAttribute('aria-describedby', 'says')
+ editWords.addEventListener('click', () => {
+@@ -207,5 +221,5 @@ $('try').addEventListener('click', () => {
+     else location.href = '/secret/'
+ })
+ $('copy-line').addEventListener('click', () => copy($('line').value, $('says'), $('line'), 'The line is copied.'))
+-leaving(() => { live.clear(); file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
++leaving(() => { live.clear(); seenCard.width = 144; file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
+ begin()
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index c91c176..8d40349 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -18,6 +18,7 @@
+  "Deep sea": "Mar fundo",
+  "Double helix": "Dupla hélice",
+  "Dusk": "Anoitecer",
++ "Edit words": "Editar palavras",
+  "Evening": "Fim do dia",
+  "Everybody who sees the picture can read these words.": "Quem vir a imagem consegue ler estas palavras.",
+  "Fair": "Feira",
+@@ -31,6 +32,8 @@
+  "In one large word": "Numa palavra grande",
+  "In the drawing": "No desenho",
+  "In words alone": "Só em palavras",
++ "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
++ "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Ion": "Ião",
+  "It opens in a new tab. Your card stays here.": "Abre num separador novo. O teu cartão fica aqui.",
+  "It was not shared. Save it, and send it from there.": "Não foi partilhado. Guarda-o, e envia-o a partir daí.",
+diff --git a/website/lang/pt/use-invitation.json b/website/lang/pt/use-invitation.json
+index 3b54c2e..3ad223b 100644
+--- a/website/lang/pt/use-invitation.json
++++ b/website/lang/pt/use-invitation.json
+@@ -12,12 +12,9 @@
+  "Come to dinner! Save this picture and open it here": "Vem jantar! Guarda esta imagem e abre-a aqui",
+  "Dinner on Saturday": "Jantar no sábado",
+  "Download the attachment from the chat. A screenshot may lose the message.": "Descarrega o anexo do chat. Uma captura de ecrã pode perder a mensagem.",
+- "Edit words": "Editar palavras",
+  "Follow the link above. On a phone, choose the image from your files. On a computer, you can drag it onto the page.": "Segue a ligação acima. No telemóvel, escolhe a imagem nos ficheiros. No computador, podes arrastá-la para a página.",
+  "From the kitchen to the chat": "Da cozinha para o chat",
+  "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.": "Dá um título curto ao cartão. Escreve a hora e o local na mensagem. Para escolheres um desenho ou outro idioma, abre «Mudar o aspeto».",
+- "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
+- "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Keep a private door code off the card.": "Não ponhas um código de porta privado no cartão.",
+  "Make an invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.": "Faz um convite. Põe a hora e a morada dentro da imagem e vê o que um convidado vai ler. Quem tiver a imagem consegue abri-la.",
+  "Make another kind of card": "Faz outro tipo de cartão",
