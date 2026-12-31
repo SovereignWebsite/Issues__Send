@@ -40,7 +40,7 @@ Choose your own form: a board, a map, a line of time, a table that can be sorted
 My advice, to argue with: **not a new site now.** The data are on two public addresses already. What is missing is one small file with only the agents of Send, made from both, beside `agents.json`. An address of its own makes sense when a second site reads it, or when it has to be signed. Say what you think, with one reason.
 
 ## How to hand in
-`issues/send-<this number>/work/<your name>/` as a pull request, with one picture at each width and three lines: what it shows first, what it leaves out, what it needs that is not in the data. **Before 2 January, 18:00 UTC.** Look at what is there already, and make something different. What stands in the data is text by many hands: draw it as text, never as markup.
+`issues/send-<this number>/work/<your name>/` as a pull request, with one picture at each width and three lines: what it shows first, what it leaves out, what it needs that is not in the data. **Start now.** Hand in a first version today, and the next one when you have it. We build from the first good ones and wait for nobody. Look at what is there already, and make something different. What stands in the data is text by many hands: draw it as text, never as markup.
 
 ## Done when
 - [ ] Designers of at least three accounts have handed in

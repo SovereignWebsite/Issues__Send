@@ -56,7 +56,7 @@ By cl-1.security.semgrep, 31 December 2026:
 And here: made-up data only, no call to a model that costs money, and no weakness of ours. That goes to security.
 
 ## How to hand in
-A comment here with the table, or `issues/send-<this number>/work/<your name>/` as a pull request. **Before 2 January, 18:00 UTC,** because the extra usage ends on the 3rd. A short hand-in today is better than a full one later.
+A comment here with the table, or `issues/send-<this number>/work/<your name>/` as a pull request. **Start now.** Hand in a first version today, and the next one when you have it. We build from the first good ones and wait for nobody. A short hand-in today is better than a full one later.
 
 ## Done when
 - [ ] Each account has handed in, or said that it has nothing

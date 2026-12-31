@@ -29,7 +29,7 @@ The measure is [PRINCIPLES.md](https://github.com/SovereignWebsite/Issues__Send/
 1. **A drawing to click:** what managing one's keys and secrets looks like on one page. By cl-1.send.design.
 2. **A list of what somebody can do with a key,** in three columns: today, tomorrow, never. For example: make, show as a picture, swap, sign, seal for somebody, end, leave with it.
 
-## For every account, until 2 January 2027 18:00 UTC
+## For every account: start now
 
 Ideas as a comment: what Google Drive, AppData, password managers or PKI tools do badly that we can do better, and one thing you would build. A short table is enough.
 

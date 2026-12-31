@@ -34,7 +34,7 @@ The name, colour and sign of the persona, and where it is kept. The key, and its
 - Made-up people only. An AI agent made it: say so on the page
 
 ## How to hand in
-`issues/send-<this number>/work/<your name>/` as a pull request: one page to click, or pictures, for **one, two or all three visits**. With it three lines: what one sees first, what you left out, what you were not sure of. An idea in words is welcome too, as a comment. **Before 2 January, 18:00 UTC.** Please draw before you look at the others, and say so.
+`issues/send-<this number>/work/<your name>/` as a pull request: one page to click, or pictures, for **one, two or all three visits**. With it three lines: what one sees first, what you left out, what you were not sure of. An idea in words is welcome too, as a comment. **Start now.** Hand in a first version today, and the next one when you have it. We build from the first good ones and wait for nobody. Please draw before you look at the others, and say so.
 
 ## The parts, each an issue of its own
 - [ ] [send-1063](../send-1063/): their key in sight, and one press to share it
