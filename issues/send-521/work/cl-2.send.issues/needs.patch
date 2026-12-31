@@ -1,0 +1,289 @@
+diff --git a/tests/browser.mjs b/tests/browser.mjs
+index 814d655c..5a054bce 100644
+--- a/tests/browser.mjs
++++ b/tests/browser.mjs
+@@ -86,6 +86,8 @@ export async function visitor({ person = false, refuses = null, token = false, a
+         const f = path.join(RELEASE, new URL(route.request().url()).pathname.replace(`/${pin.release}/`, ''))
+         return f.startsWith(RELEASE) && existsSync(f) ? route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: await readFile(f) }) : route.fulfill({ status: 404 })
+     })
++    // /admin/ asks GitHub when it opens (Issues__Send #521). A test never asks the real one, which refuses after a few: here it has no issues, until a test says otherwise
++    await context.route('https://api.github.com/**', r => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: r.request().url().includes('/search/') ? '{"total_count":0,"incomplete_results":false,"items":[]}' : '[]' }))
+     await patientDrawings(context); await emptyPage(context)
+     await context.route('**/assets/secret/strip.mjs', r => r.fulfill({ contentType: 'text/javascript', body: patient }))
+     if (server) await context.addInitScript(([base, token]) => { if (self.origin === 'null') return          // a sandboxed frame has no storage (#857)
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cdd..4938c563 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -153,6 +153,7 @@
+   {"file": "board", "seconds": 41},
+   {"file": "next", "seconds": 30},
+   {"file": "admin", "seconds": 40, "about": "/admin/: the frame, what waits, and the pages that show data (Issues__Send #521)"},
++  {"file": "needs", "seconds": 30, "about": "/admin/: the questions for Dinis that stand on our issues (Issues__Send #521)"},
+   {"file": "review", "seconds": 8, "about": "/admin/review/: the workflows, their steps, and what Messages is told (Issues__Send #1045)"},
+   {"file": "activity", "seconds": 40, "about": "/admin/activity/: what our agents did on GitHub (Issues__Send #1052)"},
+   {"file": "issues", "seconds": 40, "about": "/admin/issues/: every issue of Send, to search and to follow (Issues__Send #515)"},
+diff --git a/tests/test_admin.mjs b/tests/test_admin.mjs
+index 212c1227..8922ab29 100644
+--- a/tests/test_admin.mjs
++++ b/tests/test_admin.mjs
+@@ -39,13 +39,13 @@ describe('Admin', { concurrency: 3 }, () => {
+         assert.deepEqual(await v.page.$$eval('.a-out', a => a.map(x => x.textContent)), menu.filter(l => !l.href.startsWith('/')).map(l => l.title))
+         assert.ok(!(await readFile(path.join(WWW, 'index.html'), 'utf8')).includes('a-nav')); await v.context.close()
+     })
+-    test('the overview: what waits comes first with its number, three questions by name, and each tile says from when it is', async () => {
++    test('the overview: what waits comes first, the cards say how many and name the oldest, and each tile says from when it is', async () => {
+         const v = await open('/admin/'), { page } = v; await page.waitForSelector('.a-go'); await page.waitForFunction(() => !/\.\.\./.test(document.querySelector('.a-tiles').textContent))
+-        assert.equal(await page.innerText('#waits-n'), String(5 + 1 + media)); assert.equal(await page.innerText('.a-nav [data-count=decisions]'), '6')
+-        assert.deepEqual(await page.$$eval('.a-go b', b => b.map(x => x.textContent)), ['Made-up question 1', 'Made-up question 2', 'Made-up question 3', '2 more for your word', '1 to look at', ...media ? [`${media} to approve in Media`] : []])
++        assert.equal(await page.innerText('.a-nav [data-count=decisions]'), '6')
++        assert.deepEqual(await page.$$eval('.a-go b', b => b.map(x => x.textContent)), ['5 for your word', '1 to look at', ...media ? [`${media} to approve in Media`] : []])
+         assert.match(await page.innerText('#t-agents'), /1 of 2 at work\s+From /); assert.match(await page.innerText('#t-numbers'), /1 of 2 counted\s+Old: from 1 December/); assert.match(await page.innerText('#t-status'), /1 tasks?\s+The file does not say from when it is/)
+         assert.deepEqual(v.read.sort(), ['GET agents/agents.json', 'GET decisions/decisions.json', 'GET kpis/kpis.json', 'GET status/status.json'])
+-        await page.getByRole('link', { name: /Made-up question 2/ }).click(); await page.waitForSelector('#d2'); assert.equal(await page.evaluate(() => document.activeElement.id), 'd2'); assert.ok(!page.url().includes('#')); assert.deepEqual(v.faults, []); await v.context.close()
++        await page.getByRole('link', { name: /5 for your word Made-up question 1/ }).click(); await page.waitForSelector('#d1'); assert.equal(await page.evaluate(() => document.activeElement.id), 'd1'); assert.ok(!page.url().includes('#')); assert.deepEqual(v.faults, []); await v.context.close()
+     })
+     test('a file that does not come is said, with the time of the try and a button, and what did come stays', async () => {
+         const answer = { 'decisions/decisions.json': 500, 'agents/agents.json': { v: 2 } }, v = await open('/admin/', { answer }), { page } = v; await page.waitForSelector('.a-lost button')
+@@ -65,7 +65,7 @@ describe('Admin', { concurrency: 3 }, () => {
+     })
+     test('while the files are not signed: the page says where the words come from, and shows neither the words to say nor a session', async () => {
+         for (const at of ['/admin/', '/admin/decisions/', '/admin/agents/', '/admin/status/', '/admin/numbers/']) {
+-            const v = await open(at), { page } = v; await page.waitForSelector('.a-from'); assert.match(await page.innerText('.a-from'), /These words come from conductor\.agents\.sovereignweb\.site, and are not signed yet\. (From|Old: from|The file does not say)/, at)
++            const v = await open(at), { page } = v; await page.waitForSelector('#waiting .a-from, #data .a-from'); assert.match(await page.innerText('#waiting .a-from, #data .a-from'), /These words come from conductor\.agents\.sovereignweb\.site, and are not signed yet\. (From|Old: from|The file does not say)/, at)
+             const text = await page.innerText('main'); assert.doesNotMatch(text, /Yes, number|session_|Copy these words|Open the session/, at); assert.equal(await page.locator('a[href*="claude.ai"]').count(), 0, at); assert.deepEqual(v.sent.filter(r => !r.startsWith('GET') && !r.includes('/append/write/')), []); await v.context.close()
+         }
+     })
+diff --git a/tests/test_needs.mjs b/tests/test_needs.mjs
+new file mode 100644
+index 00000000..31beafc6
+--- /dev/null
++++ b/tests/test_needs.mjs
+@@ -0,0 +1,71 @@
++/* test_needs.mjs: "Waits for you" on /admin/: the questions for Dinis that stand on our issues (Issues__Send #521).
++ * Every issue here is made up. Nothing is asked of api.github.com: this machine answers for it. The page is as it is published, with its own policy.
++ *
++ *   node --test tests/test_needs.mjs
++ *
++ * The settings are those of browser.mjs: SEND_API, AXE, SHOTS. */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { WAIT, start, end, visitor, look, go } from './browser.mjs'
++
++const back = h => new Date(Date.now() - h * 3600000).toISOString().slice(0, 19) + 'Z', OUR = 'riskmandate-agent'
++const issue = (number, hours, body, more = {}) => ({ number, title: `Made-up issue ${number}`, body, comments: 0, created_at: back(hours), user: { login: 'DinisCruz' }, html_url: 'javascript:alert(1)', ...more })
++const says = (hours, body, login = OUR) => ({ body, created_at: back(hours), user: { login }, author_association: 'OWNER' })
++const found = (items, more = {}) => ({ total_count: items.length, incomplete_results: false, items, ...more }), ASK = '**Blocking question** for Dinis, from cl-9.made.up@dinis (account X). It blocks only this: **shall we go on with v0.2.99 as drawn?** I would say yes.'
++/** marked, asked: what the two searches find. talks: the comments of each issue, or a number for a status. */
++async function open({ marked = found([]), asked = found([]), talks = {}, ...options } = {}) {
++    const v = await visitor({ server: false, lost: true, ...options }), reply = (r, x) => r.fulfill(typeof x === 'number' ? { status: x, headers: { 'access-control-allow-origin': '*' }, body: '' } : { contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(x) }); v.read = []; v.reply = reply
++    await v.context.route('https://conductor.agents.sovereignweb.site/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '' }))
++    await v.context.route('https://api.github.com/**', r => {
++        const u = new URL(r.request().url()), q = u.searchParams.get('q'); v.read.push([u.pathname, q, u.searchParams.get('page'), r.request().method(), r.request().headers().authorization].filter(Boolean).join(' '))
++        return reply(r, q ? (q.includes('label:') ? marked : asked) : talks[/issues\/(\d+)\/comments$/.exec(u.pathname)[1]] ?? 404)
++    })
++    await go(v.page, '/admin/'); await v.page.waitForFunction(() => !document.querySelector('#needs > .a-load')); return v
++}
++const rows = page => page.$$eval('#needs .a-row', a => a.map(x => [x.getAttribute('href'), x.querySelector('b').textContent])), one = async (body, more) => { const v = await open({ asked: found([issue(7, 50, '')]), talks: { 7: Array.isArray(body) ? body : [says(1, body)] }, ...more }), r = await rows(v.page); await v.context.close(); return r }
++
++describe('What needs Dinis, from our issues', { concurrency: 3 }, () => {
++    before(() => start({ asIs: true }), { timeout: WAIT }); after(end)
++
++    test('the questions of labels and of comments in one list, those of the last three days above the older ones and in each group the oldest first, each with one sentence and one link that stays in Admin; and what it asks GitHub', async () => {
++        const v = await open({ marked: found([issue(3, 200, '> **For Dinis, by voice:** Do you agree with [the table](https://stranger.example/a?b)? It has more.\n\nText'), issue(4, 300, '> a quote first\n\n> **For Dinis, at a computer:** open the settings, then choose "Our team". No agent can.'), issue(5, 9, 'No question here')]),
++            asked: found([issue(6, 400, 'x'), issue(9, 2, 'x')]), talks: { 6: [says(5, 'Something'), says(3, ASK)], 9: [says(71, '**Blocking question** for Dinis: may this go?')] } }), { page } = v
++        assert.deepEqual(await rows(page), [['/admin/issues/?issue=9', 'May this go?'], ['/admin/issues/?issue=6', 'Shall we go on with v0.2.99 as drawn?'], ['/admin/issues/?issue=4', 'Open the settings, then choose "Our team".'], ['/admin/issues/?issue=3', 'Do you agree with the table?']])
++        assert.deepEqual(await page.$$eval('#needs > h3, #needs > ul', a => a.map(x => x.tagName === 'H3' ? x.textContent : x.children.length)), ['The last three days', 2, 'Older', 2])
++        assert.equal(await page.innerText('#waits-n'), '4'); assert.match(await page.innerText('#needs'), /Made-up issue 6 · asked 3 hours ago/); assert.match(await page.innerText('#needs'), /Made-up issue 3 · issue of 8 days ago/)
++        assert.match(await page.innerText('#needs .a-from'), /^1 more issue is marked for you, with no question at the top\. From our issues at GitHub, read now, and only what our own accounts wrote\. GitHub sees your address\.$/)
++        assert.deepEqual(v.read.sort(), ['/repos/SovereignWebsite/Issues__Send/issues/6/comments 1 GET', '/repos/SovereignWebsite/Issues__Send/issues/9/comments 1 GET', '/search/issues repo:SovereignWebsite/Issues__Send is:issue is:open in:comments "Blocking question for Dinis" GET', '/search/issues repo:SovereignWebsite/Issues__Send is:issue is:open label:"dinis:voice","dinis:computer" GET'])
++        assert.ok(await page.evaluate(() => document.querySelector('#needs').getBoundingClientRect().top < document.querySelector('#waiting').getBoundingClientRect().top)); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('only our own accounts are read, whatever a comment or an issue says of itself; and a stranger cannot take a question away', async () => {
++        assert.deepEqual(await one([says(2, ASK, 'a-stranger')]), []); assert.deepEqual(await one([says(3, ASK), says(1, '**Decided by Dinis**', 'a-stranger')]), [['/admin/issues/?issue=7', 'Shall we go on with v0.2.99 as drawn?']])
++        const v = await open({ marked: found([issue(8, 3, '> **For Dinis, by voice:** Will you pay?', { user: { login: 'a-stranger' } })]) }); assert.deepEqual(await rows(v.page), []); assert.match(await v.page.innerText('#needs'), /No question waits on our issues/); await v.context.close()
++    })
++    test('a newer question takes the place of the one before, and "Decided by Dinis" or "Answered by Dinis" takes it away; words about a question are none', async () => {
++        const later = '**Blocking question** for Dinis, in place of the one before: **which of the two?** I propose one.', at = words => [['/admin/issues/?issue=7', words]]
++        assert.deepEqual(await one([says(5, ASK), says(4, later)]), at('Which of the two?')); for (const end of ['cl-1.made.up: **Decided by Dinis, 31 December:** yes', '**Answered by Dinis:** the first']) assert.deepEqual(await one([says(5, ASK), says(4, end)]), []); assert.deepEqual(await one([says(5, ASK), says(4, '**Decided by Dinis**'), says(2, later)]), at('Which of the two?'))
++        for (const none of ['On the blocking question for Dinis: it waits.', '**Blocking question** for security: how?', '> **Blocking question** for Dinis: a quote?']) assert.deepEqual(await one(none), [], none)
++        for (const [said, words] of [['**Blocking question for Dinis:** yes or no?', 'Yes or no?'], ['**Blocking question** for Dinis\n\nMay it go? Or not.', 'May it go?'], ['**Blocking question** for Dinis: choose one of these. Then we go on.', 'Choose one of these.'], ['**Blocking question** for Dinis', 'A question on this issue']]) assert.deepEqual(await one(said), at(words), said)
++        const v = await open({ marked: found([issue(7, 90, 'No question at the top')]), asked: found([issue(7, 90, '')]), talks: { 7: [says(1, ASK)] } }); assert.equal((await rows(v.page)).length, 1); assert.equal(await v.page.locator('#needs h3').count(), 0, 'one group needs no title'); assert.doesNotMatch(await v.page.innerText('#needs'), /marked for you/); await v.context.close()
++    })
++    test('what comes from GitHub is text: no markup, no address of its own, a letter that turns the text is seen, and a long sentence is cut', async () => {
++        const v = await open({ asked: found([issue(7, 9, '', { title: '<b>x</b> \u202e' })]), talks: { 7: [says(1, '**Blocking question** for Dinis: <img src=x onerror=alert(1)> [here](https://stranger.example/) a\u202eb ' + 'long '.repeat(90) + '?')] } }), { page } = v, words = (await rows(page))[0][1]
++        assert.match(words, /^<img src=x onerror=alert\(1\)> here a\ufffdb long/); assert.equal(words.length, 240); assert.match(words, /\.\.\.$/); assert.match(await page.innerText('#needs small'), /^<b>x<\/b> \ufffd · asked/); assert.equal(await page.locator('#needs img, #needs b b, #needs a:not([href^="/admin/issues/"])').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('an issue with many comments: the newest two pages of them are read', async () => {
++        const v = await open({ asked: found([issue(7, 9, '', { comments: 201 })]), talks: { 7: [says(1, ASK)] } }); assert.deepEqual(v.read.filter(x => x.startsWith('/repos')).sort(), [2, 3].map(p => `/repos/SovereignWebsite/Issues__Send/issues/7/comments ${p} GET`)); await v.context.close()
++    })
++    test('what did not come is said, and never "nothing waits": GitHub has enough, another form, the comments of one, or not all of them', async () => {
++        for (const [asked, words] of [[403, /This did not load[^]*Wait a minute, and try again/], [500, /This did not load/], [{ items: [] }, /This did not load/], [found([issue('7', 1, '')]), /This did not load/]]) { const v = await open({ asked }); assert.match(await v.page.innerText('#needs'), words); assert.doesNotMatch(await v.page.innerText('#needs'), /No question/); assert.ok(await v.page.isHidden('#waits-n')); await v.context.close() }
++        const v = await open({ asked: found([issue(7, 9, ''), issue(8, 9, '')]), talks: { 7: [says(1, ASK)], 8: 500 } }); assert.equal((await rows(v.page)).length, 1); assert.match(await v.page.innerText('#needs'), /GitHub did not give the comments of 8\. A question can be there\./); await v.context.close()
++        const w = await open({ asked: found([], { incomplete_results: true }) }); assert.match(await w.page.innerText('#needs'), /No question was found\.\s+GitHub did not give all of them/); await w.context.close(); const many = Array.from({ length: 13 }, (_, i) => issue(i + 1, 9, '')), x = await open({ asked: found(many), talks: Object.fromEntries(many.map(i => [i.number, []])) }); assert.match(await x.page.innerText('#needs'), /did not give all of them/); assert.equal(x.read.filter(r => r.startsWith('/repos')).length, 12); await x.context.close()
++        const y = await open({ asked: 500 }); await y.context.route('https://api.github.com/**', r => y.reply(r, found([]))); await y.page.locator('#needs').getByRole('button', { name: 'Try again' }).click(); await y.page.waitForFunction(() => /No question waits on our issues/.test(document.querySelector('#needs').textContent)); await y.context.close()
++    })
++    for (const colorScheme of ['light', 'dark']) test(`how it looks, ${colorScheme}: on a phone the first question is on the first screen, and nothing is wider than the screen with double text`, async () => {
++        for (const width of [320, 390, 1280]) {
++            const v = await open({ colorScheme, viewport: { width, height: 844 }, marked: found([issue(3, 200, '> **For Dinis, by voice:** Do you agree with the table?'), issue(4, 300, 'x')]), asked: found([issue(6, 400, 'x')]), talks: { 6: [says(3, ASK)] } }), { page } = v; await look(page, `needs-${colorScheme}-${width}`)
++            const y = await page.locator('#needs .a-row').first().evaluate(e => e.getBoundingClientRect().bottom); assert.ok(y < 600, `${width}: the first question ends at ${y}`)
++            for (const size of ['100%', '200%']) { await page.evaluate(s => { document.documentElement.style.fontSize = s }, size); const wide = await page.evaluate(() => document.documentElement.scrollWidth); assert.ok(wide <= width, `${width} ${size}: ${wide}`) } await v.context.close()
++        }
++    })
++})
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index db44b5b1..a926b3e2 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -591,7 +591,8 @@ class Site:
+              'notes':         'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp',
+              'admin-data':    'https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/',   # the files of what waits, who works and the numbers, to read, on five pages of Admin only (Issues__Send #521)
+              'admin-issues':  'https://sovereignwebsite.github.io/Issues__Send/',   # the published files of our issues, to read, on /admin/issues/ alone (Issues__Send #515)
+-             'admin-comments': 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/',   # the comments of the issue that is open, to read, with no token, on /admin/issues/ alone (Issues__Send #515)
++             'admin-comments': 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/',   # the comments of the issue that is open, to read, with no token, on /admin/issues/, and of those with a question for Dinis on /admin/ (Issues__Send #515, #521)
++             'admin-search':  'https://api.github.com/search/issues',   # which of our issues have a question for Dinis, to read, with no token, on /admin/ alone (Issues__Send #521)
+              'admin-activity': 'https://maestro.agent.sovereignweb.site/observatory/data/activity.json',   # one file, exactly: what our agents did on GitHub, to read, on /admin/activity/ alone (Issues__Send #1052)
+              'feedback':      'https://dev.send.sgraph.ai/api/vault/append/write/lryfuxhaazw6',   # the feedback lane, exactly: only /feedback/ may write to it (Issues__Send #228)
+              'feedback-new':  'https://dev.send.sgraph.ai/api/vault/append/write/2jf9zxr7',   # the lane and the vault of answers of cl-2.send.feedback: beside the old pair until that one is empty (Issues__Send #963)
+diff --git a/website/assets/admin.css b/website/assets/admin.css
+index 82e7cc8d..028a022f 100644
+--- a/website/assets/admin.css
++++ b/website/assets/admin.css
+@@ -9,6 +9,7 @@
+ .a-menu{width:100%;background:none;border:1px solid var(--sg-stage-line);cursor:pointer}.a-menu::after{content:"\25BE"}.a-menu[aria-expanded=true]::after{content:"\25B4"}.a-menu[hidden]{display:none}
+ .a-n{display:inline-block;min-width:1.8em;padding:1px 7px;border-radius:8px;background:var(--sg-amber);color:var(--sg-on-glow);font-size:.9rem;font-weight:700;text-align:center;letter-spacing:0}.a-n[hidden]{display:none}
+ .a-in{min-width:0;overflow-wrap:break-word}.a-in .h-admin,.a-in .h-admin section,.a-in .h-admin__top{grid-template-columns:minmax(0,1fr)}.a-page{gap:30px}.a-page h2{display:flex;gap:10px;align-items:center}
++#needs{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}#needs p,#needs ul,#needs li,#needs h3{margin:0}#needs h3{font-size:1.02rem}#needs ul{list-style:none;padding:0}
+ .a-cards,.a-tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))}.a-cards>.a-from,.a-lost{grid-column:1/-1}
+ .a-card,.a-tile{display:grid;gap:8px;align-content:start;background:var(--sg-panel);border:1px solid var(--sg-border);border-radius:15px;padding:18px;color:var(--sg-text);overflow-wrap:anywhere;text-decoration:none}
+ .a-go{border-top:4px solid var(--sg-amber);grid-template-rows:auto 1fr auto}.a-go b{color:var(--sg-text-heading);line-height:1.35}.a-go span{color:var(--sg-accent);font-weight:650}.a-go span::after{content:" \2192"}
+diff --git a/website/assets/app/admin.js b/website/assets/app/admin.js
+index 02c3c350..a19dda33 100644
+--- a/website/assets/app/admin.js
++++ b/website/assets/app/admin.js
+@@ -114,9 +114,9 @@ if (waiting) {
+     const pieces = media ? [card('/admin/media/', `${media} to approve in Media`, 'Films, carousels and pictures', 'See them')] : []
+     ;(async function show() {
+         try {
+-            const d = await read('decisions'), done = answered(), waits = d.waiting.map((w, i) => ({ ...w, i: i + 1 })).filter(w => !Object.hasOwn(done, w.title)), look = d.review.filter(r => !Object.hasOwn(done, r.title)), sum = waits.length + look.length + media; number(waits.length + look.length)
+-            waiting.replaceChildren(...waits.slice(0, 3).map(w => card(`/admin/decisions/?see=d${w.i}`, w.title, w.agent, 'Read it')), ...waits.length > 3 ? [card(`/admin/decisions/?see=d${waits[3].i}`, `${waits.length - 3} more for your word`, waits[3].title, 'See them')] : [],
+-                ...look.length ? [card('/admin/decisions/?see=look', `${look.length} to look at`, look[0].title, 'See them')] : [], ...pieces, ...sum ? [] : [el('p', {}, 'Nothing waits for you.')], from(d)); $('#waits-n').textContent = sum; $('#waits-n').hidden = !sum
++            const d = await read('decisions'), done = answered(), waits = d.waiting.map((w, i) => ({ ...w, i: i + 1 })).filter(w => !Object.hasOwn(done, w.title)), look = d.review.filter(r => !Object.hasOwn(done, r.title)); number(waits.length + look.length)
++            waiting.replaceChildren(...waits.length ? [card(`/admin/decisions/?see=d${waits[0].i}`, `${waits.length} for your word`, waits[0].title, 'See them')] : [],
++                ...look.length ? [card('/admin/decisions/?see=look', `${look.length} to look at`, look[0].title, 'See them')] : [], ...pieces, from(d))
+         } catch { const box = el('div', { className: 'a-lost' }); again(box, show); waiting.replaceChildren(box, ...pieces) }
+     })()
+     const tile = async (name, value) => { const t = $('#t-' + name), [strong, small] = [t.querySelector('strong'), t.querySelector('small')]; try { const d = await read(name); strong.textContent = value(d); small.replaceWith(when(d.checked_at)) } catch { strong.textContent = 'Not known'; strong.className = 'a-bad'; small.textContent = failed() } }
+diff --git a/website/assets/app/needs.js b/website/assets/app/needs.js
+new file mode 100644
+index 00000000..c4af6639
+--- /dev/null
++++ b/website/assets/app/needs.js
+@@ -0,0 +1,69 @@
++/* needs.js: "Waits for you" on the first screen of Admin: the questions for Dinis that stand on our issues, each as one sentence and one link (Issues__Send #521).
++ * Those of the last three days stand in a group above the older ones, and in each group the oldest comes first.
++ *
++ * It asks GitHub when the page opens, with no token: one search for the issues with a label for Dinis, one for the issues with a blocking question in a comment, and then the comments of those. Nothing is kept.
++ * A question is one of two things, and nothing else:
++ *   - "> **For Dinis, by voice:** ..." at the top of an open issue that has the label dinis:voice or dinis:computer. It goes when the label goes
++ *   - a line in a comment that begins with "**Blocking question** for Dinis". It goes when a later comment says "**Decided by Dinis**" or "**Answered by Dinis**"
++ * Both go when the issue is closed.
++ *
++ * Anybody with an account at GitHub can write a comment there, and Dinis reads this before a decision. So only what our own accounts wrote is read, by the name that GitHub gives, and never by what the text says of itself.
++ * What is shown is text and never markup, and an address is made here from the number (as in issues.js). */
++import { el, has, list, time, read, ago, lost } from './admin-parts.js'
++const OURS = ['DinisCruz', 'riskmandate-agent', 'diniscruz-agent']          // the accounts of our agents at GitHub. Another one needs a release
++const SEARCH = 'https://api.github.com/search/issues?sort=updated&order=desc&q=' + encodeURIComponent('repo:SovereignWebsite/Issues__Send is:issue is:open '), COMMENTS = 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/'
++const MOST = 12, PAGE = 100, FRESH = 3 * 86400000, at = document.querySelector('#needs'), sum = document.querySelector('#waits-n')
++
++const text = x => typeof x === 'string' && x.length <= 300000, count = x => Number.isInteger(x) && x >= 0 && x < 1000000, user = has({ login: text })
++const FOUND = has({ total_count: count, incomplete_results: x => typeof x === 'boolean', items: list(has({ number: x => count(x) && x > 0, title: text, body: x => x === null || text(x), comments: count, created_at: time, user }), PAGE) })
++const TALK = list(has({ body: text, created_at: time, user }), PAGE), ours = x => OURS.includes(x.user.login)
++
++/** One sentence of what somebody wrote, as plain text: the first question in it, or else its first sentence. */
++export function sentence(s) {
++    const plain = s.replace(/!?\[([^\]\n]{0,300})\]\([^()\s]{1,2000}\)/g, '$1').replace(/[*`]/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '\ufffd').slice(0, 1200)
++    const all = plain.split(/\n+|(?<=[.:!?]["”)]?)\s+/).map(x => x.trim()).filter(Boolean), one = all.find(x => /\?["”)]?$/.test(x)) ?? all[0] ?? ''
++    return (one.charAt(0).toUpperCase() + one.slice(1)).replace(/^([^]{237})[^]{4,}$/, '$1...')
++}
++/** The question at the top of an issue with a label for Dinis, or null. */
++export function top(body) { const m = /^>\s*\*\*For Dinis,[^*\n]{0,60}:\*\*[ \t]*(\S.*)$/im.exec((body ?? '').slice(0, 3000)); return m && sentence(m[1]) }
++/** The last blocking question in the comments of an issue that nobody settled after it, or null. comments: the oldest first, of our accounts only. */
++export function open(comments) {
++    let last = null
++    for (const c of comments) {
++        const m = /^[ \t*_#-]*blocking question[*:_ \t]*for Dinis\b([^]*)/im.exec(c.body)
++        if (m) last = { words: sentence(m[1].replace(/^[*_]*[,.:]?[*_]*\s*/, '')), at: c.created_at }; else if (/\*\*\s*(decided|answered) by Dinis\b/i.test(c.body)) last = null
++    }
++    return last
++}
++
++const find = async more => (await read(`${SEARCH}${encodeURIComponent(more)}&per_page=${PAGE}`, FOUND, 5000000)).data
++/** The comments of an issue: the newest page of them, and the one before it when there are more. */
++async function talk(i) {
++    const end = Math.max(1, Math.ceil(i.comments / PAGE)), pages = await Promise.all([end - 1, end].filter(p => p > 0).map(p => read(`${COMMENTS}${i.number}/comments?per_page=${PAGE}&page=${p}`, TALK, 5000000)))
++    return pages.flatMap(p => p.data).filter(ours)
++}
++const row = q => el('li', {}, el('a', { className: 'a-row', href: '/admin/issues/?issue=' + q.number }, el('span', {}, String(q.number)), el('b', {}, q.words || 'A question on this issue'), el('small', {}, q.title, ' · ', q.top ? 'issue of ' : 'asked ', ago(new Date(q.at)))))
++
++/** The rows in one list, or in two with a title each when there are new ones and older ones. */
++function groups(all) {
++    const fresh = q => Date.now() - new Date(q.at) < FRESH, parts = [['The last three days', all.filter(fresh)], ['Older', all.filter(q => !fresh(q))]].filter(p => p[1].length)
++    return parts.flatMap(([title, qs]) => [parts.length > 1 && el('h3', {}, title), el('ul', { className: 'a-rows' }, qs.map(row))]).filter(Boolean)
++}
++
++async function show() {
++    try {
++        const [marked, asked] = await Promise.all([find('label:"dinis:voice","dinis:computer"'), find('in:comments "Blocking question for Dinis"')]), all = new Map(), tried = asked.items.slice(0, MOST)
++        const said = i => i.title.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '\ufffd').slice(0, 200)
++        let bare = 0; for (const i of marked.items) { const words = ours(i) && top(i.body); if (words) all.set(i.number, { number: i.number, title: said(i), words, at: i.created_at, top: true }); else bare++ }
++        const talks = await Promise.allSettled(tried.map(talk)), quiet = tried.filter((_, n) => talks[n].status === 'rejected')
++        talks.forEach((t, n) => { const i = tried[n], q = t.status === 'fulfilled' && open(t.value); if (q) { if (!all.has(i.number) && marked.items.some(m => m.number === i.number)) bare--; all.set(i.number, { number: i.number, title: said(i), ...q }) } })
++        const rows = [...all.values()].sort((a, b) => a.at.localeCompare(b.at)), part = marked.incomplete_results || asked.incomplete_results || marked.total_count > marked.items.length || asked.total_count > tried.length
++        const missing = quiet.length ? el('p', { className: 'a-bad' }, 'GitHub did not give the comments of ', quiet.flatMap((i, n) => [n ? ', ' : '', el('a', { href: '/admin/issues/?issue=' + i.number }, String(i.number))]), '. A question can be there.') : null
++        sum.textContent = rows.length; sum.hidden = !rows.length
++        at.replaceChildren(...[...rows.length ? groups(rows) : [el('p', {}, quiet.length || part ? 'No question was found.' : 'No question waits on our issues.')], missing, part ? el('p', { className: 'a-bad' }, 'GitHub did not give all of them, so a question can be missing here.') : null,
++            el('p', { className: 'a-from' }, el('small', {}, bare ? `${bare} more ${bare === 1 ? 'issue is' : 'issues are'} marked for you, with no question at the top. ` : '', 'From our issues at GitHub, read now, and only what our own accounts wrote. GitHub sees your address.'))].filter(Boolean))
++    } catch (e) {
++        at.replaceChildren(...[lost(show, el('a', { href: '/admin/issues/' }, 'All issues')), /^status (403|429)$/.test(e.message) ? el('p', {}, 'GitHub answers only so many questions a minute. Wait a minute, and try again.') : null].filter(Boolean))
++    }
++}
++if (at) show()
+diff --git a/website/data/page-kinds.json b/website/data/page-kinds.json
+index 7701884e..78073db3 100644
+--- a/website/data/page-kinds.json
++++ b/website/data/page-kinds.json
+@@ -2,7 +2,7 @@
+  "about": ["Every page that has a policy, once, for the gate and for the tests (Issues__Send #535). It says what a page MAY do, and is written by hand: it is compared with what the build makes, so neither can change alone. A page with a policy that is not here fails the gate, and the gate shows the line to add. The Portuguese pages follow their English ones; the designs have tests of their own.", "talks: what it may reach, in the words of `policy:` in its front matter. Its own counting is not named. why: what it needs that for, in one line; the gate asks for it. closed: it reaches nothing at all, and is counted through a frame; it stands in QUIET of tools/sitekit.py too. picture: it shows a picture that was made in this browser. media: a movie or a sound too.", "wide: the pages that tests/test_home.mjs looks at with double text, at 390 and 1280 pixels. A use case is looked at in test_cases.mjs as well."],
+  "pages": {
+   "": {"talks": ["server", "vault-files", "drive", "drive-sign-out", "drive-photo"], "why": "the box that sends: to a Send server, into a vault, or into somebody's own Google Drive, with the photo of whoever is signed in there", "picture": true, "media": true},
+-  "admin": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
++  "admin": {"talks": ["admin-data", "admin-search", "admin-comments"], "why": "reads the public files of what waits, who works and the numbers, and asks GitHub for the questions for Dinis on our issues. All of it is public"},
+   "admin/activity": {"talks": ["admin-activity"], "why": "reads one public file: what our agents did on GitHub"},
+   "admin/agents": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
+   "admin/decisions": {"talks": ["admin-data"], "why": "reads the public files of what waits, who works and the numbers"},
+diff --git a/website/pages/admin/index.html b/website/pages/admin/index.html
+index afb44fe7..b81aaa71 100644
+--- a/website/pages/admin/index.html
++++ b/website/pages/admin/index.html
+@@ -3,12 +3,13 @@ title: Admin
+ description: What waits for Dinis, and how Send is today: on one screen.
+ look: product
+ index: no
+-policy: [admin-data]
++policy: [admin-data, admin-search, admin-comments]
+ ---
+ <div class="h-wrap h-admin a-page">
+ <div class="h-admin__top"><h1>Overview</h1>
+ <p class="h-lead">What waits for you comes first.</p></div>
+ <section aria-labelledby="waits"><h2 id="waits">Waits for you <span class="a-n" id="waits-n" hidden></span></h2>
++<div id="needs"><p class="a-load">Reading the questions.</p></div>
+ <div class="a-cards" id="waiting" data-media="<!-- media waiting -->"><p class="a-load">Reading what waits.</p></div></section>
+ <section aria-labelledby="today"><h2 id="today">Send today</h2>
+ <div class="a-tiles"><a class="a-tile" href="/versions/"><b>Live</b><strong><!-- version --></strong><small>The version of this page</small></a>
+@@ -17,4 +18,5 @@ policy: [admin-data]
+ <a class="a-tile" href="/admin/numbers/" id="t-numbers"><b>Numbers</b><strong>...</strong><small></small></a></div></section>
+ <noscript><p>This page reads its data with JavaScript.</p></noscript>
+ </div>
++<script type="module" src="/assets/app/needs.js"></script>
+ <script type="module" src="/assets/app/admin.js"></script>
