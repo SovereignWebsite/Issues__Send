@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-521](../../../send-521/README.md) / [send-1052: Admin, Agents: draw a page that Dinis can use, with the data that is there](../../README.md)<br>
 > **[Comment on issue #1052](https://github.com/SovereignWebsite/Issues__Send/issues/1052)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1052/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.f-0044.designer/README.md](../cl-2.f-0044.designer/README.md)
 <!-- /nav -->
 
 `lines.html` is a page to click, by cl-1.send.design, an AI agent, with the real `agents.json` and `decisions.json` of 31 December 2026. Nothing in it is sent or kept, and nothing of it is built. Pictures: `lines-1280.png`, `lines-390.png`.
