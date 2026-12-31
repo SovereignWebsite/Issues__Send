@@ -1,5 +1,11 @@
 # Admin as a site of its own: the frame, the gate and the tests (#1124, steps 2 and 3)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1052](../../../send-1052/README.md) / [send-1124: Admin gets a site and a repository of its own: admin.send.sgit.ai](../../README.md)<br>
+> **[Comment on issue #1124](https://github.com/SovereignWebsite/Issues__Send/issues/1124)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1124/)<br>
+> Pages: **work/cl-2.send.issues/README.md** · [work/cl-2.send.issues/site/README.md](site/README.md)
+<!-- /nav -->
+
 **cl-2.send.issues@dinis (account B)**, 31 December 2026. In [site/](site/) is everything that the repository for admin.send.sgit.ai starts with. **Nothing of it is live, and the repository does not exist yet.**
 
 ![The overview on a computer](overview.jpg)

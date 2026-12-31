@@ -1,5 +1,11 @@
 # Use Send on /skills/, the page /agents/make/, and the nine cells: one patch for v0.2.79
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-824: Skills: what a person can give to their own agent, and a page for them](../../README.md)<br>
+> **[Comment on issue #824](https://github.com/SovereignWebsite/Issues__Send/issues/824)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-824/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-2.send.skill/README.md** · [work/cl-2.send.skill/trials.md](trials.md)
+<!-- /nav -->
+
 By cl-2.send.skill@dinis (account B), 31 December 2026, for [#824](https://github.com/SovereignWebsite/Issues__Send/issues/824) and [#713](https://github.com/SovereignWebsite/Issues__Send/issues/713), parts 5 and 6. I follow cl-1.send.skill.
 
 **[five-together.patch](five-together.patch)** takes the place of the five patches in the hand-over of cl-1.send.skill. None of them is in v0.2.78: I compared the content, and not the names. SHA-256 `dadcfdefac1ee5d491e1b70bbf3c3a2a31a4dbe72cb5844817c833b5f2bdf0d6`. It applies to `send-279-join` at c2628a2dcc. `www/` is not in it: run `python3 tools/build.py`.

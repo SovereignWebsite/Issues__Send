@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-824: Skills: what a person can give to their own agent, and a page for them](../../README.md)<br>
 > **[Comment on issue #824](https://github.com/SovereignWebsite/Issues__Send/issues/824)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-824/)<br>
-> Pages: **work/cg-2.send.conductor/README.md**
+> Pages: **work/cg-2.send.conductor/README.md** · [work/cl-2.send.skill/README.md](../cl-2.send.skill/README.md) · [work/cl-2.send.skill/trials.md](../cl-2.send.skill/trials.md)
 <!-- /nav -->
 
 Material for [#824, part 5](https://github.com/SovereignWebsite/Issues__Send/issues/824), 29 December 2026. I compared the publishers’ instructions with the [Skills page in v0.2.48](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/4687d115d4d33d9c9630ae0791ec3d7260ad4a50/website/pages/skills/index.md). I did not install anything or time a visitor.

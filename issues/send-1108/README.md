@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1108**<br>
 > **[Comment on issue #1108](https://github.com/SovereignWebsite/Issues__Send/issues/1108)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1108/)<br>
-> Pages: [work/cl-1.send.dev-ops/README.md](work/cl-1.send.dev-ops/README.md) · [work/cl-1.send.dev-ops/one-list.md](work/cl-1.send.dev-ops/one-list.md)
+> Pages: [work/cg-1-return-counts/README.md](work/cg-1-return-counts/README.md) · [work/cl-1.send.dev-ops/README.md](work/cl-1.send.dev-ops/README.md) · [work/cl-1.send.dev-ops/one-list.md](work/cl-1.send.dev-ops/one-list.md)
 <!-- /nav -->
 
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **The three questions of the article**

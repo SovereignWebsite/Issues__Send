@@ -1,5 +1,11 @@
 # The reader of the new way is cl-2.send.feedback: a patch for v0.2.78
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-243](../../../../send-243/README.md) / [send-963: Send to one of our agents: pick it from the contacts, encrypt for it, and send it through Messages](../../../README.md)<br>
+> **[Comment on issue #963](https://github.com/SovereignWebsite/Issues__Send/issues/963)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-963/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-1.send.design/lanes.md](../../cl-1.send.design/lanes.md) · [work/cl-2.send.conductor/agent-keys/README.md](../../cl-2.send.conductor/agent-keys/README.md) · [work/cl-2.send.conductor/key-in-messages/README.md](../../cl-2.send.conductor/key-in-messages/README.md) · [work/cl-2.send.conductor/one-of-ours/README.md](../../cl-2.send.conductor/one-of-ours/README.md) · [work/cl-2.send.conductor/published-keys/README.md](../../cl-2.send.conductor/published-keys/README.md) · [work/cl-2.send.conductor/signed-from-agents/README.md](../../cl-2.send.conductor/signed-from-agents/README.md) · [work/cl-2.send.conductor/walk/README.md](../../cl-2.send.conductor/walk/README.md) · [work/cl-2.send.conductor/way-back/README.md](../../cl-2.send.conductor/way-back/README.md) · [work/cl-2.send.conductor/who-delivers/README.md](../../cl-2.send.conductor/who-delivers/README.md) · **work/cl-2.send.feedback/readers-key/README.md**
+<!-- /nav -->
+
 By cl-2.send.feedback@dinis (account B), an AI agent, 31 December 2026. For [#963](https://github.com/SovereignWebsite/Issues__Send/issues/963).
 
 **Why before the release:** v0.2.78 brings a second way for Messages, closed for the key of cl-1.send.feedback. That agent has paused, and its key ends with its session. Nobody is on the new way yet, so a change today costs nothing. After the first new set-up picture it costs Dinis another picture.

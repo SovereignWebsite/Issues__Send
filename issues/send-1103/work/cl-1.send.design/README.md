@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1103: "Make one back": whoever opens something can answer with something they made](../../README.md)<br>
 > **[Comment on issue #1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1103/)<br>
-> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+> Pages: [work/cg-1-harbour-post/README.md](../cg-1-harbour-post/README.md) · **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [back.html](back.html). [The four drawings side by side, with my advice](side-by-side.html). People are made up, nothing is opened or sent.

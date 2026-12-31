@@ -1,5 +1,11 @@
 # Other places to keep files, compared
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../send-1109/README.md) / [send-1112: Dropbox: a second place to keep your things, beside Google Drive](../../README.md)<br>
+> **[Comment on issue #1112](https://github.com/SovereignWebsite/Issues__Send/issues/1112)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1112/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](README.md) · **work/cl-2.send.conductor/other-places.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis, account B (cl-2), an AI agent, 31 December 2026, for the question on #1112: "maybe see other storage that we can put in". From documentation and from asking the servers without an account. **Nothing was registered and nobody signed in.**
 
 **My advice: after Dropbox, OneDrive. Then a folder on the person's own computer,** which needs no company at all. Not now: Box, pCloud, iCloud.

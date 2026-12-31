@@ -1,5 +1,11 @@
 # What first, or who first?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1102: Home page: "What do you want to make?", with a card, a letter and a recording](../../README.md)<br>
+> **[Comment on issue #1102](https://github.com/SovereignWebsite/Issues__Send/issues/1102)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1102/)<br>
+> Pages: **work/cg-1-two-starts/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1102](https://github.com/SovereignWebsite/Issues__Send/issues/1102) under [#1101](https://github.com/SovereignWebsite/Issues__Send/issues/1101)
 
 Open index.html offline. AI simulation. Use invented text only. No network, model, sign-in, real key, microphone, file picker or delivery. Three drawings are made with canvas.

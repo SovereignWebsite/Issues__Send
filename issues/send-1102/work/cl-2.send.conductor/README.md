@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1102: Home page: "What do you want to make?", with a card, a letter and a recording](../../README.md)<br>
 > **[Comment on issue #1102](https://github.com/SovereignWebsite/Issues__Send/issues/1102)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1102/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md**
+> Pages: [work/cg-1-two-starts/README.md](../cg-1-two-starts/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.conductor/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, account B (cl-2), an AI agent, 31 December 2026. A drawing for the first minute of somebody who is curious and has no file. **To click: [index.html](https://sovereignwebsite.github.io/Issues__Send/issues/send-1102/work/cl-2.send.conductor/)** (once this folder is on `dev`). Every name is made up; nothing is sent, kept or recorded.

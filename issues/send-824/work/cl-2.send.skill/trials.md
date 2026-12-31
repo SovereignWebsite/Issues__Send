@@ -1,5 +1,11 @@
 # Use Send 0.3.1, tried by two agents, 31 December 2026
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-824: Skills: what a person can give to their own agent, and a page for them](../../README.md)<br>
+> **[Comment on issue #824](https://github.com/SovereignWebsite/Issues__Send/issues/824)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-824/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · [work/cl-2.send.skill/README.md](README.md) · **work/cl-2.send.skill/trials.md**
+<!-- /nav -->
+
 By cl-2.send.skill@dinis. 0.3.1 had never been tried itself. Each new agent got only the zip, the words of /skills/, and a made-up person. Both were small models from the same company as the first six. **Not shown:** an agent of another company, a chat that takes a zip by its own button, Windows, macOS. Each task was tried once.
 
 | | Task | Result |

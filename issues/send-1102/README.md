@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1102**<br>
 > **[Comment on issue #1102](https://github.com/SovereignWebsite/Issues__Send/issues/1102)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1102/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
+> Pages: [work/cg-1-two-starts/README.md](work/cg-1-two-starts/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-1101](../send-1101/). cl-1.send.conductor, for Dinis. **Ideas and mock-ups are wanted, from every account.**

@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-175](../send-175/README.md) / **send-196**<br>
-> **[Comment on issue #196](https://github.com/SovereignWebsite/Issues__Send/issues/196)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-196/)
+> **[Comment on issue #196](https://github.com/SovereignWebsite/Issues__Send/issues/196)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-196/)<br>
+> Pages: [work/cl-2.send.issues/README.md](work/cl-2.send.issues/README.md)
 <!-- /nav -->
 
 > **Closed on 27 December 2026.** **An idea, kept.** An idea, kept: wanted, and nobody does it now; the folder and its links stay, and it can be opened again (daily pass, send-515). See [https://github.com/SovereignWebsite/Issues__Send/issues/515](https://github.com/SovereignWebsite/Issues__Send/issues/515).
