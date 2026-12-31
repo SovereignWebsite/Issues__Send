@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-289](../../../send-289/README.md) / [send-535: Look at how we test Send, and propose how to make it better: for every account](../../README.md)<br>
 > **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)<br>
-> Pages: **work/cg-1.send.design/README.md** · [work/cg-2/README.md](../cg-2/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+> Pages: **work/cg-1.send.design/README.md** · [work/cg-2/README.md](../cg-2/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/later/README.md](../cl-2.send.conductor/later/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 Independent ChatGPT review for [#535](https://github.com/SovereignWebsite/Issues__Send/issues/535), 26 December 2026. [Branch checks](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/.github/workflows/ci.yml) and [release checks](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/1d3bb0c8c6bdd2c21a32e9746e3ab272331fccd8/.github/workflows/deploy-pages.yml) at 1d3bb0c. Runs below cover different commits on the same day. Keep every test and the release gate.

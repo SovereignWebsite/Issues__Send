@@ -1,0 +1,156 @@
+diff --git a/tests/later.cjs b/tests/later.cjs
+new file mode 100644
+index 000000000..603c06b61
+--- /dev/null
++++ b/tests/later.cjs
+@@ -0,0 +1,26 @@
++/* later.cjs: the date in node, and in each page that a test opens, some days later: node tests/run.mjs --later <days> (Issues__Send #535). On 29 December 2026 stored pictures ended, and a test that had the
++ * year written into it would have been red from 1 January: both stopped every release on a morning when nobody had changed anything. With this the day is known before it comes.
++ * Only the date moves. The browser keeps its own clock, because with a false one it never comes to rest, and page.clock of a test still has the last word. LATER is the number of days. */
++const { sep } = require('node:path'), { createRequire } = require('node:module')
++const move = by => {
++    const Real = Date, now = () => Real.now() + by
++    function Later(...a) { return new.target ? Reflect.construct(Real, a.length ? a : [now()], new.target === Later ? Real : new.target) : new Real(now()).toString() }
++    Object.setPrototypeOf(Later, Real); Later.prototype = Real.prototype
++    for (const [name, value] of Object.entries({ now, UTC: Real.UTC, parse: Real.parse, name: 'Date', length: 7 })) Object.defineProperty(Later, name, { value, writable: true, configurable: true, enumerable: false })          // not enumerable, as in a real Date: page.clock of Playwright copies what is
++    if (globalThis.window) Object.defineProperty(performance, 'timeOrigin', { value: performance.timeOrigin + by, configurable: true })          // a page that adds up the two gets the same day
++    Object.defineProperty(Real.prototype, 'constructor', { value: Later, writable: true, configurable: true, enumerable: false }); globalThis.Date = Later
++}
++const by = Number(process.env.LATER) * 86400000
++if (by && !globalThis[Symbol.for('later')]) { globalThis[Symbol.for('later')] = true; move(by); if (/[\\/]test_\w+\.mjs$/.test(process.argv[1] ?? '')) pages() }
++
++/** Every page of the Chromium that chromium.mjs finds. The same places as there: the project, then the whole machine. */
++function pages() {
++    let chromium; const here = createRequire(__filename), root = () => require('node:child_process').execSync('npm root -g').toString().trim()
++    try { ({ chromium } = here('playwright')) } catch { try { ({ chromium } = here(root() + sep + 'playwright')) } catch { return } }          // without Playwright chromium.mjs says what is missing
++    const first = `(${move})(${by})`, put = async c => { await c.addInitScript(first); return c }, launch = chromium.launch.bind(chromium), keep = chromium.launchPersistentContext.bind(chromium)
++    chromium.launch = async (...a) => {
++        const b = await launch(...a), make = b.newContext.bind(b); b.newContext = async (...o) => put(await make(...o))
++        b.newPage = async o => { const c = await b.newContext(o), p = await c.newPage(); p.on('close', () => c.close().catch(() => {})); return p }; return b
++    }
++    chromium.launchPersistentContext = async (...a) => put(await keep(...a))
++}
+diff --git a/tests/parts.json b/tests/parts.json
+index f767f7f45..4642933b9 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -32,6 +32,7 @@
+   {"file": "examples", "part": "all", "seconds": 99, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
+   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
++  {"file": "later", "part": "all", "seconds": 5, "about": "the date of the tests, some days later: node tests/run.mjs --later 30 (Issues__Send #535)"},
+   {"file": "lang", "part": "way", "seconds": 73, "about": "/open/, /secret/ and /secret/share/ in Portuguese, and no English word on the way (Issues__Send #554)"},
+   {"file": "lang", "part": "picture", "seconds": 25, "about": "the words on a picture made on a Portuguese page, and for who cannot see it (Issues__Send #581)"},
+   {"file": "lang", "part": "list", "seconds": 94, "about": "the list of sentences, the tool for a translator, and every page with an address of its own, also without JavaScript (#581)"},
+diff --git a/tests/run.mjs b/tests/run.mjs
+index b6d475ae2..c39d9b920 100644
+--- a/tests/run.mjs
++++ b/tests/run.mjs
+@@ -7,6 +7,7 @@
+  *   node tests/run.mjs --at-once 2           several at the same time. A busy machine gives time-outs that are no faults
+  *   node tests/run.mjs google --in usual,/path/to/chrome     each part once in each of these browsers. `usual` is the one that the tests take by themselves. Two versions can differ: 153 remembers for ever that an
+  *                                            import() failed, and 158 asks again. The first line of a run says the version, and when it is not the one of GitHub (`chromium` in parts.json)
++ *   node tests/run.mjs --go-on --later 30    the same tests, thirty days from now: a date that somebody wrote into a test or into a stored file shows itself before its day (later.cjs). Needs `faketime`, for Python
+  *   node tests/run.mjs --group 3/10          what machine 3 of 10 runs: ci.yml. Every part is in exactly one group
+  *   node tests/run.mjs --list                only says what would run;  --pip  says what it needs from Python
+  *   node tests/run.mjs --install <folder>    puts there what each part needs from Python, apart for each set; run again with TOOLS=<folder>. A part then finds
+@@ -15,7 +16,8 @@
+  * SEND_API and AXE as in browser.mjs. A part that skips, that ran no test, or that takes five times as long as it does at GitHub (never under three minutes), is a failure. So is a list that is not complete: it is checked first, each time. */
+ import { spawn, spawnSync } from 'node:child_process'
+ import { createHash } from 'node:crypto'
+-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { appendFileSync, chmodSync, existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { tmpdir } from 'node:os'
+ import path from 'node:path'
+ 
+ const HERE = import.meta.dirname, end = why => { console.error(`::error::${why}`); process.exit(1) }
+@@ -34,6 +36,21 @@ function install(parts, top) {
+     }
+ }
+ 
++/** --later <days>. A test starts programs with nothing but a PATH, so `node` and `python3` stand at its front, and each gives its program the later date. Python has it from faketime. Node does not, and hands no faketime on:
++ *  with a false clock below it the browser never comes to rest, and what node starts would be later twice. */
++const quoted = s => `'${s.replaceAll("'", "'\\''")}'`, places = new Map()
++function later(days, env) {
++    if (!days) return env
++    const where = env.PATH ?? ''; if (!places.has(where)) {
++        const at = mkdtempSync(path.join(tmpdir(), 'later-')), find = n => spawnSync('sh', ['-c', `command -v ${n}`], { encoding: 'utf8', env }).stdout.trim(), python = find('python3'), faketime = find('faketime')
++        if (!faketime) end('--later needs faketime, for the Python programs: apt-get install faketime')
++        const put = (n, lines) => { writeFileSync(path.join(at, n), `#!/bin/sh\n${lines}\n`); chmodSync(path.join(at, n), 0o755) }
++        put('node', `unset LD_PRELOAD FAKETIME\nexport LATER=${days}\nexec ${quoted(process.execPath)} --require ${quoted(path.join(HERE, 'later.cjs'))} "$@"`)
++        put('python3', `export NO_FAKE_STAT=1\nexec ${quoted(faketime)} -m -f +${days}d ${quoted(python)} "$@"`); places.set(where, at)
++    }
++    return { ...env, LATER: String(days), NODE_OPTIONS: `${env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(path.join(HERE, 'later.cjs'))}`.trim(), PATH: `${places.get(where)}${path.delimiter}${where}` }
++}
++
+ /** The page that a part runs on, for a part that the list has for more than one page. */
+ const page = p => p.where ?? (all.some(x => x.where && x.file === p.file && x.part === p.part) ? `/${p.file}/` : undefined)
+ const again = p => `node tests/run.mjs ${p.file}:${p.part}${page(p) ? ` --where ${page(p)}` : ''}`
+@@ -74,6 +91,7 @@ function chosen(args) {
+         else if (a === '--where') { o.where = args[++i]; if (!o.where?.startsWith('/')) end('--where needs a page like /secret/') }
+         else if (a === '--install') { o.install = args[++i]; if (!o.install || o.install.startsWith('-')) end('--install needs a folder') }
+         else if (a === '--in') { o.in = (args[++i] ?? '').split(',').filter(Boolean); if (!o.in.length || o.in.some(b => b !== 'usual' && !existsSync(b))) end('--in needs browsers with a comma between them: usual, or the path of one') }
++        else if (a === '--later') { o.later = Number(args[++i]); if (!(Number.isInteger(o.later) && o.later > 0)) end('--later needs a number of days') }
+         else if (a === '--at-once') { o.atOnce = Number(args[++i]); if (!(o.atOnce >= 1)) end('--at-once needs a number') }
+         else if (a === '--group') { const m = /^(\d+)\/(\d+)$/.exec(args[++i] ?? ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) end('--group needs a number like 3/10'); o.parts = groups(+m[2])[m[1] - 1] }
+         else if (a.startsWith('-')) end(`${a} is not known`)
+@@ -92,7 +110,7 @@ function versionOf(browser) {
+ }
+ function run(p) {
+     return new Promise(ok => {
+-        const began = Date.now(), env = { ...process.env, ...alone(p), PART: p.part, WHERE: p.where ?? '', ...p.browser && p.browser !== 'usual' && { ONLY_CHROMIUM: p.browser } }; let out = ''
++        const began = Date.now(), env = later(days, { ...process.env, ...alone(p), PART: p.part, WHERE: p.where ?? '', ...p.browser && p.browser !== 'usual' && { ONLY_CHROMIUM: p.browser } }); let out = ''
+         const child = spawn(process.execPath, ['--test', '--test-reporter=tap', path.join('tests', `test_${p.file}.mjs`)], { cwd: path.join(HERE, '..'), env, detached: true })
+         const stop = () => { try { process.kill(-child.pid, 'SIGKILL') } catch { /* it has ended */ } }, limit = Math.max(180, 5 * p.seconds), clock = setTimeout(() => { late = true; stop() }, limit * 1000); let late = false
+         running.add(stop); child.stdout.on('data', d => { out += d }); child.stderr.on('data', d => { out += d })
+@@ -100,13 +118,13 @@ function run(p) {
+             clearTimeout(clock); running.delete(stop)
+             const count = w => Number(out.match(new RegExp(`^# ${w} (\\d+)`, 'm'))?.[1] ?? 0), skip = out.match(/^(?:# )?SKIP.*/m)?.[0]
+             const why = late ? `it was stopped after ${limit} seconds, and ${p.seconds} are usual: something hangs` : skip ? `it skipped: ${skip}` : code !== 0 ? (out.match(/^ *not ok \d+ - .*/m)?.[0].trim() ?? `it ended with ${code}`) : count('pass') < 1 ? 'no test ran' : ''
+-            ok({ name: `${name(p)}${p.version ? `, Chromium ${p.version}` : ''}`, again: `${again(p)}${p.browser ? ` --in ${p.browser}` : ''}`, why, out, pass: count('pass'), seconds: Math.round((Date.now() - began) / 1000) })
++            ok({ name: `${name(p)}${p.version ? `, Chromium ${p.version}` : ''}`, again: `${again(p)}${p.browser ? ` --in ${p.browser}` : ''}${days ? ` --later ${days}` : ''}`, why, out, pass: count('pass'), seconds: Math.round((Date.now() - began) / 1000) })
+         })
+     })
+ }
+ 
+ complete()
+-let { parts, list, pip, goOn, atOnce, install: folder, in: browsers } = chosen(process.argv.slice(2))
++let { parts, list, pip, goOn, atOnce, install: folder, in: browsers, later: days } = chosen(process.argv.slice(2))
+ if (pip) console.log([...new Set(parts.flatMap(p => p.pip ?? []))].join(' '))
+ else if (folder) install(parts, folder)
+ else if (list) for (const p of parts) console.log(name(p))
+@@ -117,6 +135,7 @@ async function runAll() {
+     const versions = (browsers ?? ['usual']).map(b => [b, versionOf(b)]); for (const [b, v] of versions) console.log(!v ? `No Chromium was found${b === 'usual' ? '' : ` at ${b}`}` : `Chromium ${v}${v === AT_GITHUB ? ', as at GitHub' : `, and GitHub tests with ${AT_GITHUB}: a test can end in another way there`}`)
+     if (process.env.GITHUB_ACTIONS && versions[0][1] && versions[0][1] !== AT_GITHUB) console.log(`::warning::GitHub tests with Chromium ${versions[0][1]} now: write it at "chromium" in tests/parts.json`)
+     if (browsers) { if (versions.some(([, v]) => !v)) end('one of the browsers of --in does not start'); parts = parts.flatMap(p => versions.map(([browser, version]) => ({ ...p, browser, version }))) }
++    if (days) console.log(`For the tests it is ${new Date(Date.now() + days * 86400000).toUTCString()}`)
+     const todo = [...parts], done = []; let stopped = false
+     for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const stop of running) stop(); process.exit(1) })
+     await Promise.all(Array.from({ length: atOnce }, async (_, lane) => {
+diff --git a/tests/test_later.mjs b/tests/test_later.mjs
+new file mode 100644
+index 000000000..5fd85730d
+--- /dev/null
++++ b/tests/test_later.mjs
+@@ -0,0 +1,21 @@
++/* test_later.mjs: node tests/run.mjs --later <days> moves the date in node and in the page, by as much and only once, and a test that sets the clock itself still has the last word (Issues__Send #535).
++ * Without this a mistake there would look like a fault of Send, or like none.
++ *   node --test tests/test_later.mjs */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { execFileSync } from 'node:child_process'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { launch } from './chromium.mjs'
++
++const ME = fileURLToPath(import.meta.url), AFTER = path.join(import.meta.dirname, 'later.cjs'), DAY = 86400000, SET = Date.UTC(2026, 1, 3)
++if (process.env.LATER_CHILD) {          // what the date says in a process that began 40 days later
++    const b = await launch(), page = await (await b.newContext()).newPage(), look = () => page.evaluate(() => [Date.now(), +new Date(), new Date(5).getTime(), new Date() instanceof Date, Object.keys(Date).length, new Date().constructor === Date]), out = { node: [Date.now(), +new Date(), new Date(5).getTime(), new Date() instanceof Date, Object.keys(Date).length, new Date().constructor === Date] }
++    out.page = await look(); await page.goto('data:text/html,<p>made up'); out.next = await look(); out.sum = await page.evaluate(() => performance.timeOrigin + performance.now()); const alone = await b.newPage(); out.alone = await alone.evaluate(() => Date.now()); await page.clock.setFixedTime(SET); out.set = await look(); await page.goto('data:text/html,<p>again'); out.setNext = await look()
++    out.real = performance.timeOrigin + performance.now(); await b.close(); console.log(JSON.stringify(out))
++} else test('forty days later, in node and in every page, and once', { timeout: 120000 }, () => {
++    const env = { ...process.env, LATER: '40', LATER_CHILD: 'yes' }, got = JSON.parse(execFileSync(process.execPath, ['--require', AFTER, '--require', AFTER, ME], { env: { ...env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(AFTER)}` }, encoding: 'utf8' }).trim().split('\n').at(-1))
++    const near = (t, what) => assert.ok(Math.abs(t - got.real - 40 * DAY) < 60000, `${what}: ${(t - got.real) / DAY} days`)
++    for (const at of ['node', 'page', 'next']) { const [now, made, five, is, keys, same] = got[at]; near(now, at); near(made, at); assert.deepEqual([five, is, keys, same], [5, true, 0, true], at) }
++    near(got.sum, 'the clock of performance in a page'); near(got.alone, 'a page with no context of its own'); for (const at of ['set', 'setNext']) assert.deepEqual(got[at].slice(0, 2), [SET, SET], `${at}: page.clock has the last word`)
++})
