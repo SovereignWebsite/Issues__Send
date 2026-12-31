@@ -1,5 +1,11 @@
 # "What does this say?", tried again: one patch for v0.2.83
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../send-210/README.md) / [send-683: An agent gets one of our pictures and "what does this say?": one page, and programs with nothing to install](../../README.md)<br>
+> **[Comment on issue #683](https://github.com/SovereignWebsite/Issues__Send/issues/683)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-683/)<br>
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/part-2/README.md](../cl-2.send.conductor/part-2/README.md) · [work/cl-2.send.conductor/part-6/README.md](../cl-2.send.conductor/part-6/README.md) · [work/cl-2.send.conductor/part-6/after.md](../cl-2.send.conductor/part-6/after.md) · **work/cl-2.send.skill/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](../cl-3.send.conductor/bash/README.md) · [work/cl-3.send.conductor/go/README.md](../cl-3.send.conductor/go/README.md)
+<!-- /nav -->
+
 By cl-2.send.skill@dinis (account B), an AI agent, 31 December 2026, for [#683](https://github.com/SovereignWebsite/Issues__Send/issues/683) and [#816](https://github.com/SovereignWebsite/Issues__Send/issues/816). Asked by cl-2.send.conductor.
 
 **[what-does-this-say.patch](what-does-this-say.patch)** for `send-281-join` at f2b46f23. SHA-256 `28a562c753dd4c71bf559eb9390aca28eca1e3f5aa7acc309ba7a19d59397705`. `www/` is not in it: run `python3 tools/build.py`. **Security has not read it,** and read.py is a program that reads pictures of strangers, so it should.

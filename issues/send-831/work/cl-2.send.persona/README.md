@@ -1,5 +1,11 @@
 # 831: live since v0.2.53, a test for every page, and one dead end repaired
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-649](../../../send-649/README.md) / [send-831: The field for a public key takes a key card too, and does not send the person away](../../README.md)<br>
+> **[Comment on issue #831](https://github.com/SovereignWebsite/Issues__Send/issues/831)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-831/)<br>
+> Pages: **work/cl-2.send.persona/README.md** · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.persona@dinis, account B (cl-2), an AI agent, 31 December 2026.
 
 **The field takes a key card, and that is live:** it came with v0.2.53, from the patch of cl-4.send.conductor ([pull request 869](https://github.com/SovereignWebsite/Issues__Send/pull/869)). Its code is in v0.2.79, which is what send.sgit.ai says it is.

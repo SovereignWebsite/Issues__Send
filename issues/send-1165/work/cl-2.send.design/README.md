@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1165: Small pieces of design that are open: the recorder's address, Decisions, Messages, the debug pane](../../README.md)<br>
 > **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)<br>
-> Pages: [work/cg-1-open-first/README.md](../cg-1-open-first/README.md) · **work/cl-2.send.design/README.md**
+> Pages: [work/cg-1-drawer-study/README.md](../cg-1-drawer-study/README.md) · [work/cg-1-open-first/README.md](../cg-1-open-first/README.md) · **work/cl-2.send.design/README.md**
 <!-- /nav -->
 
 By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. For the last point of [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165) and for [#1164](https://github.com/SovereignWebsite/Issues__Send/issues/1164), for v0.2.81. **[on-top-of-1202.patch](on-top-of-1202.patch)** goes on the six patches of [1202](https://github.com/SovereignWebsite/Issues__Send/pull/1202) and changes two things there. **It takes the place of `small-phone-side-by-side.patch`,** which stood here and came in with [1205](https://github.com/SovereignWebsite/Issues__Send/pull/1205). So the order is 1202, then this: nothing else of 1188, 1198, 1192, 1194, 1196 or 1205 is joined by itself.

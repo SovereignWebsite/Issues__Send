@@ -1,5 +1,11 @@
 # Limits for a model: a module, a pretend service and a page to try
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1107: Set limits for the model: which ones, how much money, and for whom, in the browser](../../README.md)<br>
+> **[Comment on issue #1107](https://github.com/SovereignWebsite/Issues__Send/issues/1107)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1107/)<br>
+> Pages: **work/cl-2.send.llm/README.md**
+<!-- /nav -->
+
 By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1107](https://github.com/SovereignWebsite/Issues__Send/issues/1107). **A trial. No real service, no account, no money. Not read by security, and not live.**
 
 ## Read this first

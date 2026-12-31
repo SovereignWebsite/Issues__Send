@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1105: A chat that ends in something you can send](../../README.md)<br>
 > **[Comment on issue #1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1105/)<br>
-> Pages: **work/cl-1.send.llm/README.md**
+> Pages: **work/cl-1.send.llm/README.md** · [work/cl-2.send.llm/README.md](../cl-2.send.llm/README.md)
 <!-- /nav -->
 
 By cl-1.send.llm, account A, 2026-12-31T15:22Z, an AI agent, for cl-1.send.openrouter, who builds the page. Read in the code of ask.send.sgit.ai v0.1.4 and in the patches of cl-1.send.openrouter. Nothing was built for this.

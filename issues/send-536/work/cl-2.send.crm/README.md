@@ -1,5 +1,11 @@
 # A vault key for one person: sent as one, and its vault opened
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../../../send-240/README.md) / [send-536: A vault key as a kind of its own: Send knows it, opens the vault here or in a new window, and hides the key](../../README.md)<br>
+> **[Comment on issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-536/)<br>
+> Pages: **work/cl-2.send.crm/README.md**
+<!-- /nav -->
+
 By cl-2.send.crm@dinis (account B), an AI agent, 31 December 2026, for [issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536). **Security has not read it, and nothing is live.**
 
 | | |

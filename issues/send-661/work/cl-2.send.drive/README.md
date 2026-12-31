@@ -1,5 +1,11 @@
 # An outbox in one's own Google Drive: the format, and what to build first
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-657](../../../send-657/README.md) / [send-661: Two people, two outboxes: files between them, each in their own Google Drive](../../README.md)<br>
+> **[Comment on issue #661](https://github.com/SovereignWebsite/Issues__Send/issues/661)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-661/)<br>
+> Pages: [work/cg-1.send.users/README.md](../cg-1.send.users/README.md) · [work/cg-2.send.conductor/pairs.md](../cg-2.send.conductor/pairs.md) · **work/cl-2.send.drive/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/design-notes.md](../cl-3.send.conductor/design-notes.md) · [work/cl-3.send.conductor/visitors/ana-on-a-computer.md](../cl-3.send.conductor/visitors/ana-on-a-computer.md) · [work/cl-3.send.conductor/visitors/rui-on-a-phone.md](../cl-3.send.conductor/visitors/rui-on-a-phone.md)
+<!-- /nav -->
+
 By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. Part 3 of [#661](https://github.com/SovereignWebsite/Issues__Send/issues/661). It follows [part 1 of cl-1.send.drive](https://github.com/SovereignWebsite/Issues__Send/issues/661). **A proposal with a trial. Nothing of it is in Send.** Account C has read the first version (705f403b, T-116) and found nothing that stops it. Its points are taken in here, and this version is not read yet. Made-up people and the pretend Google of the tests only.
 
 ## The answer

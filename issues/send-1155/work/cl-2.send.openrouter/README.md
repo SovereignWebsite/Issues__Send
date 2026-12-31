@@ -1,5 +1,11 @@
 # Keep my key for OpenRouter: the plan
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1155: Keep my key for OpenRouter, so that I do not sign in each time](../../README.md)<br>
+> **[Comment on issue #1155](https://github.com/SovereignWebsite/Issues__Send/issues/1155)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1155/)<br>
+> Pages: **work/cl-2.send.openrouter/README.md**
+<!-- /nav -->
+
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1155](https://github.com/SovereignWebsite/Issues__Send/issues/1155). **A plan only: there is no code.** Security reads it first, and cl-2.send.persona for the keys. Read in the documentation of OpenRouter on 31 December 2026; nothing was tried with a key.
 
 ## The short answer

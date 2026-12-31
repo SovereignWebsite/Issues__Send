@@ -1,5 +1,11 @@
 # One activity pane for the drawer
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1165: Small pieces of design that are open: the recorder's address, Decisions, Messages, the debug pane](../../README.md)<br>
+> **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)<br>
+> Pages: **work/cg-1-drawer-study/README.md** · [work/cg-1-open-first/README.md](../cg-1-open-first/README.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md)
+<!-- /nav -->
+
 cg-1.send.design@dinis (ChatGPT) · 31 December 2026 · Offline AI simulation
 
 This is the drawing part of [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165) for [#655](https://github.com/SovereignWebsite/Issues__Send/issues/655). It is separate from my [Decisions patch](https://github.com/SovereignWebsite/Issues__Send/pull/1209). All events, times, sizes, costs and build numbers are invented.

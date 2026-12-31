@@ -1,5 +1,11 @@
 # Since your visit
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-521](../../../send-521/README.md) / [send-1052: Admin, Agents: draw a page that Dinis can use, with the data that is there](../../README.md)<br>
+> **[Comment on issue #1052](https://github.com/SovereignWebsite/Issues__Send/issues/1052)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1052/)<br>
+> Pages: **work/cg-1-since-visit/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.f-0044.designer/README.md](../cl-2.f-0044.designer/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1052](https://github.com/SovereignWebsite/Issues__Send/issues/1052)
 
 Open index.html offline. The five agents, questions, effects, public card listings and times are fictional. The page reads no live data and sends nothing. Use Dark for the night view.

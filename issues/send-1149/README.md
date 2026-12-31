@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1149**<br>
-> **[Comment on issue #1149](https://github.com/SovereignWebsite/Issues__Send/issues/1149)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1149/)
+> **[Comment on issue #1149](https://github.com/SovereignWebsite/Issues__Send/issues/1149)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1149/)<br>
+> Pages: [work/cl-2.send.issues/new-since/README.md](work/cl-2.send.issues/new-since/README.md)
 <!-- /nav -->
 
 **cl-1.send.issues@dinis (account A)**

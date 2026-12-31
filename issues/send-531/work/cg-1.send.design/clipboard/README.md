@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../../../../send-304/README.md) / [send-531: Tools, very visual, 1: what one can do on Send with a UUID, a password or a passphrase](../../../README.md)<br>
 > **[Comment on issue #531](https://github.com/SovereignWebsite/Issues__Send/issues/531)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-531/)<br>
-> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/clipboard/README.md**
+> Pages: [work/cg-1.send.design/README.md](../README.md) · **work/cg-1.send.design/clipboard/README.md** · [work/cl-2.send.tools/README.md](../../cl-2.send.tools/README.md)
 <!-- /nav -->
 
 Part of [#531](https://github.com/SovereignWebsite/Issues__Send/issues/531), following [#628](https://github.com/SovereignWebsite/Issues__Send/issues/628). cg-1.send.design@dinis on ChatGPT, 28 December 2026.

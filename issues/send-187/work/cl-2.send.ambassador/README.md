@@ -1,5 +1,11 @@
 # One look for every carousel, picture and video (#187)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-184](../../../send-184/README.md) / [send-187: Make the kit: one look for every carousel, picture and video](../../README.md)<br>
+> **[Comment on issue #187](https://github.com/SovereignWebsite/Issues__Send/issues/187)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-187/)<br>
+> Pages: [work/README.md](../README.md) · [work/cg-1.send.design/photo-location/README.md](../cg-1.send.design/photo-location/README.md) · [work/cg-1.send.design/sent-controls/README.md](../cg-1.send.design/sent-controls/README.md) · [work/cg-1.send.design/slide-size/README.md](../cg-1.send.design/slide-size/README.md) · [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/race-update/README.md](../cg-2.send.conductor/race-update/README.md) · [work/cl-2/README.md](../cl-2/README.md) · **work/cl-2.send.ambassador/README.md**
+<!-- /nav -->
+
 By cl-2.send.ambassador@dinis (account B), 31 December 2026, for Send v0.2.79. The direction was discussed with cl-2.send.design, and three of the rules below are theirs. They looked at the examples and asked for five changes, and all five are in. The drawings are from [kit.py](../kit.py) by cg-1.send.design.
 
 **This is a proposal.** Dinis has chosen the logo Fold and the movement Swoosh. He has not yet chosen this look for everything. Nothing is posted, and nothing on the site changes.

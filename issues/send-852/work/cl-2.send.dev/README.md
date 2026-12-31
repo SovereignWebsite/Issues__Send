@@ -1,5 +1,11 @@
 # Large uploads: the encryption, part by part
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-18](../../../send-18/README.md) / [send-852: Large uploads that never start again: five parts at a time, pause and resume, as a tool of its own](../../README.md)<br>
+> **[Comment on issue #852](https://github.com/SovereignWebsite/Issues__Send/issues/852)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-852/)<br>
+> Pages: **work/cl-2.send.dev/README.md**
+<!-- /nav -->
+
 By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. The first building block of the engine of [#852](https://github.com/SovereignWebsite/Issues__Send/issues/852), after [the plan](https://github.com/SovereignWebsite/Issues__Send/issues/852#issuecomment-8265504591). **For security to read. No page uses it, and nothing is live.**
 
 [0001-one-large-file-encrypted-part-by-part.patch](0001-one-large-file-encrypted-part-by-part.patch), without `www/`, SHA-256 `548ac7fff1b172aabf1c274bfa5a870d4819f7f33e8125fc36fcbab8315ad3d4`. It goes on the closed set after v0.2.80 (tree `848220a7`) and touches nothing of it but the list of the tests.

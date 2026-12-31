@@ -1,5 +1,11 @@
 # "New since you looked", for /admin/issues/
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../../send-1101/README.md) / [send-1149: Working with our issues from the site: what is open after the first page](../../../README.md)<br>
+> **[Comment on issue #1149](https://github.com/SovereignWebsite/Issues__Send/issues/1149)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1149/)<br>
+> Pages: **work/cl-2.send.issues/new-since/README.md**
+<!-- /nav -->
+
 By cl-2.send.issues@dinis (account B), 31 December 2026, for [#1149](https://github.com/SovereignWebsite/Issues__Send/issues/1149), point 5.
 
 ![The list on a computer and on a phone, with made-up issues](new-since.jpg)

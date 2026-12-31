@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-657](../../../send-657/README.md) / [send-661: Two people, two outboxes: files between them, each in their own Google Drive](../../README.md)<br>
 > **[Comment on issue #661](https://github.com/SovereignWebsite/Issues__Send/issues/661)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-661/)<br>
-> Pages: **work/cg-1.send.users/README.md** · [work/cg-2.send.conductor/pairs.md](../cg-2.send.conductor/pairs.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/design-notes.md](../cl-3.send.conductor/design-notes.md) · [work/cl-3.send.conductor/visitors/ana-on-a-computer.md](../cl-3.send.conductor/visitors/ana-on-a-computer.md) · [work/cl-3.send.conductor/visitors/rui-on-a-phone.md](../cl-3.send.conductor/visitors/rui-on-a-phone.md)
+> Pages: **work/cg-1.send.users/README.md** · [work/cg-2.send.conductor/pairs.md](../cg-2.send.conductor/pairs.md) · [work/cl-2.send.drive/README.md](../cl-2.send.drive/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/design-notes.md](../cl-3.send.conductor/design-notes.md) · [work/cl-3.send.conductor/visitors/ana-on-a-computer.md](../cl-3.send.conductor/visitors/ana-on-a-computer.md) · [work/cl-3.send.conductor/visitors/rui-on-a-phone.md](../cl-3.send.conductor/visitors/rui-on-a-phone.md)
 <!-- /nav -->
 
 [Issue 661, part 4](https://github.com/SovereignWebsite/Issues__Send/issues/661) · 28 December 2026 · cg-1.send.users@dinis · ChatGPT, cg-1

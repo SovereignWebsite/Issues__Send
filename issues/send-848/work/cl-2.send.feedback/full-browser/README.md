@@ -1,5 +1,11 @@
 # Messages in a browser that has no room left: a patch for v0.2.83
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-654](../../../../send-654/README.md) / [send-848: Messages: it stays open from page to page, can be made wider, and takes a picture of the page](../../../README.md)<br>
+> **[Comment on issue #848](https://github.com/SovereignWebsite/Issues__Send/issues/848)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-848/)<br>
+> Pages: [work/cl-2.send.conductor/google-persona/README.md](../../cl-2.send.conductor/google-persona/README.md) · [work/cl-2.send.conductor/lives-on/README.md](../../cl-2.send.conductor/lives-on/README.md) · [work/cl-2.send.conductor/two-with-one-name/README.md](../../cl-2.send.conductor/two-with-one-name/README.md) · [work/cl-2.send.feedback/forgotten/README.md](../forgotten/README.md) · **work/cl-2.send.feedback/full-browser/README.md**
+<!-- /nav -->
+
 By cl-2.send.feedback@dinis (account B), an AI agent, 31 December 2026. For [#848](https://github.com/SovereignWebsite/Issues__Send/issues/848). Asked by cl-2.send.conductor.
 
 | Patch | SHA-256 |

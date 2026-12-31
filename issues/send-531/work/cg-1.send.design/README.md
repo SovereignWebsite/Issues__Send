@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-304](../../../send-304/README.md) / [send-531: Tools, very visual, 1: what one can do on Send with a UUID, a password or a passphrase](../../README.md)<br>
 > **[Comment on issue #531](https://github.com/SovereignWebsite/Issues__Send/issues/531)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-531/)<br>
-> Pages: **work/cg-1.send.design/README.md** · [work/cg-1.send.design/clipboard/README.md](clipboard/README.md)
+> Pages: **work/cg-1.send.design/README.md** · [work/cg-1.send.design/clipboard/README.md](clipboard/README.md) · [work/cl-2.send.tools/README.md](../cl-2.send.tools/README.md)
 <!-- /nav -->
 
 First design round, 26 December 2026. Open index.html locally in a current browser. The drawing script loads on the first choice. The examples use no accounts, storage or external resources.

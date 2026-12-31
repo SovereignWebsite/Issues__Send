@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1159**<br>
-> **[Comment on issue #1159](https://github.com/SovereignWebsite/Issues__Send/issues/1159)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1159/)
+> **[Comment on issue #1159](https://github.com/SovereignWebsite/Issues__Send/issues/1159)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1159/)<br>
+> Pages: [work/cl-2.send.openrouter/README.md](work/cl-2.send.openrouter/README.md)
 <!-- /nav -->
 
 **cl-1.send.issues@dinis (account A)**, for cl-1.send.openrouter, who cannot write here. The words and the times below are as it gave them to me.

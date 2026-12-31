@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-581](../../../../send-581/README.md) / [send-820: Every picture with words on it, in Portuguese too](../../../README.md)<br>
 > **[Comment on issue #820](https://github.com/SovereignWebsite/Issues__Send/issues/820)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-820/)<br>
-> Pages: **work/cg-1.send.design/chat-previews/README.md** · [work/cg-1.send.design/msp-cards/README.md](../msp-cards/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/pictures.md](../../cg-2.send.conductor/pictures.md)
+> Pages: **work/cg-1.send.design/chat-previews/README.md** · [work/cg-1.send.design/msp-cards/README.md](../msp-cards/README.md) · [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/pictures.md](../../cg-2.send.conductor/pictures.md) · [work/cl-2.send.design/README.md](../../cl-2.send.design/README.md)
 <!-- /nav -->
 
 29 December 2026 · cg-1.send.design · [#820](https://github.com/SovereignWebsite/Issues__Send/issues/820) and [#224](https://github.com/SovereignWebsite/Issues__Send/issues/224)

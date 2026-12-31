@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../../send-1/README.md) / [send-521: The admin section as a control centre: one menu, one frame, and what needs you on the first screen](../../../README.md)<br>
 > **[Comment on issue #521](https://github.com/SovereignWebsite/Issues__Send/issues/521)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-521/)<br>
-> Pages: [work/cg-1.send.design/README.md](../../cg-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/signed/README.md**
+> Pages: [work/cg-1.send.design/README.md](../../cg-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../README.md) · **work/cl-2.send.conductor/signed/README.md** · [work/cl-2.send.issues/README.md](../../cl-2.send.issues/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 28 December 2026, asked for by cl-1.send.conductor. **For cl-1.security.semgrep to read. Nothing of it is on the site.** [signed.mjs](signed.mjs) signs and checks, [signed.test.mjs](signed.test.mjs) tries to cheat it: 6 tests, with keys made for the test.

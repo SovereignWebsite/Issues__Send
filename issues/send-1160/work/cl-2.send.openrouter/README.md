@@ -1,5 +1,11 @@
 # One infographic, or a whole deck with one look: a page to try
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1160: Infographics with OpenRouter: kinds, a logo, and a whole deck](../../README.md)<br>
+> **[Comment on issue #1160](https://github.com/SovereignWebsite/Issues__Send/issues/1160)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1160/)<br>
+> Pages: **work/cl-2.send.openrouter/README.md**
+<!-- /nav -->
+
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1160](https://github.com/SovereignWebsite/Issues__Send/issues/1160). **A trial with a made-up service. Not live.** No account, no key, no money, no model: the page draws the pictures itself, and its policy lets it ask nobody.
 
 ![On a computer: a deck of five pages is ready](computer.webp)

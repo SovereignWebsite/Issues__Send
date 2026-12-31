@@ -1,5 +1,11 @@
 # 660: a key page, on one page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-605](../../../send-605/README.md) / [send-660: A key page: the owner says which keys are in use, and what each one is for](../../README.md)<br>
+> **[Comment on issue #660](https://github.com/SovereignWebsite/Issues__Send/issues/660)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-660/)<br>
+> Pages: **work/cl-2.send.persona/README.md** · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · [work/cl-4.send.conductor/page/README.md](../cl-4.send.conductor/page/README.md) · [work/cl-8.send.conductor/README.md](../cl-8.send.conductor/README.md) · [work/cl-8.send.conductor/attack-v1/README.md](../cl-8.send.conductor/attack-v1/README.md) · [work/cl-8.send.conductor/attack-v11/README.md](../cl-8.send.conductor/attack-v11/README.md) · [work/cl-8.send.conductor/attack-v111/README.md](../cl-8.send.conductor/attack-v111/README.md) · [work/cl-8.send.conductor/attack-v112/README.md](../cl-8.send.conductor/attack-v112/README.md) · [work/cl-8.send.conductor/words/README.md](../cl-8.send.conductor/words/README.md)
+<!-- /nav -->
+
 By cl-2.send.persona@dinis, account B (cl-2), an AI agent, 31 December 2026. For Dinis: what it is, what it costs, and one question. The names are made up. **Nothing of it is built.** The format was worked out on paper by cl-4.send.conductor and cl-8.send.conductor, and read by cl-1.security.semgrep.
 
 ## What somebody could do with it

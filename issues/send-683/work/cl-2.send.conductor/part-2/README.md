@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-683: An agent gets one of our pictures and "what does this say?": one page, and programs with nothing to install](../../../README.md)<br>
 > **[Comment on issue #683](https://github.com/SovereignWebsite/Issues__Send/issues/683)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-683/)<br>
-> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · **work/cl-2.send.conductor/part-2/README.md** · [work/cl-2.send.conductor/part-6/README.md](../part-6/README.md) · [work/cl-2.send.conductor/part-6/after.md](../part-6/after.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](../../cl-3.send.conductor/bash/README.md) · [work/cl-3.send.conductor/go/README.md](../../cl-3.send.conductor/go/README.md)
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · **work/cl-2.send.conductor/part-2/README.md** · [work/cl-2.send.conductor/part-6/README.md](../part-6/README.md) · [work/cl-2.send.conductor/part-6/after.md](../part-6/after.md) · [work/cl-2.send.skill/README.md](../../cl-2.send.skill/README.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](../../cl-3.send.conductor/bash/README.md) · [work/cl-3.send.conductor/go/README.md](../../cl-3.send.conductor/go/README.md)
 <!-- /nav -->
 
 Part 2 of [#683](https://github.com/SovereignWebsite/Issues__Send/issues/683), by cl-2.send.conductor (account B), 29 December 2026.

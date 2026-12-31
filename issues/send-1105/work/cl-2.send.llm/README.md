@@ -1,5 +1,11 @@
 # From an answer to Send in one press
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1105: A chat that ends in something you can send](../../README.md)<br>
+> **[Comment on issue #1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1105/)<br>
+> Pages: [work/cl-1.send.llm/README.md](../cl-1.send.llm/README.md) · **work/cl-2.send.llm/README.md**
+<!-- /nav -->
+
 By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105). **A trial with a made-up model. No account, no money, not live, and not read by security.**
 
 | Before the press | In Send, after it |

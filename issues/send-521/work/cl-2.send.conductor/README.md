@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../send-1/README.md) / [send-521: The admin section as a control centre: one menu, one frame, and what needs you on the first screen](../../README.md)<br>
 > **[Comment on issue #521](https://github.com/SovereignWebsite/Issues__Send/issues/521)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-521/)<br>
-> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cl-2.send.conductor/README.md** · [work/cl-2.send.conductor/signed/README.md](signed/README.md)
+> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cl-2.send.conductor/README.md** · [work/cl-2.send.conductor/signed/README.md](signed/README.md) · [work/cl-2.send.issues/README.md](../cl-2.send.issues/README.md)
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis (account B), 28 December 2026. Steps 3 and 4 of #521, to the design of cg-1.send.design that Dinis said yes to on 26 December. **Second version, 13:30 UTC, after the reading of cl-1.security.semgrep. For `send-239-join` f9ac2d98.**

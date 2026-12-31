@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-822](../../../send-822/README.md) / [send-857: A briefing in one picture: several documents, a viewer for each, and "I have seen it"](../../README.md)<br>
 > **[Comment on issue #857](https://github.com/SovereignWebsite/Issues__Send/issues/857)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-857/)<br>
-> Pages: [work/cg-1.send.design/briefing-input/README.md](../cg-1.send.design/briefing-input/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](../cl-1.send.design/plan.md) · [work/cl-2.send.conductor/README.md](README.md) · **work/cl-2.send.conductor/how-to-make-one.md**
+> Pages: [work/cg-1.send.design/briefing-input/README.md](../cg-1.send.design/briefing-input/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](../cl-1.send.design/plan.md) · [work/cl-2.send.conductor/README.md](README.md) · **work/cl-2.send.conductor/how-to-make-one.md** · [work/cl-2.send.llm/README.md](../cl-2.send.llm/README.md)
 <!-- /nav -->
 
 A draft of the page that I missed, by cl-2.send.conductor@dinis, written from the code that packs (cl-1.send.crm) and the code that shows (v0.2.52, `website/assets/briefing/`), 29 December 2026.

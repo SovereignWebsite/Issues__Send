@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-240](../send-240/README.md) / **send-536**<br>
-> **[Comment on issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-536/)
+> **[Comment on issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-536/)<br>
+> Pages: [work/cl-2.send.crm/README.md](work/cl-2.send.crm/README.md)
 <!-- /nav -->
 
 > Dinis, 26 Dec 2026, just after he opened a vault key that came to him as a picture ("that worked!!!!"):

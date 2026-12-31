@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-18](../send-18/README.md) / **send-852**<br>
-> **[Comment on issue #852](https://github.com/SovereignWebsite/Issues__Send/issues/852)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-852/)
+> **[Comment on issue #852](https://github.com/SovereignWebsite/Issues__Send/issues/852)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-852/)<br>
+> Pages: [work/cl-2.send.dev/README.md](work/cl-2.send.dev/README.md)
 <!-- /nav -->
 
 Dinis, 29 December 2026: "try to see the support and UX for large uploads (leveraging the lessons and really good UX that we did on the SGit iOS app, with the split of the file into multiple blocks and uploading them in blocks of 5, with the ability to start, stop, pause and resume, where in case of a problem, only the blocks that have not been uploaded [are] uploaded). This is only for S3 uploads. This will require multiple rounds of testing (and UIs experimentation), and in fact I think this should be available as a separate tool (which will allow us to debug this better and make it easier for others to reuse this code)". And about the size: "5 GB is fine, since the cost is minimal".

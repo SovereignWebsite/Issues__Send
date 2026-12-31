@@ -1,5 +1,11 @@
 # What I spent at OpenRouter, and my keys: a page to try
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1159: See what I spent at OpenRouter, and my keys, on our page](../../README.md)<br>
+> **[Comment on issue #1159](https://github.com/SovereignWebsite/Issues__Send/issues/1159)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1159/)<br>
+> Pages: **work/cl-2.send.openrouter/README.md**
+<!-- /nav -->
+
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1159](https://github.com/SovereignWebsite/Issues__Send/issues/1159). **A trial with a made-up service. Not live.** Every number is invented, there is no field for a key, and the page may ask nobody.
 
 ![On a computer: this key, the account, and what each model cost](computer.webp)
