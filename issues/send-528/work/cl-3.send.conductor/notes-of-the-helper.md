@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../../send-62/README.md) / [send-528: After a release, a browser never mixes old and new files, and a page never dies in silence](../../README.md)<br>
 > **[Comment on issue #528](https://github.com/SovereignWebsite/Issues__Send/issues/528)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-528/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/notes-of-the-helper.md**
+> Pages: [work/cl-3.send.conductor/README.md](README.md) · **work/cl-3.send.conductor/notes-of-the-helper.md** · [work/cl-3.send.conductor/again/README.md](again/README.md)
 <!-- /nav -->
 
 Patch: (a local folder) (52 KB, sources only: `git diff -- ':!www' ':!website/pages/use-cases'`, with the new files added by `git add -N`). Made on origin/send-244-join (b863947c7, v0.2.44), and `git apply --check` passes on a fresh worktree of that commit. Run `python3 tools/build.py` after applying it: www/ is not in the patch.

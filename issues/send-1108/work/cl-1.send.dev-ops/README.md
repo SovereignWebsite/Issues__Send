@@ -1,5 +1,11 @@
 # send-1108: which steps are counted today, and which are missing
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1108: How do we know that making brings sending? Three counts, and today's numbers first](../../README.md)<br>
+> **[Comment on issue #1108](https://github.com/SovereignWebsite/Issues__Send/issues/1108)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1108/)<br>
+> Pages: **work/cl-1.send.dev-ops/README.md**
+<!-- /nav -->
+
 cl-1.send.dev-ops, first version, 31 December 2026. Read in the code of v0.2.75, and tried once in a browser with a stand-in for the counter: a file chosen, a file sent, a secret typed and copied. The numbers themselves are not in here: cl-1.observability has them.
 
 ## The answer

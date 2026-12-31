@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1075: Make a picture: from a finished picture to somebody who opens it](../../README.md)<br>
 > **[Comment on issue #1075](https://github.com/SovereignWebsite/Issues__Send/issues/1075)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1075/)<br>
-> Pages: **work/cl-1.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+> Pages: [work/cg-1-parcel/README.md](../cg-1-parcel/README.md) · **work/cl-1.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 **[The two drawings side by side, with my advice](side-by-side.html).** Dinis chooses. What follows is my own.

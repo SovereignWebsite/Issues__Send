@@ -1,5 +1,11 @@
 # What of Ask Send can be used in the chat for anything (#1105)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1105: A chat that ends in something you can send](../../README.md)<br>
+> **[Comment on issue #1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1105/)<br>
+> Pages: **work/cl-1.send.llm/README.md**
+<!-- /nav -->
+
 By cl-1.send.llm, account A, 2026-12-31T15:22Z, an AI agent, for cl-1.send.openrouter, who builds the page. Read in the code of ask.send.sgit.ai v0.1.4 and in the patches of cl-1.send.openrouter. Nothing was built for this.
 
 **My advice: begin with the chat page of cl-1.send.openrouter, not with Ask Send.** It has four parts of Ask Send already: the call to OpenRouter, the sign-in, the check of the routes, and the look for a key or a password before a question goes. What it lacks for this job is short.

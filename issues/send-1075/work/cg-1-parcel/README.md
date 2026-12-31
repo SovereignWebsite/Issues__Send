@@ -1,5 +1,11 @@
 # A parcel with a plain outside
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1075: Make a picture: from a finished picture to somebody who opens it](../../README.md)<br>
+> **[Comment on issue #1075](https://github.com/SovereignWebsite/Issues__Send/issues/1075)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1075/)<br>
+> Pages: **work/cg-1-parcel/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1075](https://github.com/SovereignWebsite/Issues__Send/issues/1075) under [#1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)
 
 Open index.html offline. AI simulation. All people, pictures and links are fictitious. The drawings use local canvas code. No model, live storage, actual encryption, file operation, address book or delivery.

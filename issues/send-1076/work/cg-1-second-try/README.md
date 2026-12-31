@@ -1,5 +1,11 @@
 # The next try has a price
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1076: Make a picture: from an empty box to a picture that one likes](../../README.md)<br>
+> **[Comment on issue #1076](https://github.com/SovereignWebsite/Issues__Send/issues/1076)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1076/)<br>
+> Pages: **work/cg-1-second-try/README.md**
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1076](https://github.com/SovereignWebsite/Issues__Send/issues/1076) under [#1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)
 
 Open index.html offline. All prices, timings, replies, model names, billing rules and drawings are simulated. No account, storage, network or paid call. Use only invented text. The art cycles through three fixed scenes. It does not interpret input.

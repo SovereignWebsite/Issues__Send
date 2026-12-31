@@ -1,5 +1,11 @@
 # Try the sample before paying
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1077: Make a picture: the first time, for somebody who has never heard of OpenRouter](../../README.md)<br>
+> **[Comment on issue #1077](https://github.com/SovereignWebsite/Issues__Send/issues/1077)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1077/)<br>
+> Pages: **work/cg-1-before-paying/README.md**
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1077](https://github.com/SovereignWebsite/Issues__Send/issues/1077) under [#1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)
 
 Open index.html offline. AI simulation. Nothing connects, signs in, spends money or stores a key. The names of buttons on the other service, current prices, retention, charging rules and limits have not been verified. The grey area stands for an unknown external screen. Every decision button belongs to this study. The example amounts and tab lifetime describe the proposal only.
