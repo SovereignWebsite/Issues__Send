@@ -117,17 +117,17 @@ let s=first()
 const user=()=>s.turn%2?'Tide':'Kite'
 const friend=()=>s.turn%2?'Kite':'Tide'
 const greetings=['Harbour at six?','I’ll bring the lantern.','See you by the blue boat.','And a flask of tea?','Two cups, please!']
-const byCall=()=>s.guest&&(s.turn%2===1)
-const note=()=>byCall()?'Only someone with this picture and the separate words can open it.':'Only '+friend()+' can open this with their checked key.'
+const twoPictures=()=>s.guest&&(s.turn%2===1)
+const note=()=>twoPictures()?'Only someone with this picture and the separate key picture can open it.':'Only '+friend()+' can open this with their checked key.'
 function act(a){
  if(a==='reset'){s=first();return}
  if(a==='guest'){s.guest=!s.guest;return 'guest'}
  if(a==='contract'||a==='password'||a==='card'){s.kind=a;return a}
  if(a==='open'&&s.stage==='inbox'){
-  s.stage=s.kind==='card'&&s.guest&&s.turn>0&&s.turn%2===0?'call':'inside'
+  s.stage=s.kind==='card'&&s.guest&&s.turn>0&&s.turn%2===0?'pair':'inside'
   s.opened=s.stage==='inside';return
  }
- if(a==='words'&&s.stage==='call'){s.opened=true;s.stage='inside';return}
+ if(a==='unlock'&&s.stage==='pair'){s.opened=true;s.stage='inside';return}
  if(a==='later'){s.stage='inbox';s.opened=false;return}
  if(a==='reply'&&s.opened&&s.kind==='card'&&s.stage==='inside'){
   if(!s.draft)s.draft={art:s.art===0?3:0,caption:(s.caption+1)%greetings.length}
@@ -136,8 +136,8 @@ function act(a){
  if(a==='picture'){s.draft.art=s.draft.art===0?3:0;return a}
  if(a==='phrase'){s.draft.caption=(s.draft.caption+1)%greetings.length;return a}
  if(a==='back'){s.stage='inside';return}
- if(a==='ready'&&s.draft){s.stage=byCall()?'separate':'chat';return}
- if(a==='called'&&s.stage==='separate'){s.stage='chat';return}
+ if(a==='ready'&&s.draft){s.stage=twoPictures()?'separate':'chat';return}
+ if(a==='paired'&&s.stage==='separate'){s.stage='chat';return}
  if(a==='cancel'){s.stage='write';s.notice='Nothing sent. Your reply is still here.';return}
  if(a==='post'&&s.stage==='chat'){
   s.art=s.draft.art;s.caption=s.draft.caption;s.draft=null;s.turn++
@@ -153,25 +153,26 @@ function view(){
  const brief=`<p class="m">Test controls · no real key, private message or code</p>`
  if(s.stage==='inbox')return `${head}${H(name+(s.turn?' replied':' sent '+what))}
  <div class="grid"><section class="panel"><div class="slip"><b>Practice chat · ${name}</b><p>${s.turn?'Here’s one back.':'Something for you.'} Open this picture in Send.</p></div>
+ ${s.guest&&s.turn===0&&s.kind==='card'?'<p class="slip warm">This first picture includes its key. Anyone with the picture can open it.</p>':''}
  ${B('open','Open the picture',true)}
  <p class="m">This chat shows the arrival. No read receipt.</p></section>
  ${s.turn===0?`<aside class="panel">${brief}${B('guest',s.guest?'Kite is a guest · try two contacts':'Both have keys · try a guest')}
  <div class="row">${['card','contract','password'].map(t=>`<button data-a="${t}" aria-pressed="${s.kind===t}">${t}</button>`).join('')}</div></aside>`:''}</div>`
- if(s.stage==='call')return `${head}${H('Did you get the words?')}
- <section class="panel"><p>Use the words ${name} told you on a separate call. If you only have the picture, call them first.</p>${B('words','Simulate opening with the words',true)}${B('later','Leave it closed')}</section>`
+ if(s.stage==='pair')return `${head}${H('Have you got the other picture?')}
+ <section class="panel"><p>Use the key picture from ${name} in your other chat. If you only have the greeting picture, leave it closed.</p>${B('unlock','Practise opening with both pictures',true)}${B('later','Leave it closed')}</section>`
  if(s.stage==='inside'&&s.kind!=='card')return `${head}${H(s.kind==='contract'?'Contract opened':'Password opened')}<section class="panel"><p>Practice item. No real details.</p>${B('later','Close')}</section>`
  if(s.stage==='inside')return `${head}${H('From '+name)}<div class="grid">${face(s.art,s.caption)}
  <section class="panel">${B('reply',s.draft?'Continue your reply':'Make one back',true)}
- <p>${byCall()?'No checked return key. You can tell them the opening words on a call.':'This example uses a checked key for '+name+'.'}</p>
+ <p>${twoPictures()?'No checked return key. Send the key picture in a different chat.':'This example uses a checked key for '+name+'.'}</p>
  <p class="m">${s.guest&&user()==='Kite'?'You can reply here without creating a profile. Keep this window open.':'You decide whether to reply.'}</p></section></div>`
  if(s.stage==='write')return `${head}${H('Back to '+name)}<div class="grid">${face(s.draft.art,s.draft.caption)}
  <section class="panel">${s.notice?`<p role="status">${s.notice}</p>`:''}
  <div class="row">${B('picture','Change scene')}${B('phrase','Change message')}</div>
- <p>${note()}</p>${B('ready',byCall()?'Arrange a call':'Review in chat',true)}
+ <p>${note()}</p>${B('ready',twoPictures()?'Review the key picture':'Review in chat',true)}
  ${B('back','Read theirs again')}</section></div>`
- if(s.stage==='separate')return `${head}${H('Tell '+name+' separately')}
- <section class="panel"><p>Call ${name} on a number you know. Give them the opening words there. The picture goes in the chat on its own.</p>
- <p class="m">Practice only. No real words are shown or needed.</p>${B('called','Simulate a completed call',true)}${B('cancel','Leave as a draft')}</section>`
+ if(s.stage==='separate')return `${head}${H('Key picture for '+name+' only')}
+ <section class="panel"><p>Send just the key picture to ${name} in a different app. The greeting picture stays here. Anyone with both pictures can open it.</p>
+ <p class="m">Practice only. No real key is created.</p>${B('paired','Practise sharing the key separately',true)}${B('cancel','Leave as a draft')}</section>`
  return `${head}${H('Check the chat')}<section class="panel"><h2>To ${name}</h2>
  <div class="slip"><b>One covered picture</b><p>Here’s one back. Open this picture in Send.</p></div><p>${note()}</p>
  <p class="m">Simulating delivery switches this demo to the other person’s chat. No message leaves this page.</p>${B('post','Simulate sending to '+name,true)}${B('cancel','Cancel')}</section>`
