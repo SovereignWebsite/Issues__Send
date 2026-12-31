@@ -12,7 +12,7 @@ By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026. For
 
 ## Tried
 - **The scan of that file alone:** before, one error and nothing read. Now no error, and a rule that looks for `assert.ok` finds all 12
-- **All other files of tests/** are read too: this was the only one
+- **All other files of tests/:** this was the only one that was not read at all. In tests/test_send_program.mjs the scanner does not understand one expression, in line 358, and reads the rest. The reading of security did not name it, and I left it as it is
 - **The same checks, and as many:** 24 tests, before and after
 - **Two planted faults** in website/assets/feedback/lane.mjs, in what these lines check: a message that is not in its one form is let through (line 95), and one with something after its end (line 90). The old test and the new one are red for each, in the same test
 - The gate is green
