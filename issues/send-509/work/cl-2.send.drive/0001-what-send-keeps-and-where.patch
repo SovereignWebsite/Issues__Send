@@ -1,0 +1,788 @@
+From 49b8811aa1080d0e42eb27604421d07617dd7269 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:42:49 +0000
+Subject: [PATCH] What Send keeps, and where: /kept/ (Issues__Send #509)
+
+This browser with its databases, Google Drive after a press, and vaults. Each with its size, who can read it, and how it is taken away. It only reads. One list of names with "This device" on /keys/.
+
+Agent: cl-2.send.drive@dinis
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBrEcvvy7LQYZrpnKH
+---
+ tests/parts.json                  |  1 +
+ tests/test_kept.mjs               | 91 ++++++++++++++++++++++++++++++
+ website/assets/app/device.js      | 52 +----------------
+ website/assets/app/kept-names.mjs | 47 ++++++++++++++++
+ website/assets/app/kept-page.js   | 91 ++++++++++++++++++++++++++++++
+ website/assets/app/kept.mjs       | 57 +++++++++++++++++++
+ website/assets/kept.css           | 24 ++++++++
+ website/data/features.json        |  7 +++
+ website/data/page-kinds.json      |  1 +
+ website/lang/pages.json           |  3 +-
+ website/lang/pt/every-kept.json   |  3 +
+ website/lang/pt/kept-page.json    | 92 +++++++++++++++++++++++++++++++
+ website/lang/pt/keys-names.json   | 34 ++++++++++++
+ website/lang/pt/login-counts.json |  7 +++
+ website/lang/pt/login-end.json    |  6 +-
+ website/lang/pt/login-ways.json   |  1 -
+ website/pages/kept/index.html     | 31 +++++++++++
+ website/pages/keys/index.html     |  1 +
+ website/pages/sent/index.html     |  2 +-
+ website/pages/settings/index.html |  1 +
+ 20 files changed, 494 insertions(+), 58 deletions(-)
+ create mode 100644 tests/test_kept.mjs
+ create mode 100644 website/assets/app/kept-names.mjs
+ create mode 100644 website/assets/app/kept-page.js
+ create mode 100644 website/assets/app/kept.mjs
+ create mode 100644 website/assets/kept.css
+ create mode 100644 website/lang/pt/every-kept.json
+ create mode 100644 website/lang/pt/kept-page.json
+ create mode 100644 website/lang/pt/keys-names.json
+ create mode 100644 website/lang/pt/login-counts.json
+ create mode 100644 website/pages/kept/index.html
+
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cdd18..20dd1e9d89 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -107,6 +107,7 @@
+   {"file": "place_suite", "part": "all", "seconds": 30, "about": "the checks that every place for files shares, on Google Drive (Issues__Send #508)"},
+   {"file": "take", "part": "all", "seconds": 40, "about": "a film, a picture, a sound or a text that a tool gives to Send, from window to window (Issues__Send #858, #1123)"},
+   {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
++  {"file": "kept", "part": "all", "seconds": 25, "about": "what Send keeps, and where: this browser, Google Drive, vaults (Issues__Send #509); every name is made up"},
+   {"file": "drive_page", "part": "all", "seconds": 25, "about": "what is in your Google Drive, and the hidden folder (Issues__Send #509, #74); every name is made up"},
+   {"file": "drive_list", "part": "all", "seconds": 15, "about": "the files of one Google Drive as a list (Issues__Send #657)"},
+   {"file": "policy", "part": "policy", "seconds": 30},
+diff --git a/tests/test_kept.mjs b/tests/test_kept.mjs
+new file mode 100644
+index 0000000000..da5eebbcaf
+--- /dev/null
++++ b/tests/test_kept.mjs
+@@ -0,0 +1,91 @@
++/* test_kept.mjs: /kept/, what Send keeps for a person, and where (Issues__Send #509), with the pretend Google and a vault on this machine. Every name is made up.
++ * Something new is written into each kind of place, and the page has to show it: nothing is ever there without being listed. And every name in our own code has its words.
++ *
++ *   node --test tests/test_kept.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import path from 'node:path'
++import { readdirSync, readFileSync } from 'node:fs'
++import { pretend } from './pretend-google.mjs'
++import { start, end, visitor, origin, api, go, look, noFault, pin, send, ROOT, WAIT } from './browser.mjs'
++import { pt } from './lang.mjs'
++import { known, about, database, showable, GROUPS, OTHER } from '../website/assets/app/kept-names.mjs'
++import { grouped, inBrowser } from '../website/assets/app/kept.mjs'
++
++const cleanup = [], T = { timeout: WAIT }, id = n => '1' + String(n).padStart(32, 'a'), KEY = 'k'.repeat(43); let made = null
++before(async () => {
++    await start(); const lib = path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', pin.release, 'tests/_lib.mjs')
++    ;(await import(lib)).loadVaultLibrary(); await send.vault.ready(); made = await send.vault.createVault(send.vault.client({ endpoint: api.base, accessToken: api.token }), { name: 'made up' })
++    await send.vault.writeFile(made.vault, '/', 'made-up-one.bin', new Uint8Array(3000)); await send.vault.writeFile(made.vault, '/boats', 'made-up-two.bin', new Uint8Array(2120)); await send.vault.publish(made.vault)
++})
++after(async () => { for (const f of cleanup) f(); await end() })
++const ring = (list, more = {}) => [JSON.stringify({ version: 1, entries: list, ...more })]
++async function visit({ entries = [], google = null, at = '/kept/', options = {} } = {}) {
++    const g = google && await pretend(google, { origin, cleanup }), v = await visitor(options), { page } = v
++    await v.context.addInitScript(([s, [r], n, at]) => { if (location.origin !== at || sessionStorage.getItem('made-up-begun')) return; sessionStorage.setItem('made-up-begun', '1'); if (s) localStorage.setItem('send.sgit.ai.google-test', s); if (n) localStorage.setItem('send.sgit.ai.keyring.v1', r) }, [g && JSON.stringify(g.settings), ring(entries), entries.length, origin])
++    await go(page, at); await page.waitForSelector('#kp-browser details', T); return { g, v, page }
++}
++const words = (page, at) => page.locator(at).innerText(), again = async page => { await page.evaluate(() => { document.querySelector('#kp-browser-says').textContent = '' }); await page.click('#kp-again'); await page.waitForFunction(() => /just now|agora mesmo/.test(document.querySelector('#kp-browser-says').textContent), null, T) }
++const openAll = page => page.evaluate(() => document.querySelectorAll('#kp-browser details').forEach(d => { d.open = true }))
++
++describe('kept: what Send keeps, and where', { concurrency: 3 }, () => {
++    test('every name that our code keeps something under has its words, and a group that is on the page', () => {
++        const NOT = new Set(['send.sgit.ai.google-test', 'send.sgit.ai.first.test',          // the tests alone write these two
++            'send.sgit.ai.messages', 'send.sgit.ai.acct', 'send.sgit.ai.used', 'send.sgit.ai.whole-key', 'send.sgit.ai.first-persona'])          // names of a channel between tabs or of a lock, and the start of others: nothing is kept under them
++        const files = ['website/assets', `website/static/api/${pin.release}/send`].flatMap(d => readdirSync(path.join(ROOT, d), { recursive: true, withFileTypes: true })).filter(f => f.isFile() && /\.m?js$/.test(f.name) && !/^kept/.test(f.name)).map(f => path.join(f.parentPath, f.name)), found = new Set(), bare = []
++        for (const f of files) for (const [, n] of readFileSync(f, 'utf8').matchAll(/['"`]((?:send\.sgit\.ai|sgit\.send\.ui|send\.secret|sg\.obs)\.[a-z0-9.-]*[a-z0-9])['"`]/g)) if (!/^send\.sgit\.ai\/|\.json$/.test(n)) found.add(n)
++        assert.ok(found.size > 60, `${found.size} names`); for (const n of found) if (!NOT.has(n) && about(n).group === 'other' && database(n).group === 'other') bare.push(n)
++        assert.deepEqual(bare, [], 'write what it is into kept-names.mjs'); for (const { group, label } of known.values()) assert.ok(GROUPS.includes(group) && label && label !== OTHER)
++    })
++    test('a name that is not ours, or holds the id of a persona, is never shown; the same words for a thing of a persona', () => {
++        const p = 'send.sgit.ai.acct.' + 'a'.repeat(22) + '/'; assert.deepEqual([showable('send.sgit.ai.lang'), showable(p + 'send.sgit.ai.lang'), showable('made-up'), showable('look')], [true, false, false, false])
++        assert.deepEqual(about(p + 'look'), { label: 'Colours of a persona', group: 'persona', persona: true }); assert.equal(about('look').label, OTHER); assert.equal(about(p + 'made-up').group, 'other'); assert.equal(about('constructor').label, OTHER)
++        assert.deepEqual(grouped([{ group: 'other', size: null }, { group: 'keys', size: 2 }, { group: 'keys', size: 3 }]).map(g => [g.group, g.size, g.unsized]), [['keys', 5, 0], ['other', 0, 1]])
++    })
++    test('a browser that lets us look at nothing says so, and nothing is thrown', async () => {
++        const no = () => { throw new Error('no') }, r = await inBrowser({ local: no, session: no, idb: { databases: no, open: no }, store: no, cookie: no }); assert.deepEqual(r.entries, []); assert.deepEqual(r.blocked, ['browser', 'tab', 'databases', 'pieces', 'cookies'])
++    })
++    for (const lang of ['', '/pt']) test(`${lang}/kept/: something new in each kind of storage of this browser is on the page, with its size, and no value and no unfamiliar name; nobody is asked, and nothing is changed`, async () => {
++        const tr = lang ? pt : s => s, { v, page } = await visit({ at: lang + '/kept/' }); await openAll(page)
++        const other = () => page.evaluate(() => [...document.querySelectorAll('[data-group=other] li')].map(l => l.innerText.replace(/\s+/g, ' ').trim())), was = (await other()).length
++        await page.evaluate(async () => {
++            localStorage.setItem('made-up-new-one', 'x'.repeat(2985)); sessionStorage.setItem('made-up-new-two', 'maré'); document.cookie = 'made-up-cookie=1; path=/'          // 5 bytes and not 4
++            await new Promise((ok, no) => { const r = indexedDB.open('made-up-database', 3); r.onupgradeneeded = () => { r.result.createObjectStore('made-up-store').put('made-up-value', 1); r.result.createObjectStore('empty') }; r.onsuccess = () => { r.result.close(); ok() }; r.onerror = no })
++            await (await caches.open('made-up-cache')).put('/made-up-address', new Response(new Uint8Array(777)))
++        }); v.sent.length = 0
++        const state = () => page.evaluate(async () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, (await indexedDB.databases()).sort((a, b) => a.name < b.name ? -1 : 1), await caches.keys()])), before = await state()
++        await again(page); const now = await other(); assert.equal(now.length, was + 5, now.join('\n')); for (const s of ['2.9 KB', '5 B', '16 B', '777 B']) assert.ok(now.some(l => l.includes(s)), s); assert.ok(now.some(l => l.includes(tr('In this tab only'))))
++        assert.match(now.join(' '), lang ? /0 entradas · 1 entrada/ : /0 entries · 1 entry/); assert.doesNotMatch(await page.content(), /made-up-/); assert.equal(await state(), before, 'it only looks'); assert.deepEqual(v.sent, [], 'nobody is asked')
++        assert.equal(await page.evaluate(() => new Promise(ok => { const r = indexedDB.deleteDatabase('made-up-database'); r.onsuccess = () => ok('gone'); r.onblocked = () => ok('blocked') })), 'gone', 'the page holds no database open')
++        await again(page); assert.equal((await other()).length, was + 4); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('a file that somebody keeps in this browser (#508) counts among the kept files, whatever its database is called', async () => {
++        const { v, page } = await visit(); await page.evaluate(async () => { const { browserPlace } = await import('/assets/app/place-browser.mjs'); const p = browserPlace({ db: 'send.sgit.ai.made-up-place', sealed: () => true }); await p.write(new Blob([new Uint8Array(4096)])) })
++        await again(page); await openAll(page); const l = await words(page, '[data-group=files]'); assert.match(l, /Files that you keep here\s*4\.0 KB/); assert.match(l, /1 file\b/); assert.doesNotMatch(await page.content(), /made-up-place/); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('Google is asked only after a press; each file there is counted once, also of a kind that nobody knows yet, and a persona is said to be not encrypted', async () => {
++        const { g, v, page } = await visit({ google: {}, options: { server: false, lost: true } }), put = (n, kind, size, more = {}) => g.files.set(id(n), { id: id(n), name: `made-up ${n}`, data: Buffer.alloc(size), permissions: [], trashed: false, ...kind && { appProperties: { kind, v: '1' } }, createdTime: '2026-12-30T10:00:00.000Z', ...more })
++        put(1, 'send-file', 2048); put(2, 'send-file', 1024); put(3, 'send-kept', 5120); put(4, 'send-identity', 900); put(5, 'send-preview', 512); put(6, 'send-something-new', 7168); put(7, null, 100); put(8, 'send-file', 300, { trashed: true })
++        assert.equal(g.log.length, 0); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#kp-sign-in')]); await p.waitForSelector('#yes'); await p.click('#yes'); await page.waitForSelector('#kp-drive [data-kind]', T)
++        const lines = await page.locator('#kp-drive [data-kind]').evaluateAll(l => l.map(x => [x.dataset.kind, x.querySelector('strong').textContent, x.querySelector('b').textContent])); assert.deepEqual(lines, [['file', '2 files that you sent', '3.0 KB'], ['kept', 'One file that you keep', '5.0 KB'], ['persona', 'One persona', '900 B'], ['preview', 'One preview', '512 B'], ['other', '2 files that Send did not make', '7.1 KB'], ['bin', 'One file in the bin', '300 B']])
++        assert.match(await words(page, '[data-kind=persona]'), /Not encrypted/); assert.doesNotMatch(await page.innerText('#kp-drive'), /made-up/); assert.ok(g.log.every(r => ['GET', 'OPTIONS'].includes(r.method))); put(9, 'send-file', 1024)
++        await page.click('#kp-look'); await page.waitForFunction(() => /^3 /.test(document.querySelector('[data-kind=file] strong')?.textContent), null, T); await look(page, 'kept-drive'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('a vault: its name and what its key can do, no server asked before the press; then how large it is, with a read key and with a vault key, and its pieces are on the page too', async () => {
++        const entry = (n, kind, value, label, more = {}) => ({ id: 'e' + n, kind, label, value, vaultId: made.vaultId, endpoint: api.base, ...more }), K = send.KEYRING_KINDS
++        const { v, page } = await visit({ entries: [entry(1, K.VAULT_KEY, made.vaultKey, 'made-up garden'), entry(2, K.READ_KEY, made.readKey, 'made-up boat'), entry(3, K.READ_KEY, made.readKey, 'made-up far', { endpoint: 'https://send.example.test', vaultId: 'madeupvault3' })], options: { lost: true } })          // lost: the server has no branch of this browser, and says 404
++        const at = n => page.locator('#kp-vaults > li').nth(n); assert.equal(await page.locator('[data-vault]').count(), 3); assert.match(await at(0).innerText(), /made-up garden[\s\S]*Read and change/); assert.match(await at(1).innerText(), /made-up boat[\s\S]*Only read/); assert.match(await at(2).innerText(), /another server/); assert.equal(await at(2).locator('button').count(), 0)
++        assert.deepEqual(v.sent.filter(s => s.includes(api.base)), []); assert.equal(await page.locator('[data-group=vaults]').count(), 0); const html = await page.content(); for (const k of [made.vaultKey, made.readKey]) assert.ok(!html.includes(k), 'no key is on the page')
++        for (const n of [0, 1]) { await at(n).locator('button').click(); await page.waitForFunction(n => /^2 files, 5\.0 KB\./.test(document.querySelectorAll('#kp-vaults [role=status]')[n].textContent), n, T) }
++        const asked = v.sent.filter(s => s.includes(api.base)); assert.ok(asked.length && !asked.some(s => s.includes(made.vaultKey) || s.includes(made.readKey.split(':')[0]) || /^(PUT|DELETE|PATCH) /.test(s)), 'it only reads, and no key goes out')
++        await page.waitForSelector('[data-group=vaults]', T); assert.equal(await page.evaluate(() => localStorage.getItem('send.sgit.ai.clone-branch')), null, 'no name of a branch is written'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('320, 390 and 1280 pixels, English and Portuguese, light and dark: nothing is wider than the page, each line opens with the keyboard, and it has no fault for a reader of the screen', async () => {
++        const entries = [{ id: 'e1', kind: send.KEYRING_KINDS.VAULT_KEY, label: 'made-up vault with a very long name that has to go to the next line', value: made.vaultKey, vaultId: made.vaultId, endpoint: api.base }]
++        for (const [width, colorScheme, at] of [[320, 'light', '/pt/kept/'], [390, 'dark', '/kept/'], [1280, 'light', '/kept/'], [1280, 'dark', '/pt/kept/']]) {
++            const { v, page } = await visit({ entries, google: {}, at, options: { viewport: { width, height: 900 }, colorScheme } }); await page.locator('#kp-browser summary').first().press('Enter'); assert.equal(await page.locator('#kp-browser details').first().getAttribute('open'), ''); await openAll(page)
++            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} ${width}`); if (at.startsWith('/pt')) assert.deepEqual((await page.innerText('main')).split('\n').filter(l => /\b(the|this|your|what|and|files?|entries)\b/i.test(l) && !/made-up/.test(l)), [], 'all of it in Portuguese')
++            await look(page, `kept-${width}-${colorScheme}`); await noFault(page, `kept-${width}-${colorScheme}`); assert.deepEqual(v.faults, []); await v.context.close()
++        }
++    })
++})
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 12fd9da44a..eabbf34fca 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -8,6 +8,7 @@ import { h, button, row, saveAs, errorText } from './ui.js'
+ import { myKeys, contacts, keepNoMore } from './keystore.js'
+ import { exportContacts } from './people.js'
+ import { kept } from './badge-keep.js'
++import { label, showable } from './kept-names.mjs'          // the words for each name, one list with /kept/. Only fixed names get a disclosure
+ 
+ const quiet = f => { try { return f() } catch { return undefined } }        // a browser that lets us keep nothing has nothing to remove
+ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
+@@ -96,55 +97,6 @@ export function thisDevice({ send, ring, box, counted, identity, tabOnly }) {
+ 
+ /** Read Web Storage only on request. Unknown names may contain user data. */
+ function browserNotes(counted, identity, tabOnly) {
+-    const known = new Map([
+-        ['send.sgit.ai.keyring.v1', 'Keyring for files, vaults and access'],
+-        ['send.sgit.ai.badges', 'Progress towards badges'],
+-        ['send.sgit.ai.credit', 'Number at the top, and what was used'],
+-        ['send.sgit.ai.used-on', 'Whether what you do here is written down'],
+-        ['send.sgit.ai.used.days', 'What you did here, older days as totals'],
+-        ['send.sgit.ai.used.worth', 'What you changed on the bill'],
+-        ['send.sgit.ai.endpoint', 'Server for transfers'],
+-        ['sgit.send.ui.theme', 'Page colours'],
+-        ['send.sgit.ai.lang', 'Language of the pages'],
+-        ['send.sgit.ai.lang-pressed', 'Language that you just pressed, for the next page'],
+-        ['sgit.send.ui.design', 'Home page design'],
+-        ['send.sgit.ai.accts', 'Personas saved in this browser, and for one in Google Drive the first letter and the domain of its account'],
+-        ['send.sgit.ai.acct.here', 'Default persona for new tabs'],
+-        ['send.sgit.ai.acct.tabs', 'When temporary personas were last used'],
+-        ['send.sgit.ai.acct.ended', 'Notice that a persona expired'],
+-        ['send.sgit.ai.acct.tab', 'Temporary persona for this tab only'],
+-        ['send.sgit.ai.acct.chosen', 'Saved persona chosen for this tab'],
+-        ['send.sgit.ai.acct.out', 'Keep this tab signed out'],
+-        ['send.sgit.ai.acct.swept', 'Notice that a temporary persona was removed'],
+-        ['send.sgit.ai.first.closed', 'The line about your key was closed in this tab'],
+-        ['send.sgit.ai.first.no', 'You wanted no key here'],
+-        ['send.sgit.ai.first.new', 'Your key is new, and nobody has it yet'],
+-        ['send.sgit.ai.pass-on', 'Note for the next page'],
+-        ['send.sgit.ai.api-base', 'Alternative source for the Send API'],
+-        ['send.sgit.ai.acct.moving-contacts', 'Reminder to finish moving contacts'],
+-        ['send.sgit.ai.contact', 'Contact chosen for the next send'],
+-        ['send.sgit.ai.for', 'Public key chosen for the next send'],
+-        ['send.sgit.ai.vault-to-open', 'Vault on its way to the page Vaults'],
+-        ['send.sgit.ai.try-in-step', 'The trial of a persona that keeps itself in step with Google Drive'],
+-        ['send.sgit.ai.try-drive', 'Google Drive trial in this tab'],
+-        ['send.sgit.ai.feedback-on', 'Messages is set up'],
+-        ['send.sgit.ai.messages-look', 'Messages beside the page: open or closed, and its width'],
+-        ['send.sgit.ai.answered', 'Questions in Admin that were answered from here'],
+-        ['send.sgit.ai.recorder', 'The timeline in Admin records'],
+-        ['send.secret.done', 'Step to count after making or opening a secret'],
+-        ['sg.obs.off', 'Pause for counting visits'],
+-        ['sg.obs.vid', 'Browser number for counting visits'],
+-        ['sg.obs.who', 'Choice about counting signed-in visits']
+-    ])
+-    // Only fixed names get a disclosure. For identity entries show the purpose alone.
+-    function label(key) {
+-        const scoped = /^send\.sgit\.ai\.acct\.[A-Za-z0-9_-]{22}\/(.+)$/.exec(key)
+-        if (scoped?.[1] === 'send.sgit.ai.keyring.v1') return 'Keyring for one persona'
+-        if (scoped?.[1] === 'send.sgit.ai.removed') return 'Record of items removed from one persona'
+-        if (/^send\.sgit\.ai\.rec\.\d+\.[a-z0-9]+$/.test(key)) return 'One visit of a page, for the timeline in Admin'
+-        if (/^send\.sgit\.ai\.used\.\d{4}-\d\d-\d\d$/.test(key)) return 'What you did here on one day'
+-        return known.get(key) ?? 'Other entry'
+-    }
+     function list(get) {
+         try {
+             const store = get(), entries = [], encoder = new TextEncoder()
+@@ -155,7 +107,7 @@ function browserNotes(counted, identity, tabOnly) {
+                 if (value === null) continue
+                 const size = encoder.encode(value).length
+                 entries.push(h('li', {}, h('strong', {}, label(key)), ' ', h('span', { class: 'muted' }, size + ' B'),
+-                    known.has(key) && h('details', {}, h('summary', {}, 'Storage name'), h('code', { class: 'mono' }, key))))
++                    showable(key) && h('details', {}, h('summary', {}, 'Storage name'), h('code', { class: 'mono' }, key))))
+             }
+             return entries.length ? h('ul', {}, entries) : h('p', {}, 'Nothing stored here.')
+         } catch { return null }
+diff --git a/website/assets/app/kept-names.mjs b/website/assets/app/kept-names.mjs
+new file mode 100644
+index 0000000000..701912cbcd
+--- /dev/null
++++ b/website/assets/app/kept-names.mjs
+@@ -0,0 +1,47 @@
++/* kept-names.mjs: every name under which Send keeps something in a browser, and in plain words what it is (Issues__Send #509). One list for "This device" on /keys/ and for /kept/.
++ * Pure: it reads no storage. A new name belongs here: tests/test_kept.mjs reads our code, and is red when a name in it has no words.
++ *
++ *   label(key)  -> the words, or 'Other entry' for a name that is not ours or that nobody wrote down here
++ *   about(key)  -> { label, group, persona }     group: one of GROUPS. persona: it lies under the name of one persona
++ *   database(name) -> { label, group, persona } */
++const L = {
++    keys: { 'send.sgit.ai.keyring.v1': 'Keyring for files, vaults and access', 'send.sgit.ai.sent-checks.v1': 'What the server last said about files that you sent',
++        'send.sgit.ai.keyring-file': 'Your own key, encrypted', 'send.sgit.ai.mykeys-public': 'The public half of your key', 'send.sgit.ai.file-saved': 'The day when a file of this persona was last saved' },
++    persona: { 'send.sgit.ai.accts': 'Personas saved in this browser, and for one in Google Drive the first letter and the domain of its account', 'send.sgit.ai.acct.here': 'Default persona for new tabs', 'send.sgit.ai.acct.tabs': 'When temporary personas were last used',
++        'send.sgit.ai.acct.ended': 'Notice that a persona expired', 'send.sgit.ai.acct.tab': 'Temporary persona for this tab only', 'send.sgit.ai.acct.chosen': 'Saved persona chosen for this tab', 'send.sgit.ai.acct.out': 'Keep this tab signed out',
++        'send.sgit.ai.acct.swept': 'Notice that a temporary persona was removed', 'send.sgit.ai.first.closed': 'The line about your key was closed in this tab', 'send.sgit.ai.first.no': 'You wanted no key here', 'send.sgit.ai.first.new': 'Your key is new, and nobody has it yet',
++        'send.sgit.ai.first.name': 'Name for a new persona', 'send.sgit.ai.first.probe': 'A try if this browser keeps anything', 'send.sgit.ai.acct.moving-contacts': 'Reminder to finish moving contacts', 'send.sgit.ai.removed': 'What was taken out, so that your other devices take it out too',
++        'send.sgit.ai.in-step': 'This persona keeps itself in step with Google Drive', 'send.sgit.ai.in-step.last': 'When it was last in step with Google Drive', look: 'Colours of a persona' },
++    google: { 'send.sgit.ai.google.signed': 'Your sign-in with Google', 'send.sgit.ai.google.asked': 'Google was asked, for the next page', 'send.sgit.ai.try-in-step': 'The trial of a persona that keeps itself in step with Google Drive', 'send.sgit.ai.try-drive': 'Google Drive trial in this tab' },
++    messages: { 'send.sgit.ai.feedback-on': 'Messages is set up', 'send.sgit.ai.feedback': 'Who reads your messages, and where they go', 'send.sgit.ai.feedback-sent': 'The reader that you wrote to last', 'send.sgit.ai.feedback-ways': 'The agents that you write to, encrypted',
++        'send.sgit.ai.feedback-kept': 'Your messages, encrypted, from an older version', 'send.sgit.ai.feedback-kept.2': 'Your messages, encrypted', 'send.sgit.ai.feedback-kept.2.before': 'Older messages that wait for their key', 'send.sgit.ai.feedback-kept.2.before.2': 'Older messages that wait for their key',
++        'send.sgit.ai.messages-look': 'Messages beside the page: open or closed, and its width', 'send.sgit.ai.answered': 'Questions in Admin that were answered from here' },
++    way: { 'send.sgit.ai.pass-on': 'Note for the next page', 'send.sgit.ai.vault-to-open': 'Vault on its way to the page Vaults', 'send.sgit.ai.contact': 'Contact chosen for the next send', 'send.sgit.ai.for': 'Public key chosen for the next send', 'send.sgit.ai.letter-draft': 'A letter that you are writing',
++        'send.sgit.ai.letter-back': 'The way back to your letter', 'send.sgit.ai.ask-last': 'Your last question to Ask Send', 'send.secret.done': 'Step to count after making or opening a secret', 'send.sgit.ai.check.again': 'Check this site again after the repair', 'send.sgit.ai.lang-pressed': 'Language that you just pressed, for the next page' },
++    did: { 'send.sgit.ai.badges': 'Progress towards badges', 'send.sgit.ai.credit': 'Number at the top, and what was used', 'send.sgit.ai.used-on': 'Whether what you do here is written down', 'send.sgit.ai.used.days': 'What you did here, older days as totals', 'send.sgit.ai.used.worth': 'What you changed on the bill',
++        'send.sgit.ai.recorder': 'The timeline in Admin records', 'send.sgit.ai.review': 'Where you are in a review', 'send.sgit.ai.review-tab': 'This tab is the one of the review' },
++    count: { 'sg.obs.off': 'Pause for counting visits', 'sg.obs.vid': 'Browser number for counting visits', 'sg.obs.who': 'Choice about counting signed-in visits' },
++    settings: { 'send.sgit.ai.endpoint': 'Server for transfers', 'sgit.send.ui.theme': 'Page colours', 'send.sgit.ai.lang': 'Language of the pages', 'sgit.send.ui.design': 'Home page design', 'send.sgit.ai.api-base': 'Alternative source for the Send API', 'send.sgit.ai.clone-branch': 'The name of this browser in the history of a vault',
++        'send.sgit.ai.ask-off': 'Ask Send is switched off', 'send.sgit.ai.ask-model': 'Ask Send may use its model' }
++}
++export const GROUPS = ['keys', 'own', 'persona', 'files', 'google', 'messages', 'way', 'vaults', 'did', 'count', 'settings', 'other'], OTHER = 'Other entry'
++export const known = new Map(Object.entries(L).flatMap(([group, names]) => Object.entries(names).map(([key, label]) => [key, { label, group }])))
++const PERSONA = /^send\.sgit\.ai\.acct\.[A-Za-z0-9_-]{22}\/(.+)$/
++
++export function about(key) {
++    const scoped = PERSONA.exec(key)?.[1], persona = scoped !== undefined
++    if (/^send\.sgit\.ai\.rec\.\d+\.[a-z0-9]+$/.test(key)) return { label: 'One visit of a page, for the timeline in Admin', group: 'did', persona }
++    if (/^send\.sgit\.ai\.used\.\d{4}-\d\d-\d\d$/.test(key)) return { label: 'What you did here on one day', group: 'did', persona }
++    const name = scoped ?? key, k = name === 'look' && !persona ? null : known.get(name)          // 'look' is a name of ours only inside a persona
++    if (!k) return { label: OTHER, group: 'other', persona }
++    return { ...k, persona, ...persona && name === 'send.sgit.ai.keyring.v1' && { label: 'Keyring for one persona' }, ...persona && name === 'send.sgit.ai.removed' && { label: 'Record of items removed from one persona' } }
++}
++export const label = key => about(key).label
++/** Only a fixed name may stand on a page: what is unfamiliar, or holds the id of a persona, can say something about a person. */
++export const showable = key => known.has(key) && key !== 'look'
++
++const DATABASES = [['send.sgit.ai.keys', 'own', 'Your own key, and your contacts'], ['send.sgit.ai.google', 'google', 'The key that opens your sign-in with Google'], ['send.sgit.ai.places', 'persona', 'A place for a persona'], ['send.sgit.ai.photo-in', 'way', 'A file on its way to the box that sends, encrypted']]
++export function database(name) {
++    for (const [base, group, label] of DATABASES) if (name === base || name.startsWith(base + '.')) return { label, group, persona: name !== base }
++    return { label: OTHER, group: 'other', persona: false }
++}
+diff --git a/website/assets/app/kept-page.js b/website/assets/app/kept-page.js
+new file mode 100644
+index 0000000000..16e4b42beb
+--- /dev/null
++++ b/website/assets/app/kept-page.js
+@@ -0,0 +1,91 @@
++/* kept-page.js: /kept/, what Send keeps for a person, and where: this browser, their Google Drive, vaults (Issues__Send #509). Owner: cl-2.send.drive.
++ * It only looks. This browser is read at once and nobody is asked; Google and the server of a vault are asked only after a press, each for itself. It lists no single file: that is /drive/ and /sent/.
++ * What is in this browser comes from kept.mjs, which reads all of the storage of this address, so what nobody wrote a line for is still there, as "Other entry". */
++import { loadApi, settings } from './api.js'
++import { h, button, status, bytesLabel, failed } from './ui.js'
++import * as google from './google.js'
++import { googleButton } from './google-button.js'
++import { inBrowser, grouped } from './kept.mjs'
++import { vaultRows } from './vault-list.mjs'
++
++const $ = id => document.getElementById(id), many = (n, one, more) => n === 1 ? one : more(n)
++const send = await loadApi(), cfg = settings(send), K = send.KEYRING_KINDS
++
++// ---------- this browser ----------
++const GROUP = {
++    keys: ['The list of what you sent, and other keys', 'Not encrypted here. It has the key of each file that you sent, of your vaults, and your access keys.'],
++    own: ['Your own key, and your contacts', 'What somebody encrypted for you opens with this key.'],
++    persona: ['Personas', 'Which ones are here, and which one a tab uses.'],
++    files: ['Files that you keep here', 'Encrypted. They open with the key of your persona.'],
++    google: ['Your sign-in with Google', 'Encrypted, with its key beside it. It goes when you sign out.'],
++    messages: ['Messages to our agents', 'What you wrote is encrypted with your own key.'],
++    way: ['On the way to another page', 'Small notes that the next page takes, and that go then or with the tab.'],
++    vaults: ['Pieces of vaults that you opened', 'Encrypted. With them a vault opens faster the next time.'],
++    did: ['What you did here', 'For you alone: your badges, the number at the top, and what it was used for.'],
++    count: ['Counting visits', 'One number that says nothing about you. You can pause it.'],
++    settings: ['Settings', 'The language, the colours, the server.'],
++    other: ['Something that this page does not know', 'It lies at the address of Send, and we have no words for it. Its name stays hidden, because it could say something about you.']
++}
++const STORES = { mine: n => many(n, '1 key', x => `${x} keys`), contacts: n => many(n, '1 contact', x => `${x} contacts`), entries: n => many(n, '1 file', x => `${x} files`), things: n => many(n, '1 entry', x => `${x} entries`), pieces: n => many(n, '1 piece', x => `${x} pieces`), bytes: () => null }
++const inside = holds => holds && Object.entries(holds.stores).map(([name, n]) => (STORES[name] ?? STORES.things)(n)).filter(Boolean)
++const sizeOf = e => e.size === null ? 'Size not known' : bytesLabel(e.size)
++let turn = 0
++async function browser() {
++    const now = ++turn, { entries, blocked } = await inBrowser(), usage = await navigator.storage?.estimate?.().then(e => e.usage, () => null) ?? null; if (now !== turn) return
++    const list = grouped(entries), text = entries.reduce((n, e) => n + (e.size ?? 0), 0), open = new Set([...document.querySelectorAll('#kp-browser details[open]')].map(d => d.dataset.group))
++    $('kp-total').textContent = bytesLabel(Math.max(text, usage ?? 0)); $('kp-count').textContent = entries.length ? many(entries.length, 'in this browser, in one entry', n => `in this browser, in ${n} entries`) : 'Nothing is in this browser.'
++    $('kp-browser').replaceChildren(...list.map(g => h('li', {}, h('details', { 'data-group': g.group, open: open.has(g.group) },
++        h('summary', {}, h('span', {}, h('strong', {}, GROUP[g.group][0])), h('b', {}, g.unsized === g.entries.length ? String(g.entries.length) : bytesLabel(g.size)), h('small', {}, GROUP[g.group][1])),
++        h('ul', {}, g.entries.map(e => { const has = inside(e.holds); return h('li', {}, h('span', {}, h('span', {}, e.label), h('span', { class: 'muted' }, has?.length && e.size === null ? '' : sizeOf(e))),
++            has?.length ? h('small', {}, has.flatMap((x, i) => i ? [' · ', h('span', {}, x)] : [h('span', {}, x)])) : '', e.where === 'tab' ? h('small', {}, 'In this tab only') : '', e.persona ? h('small', {}, 'Of one persona') : '', e.name ? h('small', {}, h('code', { translate: 'no' }, e.name)) : '') }))))))
++    status($('kp-browser-says'), blocked.length ? blocked.includes('databases') && blocked.length === 1 ? 'This browser does not say which databases it has. We looked at the ones that we know.' : 'This browser did not let us look at all of it.' : '')
++}
++
++// ---------- Google Drive ----------
++const DRIVE = {
++    file: [n => many(n, 'One file that you sent', x => `${x} files that you sent`), 'Encrypted. Also files that another persona or another device sent.'],
++    kept: [n => many(n, 'One file that you keep', x => `${x} files that you keep`), 'Encrypted, and shared with nobody.'],
++    persona: [n => many(n, 'One persona', x => `${x} personas`), 'Not encrypted: it has its keys in it, so that it opens on another device. Google could read it.'],
++    preview: [n => many(n, 'One preview', x => `${x} previews`), 'Encrypted: a small picture of a large file.'],
++    other: [n => many(n, 'One file that Send did not make', x => `${x} files that Send did not make`), 'Made with the same sign-in. It may not be encrypted.'],
++    bin: [n => many(n, 'One file in the bin', x => `${x} files in the bin`), 'Google deletes it for good after 30 days there.']
++}
++const says = $('kp-drive-says')
++const offer = () => $('kp-drive').replaceChildren(h('p', {}, google.isSignedIn() ? button('Look in my Google Drive', look, 'secondary', { id: 'kp-look' }) : googleButton('Sign in with Google', look, { id: 'kp-sign-in' })))
++async function look() {
++    try {
++        if (!google.isSignedIn()) { status(says, 'Signing in with Google…'); await google.signIn({ onClosed: () => status(says, 'The Google window looks closed. If you closed it, press the button again.') }) }
++        status(says, 'Looking in your Google Drive…')
++        const [own, view] = await Promise.all([import('./google-identity.mjs'), import('./drive-view.mjs')]), files = await own.listAll(); if (!google.isSignedIn()) return offer()
++        const [, ...groups] = view.groups(view.rows(files, cfg.ring.list({ kind: K.TRANSFER })))
++        $('kp-drive').replaceChildren(groups.length ? h('ul', { class: 'kp-list' }, groups.map(g => h('li', { class: 'kp-line', 'data-kind': g.kind }, h('strong', {}, DRIVE[g.kind][0](g.n)), h('b', {}, bytesLabel(g.bytes)), h('small', {}, DRIVE[g.kind][1])))) : h('p', {}, 'Nothing of ours is in this Google Drive.'),
++            h('p', { class: 'row-actions' }, button('Look again', look, 'secondary', { id: 'kp-look' })))
++        status(says, '')
++    } catch (e) { if (e.why === 'again') return; offer(); status(says, e.message, 'error') }
++}
++
++// ---------- vaults ----------
++const hostOf = at => { try { return new URL(at).host } catch { return '' } }
++async function measure(e, at, press) {
++    press.disabled = true; status(at, 'Asking the server how large it is…')
++    try {
++        await send.vault.ready(); const sg = send.vault.client({ endpoint: e.endpoint, accessToken: '' })          // reading needs no access key, so none goes along. The name of a branch is given, so that the API writes none into this browser
++        const v = e.kind === K.READ_KEY ? await send.vault.openReadOnly(sg, e.value) : await send.vault.openVault(sg, e.value, { cloneBranch: 'only-looks' }), files = await send.vault.listAll(v), size = files.reduce((n, f) => n + (Number(f.size) || 0), 0)
++        status(at, files.length ? many(files.length, `One file, ${bytesLabel(size)}. Older versions of it are not in this number.`, n => `${n} files, ${bytesLabel(size)}. Older versions of them are not in this number.`) : 'It is empty.', 'ok'); press.remove(); browser()          // the library kept pieces of this vault here: they stand on this page too
++    } catch (err) { press.disabled = false; failed(at, err) }
++}
++function vaults() {
++    const list = vaultRows(cfg.ring.list().filter(e => e.kind === K.VAULT_KEY || e.kind === K.READ_KEY), K)
++    $('kp-vaults').replaceChildren(...list.length ? list.map(([e, reader]) => {
++        const at = h('p', { class: 'progress', role: 'status' }), own = e.endpoint === cfg.endpoint
++        return h('li', { 'data-vault': '' }, h('div', { class: 'kp-line' }, h('strong', { translate: 'no' }, e.label), h('b', {}, e.kind === K.VAULT_KEY ? 'Read and change' : 'Only read'),
++            h('small', {}, h('span', { translate: 'no' }, [e.vaultId, hostOf(e.endpoint)].filter(Boolean).join(' · ')))),
++            own ? button('How large is it?', ev => measure(reader ?? e, at, ev.currentTarget), 'secondary', { 'aria-label': `How large is it: ${e.label}` }) : h('small', {}, 'It is on another server than the one in Settings, so this page does not ask it.'), at)
++    }) : [h('li', { class: 'kp-line' }, h('span', {}, 'This browser has the key of no vault.'), h('a', { href: '/vaults/' }, 'Vaults'))])
++}
++
++$('kp-again').addEventListener('click', async () => { await browser(); vaults(); status($('kp-browser-says'), $('kp-browser-says').textContent || 'Looked again just now.', 'ok') })
++await browser(); vaults()
++if (!google.configured()) $('kp-drive').replaceChildren(h('p', {}, 'Google Drive is not switched on here.'))
++else { offer(); google.ready.then(() => { if ($('kp-sign-in')) offer() }); google.onChange(() => { offer(); status(says, '') }) }
++addEventListener('storage', () => { browser(); vaults() })
+diff --git a/website/assets/app/kept.mjs b/website/assets/app/kept.mjs
+new file mode 100644
+index 0000000000..3251e8a269
+--- /dev/null
++++ b/website/assets/app/kept.mjs
+@@ -0,0 +1,57 @@
++/* kept.mjs: what lies in this browser for Send, all of it, for /kept/ (Issues__Send #509). It only reads: it changes nothing, makes no database, asks no server, and gives no value and no unfamiliar name.
++ *
++ *   inBrowser({ local, session, idb, store, cookie }) -> { entries, blocked }
++ *       entries   [{ where: 'browser' | 'tab', group, label, persona, size, holds, name }]     size: bytes, or null when a browser does not say. holds: { stores: { name: how many } } of a database, else null
++ *                 name: only a fixed one of ours, else null
++ *       blocked   what this browser did not let us look at: [] when it was everything
++ *   grouped(entries) -> [{ group, entries, size, unsized }]                                    in the order of GROUPS, only those that are there */
++import { about, database, showable, GROUPS, OTHER } from './kept-names.mjs'
++
++const bytes = text => new TextEncoder().encode(text).length
++const ask = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error) })
++
++function notes(store, where) {
++    const out = []
++    for (let i = 0; i < store.length; i++) { const key = store.key(i), value = key === null ? null : store.getItem(key); if (value !== null) out.push({ where, ...about(key), size: bytes(value), holds: null, name: showable(key) ? key : null }) }
++    return out
++}
++/** Opens a database that is there, and lets go of it at once when somebody wants to delete it. One that is not there is not made: the first step of making it is taken back. */
++const opened = (idb, name) => new Promise((ok, no) => {
++    const r = idb.open(name); let made = false
++    r.onupgradeneeded = () => { made = true; r.transaction.abort() }
++    r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result) }; r.onerror = e => { e.preventDefault?.(); made ? ok(null) : no(r.error) }; r.onblocked = () => no(new Error('blocked'))
++})
++/** The bytes of a record that says them itself: a file that somebody keeps ({ size }, place-browser.mjs), or a thing with its bytes (places.mjs). */
++const sizeOf = x => Number.isSafeInteger(x?.size) ? x.size : x?.bytes?.byteLength ?? null
++async function inside(idb, name) {
++    const db = await opened(idb, name); if (!db) return null
++    try {
++        const names = [...db.objectStoreNames], holds = { stores: {} }, files = names.length === 2 && names.includes('entries') && names.includes('bytes'); let size = null          // the two stores of place-browser.mjs, whatever its database is called
++        if (names.length) {
++            const t = db.transaction(names, 'readonly')
++            for (const n of names) holds.stores[n] = await ask(t.objectStore(n).count())
++            const list = files ? 'entries' : names.includes('things') ? 'things' : null
++            if (list) size = (await ask(db.transaction(list, 'readonly').objectStore(list).getAll())).reduce((sum, x) => sum + (sizeOf(x) ?? 0), 0)
++        }
++        return { where: 'browser', ...files ? { label: 'Files that you keep with Send, encrypted', group: 'files', persona: false } : database(name), size, holds, name: null }
++    } finally { db.close() }
++}
++async function pieces(store, name) {
++    const box = await store.open(name); let size = 0, n = 0
++    for (const r of await box.matchAll()) { n++; size += (await r.blob()).size }
++    return { where: 'browser', ...name === 'sg-vault-blocks' ? { label: 'Pieces of vaults that you opened, encrypted', group: 'vaults' } : { label: OTHER, group: 'other' }, persona: false, size, holds: { stores: { pieces: n } }, name: null }
++}
++
++export async function inBrowser({ local = () => globalThis.localStorage, session = () => globalThis.sessionStorage, idb = globalThis.indexedDB, store = () => globalThis.caches, cookie = () => document.cookie } = {}) {
++    const entries = [], blocked = [], look = async (what, f) => { try { entries.push(...(await f()).filter(Boolean)) } catch { blocked.push(what) } }
++    await look('browser', () => notes(local(), 'browser')); await look('tab', () => notes(session(), 'tab'))
++    let names = null; try { names = (await idb.databases()).map(d => d.name) } catch { /* Firefox before 126 names none */ }
++    if (names) for (const n of names) await look('databases', async () => [await inside(idb, n)])
++    else { blocked.push('databases'); for (const n of ['send.sgit.ai.keys', 'send.sgit.ai.google', 'send.sgit.ai.places']) await look('databases', async () => [await inside(idb, n)]) }
++    await look('pieces', async () => { const c = store(); if (!c) return []; const out = []; for (const n of await c.keys()) out.push(await pieces(c, n)); return out })
++    await look('cookies', () => cookie().split('; ').filter(Boolean).map(c => ({ where: 'browser', label: OTHER, group: 'other', persona: false, size: bytes(c), holds: null, name: null })))
++    return { entries, blocked: [...new Set(blocked)] }
++}
++export function grouped(entries) {
++    return GROUPS.map(group => { const l = entries.filter(e => e.group === group); return { group, entries: l, size: l.reduce((n, e) => n + (e.size ?? 0), 0), unsized: l.filter(e => e.size === null).length } }).filter(g => g.entries.length)
++}
+diff --git a/website/assets/kept.css b/website/assets/kept.css
+new file mode 100644
+index 0000000000..1aaaf3838d
+--- /dev/null
++++ b/website/assets/kept.css
+@@ -0,0 +1,24 @@
++/* kept.css: /kept/ (#509), on top of credit.css: three places side by side, one below the other on a phone */
++.kp .credit-top h1 { font-size: clamp(2.1rem, 1.4rem + 2.6vw, 3.4rem); line-height: 1.08; }
++.kp .credit-top a { color: var(--cr-ink); }
++.kp-three { align-items: start; display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); }
++.kp-three > section { border: 2px solid var(--sg-border); border-radius: 22px; min-width: 0; padding: clamp(20px, 2.4vw, 26px); }
++.kp-three > section > p + p { margin-top: 10px; }
++.kp-list { list-style: none; padding: 0; }
++.kp :is(.kp-list, .row-actions, #kp-drive) { margin-top: 14px; }
++.kp-list > li { border-bottom: 1px solid var(--sg-border); margin: 0; padding: 4px 0; }
++.kp-list summary, .kp-line { align-items: baseline; display: grid; gap: 0 12px; grid-template-columns: minmax(0, 1fr) auto; min-height: 44px; padding: 10px 0; }
++.kp-list summary { cursor: pointer; }
++.kp-list summary::marker { content: ""; }
++.kp-list summary > span:first-child::after { content: " \25BE"; }
++.kp-list details[open] > summary > span:first-child::after { content: " \25B4"; }
++.kp-list :is(summary, .kp-line) > b { font-variant-numeric: tabular-nums; text-align: end; }
++.kp-list small { color: var(--sg-text-muted); display: block; grid-column: 1 / -1; line-height: 1.4; overflow-wrap: anywhere; }
++.kp-list strong { overflow-wrap: anywhere; }
++.kp-list ul { list-style: none; margin: 0 0 12px; padding: 0 0 0 14px; }
++.kp-list ul li { border-top: 1px dashed var(--sg-border); margin: 0; padding: 8px 0; }
++.kp-list ul li > span { display: grid; gap: 0 12px; grid-template-columns: minmax(0, 1fr) auto; }
++.kp-list code { overflow-wrap: anywhere; }
++#kp-vaults > li { padding-bottom: 14px; }
++.kp > .credit-soft > section { border-radius: 22px; padding: clamp(20px, 2.4vw, 26px); }
++@media (min-width: 1080px) { .kp-three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+diff --git a/website/data/features.json b/website/data/features.json
+index 6d45e266c9..fb72ad3fe3 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -34,6 +34,13 @@
+           "counted": "no: its numbers are for the person and nobody else; the page counts its visits as every page does",
+           "evidence": "`assets/app/used.js`, `assets/app/used-sum.mjs`, `tests/test_used.mjs` with a pretend Google; no real account was tried (Issues__Send #490)"
+         },
++        {
++          "feature": "What Send keeps, and where, on `/kept/`: everything in this browser, by purpose and size, what lies in your Google Drive after you sign in, and the vaults that this browser has a key for. For each, who can read it and how you take it away. The page only looks",
++          "status": "trial",
++          "since": "v0.2.83",
++          "counted": "no: what it shows is for the person and nobody else; the page counts its visits as every page does",
++          "evidence": "`assets/app/kept.mjs`, `assets/app/kept-names.mjs`, `tests/test_kept.mjs` with a pretend Google and a made-up vault; no real account was tried (Issues__Send #509)"
++        },
+         {
+           "feature": "What is in your Google Drive, on `/drive/`: each file, preview and persona of Send, and what our other sites keep there, with a look inside. Also the hidden folder of our apps, which Google shows to nobody: see it, save it, delete it. Private keys are never drawn",
+           "status": "trial",
+diff --git a/website/data/page-kinds.json b/website/data/page-kinds.json
+index 7701884e52..a9a1cc32dc 100644
+--- a/website/data/page-kinds.json
++++ b/website/data/page-kinds.json
+@@ -23,6 +23,7 @@
+   "examples": {"talks": ["server", "vault-files"], "why": "its large files are in a public vault", "picture": true, "media": true},
+   "feedback": {"talks": ["feedback", "answers", "feedback-new", "answers-new"], "why": "writes to the lane for feedback, and to nothing else; reads the one vault with the answers. Two of each while the reader changes (#963)", "picture": true},
+   "google": {"talks": []},
++  "kept": {"talks": ["server", "vault-files", "drive"], "why": "shows what Send keeps for somebody in this browser, in their own Google Drive and in vaults: it asks Google, and the server of a vault, only after a press"},
+   "keys": {"talks": ["server"], "why": "says if a transfer still works, and stops it, on each server that this browser has an access key for", "picture": true},
+   "keys/access-card": {"talks": ["server"], "why": "asks the server if the access key works, before it goes on a card"},
+   "learn/letters": {"talks": ["server", "vault-files"], "why": "its pictures and its PDF are in a public vault", "picture": true, "media": true},
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 6a52429c6c..040e40d9ec 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -59,6 +59,7 @@
+   "/use/": ["every-*", "use-more", "agents-common"],
+   "/use/pricing/": ["every-*", "use-pricing"],
+   "/drive/": ["every-*", "shared*", "drive-page", "sent-used", "open-google"],
++  "/kept/": ["every-*", "shared*", "kept-page", "login-counts", "keys-names", "keys-device", "drive-page", "sent-used", "send-drive", "open-google"],
+   "/sent/used/": ["every-*", "shared*", "sent-used", "send-drive", "open-google"],
+   "/use/credit/": ["every-*", "use-credit"],
+   "/use/credit/thanks/": ["every-*", "use-credit"],
+@@ -83,6 +84,6 @@
+   "/skills/": ["every-*", "use-with-agent", "skills"],
+   "/use/agents/picture/": ["every-*", "agents-common", "use-agents-steps", "agents-picture"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/sent/used/", "/drive/", "/keys/", "/check/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
++ "whole": ["/", "/send/", "/sent/", "/sent/used/", "/drive/", "/kept/", "/keys/", "/check/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/every-kept.json b/website/lang/pt/every-kept.json
+new file mode 100644
+index 0000000000..e0b7e86e14
+--- /dev/null
++++ b/website/lang/pt/every-kept.json
+@@ -0,0 +1,3 @@
++{
++ "What Send keeps, and where": "O que o Send guarda, e onde"
++}
+diff --git a/website/lang/pt/kept-page.json b/website/lang/pt/kept-page.json
+new file mode 100644
+index 0000000000..16aa4f08a5
+--- /dev/null
++++ b/website/lang/pt/kept-page.json
+@@ -0,0 +1,92 @@
++{
++ ", and it takes its things with it.": ", e leva as suas coisas.",
++ ", and this browser cannot open the vault any more. The vault stays on the server, for everybody who has a key: Send has no button yet that deletes it.": ", e este navegador já não pode abrir o cofre. O cofre fica no servidor, para todos os que têm uma chave: o Send ainda não tem um botão que o apague.",
++ ". It says first what you would lose. A single persona ends on": ". Diz primeiro o que perderias. Uma só persona acaba na",
++ "/ What Send keeps, and where": "/ O que o Send guarda, e onde",
++ "1 entry": "1 entrada",
++ "1 piece": "1 pedaço",
++ "A file on its way to the box that sends, encrypted": "Um ficheiro a caminho da caixa que envia, encriptado",
++ "A file that you sent without Google Drive lies on the Send server, encrypted, until its end or until you stop it.": "Um ficheiro que enviaste sem o Google Drive está no servidor do Send, encriptado, até acabar ou até o parares.",
++ "A place for a persona": "Um lugar para uma persona",
++ "A vault lies on a server, encrypted. The server sees how large it is, and not what is in it. Whoever has one of its keys can read it.": "Um cofre está num servidor, encriptado. O servidor vê o tamanho, e não o que está lá dentro. Quem tem uma das chaves pode lê-lo.",
++ "And what you sent": "E o que enviaste",
++ "Asking the server how large it is…": "A perguntar ao servidor que tamanho tem…",
++ "Counting visits": "Contagem de visitas",
++ "Encrypted, and shared with nobody.": "Encriptados, e partilhados com ninguém.",
++ "Encrypted, with its key beside it. It goes when you sign out.": "Encriptada, com a chave ao lado. Desaparece quando terminas a sessão.",
++ "Encrypted. Also files that another persona or another device sent.": "Encriptados. Também ficheiros que outra persona ou outro aparelho enviou.",
++ "Encrypted. They open with the key of your persona.": "Encriptados. Abrem com a chave da tua persona.",
++ "Encrypted. With them a vault opens faster the next time.": "Encriptados. Com eles, um cofre abre mais depressa da próxima vez.",
++ "Encrypted: a small picture of a large file.": "Encriptada: uma imagem pequena de um ficheiro grande.",
++ "Everything that Send keeps for you in this browser, in your own Google Drive and in vaults: what it is, how large it is, who can read it, and how you take it away.": "Tudo o que o Send guarda para ti neste navegador, no teu Google Drive e em cofres: o que é, que tamanho tem, quem o pode ler, e como o tiras.",
++ "Files that you keep here": "Ficheiros que guardas aqui",
++ "Files that you keep with Send, encrypted": "Ficheiros que guardas com o Send, encriptados",
++ "For you alone: your badges, the number at the top, and what it was used for.": "Só para ti: os teus distintivos, o número no topo, e em que foi usado.",
++ "Google deletes it for good after 30 days there.": "O Google apaga-o de vez depois de 30 dias lá.",
++ "Google sees the name, the size and the day of each file. What you sent or keep is encrypted, and Google cannot read it. A persona is not encrypted.": "O Google vê o nome, o tamanho e o dia de cada ficheiro. O que enviaste ou guardas está encriptado, e o Google não o pode ler. Uma persona não está encriptada.",
++ "How large is it: {}": "Que tamanho tem: {}",
++ "How large is it?": "Que tamanho tem?",
++ "In this tab only": "Só neste separador",
++ "In three places: this browser, your own Google Drive, and vaults. This page only looks: it deletes nothing. Your files, one by one, are on": "Em três sítios: este navegador, o teu Google Drive, e cofres. Esta página só vê: não apaga nada. Os teus ficheiros, um a um, estão em",
++ "It is empty.": "Está vazio.",
++ "It is on another server than the one in Settings, so this page does not ask it.": "Está noutro servidor que não o das Definições, por isso esta página não lhe pergunta.",
++ "It lies at the address of Send, and we have no words for it. Its name stays hidden, because it could say something about you.": "Está no endereço do Send, e não temos palavras para isso. O nome fica oculto, porque podia dizer algo sobre ti.",
++ "Look in my Google Drive": "Ver no meu Google Drive",
++ "Looked again just now.": "Visto de novo agora mesmo.",
++ "Made with the same sign-in. It may not be encrypted.": "Feito com a mesma sessão. Pode não estar encriptado.",
++ "Messages to our agents": "Mensagens aos nossos agentes",
++ "Not encrypted here. It has the key of each file that you sent, of your vaults, and your access keys.": "Não está encriptada aqui. Tem a chave de cada ficheiro que enviaste, as dos teus cofres, e as tuas chaves de acesso.",
++ "Not encrypted: it has its keys in it, so that it opens on another device. Google could read it.": "Não encriptada: tem as chaves lá dentro, para abrir noutro aparelho. O Google podia lê-la.",
++ "Nothing is in this browser.": "Não há nada neste navegador.",
++ "Nothing of ours is in this Google Drive.": "Não há nada nosso neste Google Drive.",
++ "Of one persona": "De uma persona",
++ "On the way to another page": "A caminho de outra página",
++ "One button": "Um botão",
++ "One file in the bin": "Um ficheiro no lixo",
++ "One file that Send did not make": "Um ficheiro que o Send não fez",
++ "One file that you keep": "Um ficheiro que guardas",
++ "One file that you sent": "Um ficheiro que enviaste",
++ "One file, {}. Older versions of it are not in this number.": "Um ficheiro, {}. As versões anteriores não estão neste número.",
++ "One number that says nothing about you. You can pause it.": "Um número que não diz nada sobre ti. Podes pô-lo em pausa.",
++ "One persona": "Uma persona",
++ "One preview": "Uma pré-visualização",
++ "Only read": "Só ler",
++ "Pieces of vaults that you opened": "Pedaços de cofres que abriste",
++ "Pieces of vaults that you opened, encrypted": "Pedaços de cofres que abriste, encriptados",
++ "Read and change": "Ler e alterar",
++ "Size not known": "Tamanho desconhecido",
++ "Small notes that the next page takes, and that go then or with the tab.": "Pequenas notas que a página seguinte leva, e que desaparecem nessa altura ou com o separador.",
++ "Something that this page does not know": "Algo que esta página não conhece",
++ "Take it away": "Tirar",
++ "Take its key out on": "Tira a chave em",
++ "The key that opens your sign-in with Google": "A chave que abre a tua sessão no Google",
++ "The language, the colours, the server.": "A língua, as cores, o servidor.",
++ "The list of what you sent, and other keys": "A lista do que enviaste, e outras chaves",
++ "This browser": "Este navegador",
++ "This browser did not let us look at all of it.": "Este navegador não nos deixou ver tudo.",
++ "This browser does not say which databases it has. We looked at the ones that we know.": "Este navegador não diz que bases de dados tem. Vimos as que conhecemos.",
++ "This browser has the key of no vault.": "Este navegador não tem a chave de nenhum cofre.",
++ "What Send keeps, and where, send.sgit.ai": "O que o Send guarda, e onde, send.sgit.ai",
++ "What somebody encrypted for you opens with this key.": "O que alguém encriptou para ti abre com esta chave.",
++ "What you did here": "O que fizeste aqui",
++ "What you wrote is encrypted with your own key.": "O que escreveste está encriptado com a tua própria chave.",
++ "Which ones are here, and which one a tab uses.": "Quais estão aqui, e qual usa cada separador.",
++ "Whoever uses this browser can get at what is here. We cannot: nothing of it is sent to us by itself, only the number for counting visits.": "Quem usa este navegador pode chegar ao que está aqui. Nós não: nada disto nos é enviado sozinho, só o número para contar visitas.",
++ "Your own key, and your contacts": "A tua própria chave, e os teus contactos",
++ "adds them up.": "soma-os.",
++ "in this browser, in one entry": "neste navegador, numa entrada",
++ "in this browser, in {} entries": "neste navegador, em {} entradas",
++ "its own page": "página dela",
++ "lists each one, and": "mostra cada um, e",
++ "takes everything out of this browser": "tira tudo deste navegador",
++ "what you used, and what is left": "o que usaste, e o que resta",
++ "you see each file, look inside, and delete it. It lies in the bin of your Drive for 30 days more. The hidden folder is on that page too.": "vês cada ficheiro, vês o que tem dentro, e apagas. Fica mais 30 dias no lixo do teu Drive. A pasta oculta também está nessa página.",
++ "{} entries": "{} entradas",
++ "{} files in the bin": "{} ficheiros no lixo",
++ "{} files that Send did not make": "{} ficheiros que o Send não fez",
++ "{} files that you keep": "{} ficheiros que guardas",
++ "{} files, {}. Older versions of them are not in this number.": "{} ficheiros, {}. As versões anteriores não estão neste número.",
++ "{} personas": "{} personas",
++ "{} pieces": "{} pedaços",
++ "{} previews": "{} pré-visualizações"
++}
+diff --git a/website/lang/pt/keys-names.json b/website/lang/pt/keys-names.json
+new file mode 100644
+index 0000000000..40b935d0af
+--- /dev/null
++++ b/website/lang/pt/keys-names.json
+@@ -0,0 +1,34 @@
++{
++ ": in this browser, in your Google Drive and in vaults.": ": neste navegador, no teu Google Drive e em cofres.",
++ "A letter that you are writing": "Uma carta que estás a escrever",
++ "A try if this browser keeps anything": "Um teste para ver se este navegador guarda alguma coisa",
++ "Ask Send is switched off": "O Ask Send está desligado",
++ "Ask Send may use its model": "O Ask Send pode usar o seu modelo",
++ "Check this site again after the repair": "Verificar de novo este site depois da reparação",
++ "Colours of a persona": "Cores de uma persona",
++ "Google was asked, for the next page": "O Google foi consultado, para a página seguinte",
++ "Name for a new persona": "Nome para uma persona nova",
++ "Older messages that wait for their key": "Mensagens mais antigas que esperam pela sua chave",
++ "The agents that you write to, encrypted": "Os agentes a quem escreves, encriptado",
++ "The day when a file of this persona was last saved": "O dia em que um ficheiro desta persona foi guardado pela última vez",
++ "The name of this browser in the history of a vault": "O nome deste navegador no histórico de um cofre",
++ "The public half of your key": "A metade pública da tua chave",
++ "The reader that you wrote to last": "O leitor a quem escreveste por último",
++ "The way back to your letter": "O caminho de volta à tua carta",
++ "This persona keeps itself in step with Google Drive": "Esta persona mantém-se a par com o Google Drive sozinha",
++ "This tab is the one of the review": "Este separador é o da revisão",
++ "What the server last said about files that you sent": "O que o servidor disse da última vez sobre ficheiros que enviaste",
++ "What was taken out, so that your other devices take it out too": "O que foi tirado, para os teus outros aparelhos o tirarem também",
++ "What you changed on the bill": "O que mudaste na conta",
++ "What you did here on one day": "O que fizeste aqui num dia",
++ "What you did here, older days as totals": "O que fizeste aqui, os dias mais antigos em totais",
++ "When it was last in step with Google Drive": "Quando ficou a par com o Google Drive pela última vez",
++ "Where you are in a review": "Em que ponto estás de uma revisão",
++ "Whether what you do here is written down": "Se o que fazes aqui é anotado",
++ "Who reads your messages, and where they go": "Quem lê as tuas mensagens, e para onde vão",
++ "Your last question to Ask Send": "A tua última pergunta ao Ask Send",
++ "Your messages, encrypted": "As tuas mensagens, encriptadas",
++ "Your messages, encrypted, from an older version": "As tuas mensagens, encriptadas, de uma versão anterior",
++ "Your own key, encrypted": "A tua própria chave, encriptada",
++ "Your sign-in with Google": "A tua sessão no Google"
++}
+diff --git a/website/lang/pt/login-counts.json b/website/lang/pt/login-counts.json
+new file mode 100644
+index 0000000000..f2346a3caa
+--- /dev/null
++++ b/website/lang/pt/login-counts.json
+@@ -0,0 +1,7 @@
++{
++ "1 contact": "1 contacto",
++ "1 key": "1 chave",
++ "{} contacts": "{} contactos",
++ "{} files that you sent": "{} ficheiros que enviaste",
++ "{} keys": "{} chaves"
++}
+diff --git a/website/lang/pt/login-end.json b/website/lang/pt/login-end.json
+index 9649b0072c..958aeb6134 100644
+--- a/website/lang/pt/login-end.json
++++ b/website/lang/pt/login-end.json
+@@ -1,7 +1,5 @@
+ {
+- "1 contact": "1 contacto",
+  "1 file sent": "1 ficheiro enviado",
+- "1 key": "1 chave",
+  "A card in this file is not the card of its key. Nothing was kept.": "Um cartão deste ficheiro não é o cartão da sua chave. Nada ficou guardado.",
+  "A key in this file does not match its own public half. Nothing was kept.": "Uma chave deste ficheiro não corresponde à sua própria metade pública. Nada ficou guardado.",
+  "A key in this file is already in this browser, in the persona {}. Keep a second copy of it, in a new persona?": "Uma chave deste ficheiro já está neste navegador, na persona {!}. Guardar uma segunda cópia dela, numa nova persona?",
+@@ -45,7 +43,5 @@
+  "is here, from your Google Drive:": "está aqui, vinda do teu Google Drive:",
+  "on its Google Drive page.": "na página dela do Google Drive.",
+  "{} It is {}. Leave it out of the file, and save the rest?": "{!} É {!}. Deixar isso fora do ficheiro, e guardar o resto?",
+- "{} contacts": "{} contactos",
+- "{} files sent": "{} ficheiros enviados",
+- "{} keys": "{} chaves"
++ "{} files sent": "{} ficheiros enviados"
+ }
+diff --git a/website/lang/pt/login-ways.json b/website/lang/pt/login-ways.json
+index da920fd8c0..90a647b95c 100644
+--- a/website/lang/pt/login-ways.json
++++ b/website/lang/pt/login-ways.json
+@@ -49,6 +49,5 @@
+  "one contact": "um contacto",
+  "one file that you sent": "um ficheiro que enviaste",
+  "one key of a vault or a server": "uma chave de um cofre ou de um servidor",
+- "{} files that you sent": "{} ficheiros que enviaste",
+  "{} keys of vaults or servers": "{} chaves de cofres ou de servidores"
+ }
+diff --git a/website/pages/kept/index.html b/website/pages/kept/index.html
+new file mode 100644
+index 0000000000..24b066dc5b
+--- /dev/null
++++ b/website/pages/kept/index.html
+@@ -0,0 +1,31 @@
++---
++title: What Send keeps, and where
++description: Everything that Send keeps for you in this browser, in your own Google Drive and in vaults: what it is, how large it is, who can read it, and how you take it away.
++look: product
++index: no
++policy: [server, vault-files, drive]
++head: <link rel="stylesheet" href="/assets/credit.css"><link rel="stylesheet" href="/assets/kept.css">
++---
++<div class="h-wrap credit kp">
++<section class="credit-top"><div><h1>What Send keeps, and where</h1><p>In three places: this browser, your own Google Drive, and vaults. This page only looks: it deletes nothing. Your files, one by one, are on <a href="/sent/">What you sent</a>.</p></div>
++<div><output id="kp-total">…</output><p id="kp-count">Looking in this browser…</p></div></section>
++<noscript><p class="sg-warn">This page needs JavaScript, because what it shows is kept in your browser.</p></noscript>
++<div class="kp-three">
++<section aria-labelledby="h-browser"><h2 id="h-browser">This browser</h2>
++<p>Whoever uses this browser can get at what is here. We cannot: nothing of it is sent to us by itself, only the number for counting visits.</p>
++<ul id="kp-browser" class="kp-list"></ul>
++<p id="kp-browser-says" class="progress" role="status"></p>
++<p class="row-actions"><button type="button" class="btn secondary" id="kp-again">Look again</button></p>
++<h3>Take it away</h3><p>One button <a href="/keys/#device">takes everything out of this browser</a>. It says first what you would lose. A single persona ends on <a href="/login/">its own page</a>, and it takes its things with it.</p></section>
++<section aria-labelledby="h-drive"><h2 id="h-drive">Google Drive</h2>
++<p>Google sees the name, the size and the day of each file. What you sent or keep is encrypted, and Google cannot read it. A persona is not encrypted.</p>
++<div id="kp-drive"></div><p id="kp-drive-says" class="progress" role="status"></p>
++<h3>Take it away</h3><p>On <a href="/drive/">What is in your Google Drive</a> you see each file, look inside, and delete it. It lies in the bin of your Drive for 30 days more. The hidden folder is on that page too.</p></section>
++<section aria-labelledby="h-vaults"><h2 id="h-vaults">Vaults</h2>
++<p>A vault lies on a server, encrypted. The server sees how large it is, and not what is in it. Whoever has one of its keys can read it.</p>
++<ul id="kp-vaults" class="kp-list"></ul>
++<h3>Take it away</h3><p>Take its key out on <a href="/keys/#keyring">Keys</a>, and this browser cannot open the vault any more. The vault stays on the server, for everybody who has a key: Send has no button yet that deletes it.</p></section>
++</div>
++<div class="credit-soft"><section aria-labelledby="h-sent"><h2 id="h-sent">And what you sent</h2><p>A file that you sent without Google Drive lies on the Send server, encrypted, until its end or until you stop it. <a href="/sent/">What you sent</a> lists each one, and <a href="/sent/used/">what you used, and what is left</a> adds them up.</p></section></div>
++</div>
++<script type="module" src="/assets/app/kept-page.js"></script>
+diff --git a/website/pages/keys/index.html b/website/pages/keys/index.html
+index 8e29bed37e..53be16c07d 100644
+--- a/website/pages/keys/index.html
++++ b/website/pages/keys/index.html
+@@ -29,5 +29,6 @@ pictures: own
+ </div>
+ <h2 id="device">This device</h2>
+ <p>Did you use a computer that is not yours, or that you do not trust any more? One button takes out everything that Send keeps in this browser: your key, the keyring with your access key, your contacts, your badges, the design that you chose for the home page and the other settings. It asks first.</p>
++<p><a href="/kept/">What Send keeps, and where</a>: in this browser, in your Google Drive and in vaults.</p>
+ <div id="this-device"></div>
+ <script type="module" src="/assets/app/keys.js"></script>
+diff --git a/website/pages/sent/index.html b/website/pages/sent/index.html
+index d9c6bff6ef..cea5a3e767 100644
+--- a/website/pages/sent/index.html
++++ b/website/pages/sent/index.html
+@@ -11,7 +11,7 @@ pictures: own
+ <p id="progress" class="progress" role="status"></p>
+ <div id="find" class="sent-find" hidden></div>
+ <div id="sent"><p>Looking in this browser…</p></div>
+-<p><a href="/sent/used/">What you used, and what is left</a> · <a href="/drive/">What is in your Google Drive</a></p>
++<p><a href="/sent/used/">What you used, and what is left</a> · <a href="/drive/">What is in your Google Drive</a> · <a href="/kept/">What Send keeps, and where</a></p>
+ <noscript><p>This page needs JavaScript, because the list is kept only in your browser.</p></noscript>
+ 
+ <h2 id="two-things">Forget it here, or stop it for everybody</h2>
+diff --git a/website/pages/settings/index.html b/website/pages/settings/index.html
+index d235382f90..99cc7dacd7 100644
+--- a/website/pages/settings/index.html
++++ b/website/pages/settings/index.html
+@@ -32,4 +32,5 @@ policy: [server]
+   <p id="server-progress" class="progress" role="status"></p>
+   </div>
+ </form>
++<p><a href="/kept/">What Send keeps, and where</a></p>
+ <script type="module" src="/assets/app/settings.js"></script>
+-- 
+2.43.0
+
