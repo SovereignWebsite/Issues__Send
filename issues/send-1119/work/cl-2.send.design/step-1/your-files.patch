@@ -1,0 +1,566 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cd..8b29138 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -29,6 +29,7 @@
+   {"file": "photo", "part": "module", "seconds": 7, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "the hidden data of a photo comes off before it is encrypted, read by Pillow (Issues__Send #450)"},
+   {"file": "photo", "part": "pages", "seconds": 29, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"]},
+   {"file": "photo", "part": "tool", "seconds": 14, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/tools/photo-data/: see and remove what a photo says (Issues__Send #451)"},
++  {"file": "files_page", "part": "all", "seconds": 40, "about": "/files/, Your files: one list of what was sent and of what lies in one Google Drive (Issues__Send #1119)"},
+   {"file": "sent", "part": "all", "seconds": 18, "about": "/sent/, what this browser sent (Issues__Send #448)"},
+   {"file": "examples", "part": "all", "seconds": 99, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
+   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
+diff --git a/tests/test_files_page.mjs b/tests/test_files_page.mjs
+new file mode 100644
+index 0000000..002f130
+--- /dev/null
++++ b/tests/test_files_page.mjs
+@@ -0,0 +1,68 @@
++/* test_files_page.mjs: /files/, "Your files" (Issues__Send #1119, step 1), with the pretend Google. One list of what was sent and of what lies in one Google Drive. Every name and every key is made up.
++ *
++ *   node --test tests/test_files_page.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import { pretend } from './pretend-google.mjs'
++import { parts } from './stop.mjs'
++import { start, end, visitor, origin, look, pin, api } from './browser.mjs'
++import { english, pt } from './lang.mjs'
++import { lines, short, matching } from '../website/assets/app/files-list.mjs'
++
++const cleanup = [], T = { timeout: 15000 }, id = n => '1' + String(n).padStart(32, 'a'), KEY = 'k'.repeat(43), NOW = Date.parse('2026-12-31T12:00:00Z')
++before(start); after(async () => { for (const f of cleanup) f(); await end() })
++const day = n => new Date(NOW - n * 86400e3).toISOString()
++const onServer = (n, label, more = {}) => ({ id: 's' + n, kind: 'send-transfer', label, value: `t${n}/${KEY}`, transferId: 't' + n, endpoint: 'https://api.send.sgit.ai', size: 2048, created: day(n), ends: NOW + 400 * 86400e3, ...more })
++const inDrive = (n, label, more = {}) => ({ id: 'e' + n, kind: 'send-transfer', label: `${label} (in your Google Drive)`, value: `g.${id(n)}/${KEY}`, where: 'google-drive', fileId: id(n), size: 2048, created: day(n), ...more })
++const file = (n, more = {}) => ({ id: id(n), name: 'Send, encrypted file, 2026-12-20', data: Buffer.alloc(64), permissions: [], trashed: false, appProperties: { kind: 'send-file', v: '1' }, createdTime: day(n), ...more })
++const FEW = [onServer(1, 'harbour.jpg'), inDrive(2, 'lease.pdf'), onServer(3, '<img src=x>.txt (for the key sha256:made-up)'), onServer(5, 'old song.m4a', { ends: NOW - 86400e3 }), onServer(6, 'plan.png', { revoked: day(1) })]
++async function visit({ entries = FEW, files = [file(2), file(4)], google = {}, options = {}, at = '/files/' } = {}) {
++    const g = await pretend(google, { origin, cleanup }), v = await visitor({ server: false, lost: true, ...options }), { page } = v; for (const f of files) g.files.set(f.id, f)
++    await v.context.addInitScript(([s, r, at]) => { if (location.origin !== at) return; localStorage.setItem('send.sgit.ai.google-test', s); if (!localStorage.getItem('send.sgit.ai.keyring.v1')) localStorage.setItem('send.sgit.ai.keyring.v1', r) }, [JSON.stringify(g.settings), JSON.stringify({ version: 1, entries }), origin])
++    await page.goto(origin + at); await page.waitForSelector('#fs-google:not([hidden])', T); return { g, v, page }
++}
++const names = page => page.$$eval('.fs-row b', l => l.map(b => b.textContent)), says = (page, re) => page.waitForFunction(([s]) => new RegExp(s).test(document.querySelector('#fs-says').textContent), [re.source], T)
++const signIn = async page => { await page.click('#fs-google'); await page.waitForSelector('#fs-sign-in', T); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#fs-sign-in')]); await p.waitForSelector('#yes'); await p.click('#yes') }
++const wider = page => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
++
++describe('files: one list of your files', { concurrency: 3, skip: parts('all').skip('all') }, () => {
++    test('the list by itself: no file twice, two entries for one file in Drive are one line, and one that is not in this Drive says so', () => {
++        const twice = [...FEW, inDrive(2, 'lease.pdf', { id: 'e2b', created: day(2.5) })], before = lines(twice, { now: NOW }), after = lines(twice, { now: NOW, drive: [file(2), file(4), file(7, { trashed: true }), file(8, { appProperties: { kind: 'send-preview' } }), file(9, { appProperties: undefined, name: 'x.json' })] })
++        assert.deepEqual(before.map(l => l.id), ['s1', 'e2', 's3', 's5', 's6']); assert.deepEqual(after.map(l => l.id), ['s1', 'e2', 's3', 'g.' + id(4), 's5', 's6']); assert.deepEqual(before.map(l => l.state), ['on', 'on', 'on', 'ended', 'stopped'])
++        const gone = lines(twice, { now: NOW, drive: [] }).find(l => l.id === 'e2'); assert.equal(gone.state, 'lost'); assert.match(gone.says, /not in the Google Drive that is signed in/); assert.equal(lines([inDrive(2, 'x', { revoked: day(1) })], { now: NOW, drive: [] })[0].state, 'stopped')
++        assert.deepEqual(after.map(short).slice(1, 4), ['Works until you take it back', 'Should work until 4 February 2028', 'Not known here']); assert.equal(short(lines([onServer(1, 'a', { ends: 0 })])[0]), 'Should work, no end date'); assert.equal(short(lines([onServer(1, 'a', { ends: undefined })])[0]), 'Not checked')
++        assert.deepEqual(matching(after, { text: 'LEASE' }).map(l => l.id), ['e2']); assert.deepEqual(matching(after, { place: 'drive' }).map(l => l.id), ['e2', 'g.' + id(4)]); assert.deepEqual(matching(after, { text: 'made-up' }).map(l => l.id), ['s3'])
++    })
++    test('nobody is asked before a press; then the file that this persona does not know comes in, and a name is only text', async () => {
++        const { g, v, page } = await visit(); assert.deepEqual(await names(page), ['harbour.jpg', 'lease.pdf', '<img src=x>.txt', 'old song.m4a', 'plan.png']); assert.equal(g.log.length, 0); assert.equal(await page.locator('#fs-list img').count(), 0)
++        await signIn(page); await says(page, /has one file more\./); assert.deepEqual(await names(page), ['harbour.jpg', 'lease.pdf', '<img src=x>.txt', 'A file from 27 December 2026', 'old song.m4a', 'plan.png']); assert.ok(g.log.every(r => ['GET', 'OPTIONS'].includes(r.method)), 'it only reads')
++        await page.click(`[data-id="g.${id(4)}"] .fs-row`); assert.match(await page.innerText('.fs-more'), /this persona does not know it/); assert.equal(await page.getAttribute('.fs-more a', 'href'), '/drive/'); await look(page, 'files-drive')
++        assert.ok(!v.sent.some(s => s.includes(pin.host)), 'no Send server is asked'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('while somebody reads, nothing moves: the new files come in with a press, once, and the line stays open', async () => {
++        const { v, page } = await visit(); await page.click('[data-id=s5] .fs-row'); const was = await names(page); await signIn(page); await page.waitForSelector('#fs-take', T); assert.deepEqual(await names(page), was)
++        await page.click('#fs-take'); assert.equal((await names(page)).length, 6); assert.equal(await page.getAttribute('[data-id=s5] .fs-row', 'aria-expanded'), 'true'); assert.equal(await page.evaluate(() => document.activeElement.closest('li')?.dataset.id), 's5'); assert.equal(await page.locator('#fs-take').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('Google does not answer: the list is there all the same, and one can try again', async () => {
++        const { g, v, page } = await visit(); await v.context.route(u => u.href.includes('/files?'), r => r.abort()); await signIn(page); await page.waitForSelector('#fs-again', T); assert.equal((await names(page)).length, 5); assert.match(await page.innerText('#fs-says'), /here all the same/)
++        await v.context.unroute(u => u.href.includes('/files?')).catch(() => {}); await v.context.unrouteAll({ behavior: 'ignoreErrors' }); assert.ok(g); await v.context.close()
++    })
++    test('find and filter, 50 at a time of 500, and nothing at all', async () => {
++        const many = Array.from({ length: 500 }, (_, i) => onServer(i / 50, `paper ${i + 1}.pdf`, { id: 'm' + i })), { v, page } = await visit({ entries: many }); assert.equal(await page.innerText('#fs-count'), '500 files, the newest first'); assert.equal(await page.locator('.fs-row').count(), 50)
++        await page.click('#fs-more'); assert.equal(await page.locator('.fs-row').count(), 100); assert.equal(await page.evaluate(() => [...document.querySelectorAll('.fs-row')].indexOf(document.activeElement)), 50, 'the keyboard goes on at the first new one')
++        await page.fill('#fs-words', 'PDF 477'); assert.deepEqual(await names(page), ['paper 477.pdf']); assert.equal(await page.innerText('#fs-count'), '1 of 500 files'); await page.fill('#fs-words', 'zzz'); await page.click('#fs-all'); assert.equal(await page.locator('.fs-row').count(), 50)
++        await page.click('[data-place=drive]'); assert.equal(await page.locator('.fs-row').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++        const none = await visit({ entries: [] }); assert.match(await none.page.innerText('#fs-end'), /Nothing here yet/); assert.ok(await none.page.isHidden('#fs-find')); assert.ok(await none.page.isHidden('#fs-panel')); await none.v.context.close()
++    })
++    test('from a line to that file on /sent/, also far down the list there', async () => {
++        const many = Array.from({ length: 30 }, (_, i) => onServer(i / 10, `paper ${i + 1}.pdf`, { id: 'm' + i })), { v, page } = await visit({ entries: many }); await page.click('[data-id=m27] .fs-row'); await page.click('.fs-more a'); await page.waitForFunction(() => document.activeElement.textContent === 'paper 28.pdf', null, T); assert.equal(new URL(page.url()).pathname, '/sent/')
++        assert.ok(await page.evaluate(() => { const b = document.activeElement.getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight })); assert.equal(await page.evaluate(() => sessionStorage.getItem('send.sgit.ai.sent.at')), null, 'for one visit'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    for (const [width, height, colorScheme] of [[320, 640, 'light'], [390, 664, 'dark'], [1280, 800, 'light']]) test(`in Portuguese, at ${width}: two files on the first screen, no English word, and nothing wider than the screen`, async () => {
++        const { v, page } = await visit({ at: '/pt/files/', options: { locale: 'pt-PT', viewport: { width, height }, colorScheme } }); assert.ok(await page.evaluate(() => { const b = document.querySelectorAll('.fs-row')[1].getBoundingClientRect(); return b.bottom <= innerHeight }), 'the second file is on the first screen'); assert.ok(await wider(page) <= 0)
++        const ours = async () => english(page, ...await page.locator('[translate=no]').allTextContents()); assert.deepEqual(await ours(), []); await look(page, `files-pt-${width}`)
++        if (width < 700) { await page.click('#fs-find'); assert.equal(await page.evaluate(() => document.activeElement.id), 'fs-words'); assert.deepEqual(await ours(), []); assert.ok(await wider(page) <= 0) }
++        for (const x of ['s1', 'e2', 's3', 's5', 's6']) { await page.click(`[data-id=${x}] .fs-row`); assert.deepEqual(await ours(), [], x) } assert.ok(await wider(page) <= 0); assert.equal(await page.getAttribute('.fs-more a', 'href'), '/pt/sent/')
++        await signIn(page); await page.click('#fs-take', T); await page.click(`[data-id="g.${id(4)}"] .fs-row`); assert.deepEqual(await ours(), []); assert.equal(await page.innerText('[data-state=unknown] .fs-row b'), pt('A file from {}', '27 de dezembro de 2026')); await look(page, `files-pt-${width}-drive`); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++})
+diff --git a/tests/test_policy.mjs b/tests/test_policy.mjs
+index 1468541..f3fd7be 100644
+--- a/tests/test_policy.mjs
++++ b/tests/test_policy.mjs
+@@ -89,8 +89,8 @@ describe('the policy of the app pages, as published', { concurrency: 3 }, () =>
+         const v = await visitor(); for (const [p, want] of ALL.map(p => [p, [['server', SERVER + '/x'], ['drive', drive], ['drive-sign-out', out], ['vault-files', files]].filter(([word]) => KINDS[p].talks.includes(word)).map(([, to]) => to)])) assert.deepEqual(await allowed(v, p), want, p)
+         const own = await visitor({ storage: { 'send.sgit.ai.endpoint': 'https://my-server.example', 'send.sgit.ai.keyring.v1': JSON.stringify({ version: 1, entries: [{ id: 'a', kind: 'send-access-token', value: 'made-up', label: 'x', endpoint: SERVER }] }) } }); assert.deepEqual(await allowed(own, 'settings'), [other]); assert.deepEqual(await allowed(own, 'keys'), [SERVER + '/x', other], 'and on /keys/ to a server that it has an access key for')
+     })
+-    test('/drive/, which holds the permission for the hidden folder: it reaches Google and the box for the counting, no server, no address in general, and no frame of ours can read it (cl-1.security.semgrep)', async () => {
+-        for (const p of ['drive', 'pt/drive']) {
++    test('/drive/, which holds the permission for the hidden folder, and /files/, which lists the same Drive: it reaches Google and the box for the counting, no server, no address in general, and no frame of ours can read it (cl-1.security.semgrep)', async () => {
++        for (const p of ['drive', 'pt/drive', 'files', 'pt/files']) {
+             const t = await readFile(path.join(WWW, p, 'index.html'), 'utf8'), policy = /http-equiv="Content-Security-Policy" content="([^"]*)"/.exec(t)[1], to = /connect-src ([^;]*)/.exec(policy)[1].split(' ')
+             assert.deepEqual(to, ['https://www.googleapis.com', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp']); assert.doesNotMatch(policy, /https:[ ;]|\*|frame-src/); assert.ok(!t.includes('data-connect'))
+         }
+diff --git a/tools/check.py b/tools/check.py
+index 7af3aa1..06d052a 100644
+--- a/tools/check.py
++++ b/tools/check.py
+@@ -355,7 +355,7 @@ class Gate:
+             notes = notes or (rel.as_posix() in ADMIN_READS and rule.get('connect-src') == ['https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-1/send/', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # five pages of Admin read the files of one folder, and reach nothing else (Issues__Send #521)
+             notes = notes or (rel.as_posix() == 'admin/issues/index.html' and rule.get('connect-src') == ['https://sovereignwebsite.github.io/Issues__Send/', 'https://api.github.com/repos/SovereignWebsite/Issues__Send/issues/', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /admin/issues/ reads the published files of our issues and asks GitHub for the comments of one, and reaches nothing else (Issues__Send #515)
+             notes = notes or (rel.as_posix() == 'admin/activity/index.html' and rule.get('connect-src') == ['https://maestro.agent.sovereignweb.site/observatory/data/activity.json', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /admin/activity/ reads one file, and reaches nothing else (Issues__Send #1052)
+-            notes = notes or (rel.as_posix() in ('drive/index.html', 'pt/drive/index.html') and rule.get('connect-src') == ['https://www.googleapis.com', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /drive/ holds the permission for the hidden folder: it reaches Google, and no server (cl-1.security.semgrep, Issues__Send #74)
++            notes = notes or (rel.as_posix() in ('drive/index.html', 'pt/drive/index.html', 'files/index.html', 'pt/files/index.html') and rule.get('connect-src') == ['https://www.googleapis.com', 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /drive/ holds the permission for the hidden folder: it reaches Google, and no server (cl-1.security.semgrep, Issues__Send #74). /files/ lists what is there and asks no server either (#1119)
+             notes = notes or (rel.as_posix() in CHECKS and rule.get('connect-src') == ["'self'", 'https://dev.send.sgraph.ai/api/vault/append/write/ug9ljyzp'])          # /check/ reads the files of this site again, to hash them, and reaches nothing else (Issues__Send #528)
+             if rule['default-src'] != ["'none'"] or (rule.get('connect-src', only) != only and not notes) or 'require-trusted-types-for' not in rule: self.fail(f'{rel}: the policy is wider than it should be')
+             if not notes and ('connect-src' in rule) != ('assets/policy.js' in ours): self.fail(f'{rel}: a page that talks to a server needs assets/policy.js, and only such a page')
+diff --git a/website/assets/app/files-list.mjs b/website/assets/app/files-list.mjs
+new file mode 100644
+index 0000000..48620de
+--- /dev/null
++++ b/website/assets/app/files-list.mjs
+@@ -0,0 +1,38 @@
++/* files-list.mjs: "Your files" (Issues__Send #1119, step 1), what was sent and what lies in one Google Drive as one list, no file twice. Pure: it asks nobody and keeps nothing.
++ * Today it joins sent-list.mjs and drive-list.mjs. When files.mjs (#508) has files that are kept, they come in here, and the page stays as it is.
++ *
++ *   lines(entries, { drive, told, now, people }) -> [{ id, entry, name, when, at, place, state, says, people, find }], the newest first
++ *       drive   the files of the Google Drive that is signed in, or null while nobody asked. Two entries for one file there are one line: the id in Drive joins them, never a name
++ *       id      of the entry, or 'g.' and the id in Drive for a file that this persona does not know
++ *       name    as the person knows it, or null
++ *       when    a time in ms. at: the same in words, with "number 2 of 3" for two of one name in one minute
++ *       place   'server' | 'drive'
++ *       state   'on' | 'ended' | 'stopped' | 'lost' (sent to a Drive, and not in the one that is signed in) | 'unknown'
++ *   short(line) -> how it stands, in a few words. says is the whole sentence
++ *   matching(lines, { text, place }) -> the lines with every word of text in the name or the people */
++import { rows, google } from './sent-list.mjs'
++import { join } from './drive-list.mjs'
++
++const day = t => new Date(t).toLocaleDateString('en-GB', { dateStyle: 'long' }), fold = s => String(s ?? '').normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
++const STATE = { stopped: 'stopped', ended: 'ended', gone: 'ended', works: 'on', open: 'on' }
++export function lines(entries, { drive = null, ...more } = {}) {
++    const out = [], byFile = new Map(), here = drive?.filter(f => !f.trashed), there = here && new Set(here.map(f => f.id))
++    for (const r of rows(entries, more)) {
++        const { e } = r, inDrive = google(e), first = inDrive && e.fileId && byFile.get(e.fileId)
++        if (first) { first.people = [...new Set([...first.people, ...r.people])]; first.find += ' ' + r.find; continue }
++        const lost = !!(inDrive && e.fileId && there && !e.revoked && !there.has(e.fileId)), line = { id: r.id, entry: e, name: r.name, when: Date.parse(e.created), at: r.at, place: inDrive ? 'drive' : 'server', state: lost ? 'lost' : STATE[r.state], people: r.people, find: r.find,
++            says: lost ? 'It is not in the Google Drive that is signed in. It was deleted, it is in the bin, or it is in another account.' : inDrive && !e.revoked ? 'It works until you take it back in your Google Drive.' : r.says }
++        if (inDrive && e.fileId) byFile.set(e.fileId, line); out.push(line)
++    }
++    for (const { file, entry, sure } of here ? join(here, entries).ours : []) if (!entry) out.push({ id: 'g.' + file.id, entry: null, name: null, when: Date.parse(file.createdTime), at: '', place: 'drive', state: 'unknown', people: [], find: fold(day(file.createdTime)),
++        says: sure ? 'Send made this file, and this persona does not know it: another device or another persona sent it. So it has no name here.' : 'It has the name that Send gives, so it looks like a file of Send. This persona has no key for it.' })
++    return out.sort((a, b) => b.when - a.when)
++}
++export function short({ state, place, entry }) {
++    if (state !== 'on') return { stopped: 'Stopped', ended: 'Ended', lost: 'Not in this Google Drive', unknown: 'Not known here' }[state]
++    return place === 'drive' ? 'Works until you take it back' : entry.ends ? `Should work until ${day(entry.ends)}` : entry.ends === 0 ? 'Should work, no end date' : 'Not checked'
++}
++export function matching(list, { text = '', place = 'all' } = {}) {
++    const words = fold(text).split(/\s+/).filter(Boolean)
++    return list.filter(l => (place === 'all' || l.place === place) && words.every(w => l.find.includes(w)))
++}
+diff --git a/website/assets/app/files-page.js b/website/assets/app/files-page.js
+new file mode 100644
+index 0000000..910301d
+--- /dev/null
++++ b/website/assets/app/files-page.js
+@@ -0,0 +1,68 @@
++/* files-page.js: /files/, "Your files" (Issues__Send #1119, step 1 of the plan of cl-2.send.design). One list of what was sent through a server and of what Send keeps in one's own Google Drive.
++ * It reads and changes nothing: what one does with a file is on /sent/ and /drive/, and each line leads there. Our server is asked nothing. Google is asked only after a press, and the files that are
++ * here already do not wait for it. When its answer comes while somebody reads further down, nothing moves: the new files come in with a press (cg-2.send.conductor, #1227).
++ * Names are put in as text and never as markup. */
++import { loadApi, settings } from './api.js'
++import { $, h, button, status } from './ui.js'
++import { icon } from './icons.mjs'
++import { forKey, AT } from './sent-list.mjs'
++import { lines, short, matching } from './files-list.mjs'
++
++const MOST = 50, send = await loadApi(), cfg = settings(send), entries = () => cfg.ring.list({ kind: send.KEYRING_KINDS.TRANSFER })
++const el = Object.fromEntries(['find', 'google', 'door', 'panel', 'words', 'places', 'says', 'count', 'list', 'end'].map(id => [id, $('#fs-' + id)]))
++let drive = null, waiting = null, names = new Map(), open = null, place = 'all', most = MOST, turn = 0, G = null          // waiting: the files that Google gave, and that stand in no line yet
++
++const ours = e => { try { return /(^|\.)sgit\.ai$/.test(new URL(e.endpoint).hostname) } catch { return false } }
++const people = e => { const k = forKey(e); return k ? [names.get(k) ?? '', k].filter(Boolean) : [] }, all = (files = drive) => lines(entries(), { drive: files, people })
++const day = t => new Date(t).toLocaleDateString('en-GB', { dateStyle: 'long' }), nameOf = l => l.name ?? `A file from ${day(l.when)}`
++const where = l => l.place === 'drive' ? 'Google Drive' : ours(l.entry) ? 'Our server' : h('span', { translate: 'no' }, new URL(l.entry.endpoint).host)
++
++function draw() {
++    const every = all(), found = matching(every, { text: el.words.value, place }), n = every.length, in_ = p => every.filter(l => l.place === p).length
++    el.find.hidden = n < 2; el.panel.classList.toggle('fs-none', n < 2)
++    el.places.replaceChildren(...[['all', 'Everywhere', n], ['server', every.every(l => l.place === 'drive' || ours(l.entry)) ? 'Our server' : 'On a server', in_('server')], ['drive', drive ? 'Google Drive' : 'Google Drive, so far', in_('drive')]].map(([k, words, many]) =>
++        h('button', { type: 'button', 'data-place': k, 'aria-pressed': String(k === place), onclick: () => { place = k; most = MOST; draw(); el.places.querySelector(`[data-place=${k}]`).focus() } }, h('span', {}, words), ' ', h('small', {}, String(many)))))
++    el.count.textContent = !n ? '' : found.length < n ? `${found.length} of ${n} files` : n === 1 ? 'One file' : `${n} files, the newest first`
++    el.list.replaceChildren(...found.slice(0, most).map(one)); el.end.replaceChildren(...!n ? nothing() : !found.length ? none() : found.length > most ? [button('Show 50 more', () => { const at = most; most += MOST; draw(); el.list.querySelectorAll('.fs-row')[at]?.focus() }, 'secondary', { id: 'fs-more' })] : [])
++}
++const nothing = () => [h('div', { class: 'fs-empty' }, h('h2', {}, 'Nothing here yet'), h('p', {}, 'What you send through our server or your Google Drive stands here afterwards.'), h('p', {}, h('a', { class: 'btn', href: '/' }, 'Make something')))]
++const none = () => [h('div', { class: 'fs-empty' }, h('p', {}, h('b', {}, 'No file matches'), h('br'), 'A file that you sent inside a picture is on no list.'), h('p', {}, button('Show all files', () => { el.words.value = ''; place = 'all'; draw(); el.count.tabIndex = -1; el.count.focus() }, 'secondary', { id: 'fs-all' })))]
++function one(l) {
++    const on = open === l.id, who = l.people.find(p => !p.startsWith('sha256:'))
++    return h('li', { 'data-id': l.id, 'data-state': l.state }, h('button', { type: 'button', class: 'fs-row', 'aria-expanded': String(on), onclick: () => { open = on ? null : l.id; draw(); el.list.querySelector(`[data-id="${CSS.escape(l.id)}"] .fs-row`)?.focus({ preventScroll: true }) } },
++        icon(l.place === 'drive' ? 'drive' : 'file'), h('span', { class: 'fs-name' }, h('b', { translate: l.name === null ? null : 'no' }, nameOf(l)), h('small', {}, l.name === null ? '' : h('span', { translate: 'no' }, new Date(l.when).toLocaleDateString(document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-GB', { dateStyle: 'long' })), who ? [l.name === null ? '' : ' · ', h('span', {}, `For ${who}`)] : '')), h('span', { class: 'fs-state' }, h('span', {}, short(l)), h('small', {}, where(l)))),
++        on && h('div', { class: 'fs-more' }, h('p', {}, l.says), l.at && h('p', { class: 'muted' }, `Sent on ${l.at}`), !who && l.people[0] ? h('p', { class: 'muted' }, `For ${l.people[0]}`) : '',
++            h('p', {}, l.entry ? h('a', { href: '/sent/', onclick: () => { try { sessionStorage.setItem(AT, l.id) } catch { /* then the list begins at its top */ } } }, 'Share it again, check it or stop it') : h('a', { href: '/drive/' }, 'See it in What is in your Google Drive'))))
++}
++
++// --- Google, after a press ---------------------------------------------------------------------------------------
++/** Somebody reads or has a line open: then nothing may move under the finger. */
++const reading = () => open !== null || el.list.contains(document.activeElement) || el.list.childElementCount > 0 && el.list.getBoundingClientRect().top < 0
++const more = files => all(files).length - all().length
++function take() { drive = waiting; waiting = null; draw() }
++async function look() {
++    const mine = ++turn; el.google.hidden = true; el.door.hidden = true; status(el.says, 'Asking Google… The files below are here already.')
++    try {
++        const files = await (await import('./google-identity.mjs')).listAll(); if (mine !== turn) return; if (!G.isSignedIn()) return out()
++        waiting = files; const n = more(files), said = n === 0 ? 'Your Google Drive has no other file of Send.' : n === 1 ? 'Your Google Drive has one file more.' : `Your Google Drive has ${n} files more.`
++        if (n && reading()) { status(el.says, said, 'ok'); el.says.append(' ', button('Show them in the list', () => { const at = open; take(); status(el.says, said, 'ok'); (at && el.list.querySelector(`[data-id="${CSS.escape(at)}"] .fs-row`) || el.list.querySelector('.fs-row'))?.focus() }, 'secondary', { id: 'fs-take' })) } else { take(); status(el.says, said, 'ok') }
++    } catch (e) { if (mine !== turn) return; if (!G.isSignedIn()) door(); status(el.says, e.message, 'error'); el.says.append(' ', h('span', {}, 'The files below are here all the same.'), ' ', button('Try again', ask, 'secondary', { id: 'fs-again' })) }
++}
++function door() { el.door.hidden = false; el.google.hidden = true }
++async function ask() {
++    el.google.disabled = true
++    try {
++        if (!G) { const [google, { googleButton }] = await Promise.all([import('./google.js'), import('./google-button.js')]); G = google; G.onChange(() => { if (!G.isSignedIn()) out() })
++            el.door.append(h('p', {}, googleButton('Continue with Google', async () => { try { status(el.says, 'Signing in with Google…'); await G.signIn({ onClosed: () => status(el.says, 'The Google window looks closed. If you closed it, press the button again.') }); look() } catch (e) { if (e.why !== 'again') status(el.says, e.message, 'error') } }, { id: 'fs-sign-in' }))) }
++        await G.ready; if (G.isSignedIn()) return look(); status(el.says, ''); door(); $('#fs-sign-in').focus()
++    } finally { el.google.disabled = false }
++}
++/** Signed out, here or in another tab: what came from that Drive goes out of the page. */
++function out() { turn++; drive = waiting = null; if (open?.startsWith('g.')) open = null; status(el.says, ''); el.door.hidden = true; el.google.hidden = false; draw() }
++
++el.find.addEventListener('click', () => { const on = el.panel.hidden; el.panel.hidden = !on; el.find.setAttribute('aria-expanded', String(on)); el.find.textContent = on ? 'Close the search' : 'Find'; if (on) el.words.focus(); else { el.words.value = ''; place = 'all'; draw() } })
++el.words.addEventListener('input', () => { most = MOST; draw() }); el.google.addEventListener('click', ask); el.google.hidden = false
++addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') draw() })          // sent, stopped or forgotten in another tab
++draw()
++// The names of contacts, as on /sent/: only read when a file was locked for one of them.
++if (entries().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); draw() }, () => {})
+diff --git a/website/assets/app/persona-menu.mjs b/website/assets/app/persona-menu.mjs
+index 297019e..de470dd 100644
+--- a/website/assets/app/persona-menu.mjs
++++ b/website/assets/app/persona-menu.mjs
+@@ -36,7 +36,7 @@ export function openMenu({ anchor, personas, current = null, half = '', area = '
+         personas.length ? list : '', none, personas.length > 1 && personas.some(p => !p.alone) && h('p', { class: 'persona-note', id: 'persona-next' }, 'A new tab starts as the persona you used last.'),          // security, point 4 of the plan of #665
+         h('ul', { class: 'persona-does' }, does('persona-fresh', 'plus', 'A new persona', guard(null, () => go('fresh'))), does('persona-file', 'open', 'Bring one in from a file', guard(null, () => go('file')))),
+         current != null && h('ul', { class: 'persona-does' }, does('persona-look', 'look', 'Colour and look', () => go('look')), h('li', {}, h('a', { class: 'persona-do', id: 'persona-area', href: area }, icon('people'), h('span', {}, 'User area'))),
+-            ...[['key', '/keys/', 'Your key, and the keyring'], ['people', '/contacts/', 'Your contacts'], ['file', '/sent/', 'What you sent']].map(([draw, href, words]) => h('li', {}, h('a', { class: 'persona-do', href: area.replace(/login\/$/, '') + href.slice(1) }, icon(draw), h('span', {}, words)))),
++            ...[['key', '/keys/', 'Your key, and the keyring'], ['people', '/contacts/', 'Your contacts'], ['file', '/files/', 'Your files']].map(([draw, href, words]) => h('li', {}, h('a', { class: 'persona-do', href: area.replace(/login\/$/, '') + href.slice(1) }, icon(draw), h('span', {}, words)))),
+             does('persona-out', 'leave', 'Sign out of this tab', guard(null, () => go('signOut')))))
+     const box = h('dialog', { class: 'persona-box persona-menu', 'aria-labelledby': 'persona-title' }, inside)
+     box.addEventListener('keydown', e => {          // the arrows go through the list, as in the menus of a computer; Tab works too
+diff --git a/website/assets/app/sent-list.mjs b/website/assets/app/sent-list.mjs
+index 3891704..ff54619 100644
+--- a/website/assets/app/sent-list.mjs
++++ b/website/assets/app/sent-list.mjs
+@@ -11,6 +11,8 @@
+ const DAY = { dateStyle: 'long' }
+ const day = t => new Date(t).toLocaleDateString('en-GB', DAY), time = t => new Date(t).toLocaleString('en-GB', { ...DAY, timeStyle: 'short' })
+ 
++/** Which file /sent/ begins at, for one visit from "Your files" (#1119): the id of the entry in this browser, in this tab, taken away as soon as it is read. It opens nothing. */
++export const AT = 'send.sgit.ai.sent.at'
+ export const google = e => e.where === 'google-drive'
+ /** The name as the person knows it, without what the keyring adds for itself. */
+ export const nameOf = e => String(e.label ?? '').replace(/ \((?:taken back|in your Google Drive)\)$/, '').replace(/ \((?:with a passphrase|for the key [^()]*)\)$/, '')
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index acc3908..183b839 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -8,7 +8,7 @@
+ import { loadApi, settings, accountNow } from './api.js'
+ import { $, h, button, status, failed, bytesLabel, sure } from './ui.js'
+ import { leaveNote } from '../secret/pass-on.mjs'
+-import { rows, matching, counts, google, forKey, nameOf, CHECKS } from './sent-list.mjs'
++import { rows, matching, counts, google, forKey, nameOf, CHECKS, AT } from './sent-list.mjs'
+ 
+ const FIRST = 20
+ const send = await loadApi(), cfg = settings(send), ring = cfg.ring, K = send.KEYRING_KINDS
+@@ -114,7 +114,7 @@ function one(r) {
+     if (alive && google(e)) why.push(['To stop it for everybody, ', h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(e.fileId)}/view`, target: '_blank', rel: 'noopener noreferrer' }, 'open it in your Google Drive'), '. Stop sharing it there, or delete it.'])
+     else if (alive && !stop) why.push(!e.deleteSecret ? 'You cannot stop it from here.' : [`To stop it for everybody, you need an access key for ${host(e)}. Put it in `, h('a', { href: '/settings/' }, 'Settings'), '. ', e.ends ? 'Or wait: it ends by itself.' : ''])
+     if (r.people.length) why.unshift(`For ${r.people[0]}.`)
+-    return h('li', { 'data-state': state }, h('div', { class: 'sent-head' }, pick || '', h('h3', { translate: 'no' }, name)), h('p', { class: 'sent-line' }, h('span', { class: `sg-status ${alive ? 'sg-status-trial' : 'sg-status-absent'}` }, word), ' ', h('span', { class: 'muted' }, [`Sent on ${at}`, e.size && bytesLabel(e.size), google(e) ? 'your Google Drive' : host(e)].filter(Boolean).join(' · '))),
++    return h('li', { 'data-state': state, 'data-file': e.id }, h('div', { class: 'sent-head' }, pick || '', h('h3', { translate: 'no' }, name)), h('p', { class: 'sent-line' }, h('span', { class: `sg-status ${alive ? 'sg-status-trial' : 'sg-status-absent'}` }, word), ' ', h('span', { class: 'muted' }, [`Sent on ${at}`, e.size && bytesLabel(e.size), google(e) ? 'your Google Drive' : host(e)].filter(Boolean).join(' · '))),
+         h('p', {}, says), why.map(w => h('p', { class: 'muted' }, w)),
+         h('div', { class: 'row-actions' }, openFile, again, button('Forget it here', () => forget(e, name, at, alive), 'secondary', { 'data-forget': e.id, ...which('Forget it here') }), stop), place)
+ }
+@@ -257,5 +257,13 @@ function refreshList() {
+ addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') { checks(); refreshList() } })          // sent, stopped or removed in another tab
+ checks()
+ draw()
++/** From "Your files" (#1119): begin at that file, also when it stands below the first ones. */
++function reach() {
++    let id = null; try { id = sessionStorage.getItem(AT); sessionStorage.removeItem(AT) } catch { /* no storage: the list begins at its top */ }
++    if (!id || !files().some(e => e.id === id)) return
++    shown = Infinity; draw(); const head = el.box.querySelector(`[data-file="${CSS.escape(id)}"] h3`); if (!head) return
++    head.tabIndex = -1; head.scrollIntoView({ block: 'center' }); head.focus({ preventScroll: true })
++}
++reach()
+ /** The names of contacts, so that a file locked for one person can be found by that person. Only read when such a file is in the list, so that a visit makes no store. */
+ if (files().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); refreshList() }, () => {})
+diff --git a/website/assets/files.css b/website/assets/files.css
+new file mode 100644
+index 0000000..f50c972
+--- /dev/null
++++ b/website/assets/files.css
+@@ -0,0 +1,50 @@
++/* files.css: /files/, "Your files" (Issues__Send #1119, step 1). Colours: tokens of themes.css. On a phone the files come first, and finding is one button. */
++.fs [hidden][hidden] { display: none; }
++.fs { padding-block: 18px 40px; }
++.fs h1 { font-size: clamp(1.75rem, 1.35rem + 2vw, 2.6rem); line-height: 1.08; margin: 0; }
++.fs h2 { font-size: 1.3rem; margin-top: 32px; }
++.fs-lead { margin: 6px 0 0; }
++.fs-top { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
++.fs-top .btn { margin: 0; padding-inline: 14px; }
++.fs-door { background: var(--sg-bg-secondary); border-radius: 16px; margin-top: 12px; padding: 14px 16px; }
++.fs-door p { margin: 0; }
++.fs-door p + p { margin-top: 10px; }
++.fs-panel { margin-top: 12px; }
++.fs-panel p { margin: 0; }
++.fs-panel label { color: var(--sg-text-heading); display: block; font-weight: 650; margin-bottom: 4px; }
++.fs-panel input { background: var(--sg-panel); border: 1.5px solid var(--sg-control-border); border-radius: 12px; box-sizing: border-box; color: var(--sg-text); font: inherit; min-height: 48px; padding: 8px 14px; width: 100%; }
++.fs-places { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
++.fs-places button { background: var(--sg-panel); border: 1.5px solid var(--sg-control-border); border-radius: 99px; color: var(--sg-text); cursor: pointer; font: inherit; font-weight: 600; min-height: 44px; padding: 0 14px; }
++.fs-places button[aria-pressed=true] { background: var(--sg-tint); border-color: var(--sg-accent); box-shadow: inset 0 0 0 1px var(--sg-accent); }
++.fs small { color: var(--sg-text-muted); font-size: .92rem; }
++.fs > .progress { margin: 10px 0 0; }
++.fs > .progress:empty { display: none; }
++.fs > .progress .btn { margin: 6px 0 0; }
++#fs-count { margin: 12px 0 4px; }
++#fs-count:focus { outline: none; }
++.fs .fs-list { list-style: none; margin: 0; padding: 0; }
++.fs-list > li { border-top: 1px solid var(--sg-border); margin: 0; }
++.fs-list > li:last-child { border-bottom: 1px solid var(--sg-border); }
++.fs-row { align-items: center; background: none; border: 0; border-radius: 12px; color: var(--sg-text); cursor: pointer; display: grid; font: inherit; gap: 0 12px; grid-template-columns: 32px minmax(0, 1fr); min-height: 64px; padding: 8px 4px; text-align: start; width: 100%; }
++.fs-row:hover { background: var(--sg-bg-secondary); }
++.fs-row[aria-expanded=true] { background: var(--sg-tint); }
++.fs-row b, .fs-row small { display: block; overflow-wrap: anywhere; }
++.fs-row b { color: var(--sg-text-heading); font-weight: 650; line-height: 1.25; }
++.fs-state { display: flex; flex-wrap: wrap; font-size: .95rem; gap: 0 8px; grid-column: 2; }
++.fs-state small { order: -1; }
++.fs svg.icon { fill: none; height: 28px; stroke: var(--sg-accent); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; width: 28px; }
++.fs svg.icon .mark { fill: var(--sg-warn); stroke: none; }
++.fs-more { padding: 4px 4px 14px 48px; }
++.fs-more p { margin: 0; }
++.fs-more p + p { margin-top: 6px; }
++.fs-more a { align-items: center; display: inline-flex; font-weight: 650; min-height: 44px; }
++.fs-empty { border: 1.5px solid var(--sg-border); border-radius: 18px; margin-top: 14px; padding: 20px 18px; }
++.fs-empty h2 { margin: 0; }
++.fs-empty p:first-child { margin: 0; }
++@media (min-width: 700px) {
++  #fs-find { display: none; }
++  .fs-panel[hidden][hidden] { display: block; }
++  .fs .fs-panel.fs-none { display: none; }
++  .fs-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
++  .fs-state { display: block; grid-column: 3; text-align: end; }
++}
+diff --git a/website/data/page-kinds.json b/website/data/page-kinds.json
+index 7701884..941b1f3 100644
+--- a/website/data/page-kinds.json
++++ b/website/data/page-kinds.json
+@@ -29,6 +29,7 @@
+   "learn/security/bounty": {"talks": []},
+   "learn/security/found": {"talks": []},
+   "login": {"talks": []},
++  "files": {"talks": ["drive"], "why": "lists what was sent, and at a press what Send keeps in somebody's own Google Drive. It changes nothing there, and asks no Send server"},
+   "login/drive": {"talks": ["server", "drive"], "why": "keeps a persona in somebody's own Google Drive. It asks no Send server: a candidate for less"},
+   "open": {"talks": ["server", "vault-files", "drive"], "why": "gets what a link leads to: from a Send server, a vault or a Google Drive", "picture": true, "media": true},
+   "secret": {"talks": [], "closed": true, "picture": true},
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 6a52429..aa312eb 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -58,6 +58,7 @@
+   "/login/drive/": ["every-*", "login-*", "identity-risks", "send-drive", "open-google", "open-wrong"],
+   "/use/": ["every-*", "use-more", "agents-common"],
+   "/use/pricing/": ["every-*", "use-pricing"],
++  "/files/": ["every-*", "shared*", "files", "sent*", "drive-page", "open-google"],
+   "/drive/": ["every-*", "shared*", "drive-page", "sent-used", "open-google"],
+   "/sent/used/": ["every-*", "shared*", "sent-used", "send-drive", "open-google"],
+   "/use/credit/": ["every-*", "use-credit"],
+@@ -83,6 +84,6 @@
+   "/skills/": ["every-*", "use-with-agent", "skills"],
+   "/use/agents/picture/": ["every-*", "agents-common", "use-agents-steps", "agents-picture"]
+  },
+- "whole": ["/", "/send/", "/sent/", "/sent/used/", "/drive/", "/keys/", "/check/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
++ "whole": ["/", "/send/", "/sent/", "/sent/used/", "/files/", "/drive/", "/keys/", "/check/", "/contacts/", "/settings/", "/vaults/", "/learn/start/", "/learn/problems/", "/learn/problems/letter/", "/learn/what-a-letter-proves/", "/learn/google-drive/", "/learn/", "/learn/security/", "/learn/security/bounty/", "/learn/from-sgraph/", "/learn/letters/", "/learn/qr-codes/", "/learn/vaults-and-keys/", "/examples/", "/use-cases/", "/use-cases/send-a-password/", "/use-cases/wifi-for-a-guest/", "/use-cases/for-one-person/", "/use-cases/send-a-film/", "/use-cases/send-pictures/", "/use-cases/send-something-to-read/", "/use-cases/file-for-one-person/", "/use-cases/security-report/", "/use-cases/several-files/", "/use-cases/send-a-quote/", "/use-cases/send-an-invitation/", "/use-cases/ask-for-a-secret/", "/use-cases/between-agents/", "/use-cases/write-to-each-other/", "/use-cases/brief-a-board/", "/tools/", "/tools/password/", "/tools/passphrase/", "/tools/uuid/", "/tools/read-a-key/", "/tools/key-pair/", "/tools/photo-data/", "/tools/smaller-photo/", "/tools/cover-part-of-a-picture/", "/tools/crop-a-photo/", "/tools/cards/", "/login/", "/login/drive/", "/use/", "/use/pricing/", "/use/credit/", "/use/rest-api/", "/use/agents/", "/use/agents/picture/", "/use/phone/", "/use/with-your-agent/", "/use/chat-licence/", "/skills/", "/use/embed/", "/for/", "/for/handing-over-logins/", "/for/ai-agents/", "/answers/", "/answers/password-on-whatsapp/", "/answers/photos-without-losing-quality/", "/answers/can-google-read-my-drive/", "/answers/send-an-api-key/", "/answers/photo-location/", "/for/msps/", "/tools/see-inside/", "/learn/ask-send/"],
+  "same": ["CC BY 4.0", "RiskMandate", "SGit", "Send", "llms.txt"]
+ }
+diff --git a/website/lang/pt/drive-page.json b/website/lang/pt/drive-page.json
+index af6b7e3..9f39ac7 100644
+--- a/website/lang/pt/drive-page.json
++++ b/website/lang/pt/drive-page.json
+@@ -100,6 +100,7 @@
+  "Why Google asks you again: this folder needs a permission of its own, and Google shows it nowhere else, not even to you. The question is about this folder and nothing else. Your answer holds for this page only, and is forgotten when the page closes. Folders that apps of others keep are closed to us.": "Porque é que a Google te pergunta outra vez: esta pasta precisa de uma autorização própria, e a Google não a mostra em mais lado nenhum, nem a ti. A pergunta é sobre esta pasta e nada mais. A tua resposta vale só para esta página, e é esquecida quando a página se fecha. As pastas das aplicações de outros estão fechadas para nós.",
+  "You did not agree in the Google window, so this page cannot look into the hidden folder.": "Não aceitaste na janela da Google, por isso esta página não pode ver a pasta escondida.",
+  "You keep it with Send, encrypted. Google has neither its name nor its key.": "Guarda-lo com o Send, encriptado. A Google não tem o nome dele nem a chave.",
++ "Your files, in one list": "Os teus ficheiros, numa só lista",
+  "Your name, your keys, your contacts and what you sent. It is not encrypted: whoever can read this Drive can be this persona.": "O teu nome, as tuas chaves, os teus contactos e o que enviaste. Não está encriptado: quem puder ler este Drive pode ser esta persona.",
+  "empty": "vazio",
+  "there, and not shown": "existe, e não se mostra"
+diff --git a/website/lang/pt/every-page.json b/website/lang/pt/every-page.json
+index 77992ca..9f82ab2 100644
+--- a/website/lang/pt/every-page.json
++++ b/website/lang/pt/every-page.json
+@@ -126,6 +126,7 @@
+  "You run one agent or several, and they make files that somebody needs": "Tens um ou vários agentes, e eles fazem ficheiros de que alguém precisa",
+  "Your choice is kept in this browser only, as": "A tua escolha fica só neste navegador, como",
+  "Your contacts": "Os teus contactos",
++ "Your files": "Os teus ficheiros",
+  "Your first five minutes": "Os teus primeiros cinco minutos",
+  "Your key from before could not be brought in. Nothing was changed.": "Não foi possível trazer a tua chave de antes. Nada mudou.",
+  "Your key, and the keyring": "A tua chave, e o porta-chaves",
+diff --git a/website/lang/pt/every-words.json b/website/lang/pt/every-words.json
+index e627668..b91f5d6 100644
+--- a/website/lang/pt/every-words.json
++++ b/website/lang/pt/every-words.json
+@@ -89,6 +89,7 @@
+  "Open it here": "Abrir aqui",
+  "Open this page on its own": "Abre esta página sozinha",
+  "Open what I got": "Abrir o que recebi",
++ "Our server": "O nosso servidor",
+  "Passphrase": "Palavras secretas",
+  "Photo": "Fotografia",
+  "Picture copied. Paste it in the chat.": "Imagem copiada. Cola-a no chat.",
+diff --git a/website/lang/pt/files.json b/website/lang/pt/files.json
+new file mode 100644
+index 0000000..7d68d44
+--- /dev/null
++++ b/website/lang/pt/files.json
+@@ -0,0 +1,36 @@
++{
++ "A file from {}": "Um ficheiro de {}",
++ "A file that you sent inside a picture is on no list.": "Um ficheiro que enviaste dentro de uma imagem não está em lista nenhuma.",
++ "Asking Google… The files below are here already.": "A perguntar à Google… Os ficheiros em baixo já cá estão.",
++ "Close the search": "Fechar a procura",
++ "Everywhere": "Em todo o lado",
++ "Files that you sent inside a picture, secrets, and messages. This browser keeps nothing of them that this list could show. Files in a vault are in": "Ficheiros que enviaste dentro de uma imagem, segredos e mensagens. Este navegador não guarda nada deles que esta lista possa mostrar. Os ficheiros de um cofre estão em",
++ "For {}": "Para {!}",
++ "Google Drive too": "Também o Google Drive",
++ "Google Drive, so far": "Google Drive, até agora",
++ "It is not in the Google Drive that is signed in. It was deleted, it is in the bin, or it is in another account.": "Não está no Google Drive em que entraste. Foi apagado, está no lixo, ou está noutra conta.",
++ "It works until you take it back in your Google Drive.": "Funciona até o tirares no teu Google Drive.",
++ "Make something": "Fazer alguma coisa",
++ "Not in this Google Drive": "Não está neste Google Drive",
++ "Not known here": "Não se conhece aqui",
++ "Nothing here yet": "Ainda não há nada aqui",
++ "On a server": "Num servidor",
++ "See it in What is in your Google Drive": "Vê-lo em O que está no teu Google Drive",
++ "Send made this file, and this persona does not know it: another device or another persona sent it. So it has no name here.": "Foi o Send que fez este ficheiro, e esta persona não o conhece: foi enviado por outro aparelho ou por outra persona. Por isso não tem nome aqui.",
++ "Share it again, check it or stop it": "Partilhar outra vez, ver se funciona, ou parar",
++ "Should work until {}": "Deve funcionar até {}",
++ "Should work, no end date": "Deve funcionar, sem data de fim",
++ "Show 50 more": "Mostrar mais 50",
++ "Show all files": "Mostrar todos os ficheiros",
++ "Show only what is there": "Mostrar só o que está aí",
++ "Show them in the list": "Mostrá-los na lista",
++ "The files below are here all the same.": "Os ficheiros em baixo estão cá na mesma.",
++ "The files that you sent with Send, in one list: from this browser, and from your own Google Drive when you ask for it. Find one by its name or by who it was for, and see how it stands.": "Os ficheiros que enviaste com o Send, numa só lista: deste navegador, e do teu Google Drive quando o pedires. Procura pelo nome ou por quem o recebeu, e vê como está cada um.",
++ "What you send through our server or your Google Drive stands here afterwards.": "O que enviares pelo nosso servidor ou pelo teu Google Drive fica aqui depois.",
++ "What you sent, in one list. We cannot see this list.": "O que enviaste, numa só lista. Nós não a conseguimos ver.",
++ "Works until you take it back": "Funciona até o tirares",
++ "Your Google Drive has no other file of Send.": "O teu Google Drive não tem mais nenhum ficheiro do Send.",
++ "Your Google Drive has one file more.": "O teu Google Drive tem mais um ficheiro.",
++ "Your Google Drive has {} files more.": "O teu Google Drive tem mais {} ficheiros.",
++ "{} of {} files": "{} de {} ficheiros"
++}
+diff --git a/website/lang/pt/problems-send.json b/website/lang/pt/problems-send.json
+index 613eed8..2cb3455 100644
+--- a/website/lang/pt/problems-send.json
++++ b/website/lang/pt/problems-send.json
+@@ -29,7 +29,6 @@
+  "Copy the whole access key again, and paste it in": "Copia outra vez a chave de acesso inteira, e cola-a em",
+  "It says something about the place where a photo was taken": "Diz alguma coisa sobre o lugar onde uma fotografia foi tirada",
+  "Or you see": "Ou vês",
+- "Our server": "O nosso servidor",
+  "Over 100 MB: make the file smaller. Save a photo in a smaller size, or put a document into a zip file. Several files and folders go together, as one zip.": "Mais de 100 MB: faz o ficheiro mais pequeno. Guarda uma fotografia num tamanho menor, ou põe um documento num ficheiro zip. Vários ficheiros e pastas vão juntos, num só zip.",
+  "Phones write into a photo where and when it was taken, and with what. Before you send a photo, our page takes that off, in your browser. The picture itself stays the same.": "Os telemóveis escrevem numa fotografia onde e quando foi tirada, e com que aparelho. Antes de enviares uma fotografia, a nossa página tira isso, no teu navegador. A imagem em si fica igual.",
+  "Press \"Save and check\". The page asks the server about the key, and that does not use it up. When all is well it says \"this access key works\".": "Carrega em \"Guardar e confirmar\". A página pergunta ao servidor pela chave, e isso não a gasta. Quando está tudo bem, diz \"esta chave de acesso funciona\".",
+diff --git a/website/lang/pt/sent.json b/website/lang/pt/sent.json
+index 5a14e64..e77f624 100644
+--- a/website/lang/pt/sent.json
++++ b/website/lang/pt/sent.json
+@@ -66,6 +66,7 @@
+  "You cannot share it again from here. It was encrypted with a passphrase or for one person, and this browser keeps only the encrypted key. Send the file again.": "Não o podes partilhar outra vez a partir daqui. Foi encriptado com palavras secretas ou para uma só pessoa, e este navegador só guarda a chave encriptada. Envia o ficheiro outra vez.",
+  "You cannot stop it from here.": "Não o podes parar a partir daqui.",
+  "You stopped it on {}. Nothing opens it any more.": "Paraste-o em {}. Já nada o abre.",
++ "Your files, in one list with Google Drive": "Os teus ficheiros, numa só lista com o Google Drive",
+  "deletes the encrypted file on our server. Then no picture opens it. What somebody saved before that stays with them.": "apaga o ficheiro encriptado no nosso servidor. Depois disso nenhuma imagem o abre. O que alguém guardou antes fica com essa pessoa.",
+  "open it in your Google Drive": "abre-o no teu Google Drive",
+  "takes the file out of this list. The file still works for whoever has the picture.": "tira o ficheiro desta lista. O ficheiro continua a funcionar para quem tiver a imagem.",
+diff --git a/website/pages/drive/index.html b/website/pages/drive/index.html
+index 96fc66c..97e2c4a 100644
+--- a/website/pages/drive/index.html
++++ b/website/pages/drive/index.html
+@@ -19,6 +19,6 @@ head: <link rel="stylesheet" href="/assets/credit.css"><link rel="stylesheet" hr
+ <div id="dv-two" class="dv-two"><div><ul id="dv-list" class="dv-list"></ul><p id="dv-none" class="muted" hidden></p></div><section id="dv-side" class="dv-side" aria-labelledby="dv-one" hidden></section></div>
+ </div>
+ <section class="dv-hidden"><h2>The hidden folder</h2><p>Google also keeps a folder for our apps that you do not see in your Drive. Here you can see what is in it, save it and delete it. Send puts nothing there today; another site of ours may.</p><p>Why Google asks you again: this folder needs a permission of its own, and Google shows it nowhere else, not even to you. The question is about this folder and nothing else. Your answer holds for this page only, and is forgotten when the page closes. Folders that apps of others keep are closed to us.</p><div id="dv-hidden-button"></div><p id="dv-hidden-says" class="progress" role="status"></p></section>
+-<p class="muted"><a href="/sent/">What you sent</a> · <a href="/sent/used/">What you used, and what is left</a> · <a href="/learn/google-drive/">Why Google Drive?</a></p>
++<p class="muted"><a href="/files/">Your files, in one list</a> · <a href="/sent/">What you sent</a> · <a href="/sent/used/">What you used, and what is left</a> · <a href="/learn/google-drive/">Why Google Drive?</a></p>
+ </div>
+ <script type="module" src="/assets/app/drive-page.js"></script>
+diff --git a/website/pages/files/index.html b/website/pages/files/index.html
+new file mode 100644
+index 0000000..6c75714
+--- /dev/null
++++ b/website/pages/files/index.html
+@@ -0,0 +1,25 @@
++---
++title: Your files
++description: The files that you sent with Send, in one list: from this browser, and from your own Google Drive when you ask for it. Find one by its name or by who it was for, and see how it stands.
++look: product
++index: no
++policy: [drive]
++api: yes
++head: <link rel="stylesheet" href="/assets/files.css">
++---
++<div class="h-wrap fs">
++<h1>Your files</h1>
++<p class="fs-lead">What you sent, in one list. We cannot see this list.</p>
++<noscript><p class="sg-warn">This page needs JavaScript, because the list is kept only in your browser.</p></noscript>
++<p class="fs-top"><button type="button" class="btn secondary" id="fs-find" aria-controls="fs-panel" aria-expanded="false" hidden>Find</button><button type="button" class="btn secondary" id="fs-google" hidden>Google Drive too</button></p>
++<div id="fs-door" class="fs-door" hidden><p>The list goes from Google straight to this browser. We do not see it.</p></div>
++<div id="fs-panel" class="fs-panel" hidden><p><label for="fs-words">Find a file</label><input id="fs-words" type="search" autocomplete="off" spellcheck="false" placeholder="A name, or a person"></p><div id="fs-places" class="fs-places" role="group" aria-label="Show only what is there"></div></div>
++<p id="fs-says" class="progress" role="status"></p>
++<p id="fs-count" class="muted" role="status"></p>
++<ul id="fs-list" class="fs-list"></ul>
++<div id="fs-end"></div>
++<h2>What is not in this list</h2>
++<p>Files that you sent inside a picture, secrets, and messages. This browser keeps nothing of them that this list could show. Files in a vault are in <a href="/vaults/">Vaults</a>.</p>
++<p class="muted"><a href="/sent/">What you sent</a> · <a href="/drive/">What is in your Google Drive</a> · <a href="/sent/used/">What you used, and what is left</a></p>
++</div>
++<script type="module" src="/assets/app/files-page.js"></script>
+diff --git a/website/pages/sent/index.html b/website/pages/sent/index.html
+index d9c6bff..94aea47 100644
+--- a/website/pages/sent/index.html
++++ b/website/pages/sent/index.html
+@@ -11,7 +11,7 @@ pictures: own
+ <p id="progress" class="progress" role="status"></p>
+ <div id="find" class="sent-find" hidden></div>
+ <div id="sent"><p>Looking in this browser…</p></div>
+-<p><a href="/sent/used/">What you used, and what is left</a> · <a href="/drive/">What is in your Google Drive</a></p>
++<p><a href="/files/">Your files, in one list with Google Drive</a> · <a href="/sent/used/">What you used, and what is left</a> · <a href="/drive/">What is in your Google Drive</a></p>
+ <noscript><p>This page needs JavaScript, because the list is kept only in your browser.</p></noscript>
+ 
+ <h2 id="two-things">Forget it here, or stop it for everybody</h2>
+diff --git a/website/site.json b/website/site.json
+index 01ffcd5..fa50620 100644
+--- a/website/site.json
++++ b/website/site.json
+@@ -349,8 +349,8 @@
+           "href": "/tools/"
+         },
+         {
+-          "title": "What you sent",
+-          "href": "/sent/"
++          "title": "Your files",
++          "href": "/files/"
+         },
+         {
+           "title": "Settings",
+@@ -500,8 +500,8 @@
+       "href": "/contacts/"
+     },
+     {
+-      "title": "What you sent",
+-      "href": "/sent/"
++      "title": "Your files",
++      "href": "/files/"
+     },
+     {
+       "title": "Settings",
