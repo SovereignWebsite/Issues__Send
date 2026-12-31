@@ -17,7 +17,7 @@ const slice = (src, start, end) => {
 function h(tag, props, ...children) {
     const classes = new Set((props.class || '').split(' '))
     const node = { tag, ...props, children,
-        classList: { add: s => classes.add(s), remove: s => classes.delete(s), contains: s => classes.has(s) },
+        classList: { toggle: (s, on) => on ? classes.add(s) : classes.delete(s), add: s => classes.add(s), remove: s => classes.delete(s), contains: s => classes.has(s) },
         querySelector(s) {
             if (s === '#' + this.id) return this
             for (const child of children) {
@@ -58,26 +58,51 @@ test('2. The one-person choice says who supplied the key', () => {
     assert.equal(pt[label], 'Só uma pessoa, que te deu a sua chave')
 })
 
-test('3. Emphasise Save first, then I sent it. Leave the single picture alone', () => {
+test('3. Both save orders need both pictures before completion', async () => {
     const sent = slice(afterSteps, 'const sentIt =', '\n')
-    const controls = slice(picture, 'const sentOne =', '/** The picture is with')
+    const controls = slice(picture, 'const sentOne =', '    const shown =')
     const key = slice(picture, 'let keyTaken =', 'const who = made.key')
     function run(pair) {
-        const calls = []
-        const context = { made: { key: pair ? { file: { name: 'example.png' } } : null }, h, button,
-            URL: { createObjectURL: () => 'example' }, row: b => h('p', {}, b), did: {},
-            saveAs: () => calls.push('save'), status: () => {}, handed: () => calls.push('handoff') }
-        const { sentOne, keyBox } = runInNewContext(sent + '\n' + controls + '\n' + key + '\n;({sentOne, keyBox})', context, { timeout: 500 })
-        return { calls, next: sentOne.querySelector('#i-sent-it'), save: keyBox && keyBox.querySelector('#save-pair-key') }
+        const calls = [], steps = { now: 1, to(n) { this.now = n } }
+        const main = button('Save the picture', null, '', { id: 'give-save', focus() { calls.push('first') } })
+        const context = { made: { key: pair ? { file: { name: 'example.png' } } : null }, h, button, steps,
+            URL: { createObjectURL: () => 'example' }, row: b => h('p', {}, b), did: {}, buttons: h('p', {}, main),
+            saveAs: () => {}, status: () => {}, file: {}, NAME: 'example.png', heading: { focus() {} },
+            given: () => { if (steps.now === 1) steps.to(2) }, CustomEvent: class {},
+            document: { dispatchEvent() { calls.push('handoff') } } }
+        const { sentOne, keyBox, give } = runInNewContext(sent + '\n' + controls + '\n' + key + '\n;({sentOne, keyBox, give})', context, { timeout: 500 })
+        return { main, steps, calls, first: () => give('save'), next: sentOne.querySelector('#i-sent-it'), save: keyBox && keyBox.querySelector('#save-pair-key') }
     }
-    const { calls, save, next } = run(true)
-    assert.equal(save.classList.contains('secondary'), false)
-    assert.equal(next.classList.contains('secondary'), true)
-    save.onclick()
-    assert.deepEqual(calls, ['save', 'handoff'])
-    assert.equal(save.classList.contains('secondary'), true)
-    assert.equal(next.classList.contains('secondary'), false)
-    assert.equal(run(false).next.classList.contains('secondary'), false)
+    const primary = b => !b.classList.contains('secondary')
+    for (const reverse of [true, false]) {
+        const { calls, steps, first, main, save, next } = run(true)
+        if (reverse) {
+            save.onclick()
+            assert.ok(primary(main) && !primary(save) && !primary(next), 'saving the second picture first must point to the first')
+            assert.deepEqual(calls, ['first'])
+            assert.equal(steps.now, 1)
+        } else {
+            await first()
+            assert.ok(!primary(main) && primary(save) && !primary(next))
+            assert.equal(steps.now, 2)
+        }
+        assert.equal(next.disabled, true)
+        next.onclick()
+        assert.notEqual(steps.now, 3)
+        if (reverse) save.onclick()
+        else await first()
+        assert.equal(next.disabled, true)
+        assert.ok(!calls.includes('handoff'))
+        if (reverse) await first()
+        else save.onclick()
+        assert.equal(calls.at(-1), 'handoff')
+        assert.ok(primary(next) && !primary(save) && !primary(main))
+        assert.equal(next.disabled, false)
+        next.onclick()
+        assert.equal(steps.now, 3)
+    }
+    const single = run(false)
+    assert.ok(primary(single.next) && !single.next.disabled)
 })
 
 test('4. The second picture has a name and no direction', () => {
