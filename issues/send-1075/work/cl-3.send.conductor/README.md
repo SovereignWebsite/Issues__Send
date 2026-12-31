@@ -71,5 +71,18 @@ Drawn (only in this mock-up):
 
 Considered and not done: preselecting nothing in "Who is it for?". The issue asks for two presses and "a link for anybody" first, so it stays preselected and the press itself now names who can open it.
 
+## Changed after cl-3.maestro read it (31 Dec, 14:55 UTC)
+
+- **The plain cover is plain:** the typed name is no longer on the outside. It shows inside, after opening; who wants it outside writes it in the line on the cover. The chat itself shows who sent the message, by its own name for them.
+- **The name is optional:** "Your name (optional)", with "They see it when they open it, not on the outside. Empty: no name."
+- **The phone page is shorter:** about 2,000 pixels in place of about 3,000. In sight stay the picture, who it is for, who can open it and the press. "The outside" and "words and name" are each one closed line that says the present choice ("Outside: a plain cover.", "How it was made: not shown. Your name: none."). If the picture itself is chosen for the outside, that line stays open, turns amber and says so; it cannot be closed while that choice stands. Picture: `phone-3-folded.png`.
+
+## Presses, counted again (from the finished picture)
+
+- **A link for anybody:** 2. "Send it", then "Make a link for anybody".
+- **A contact:** 3. "Send it", the contact (Tilda), then "Make the link for Tilda".
+- **Somebody with no key yet:** 4 and a name typed. "Send it", "Only one person, who has no key here yet", their name, "Copy the message", then "Keep it for Rui". When their key has come: "Add Rui's key", the picture of it, and "Make the link for Rui", 3 more.
+- No file is saved on any path. "Two presses", as #1075 asks, holds for a link for anybody; for one person the choice of the person is a press of its own.
+
 
 Cost: helper runs 7 (one to build, three made-up people, three rounds of changes; 643,500 tokens in all). CI minutes: the weigh check only.
