@@ -1,0 +1,170 @@
+From ab467056392cbc297599eb2ed8fbcfe6e18c9cdb Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:46:21 +0000
+Subject: [PATCH 24/24] A persona can be deleted in a browser that is full, and
+ takes along what its tab holds of it (#848)
+
+In a browser that is full to the last letter, the mark that comes first in a deletion found no room: nothing went, and nothing was said. The mark is shorter now than what it takes the place of. When something stays all the same, the page says so. With a persona go the letter begun in its tab, the person chosen for the next send, and two notes that held its id.
+
+Agent: cl-2.send.persona@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwB1g7zu8FmwzCBPbyb
+---
+ tests/test_accounts.mjs           | 15 +++++++++++++++
+ tests/test_login.mjs              | 10 ++++++++++
+ website/assets/app/accounts.mjs   | 16 ++++++++++------
+ website/assets/app/login-drive.js |  3 ++-
+ website/assets/app/login.js       |  2 +-
+ website/lang/pt/login-drive.json  |  1 +
+ website/lang/pt/login-end.json    |  1 +
+ 7 files changed, 40 insertions(+), 8 deletions(-)
+
+diff --git a/tests/test_accounts.mjs b/tests/test_accounts.mjs
+index 5dd0cd3a8d..0f3781e24f 100644
+--- a/tests/test_accounts.mjs
++++ b/tests/test_accounts.mjs
+@@ -47,6 +47,21 @@ describe('accounts: which one, where its things are, and its end', () => {
+         assert.equal(A.endedBefore(local), a.until); assert.equal(A.endedBefore(local), null, 'said once')
+         for (const [k, v] of Object.entries(BEFORE)) assert.equal(local.getItem(k), v)
+     })
++    test('a browser that is full to the last letter: a persona can still be deleted, and one whose day is over ends, with all that is under its names (cl-2.send.qa, 31 December 2026)', () => {
++        class Full extends Store { size() { return [...this.m].reduce((n, [k, v]) => n + k.length + v.length, 0) } setItem(k, v) { const was = this.m.get(k); if (this.most && this.size() - (was === undefined ? 0 : k.length + was.length) + k.length + String(v).length > this.most) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); super.setItem(k, v) } }
++        for (const ends of ['never', 'day']) for (const name of ['', 'Made-up']) {
++            const local = new Full(), session = new Store(), db = idb(), a = A.start(ends, { name, local, session, now: T0, idb: idb() }); local.setItem(A.prefix(a.id) + 'made-up', 'x'); local.setItem('elsewhere', 'y'); local.most = local.size(); assert.throws(() => local.setItem('z', ''), { name: 'QuotaExceededError' })
++            if (ends === 'day') assert.equal(A.current({ local, session, now: T0 + 2 * 86400e3, idb: db }), null); else A.end(a.id, { local, session, idb: db })
++            assert.deepEqual([...local.m.keys()].filter(k => k !== A.ENDED), ['elsewhere', A.ACCOUNTS].sort((x, y) => [...local.m.keys()].indexOf(x) - [...local.m.keys()].indexOf(y))); assert.equal(local.getItem(A.ACCOUNTS), '[]'); assert.deepEqual(db.deleted, both(a.id))
++        }
++    })
++    test('what the tab holds of a persona goes when it ends, and the notes of this browser with its id; another persona, and whoever only signs out, keep theirs', () => {
++        const held = { 'send.sgit.ai.letter-draft': 'made up', 'send.sgit.ai.contact': 'made up' }, hold = s => { for (const [k, v] of Object.entries(held)) s.setItem(k, v) }, has = s => Object.keys(held).filter(k => s.getItem(k) !== null).length
++        for (const ends of ['never', 'tab']) { const local = new Store(), session = new Store(), a = A.start(ends, { local, session, now: T0, idb: idb() }); hold(session); A.end(a.id, { local, session, idb: idb() }); assert.equal(has(session), 0, ends) }
++        const local = new Store(), session = new Store(), a = A.start('never', { local, session, now: T0, idb: idb() }), b = A.start('never', { local, session, now: T0, idb: idb() }); hold(session); local.setItem('send.sgit.ai.first.new', a.id); local.setItem('send.sgit.ai.acct.moving-contacts', b.id)
++        A.end(a.id, { local, session, idb: idb() }); assert.equal(has(session), 2, 'the persona of this tab is another one'); assert.equal(local.getItem('send.sgit.ai.first.new'), null); assert.equal(local.getItem('send.sgit.ai.acct.moving-contacts'), b.id)
++        A.leave(b.id, { local, session, idb: idb() }); assert.equal(has(session), 2)
++    })
+     test('an ending cut off halfway is finished at the next look, before anything is read', () => {
+         const local = new Store(BEFORE), session = new Store(), a = A.start('never', { local, session, now: T0 })
+         A.current({ local, session, now: T0, idb: idb() }).storage.setItem('k', 'v')
+diff --git a/tests/test_login.mjs b/tests/test_login.mjs
+index 4f10db6496..8d224f2095 100644
+--- a/tests/test_login.mjs
++++ b/tests/test_login.mjs
+@@ -89,6 +89,16 @@ describe('Your Send: accounts of just this browser', () => {
+         assert.match(await page.innerText('#take-says'), /not encrypted/); await page.click('#end-now'); await says(page, '#progress', /Deleted\./)
+         assert.equal((await keysOf(page)).some(k => k.includes(a.id)), false, 'nothing of the account is left'); assert.deepEqual(await accounts(page), []); clean(v); await v.context.close()
+     })
++    test('a browser that is full to the last letter: "End it now" deletes the persona, and when something of it stays, the page says so and the button works again (cl-2.send.qa, 31 December 2026)', async () => {
++        for (const full of [true, false]) {
++            const v = await visitor(), { page } = v; await go(page, '/login/?new'); await page.waitForSelector('#start', { timeout: WAIT }); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); const [{ id }] = await accounts(page)
++            await go(page, '/login/'); await page.click('#remove', { timeout: WAIT }); await page.waitForSelector('#end-now', { timeout: WAIT }); await page.evaluate(full => {
++                if (full) { let n = 4e6, k = 0; while (n >= 1) try { localStorage.setItem('made-up-' + k, 'x'.repeat(n)); k++ } catch { n = Math.floor(n / 2) } } else { const set = Storage.prototype.setItem; window.again = () => { Storage.prototype.setItem = set }; Storage.prototype.setItem = () => { throw new DOMException('no', 'QuotaExceededError') } }
++            }, full)
++            await page.click('#end-now'); if (!full) { await says(page, '#progress', /something of it is still in this browser/); await page.waitForSelector('#end-now:not([disabled])', { timeout: WAIT }); await page.evaluate(() => window.again()); await page.click('#end-now') }
++            await says(page, '#progress', /^Deleted\./); assert.deepEqual(await accounts(page), []); assert.equal((await keysOf(page)).some(k => k.includes(id)), false, 'nothing of it is left'); clean(v); await v.context.close()
++        }
++    })
+     test('leave them where they are: the account starts empty, and what was there before stays outside of it', async () => {
+         const v = await visitor(), { page } = v; await go(page, '/login/'); await page.waitForSelector('#start'); await before_(page)
+         await page.click('#start'); await page.click('#leave'); await says(page, '#h-sent ~ p:not(.login-count)', /Nothing sent yet/)
+diff --git a/website/assets/app/accounts.mjs b/website/assets/app/accounts.mjs
+index f32814782e..26b59641da 100644
+--- a/website/assets/app/accounts.mjs
++++ b/website/assets/app/accounts.mjs
+@@ -54,11 +54,15 @@ export const names = (base, id) => { const p = prefix(id), out = []; for (let i
+ /** A storage of the shape of localStorage that keeps everything under the account's own names. */
+ const under = (base, id) => ({ getItem: k => base.getItem(prefix(id) + k), setItem: (k, v) => base.setItem(prefix(id) + k, v), removeItem: k => base.removeItem(prefix(id) + k) })
+ 
++/** What a tab holds of the persona that was in it, outside of its names: a letter that was begun, and who was chosen for the next send. It goes when the persona ends; whoever only signs out keeps the letter. */
++const IN_TAB = ['send.sgit.ai.letter-draft', 'send.sgit.ai.letter-back', 'send.sgit.ai.contact', 'send.sgit.ai.for'], clearTab = session => { for (const k of IN_TAB) session.removeItem(k) }
++/** Two notes of this browser that hold the id of a persona, for a while (first-persona.mjs, login.js). */
++const NOTES = ['send.sgit.ai.first.new', 'send.sgit.ai.acct.moving-contacts']
+ /** Ends one account of the list: marked first, then its names, then its database, then it leaves the list. Run again, it finishes. */
+ function finish(id, local, idb) {
+     const list = read(local, ACCOUNTS, []), a = list.find(x => x.id === id)
+-    if (a && !a.ending) { a.ending = true; local.setItem(ACCOUNTS, JSON.stringify(list)) }
+-    for (const k of names(local, id)) local.removeItem(k)
++    if (a && !a.ending) local.setItem(ACCOUNTS, JSON.stringify(list.map(x => x === a ? { id, ending: true } : x)))          // the mark is shorter than what it takes the place of: a browser that is full to the last letter takes it too, and deleting is what makes room there
++    for (const k of [...names(local, id), ...NOTES.filter(k => local.getItem(k) === id)]) local.removeItem(k)
+     try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } noFiles(id, idb); unsign(id, idb)
+     if (local.getItem(HERE) === id) local.removeItem(HERE)
+     local.setItem(ACCOUNTS, JSON.stringify(read(local, ACCOUNTS, []).filter(x => x.id !== id)))
+@@ -72,7 +76,7 @@ export function sweep({ local = globalThis.localStorage, session = globalThis.se
+     const mine = read(session, TAB, null)?.id
+     for (const [id, seen] of Object.entries(read(local, TABS, {}))) if (id !== mine && !(seen > now - TAB_AGE)) drop(id, local, idb, locks)
+     for (const a of read(local, ACCOUNTS, [])) {
+-        if (a.ending || (a.ends === 'day' && Date.parse(a.until) <= now)) { if (!a.ending) local.setItem(ENDED, a.until); finish(a.id, local, idb) }
++        if (a.ending || (a.ends === 'day' && Date.parse(a.until) <= now)) { finish(a.id, local, idb); if (!a.ending) try { local.setItem(ENDED, a.until) } catch { /* no room to say it: it ended all the same */ } }
+         else if (a.bringing) bringIn(a.id, { local })
+     }
+ }
+@@ -176,8 +180,8 @@ export function rename(id, name, { local = globalThis.localStorage, session = gl
+ }
+ 
+ export function end(id, { local = globalThis.localStorage, session = globalThis.sessionStorage, idb = globalThis.indexedDB } = {}) {
+-    if (read(session, TAB, null)?.id === id) { for (const k of names(session, id)) session.removeItem(k); session.removeItem(TAB); try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } noFiles(id, idb); unsign(id, idb); const tabs = read(local, TABS, {}); delete tabs[id]; local.setItem(TABS, JSON.stringify(tabs)); return }
+-    if (session.getItem(CHOSEN) === id) session.removeItem(CHOSEN)
++    if (read(session, TAB, null)?.id === id) { clearTab(session); for (const k of names(session, id)) session.removeItem(k); session.removeItem(TAB); try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } noFiles(id, idb); unsign(id, idb); const tabs = read(local, TABS, {}); delete tabs[id]; local.setItem(TABS, JSON.stringify(tabs)); return }
++    if (session.getItem(CHOSEN) === id) { session.removeItem(CHOSEN); clearTab(session) }
+     finish(id, local, idb)
+ }
+ 
+@@ -188,4 +192,4 @@ export function endedBefore(local = globalThis.localStorage) { const at = local?
+ 
+ if (typeof addEventListener === 'function') addEventListener('pagehide', () => { try { sweep() } catch { /* nothing to end */ } })
+ const mine = typeof location === 'object' ? (() => { try { return current()?.id } catch { return null } })() : null
+-if (told && mine) told.onmessage = e => { if (e.data?.ended === mine) location.replace('/login/') }          // this tab's account ended in another tab: nothing of it stays in this page's memory
++if (told && mine) told.onmessage = e => { if (e.data?.ended === mine) { try { clearTab(sessionStorage) } catch { /* no storage */ } location.replace('/login/') } }          // this tab's account ended in another tab: nothing of it stays in this page's memory
+diff --git a/website/assets/app/login-drive.js b/website/assets/app/login-drive.js
+index 4891b3077e..0dfb25b525 100644
+--- a/website/assets/app/login-drive.js
++++ b/website/assets/app/login-drive.js
+@@ -122,7 +122,8 @@ async function bring(t, text, tell, drive) {
+ async function bothGone(account, tell) {
+     if (!sure('Delete this persona here and in your Google Drive? Nothing of it can be brought back. Copies already synced to a disk, or shared, stay.')) return
+     try { const t = await driveTools(); await t.google.deleteIdentity(account.drive.fileId) } catch (e) { return tell(`Nothing was deleted: ${e.message}`) }
+-    end(account.id); await draw({ said: 'Deleted, here and in your Google Drive. Copies already synced to a disk, or shared, stay.' })
++    try { end(account.id) } catch { return tell('It is deleted in your Google Drive. In this browser it could not be deleted whole. Load the page again, and delete it here once more.') }
++    await draw({ said: 'Deleted, here and in your Google Drive. Copies already synced to a disk, or shared, stay.' })
+ }
+ 
+ async function draw({ said = '' } = {}) {
+diff --git a/website/assets/app/login.js b/website/assets/app/login.js
+index 2fe95f86c4..e441b55ab9 100644
+--- a/website/assets/app/login.js
++++ b/website/assets/app/login.js
+@@ -303,7 +303,7 @@ const HALF = 'This file was saved before its key was whole, so people see anothe
+ async function endNow() {
+     box.querySelector('#end-now').disabled = true
+     const left = current().drive ? ['Deleted. What was in your persona is gone from this browser. What it kept before your persona, if you left it out, is still here.', ' ', 'It is still in your Google Drive.'] : null
+-    end(current().id)
++    try { end(current().id) } catch { box.querySelector('#end-now').disabled = false; return status(prog, 'It could not be deleted whole, so something of it is still in this browser. Load the page again, and delete it once more.', 'error') }
+     ways(); box.querySelector('#start')?.focus()
+     status(prog, 'Deleted. What was in your persona is gone from this browser. What it kept before your persona, if you left it out, is still here.', left ? 'error' : 'ok'); if (left) tellParts(prog, left)
+ }
+diff --git a/website/lang/pt/login-drive.json b/website/lang/pt/login-drive.json
+index 2274131dfd..73c5dbd8b8 100644
+--- a/website/lang/pt/login-drive.json
++++ b/website/lang/pt/login-drive.json
+@@ -16,6 +16,7 @@
+  "Google did not give the file an id.": "A Google não deu um número ao ficheiro.",
+  "I have one there already": "Já tenho lá uma",
+  "In step with your Google Drive.": "A par com o teu Google Drive.",
++ "It is deleted in your Google Drive. In this browser it could not be deleted whole. Load the page again, and delete it here once more.": "Está apagada no teu Google Drive. Neste browser não foi possível apagá-la por inteiro. Carrega a página de novo e apaga-a aqui mais uma vez.",
+  "Keep it in step by itself": "Mantê-la a par sozinha",
+  "Keep it in this browser instead": "Guardá-la antes neste navegador",
+  "Keep it only in this browser": "Guardá-la só neste navegador",
+diff --git a/website/lang/pt/login-end.json b/website/lang/pt/login-end.json
+index 9649b0072c..eb65e29d7f 100644
+--- a/website/lang/pt/login-end.json
++++ b/website/lang/pt/login-end.json
+@@ -10,6 +10,7 @@
+  "Deleted. What was in your persona is gone from this browser. What it kept before your persona, if you left it out, is still here.": "Apagada. O que estava na tua persona desapareceu deste navegador. O que ele guardava antes da tua persona, se o deixaste de fora, continua aqui.",
+  "End it now": "Acabar agora",
+  "If the file was only for this move, delete it now. If it is your backup, keep it safe.": "Se o ficheiro era só para esta mudança, apaga-o agora. Se é a tua cópia de segurança, guarda-o bem.",
++ "It could not be deleted whole, so something of it is still in this browser. Load the page again, and delete it once more.": "Não foi possível apagá-la por inteiro, por isso ainda há algo dela neste browser. Carrega a página de novo e apaga-a mais uma vez.",
+  "It could not be saved: {}": "Não foi possível guardar: {}",
+  "It is still in your Google Drive.": "Ainda está no teu Google Drive.",
+  "It stays in step with Drive when you press Bring it in step now.": "Fica a par com o Drive quando carregas em Pô-la a par agora.",
+-- 
+2.43.0
+
