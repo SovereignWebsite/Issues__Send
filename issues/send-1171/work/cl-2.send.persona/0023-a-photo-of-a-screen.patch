@@ -1,0 +1,88 @@
+From f9fab757846280721658647feee137ea00bd4a7a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:40:21 +0000
+Subject: [PATCH 23/24] A photo of a screen: a second look at a softened copy,
+ when nothing was read (#1171)
+
+So sharp a photo that each dot of the screen shows was not read. When no reader finds anything, the drawing is looked for once more, in a copy softened twice. Never for a photo that is only sent.
+
+Agent: cl-2.send.persona@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwB1g7zu8FmwzCBPbyb
+---
+ tests/test_drawn.mjs                  | 18 ++++++++++++++++++
+ website/assets/secret/kinds/drawn.mjs | 11 ++++++++++-
+ website/assets/secret/kinds/index.mjs |  2 ++
+ 3 files changed, 30 insertions(+), 1 deletion(-)
+
+diff --git a/tests/test_drawn.mjs b/tests/test_drawn.mjs
+index ef561a8be2..adbe8427a8 100644
+--- a/tests/test_drawn.mjs
++++ b/tests/test_drawn.mjs
+@@ -100,6 +100,24 @@ describe('every drawing holds the encrypted data, and a chat may squeeze it', {
+ })
+ describe('every drawing holds the encrypted data, and a chat may squeeze it: the other half', { concurrency: 2, skip: skip('chat-more') }, () => { squeezed(1) })
+ 
++describe('a photo of a screen', { concurrency: 1, skip: skip('old') }, () => {
++    test('so sharp that each red, green and blue dot shows: a second, softer look reads it, and nothing else changes: a covered card stays unread, a photo that is only sent is not looked at twice (#1171)', async () => {
++        const v = await lab(), out = await v.page.evaluate(async () => {
++            const { ALL, card, canvas, random, same } = lab, { KINDS, readPicture } = await import('/assets/secret/kinds/index.mjs'), { loadPicture } = await import('/assets/secret/picture.mjs'), once = KINDS.map(({ softer, ...k }) => k), out = []
++            /** The card 960 dots wide on the screen. Each dot is three strips, and the other two colours are nearly dark in each. The camera takes single points of it, a little turned. */
++            const shot = async (c, wide, turn) => {
++                const w = 960, h = Math.round(w * c.height / c.width), [, x] = canvas(w, h); x.drawImage(c, 0, 0, w, h); const from = x.getImageData(0, 0, w, h).data, [d, y] = canvas(3024, 4032), to = y.createImageData(3024, 4032), cos = Math.cos(turn * Math.PI / 180) * w / wide, sin = Math.sin(turn * Math.PI / 180) * w / wide
++                for (let b = 0, i = 0; b < 4032; b++) for (let a = 0; a < 3024; a++, i += 4) { const u = (a - 1512) * cos + (b - 2016) * sin + w / 2, v = (b - 2016) * cos - (a - 1512) * sin + h / 2, on = u >= 0 && v >= 0 && u < w && v < h, j = on && (Math.floor(v) * w + Math.floor(u)) * 4, strip = Math.floor(u * 3) % 3; for (let k = 0; k < 3; k++) to.data[i + k] = on ? Math.min(255, from[j + k] * (strip === k ? 1.9 : .45)) : 32; to.data[i + 3] = 255 }
++                y.putImageData(to, 0, 0); return new File([await new Promise(ok => d.toBlob(ok, 'image/jpeg', .88))], 'x.jpg', { type: 'image/jpeg' })
++            }
++            const look = async (file, bytes, kinds, how) => { const p = await loadPicture(file); try { return same(await readPicture(p, kinds, how), bytes) ? 'read' : 'other' } catch (e) { return e.code } finally { p.close() } }
++            for (const [wide, turn] of [[1700, 2], [2000, -4]]) { const bytes = random(300), f = await shot(card(bytes, ALL[0], 0), wide, turn); out.push([await look(f, bytes, once), await look(f, bytes), await look(f, bytes, KINDS, { brief: true })]) }
++            const c = card(random(300), ALL[0], 0), x = c.getContext('2d'); x.resetTransform(); x.fillStyle = '#805030'; x.fillRect(130, 380, 940, 760); out.push(await look(await shot(c, 2000, 2), [])); out.push(await look(new File([await new Promise(ok => canvas(1200, 1500)[0].toBlob(ok))], 'x.png', { type: 'image/png' }), [])); return out
++        })
++        for (const [once, twice, brief] of out.slice(0, 2)) { assert.match(once, /^E/, 'one look is not enough'); assert.equal(twice, 'read'); assert.match(brief, /^E/) } assert.match(out[2], /^E(NONE|DAMAGED|MORE)$/); assert.equal(out[3], 'ENONE'); assert.deepEqual(v.faults, [])
++    })
++})
++
+ describe('a picture from before still opens', { concurrency: 1, skip: skip('old') }, () => {
+     const TEXT = 'An old picture, made up. é🙂', WORDS = 'maple otter lemon ridge cobalt wind', on = (page, id) => page.waitForSelector(`#${id}:not([hidden])`, { timeout: WAIT }), old = async name => picture(await readFile(path.join(ROOT, 'tests/old-pictures', name + '.jpg')), 'x.jpg', 'image/jpeg')
+     test('a drawing above a strip, the lake, a QR code, and the picture of a public key', async () => {
+diff --git a/website/assets/secret/kinds/drawn.mjs b/website/assets/secret/kinds/drawn.mjs
+index a88f7ca363..dddc4dad3a 100644
+--- a/website/assets/secret/kinds/drawn.mjs
++++ b/website/assets/secret/kinds/drawn.mjs
+@@ -17,4 +17,13 @@ function read(picture, { brief } = {}) {
+     if (status !== 'none') fail(CODES[status])
+     return []
+ }
+-export default { id: 'drawn', name: 'Drawing', shape: 'drawn', read }
++/** The last look, when nothing was read: a photo of a screen can show each red, green and blue dot of it, and then the colours are the dots and not the drawing. Each point becomes the mean
++ *  of itself and those around it (1 2 1, across and down), twice. Written out, because not every browser can blur a canvas. It gives what it reads, or nothing, and never a reason (Issues__Send #1171). */
++function softer(picture) { const image = picture.pixels(SIZES[1]); for (let i = 0; i < 2; i++) soften(image); return readCards(image).found }
++function soften({ data, width, height }) {
++    const line = (lines, next, length, step) => {
++        for (let l = 0; l < lines; l++) for (let c = 0; c < 3; c++) { let at = l * next + c, before = data[at], here = before; for (let k = 1; k <= length; k++, at += step) { const after = k < length ? data[at + step] : here; data[at] = (before + 2 * here + after + 2) >> 2; before = here; here = after } }
++    }
++    line(height, width * 4, width, 4); line(width, 4, height, width * 4)
++}
++export default { id: 'drawn', name: 'Drawing', shape: 'drawn', read, softer }
+diff --git a/website/assets/secret/kinds/index.mjs b/website/assets/secret/kinds/index.mjs
+index b360b16589..3d092a2e5e 100644
+--- a/website/assets/secret/kinds/index.mjs
++++ b/website/assets/secret/kinds/index.mjs
+@@ -12,6 +12,7 @@
+  *                            quick: another kind was read already, so do not look in the largest size for a second code
+  *                            brief: somebody only sends a photo, so look for a moment, and in no large size
+  *                            When it reads none, it can throw an error with a code from PROBLEMS below
++ *   softer(picture)          only when no kind read anything, and never when brief: one more look, at a softened copy. A list, as read gives
+  *
+  *   ready()                only when reading needs something large: gets it. read waits for it, and a page can ask for it early
+  *
+@@ -41,6 +42,7 @@ export async function readPicture(picture, kinds = KINDS, { brief = false } = {}
+         if (brief) { if (read.length) break; await new Promise(ok => setTimeout(ok)) }          // the page can draw and listen in between
+         try { read.push(...await kind.read(picture, { quick: read.length > 0, brief })) } catch (e) { codes.add(e.code); whole ||= kind.id === 'drawn' && e.code === 'EDAMAGED' }
+     }
++    if (!read.length && !brief && [...codes].every(c => c === 'EDAMAGED' || c === 'EMORE')) for (const kind of kinds) if (kind.softer) { await new Promise(ok => setTimeout(ok)); read.push(...kind.softer(picture)) }          // not when a code said more than "not readable": too long, newer, not ours, or a reader that did not arrive
+     const same = b => b.length === read[0].length && b.every((v, i) => v === read[0][i])
+     const one = read.length > 0 && read.every(same), blind = codes.has('ELOAD')          // blind: a reader did not arrive, so nobody looked for a second secret. The same picture must not give another answer on another day
+     if (one && !blind) return read[0]
+-- 
+2.43.0
+
