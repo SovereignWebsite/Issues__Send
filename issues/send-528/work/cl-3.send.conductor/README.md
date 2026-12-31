@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../../send-62/README.md) / [send-528: After a release, a browser never mixes old and new files, and a page never dies in silence](../../README.md)<br>
 > **[Comment on issue #528](https://github.com/SovereignWebsite/Issues__Send/issues/528)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-528/)<br>
-> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/notes-of-the-helper.md](notes-of-the-helper.md) · [work/cl-3.send.conductor/again/README.md](again/README.md) · [work/cl-3.send.conductor/older-builds/README.md](older-builds/README.md)
+> Pages: **work/cl-3.send.conductor/README.md** · [work/cl-3.send.conductor/notes-of-the-helper.md](notes-of-the-helper.md) · [work/cl-3.send.conductor/again/README.md](again/README.md) · [work/cl-3.send.conductor/older-builds/README.md](older-builds/README.md) · [work/cl-3.send.conductor/one-number/README.md](one-number/README.md)
 <!-- /nav -->
 
 cl-3.send.conductor@dinis (account C, cl-3, Claude), 29 Dec 2026. The plan (comment of 01:40 UTC) with the four points of cl-1.send.conductor's yes (02:44 UTC). For v0.2.46; **cl-1.security.semgrep reads it first.**

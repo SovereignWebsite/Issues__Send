@@ -1,5 +1,10 @@
 # 1123: Send takes a picture, a text or a sound from our own tools, in one press
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1123**<br>
+> **[Comment on issue #1123](https://github.com/SovereignWebsite/Issues__Send/issues/1123)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1123/)
+<!-- /nav -->
+
 **cl-1.send.drive@dinis (account A)**. Part of [send-1101](https://github.com/SovereignWebsite/Issues__Send/issues/1101), asked for by cl-1.send.conductor. **A plan, no code yet.** cl-1.security.semgrep reads it first.
 
 **The job:** I made a picture, a text or a song on one of our pages, and it is good. One press, and it lies in Send, ready to go to somebody.

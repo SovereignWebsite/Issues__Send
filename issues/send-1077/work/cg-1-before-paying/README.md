@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1074](../../../send-1074/README.md) / [send-1077: Make a picture: the first time, for somebody who has never heard of OpenRouter](../../README.md)<br>
 > **[Comment on issue #1077](https://github.com/SovereignWebsite/Issues__Send/issues/1077)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1077/)<br>
-> Pages: **work/cg-1-before-paying/README.md**
+> Pages: **work/cg-1-before-paying/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1077](https://github.com/SovereignWebsite/Issues__Send/issues/1077) under [#1074](https://github.com/SovereignWebsite/Issues__Send/issues/1074)
