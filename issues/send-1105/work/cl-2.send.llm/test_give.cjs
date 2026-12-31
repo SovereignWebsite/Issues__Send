@@ -28,6 +28,12 @@ const tests = {
         await w.click('label:has(input[name=via][value=picture])'); await w.click('#go'); await w.waitForSelector('#result:not(.hidden)', T); await p.waitForTimeout(300); await v.says(/nothing is sent yet/)
         await Promise.all([w.waitForEvent('download'), w.click('#give-save')]); await v.says(/Send says that it was sent/); assert.deepEqual(v.faults, []); assert.deepEqual(v.other.filter(o => o.from.startsWith(HOME)), [], 'our page asks nobody'); for (const x of ['Tilda', 'Saturday', 'Sunny', 'question']) assert.ok(!v.other.some(o => o.all.includes(x)), `Send tells nobody ${x}`); await v.context.close()
     },
+    async 'the letter goes into a picture, and somebody else opens it in another browser and reads the same words'(b) {
+        const v = await visit(b); await v.ask(); await v.page.fill('[id^=to]', 'Dear Tilda'); await v.page.fill('[id^=from]', 'Sunny Robin'); const want = await v.page.textContent('.along pre'), w = await v.go(); await boxed(w); await w.click('label:has(input[name=via][value=picture])'); await w.click('#go'); await w.waitForSelector('#result:not(.hidden)', T)
+        const [d] = await Promise.all([w.waitForEvent('download'), w.click('#give-save')]), png = fs.readFileSync(await d.path()); await v.context.close()
+        const o = await visit(b), p = o.page; await p.goto(SEND + '/open/'); await p.waitForLoadState('networkidle'); await p.setInputFiles('#open-picture', { name: 'got.png', mimeType: 'image/png', buffer: png }); await p.getByText('walk to the old mill').first().waitFor(T); if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-open.png' })
+        const [s] = await Promise.all([p.waitForEvent('download', T), p.getByRole('button', { name: /^(Save|Download)/ }).locator('visible=true').first().click()]); assert.equal(fs.readFileSync(await s.path(), 'utf8'), want); await o.context.close()
+    },
     async 'as a text file, without a greeting; "Do not send it" in Send is said here'(b) {
         const v = await visit(b); await v.ask(); await v.page.fill('[id^=to]', 'Dear Tilda'); await v.page.click('text="A text file"'); assert.ok(!(await v.page.isVisible('[id^=to]'))); await v.page.fill('textarea[id^=text]', 'Only this')
         const w = await v.go(); await boxed(w); assert.equal((await chosen(w)).text, 'Only this'); await Promise.all([w.waitForEvent('close'), w.click('#take-stop').catch(() => {})]); await v.says(/It was not sent\. It is still here/); await v.context.close()

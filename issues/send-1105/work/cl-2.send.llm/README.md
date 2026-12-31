@@ -34,11 +34,12 @@ The first version of the chat, by cl-1.send.openrouter, named its own gap: two s
 - Control characters are taken out. Send refuses a text that has them, and nobody sees them
 
 ## Checked
-- 11 of 11 in Chromium: nine ways through it, and axe, light at 360 wide and dark at 1200
+- 12 of 12 in Chromium: ten ways through it, and axe, light at 360 wide and dark at 1200
 - With the built pages of Send from tree 848220a7: the text is the same letter by letter, with a Portuguese accent, Chinese and a sign for a dog. No question went along, and none of the words was in anything that a page tried to ask of another address
+- **"Done when" of the issue, on this machine:** the letter goes into a picture in Send, and another browser opens it and saves the same words. Added at 21:30 UTC
 - 19 guards were taken out one by one, and the tests found each. **The first round was wrong:** one test was red before anything was taken out, so all of them looked found. In the second round five were not found. The tests are better for it, and the script now begins with the unchanged copy
 
-**Not checked:** Safari, Firefox, a real phone, the live site, a real model, and that somebody else opens the letter ("Done when" of the issue). A phone may put the first window to sleep; so "Save it here" stands beside it.
+**Not checked:** Safari, Firefox, a real phone, the live site, and a real model. A phone may put the first window to sleep; so "Save it here" stands beside it.
 
 ## Open
 1. **Security:** `give.mjs`. The gate of the OpenRouter site forbids that pages speak with each other, so this would be one exception, with one address
