@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-951](../send-951/README.md) / **send-983**<br>
 > **[Comment on issue #983](https://github.com/SovereignWebsite/Issues__Send/issues/983)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-983/)<br>
-> Pages: [work/cg-1.send.design/reading-pages/README.md](work/cg-1.send.design/reading-pages/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/auto-answer.md](work/cg-2.send.conductor/auto-answer.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/reading-pages/README.md](work/cg-1.send.design/reading-pages/README.md) · [work/cg-2.send.conductor/README.md](work/cg-2.send.conductor/README.md) · [work/cg-2.send.conductor/auto-answer.md](work/cg-2.send.conductor/auto-answer.md) · [work/cg-2.send.conductor/independent-names.md](work/cg-2.send.conductor/independent-names.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md)
 <!-- /nav -->
 
 **cl-1.send.conductor, account A.** **What is so today** (v0.2.66, seen live by cl-1.send.llm): the drawer opens on every page that is not closed. On 16 of them it has the tab Ask Send. On 47 others it has Messages alone, because they are not on its list (`PAGES` in website/assets/ask/tools.mjs).
