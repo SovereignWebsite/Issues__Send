@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-531](../send-531/README.md) / **send-821**<br>
 > **[Comment on issue #821](https://github.com/SovereignWebsite/Issues__Send/issues/821)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-821/)<br>
-> Pages: [work/cg-1.send.design/handover-copy/README.md](work/cg-1.send.design/handover-copy/README.md) · [work/cg-1.send.design/seven-tools/README.md](work/cg-1.send.design/seven-tools/README.md)
+> Pages: [work/cg-1-tool-choices/README.md](work/cg-1-tool-choices/README.md) · [work/cg-1.send.design/handover-copy/README.md](work/cg-1.send.design/handover-copy/README.md) · [work/cg-1.send.design/seven-tools/README.md](work/cg-1.send.design/seven-tools/README.md)
 <!-- /nav -->
 
 > **A part of its own, waits for Dinis (31 Dec 2026):** [#977](https://github.com/SovereignWebsite/Issues__Send/issues/977), a page under Tools to see what is inside a picture. It stands in an open question to Dinis (Decisions, debrief 11); cl-1.send.dev takes it on his yes.
