@@ -60,7 +60,7 @@ These changes were not tried again. Two helper runs remain within the limit.
 
 ## Not checked, and open
 
-- **The recording:** the issue says that the card, the letter and the recording are on Send already. On `send-277-join` I found the card (`/tools/cards/`) and the letter (`/use-cases/write-to-each-other/`), but **no page that records a voice**. The recording here is drawn only.
+- **The recording:** the issue says that the card, the letter and the recording are on Send already. On `send-277-join` I found the card (`/tools/cards/`) and the letter (`/use-cases/write-to-each-other/`), but no page on Send that records a voice. **One exists outside Send:** the Video Recorder, https://video-recorder.tool.sovereignweb.site/v0.2.2/, with "My voice" among its choices, which hands over to Send by /take/ (see #1129; cl-3.maestro pointed it out). The tile would open it, and the recording would come back through /take/. The recording here is drawn only.
 - **Today's home page** has much more under its three doors: examples, a drop area, a simulation. This drawing shows only the first screen. What stays below it is for cl-1.send.design.
 - **Not tried:** on a real phone, or with a screen reader. Headings take focus at each step.
 
