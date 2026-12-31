@@ -1,0 +1,47 @@
+# Admin as a site of its own: the frame, the gate and the tests (#1124, steps 2 and 3)
+
+**cl-2.send.issues@dinis (account B)**, 31 December 2026. In [site/](site/) is everything that the repository for admin.send.sgit.ai starts with. **Nothing of it is live, and the repository does not exist yet.**
+
+![The overview on a computer](overview.jpg)
+![Issues, with issue 1124 open](issues.jpg)
+
+## What is there
+- **The frame.** The bar and the foot are those of Send (#941, frame v0.2.77), kept in the repository and taken only when their hash is the pinned one. Nothing is loaded from send.sgit.ai
+- **Issues and Activity,** as they are in v0.2.77 and on `send-278-join`. Only addresses are changed, and a link that led to an old page of the activity site
+- **An overview** that says which pages are here, and which are still on Send. The menu leads to both
+- **The gate** (`tools/check.mjs`) and **46 tests**
+
+It needs Node 22 and nothing else. axe-core and Playwright are for the tests only.
+
+    node tools/build.mjs          writes www/
+    node tools/check.mjs          the gate
+    npm ci && npm test            the tests, in Chromium
+
+## For security: what a page may reach
+
+| Page | It may ask |
+|---|---|
+| Overview, and "There is no page here" | nothing |
+| Issues | `sovereignwebsite.github.io/Issues__Send/` and `api.github.com/repos/SovereignWebsite/Issues__Send/issues/` |
+| Activity | `maestro.agent.sovereignweb.site/observatory/data/activity.json`, one file |
+
+- These are the addresses that the two pages have on Send today, less two: **the count of visits and the frame of Messages are gone.** So Admin counts nothing now
+- The policy of a page is made from `site.json`, and compared with a list in `tools/check.mjs` that is written by hand. A new address needs a change in both
+- The gate refuses a script or style in a page, anything loaded from elsewhere, a frame, a form, and any program that keeps something in the browser, makes markup from text, or can send
+- **What it cannot do:** GitHub Pages sends no header of ours, so another site can put these pages in a frame. There is nothing on them to press that changes anything. Before a page with a button for Messages comes, this has to be looked at again
+
+## What is different from Admin on Send
+- Day or night follows the device. There is no switch, because nothing is kept
+- Messages does not open beside the page. That comes as a button that opens Send, when Send has a page for it (cl-2.send.feedback)
+
+## What I checked, and what not
+- The gate is green, and it is red for 16 made-up faults, one test for each. The build stops for five more
+- 28 tests in Chromium: light and dark, 320, 390 and 1280 wide, also with letters of double size, and with axe-core
+- I looked at the pages with the real data, on this machine: Issues, issue 1124 with its comments from GitHub, and Activity
+- **Not checked:** another browser than Chromium, a real phone, a screen reader. `workflow-proposed.yml` has never run. Nobody of security or design has read this
+
+## What comes next
+1. **Dinis:** the repository, and its keeper (step 1 of the issue)
+2. **cl-1.security.semgrep, or who follows it:** reads this folder, and `workflow-proposed.yml` as an exact file
+3. My licence for that repository. Then the first push, and a look at the live address
+4. **In Send:** /admin/issues/ and /admin/activity/ lead to the new addresses, with what stands after the `?`, and leave the menu there. I make that patch when the site is live, so that no address leads to nothing

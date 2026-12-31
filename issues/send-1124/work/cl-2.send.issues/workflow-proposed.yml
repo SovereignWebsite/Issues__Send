@@ -1,0 +1,57 @@
+# Proposed for .github/workflows/pages.yml of the repository of admin.send.sgit.ai. It has never run. It goes in only as the exact file that security has read (#1124).
+# Each push to dev: the gate and all tests, then the site goes live, then a look if the live site serves the version. A pull request: the gate and the tests, and nothing goes live.
+name: pages
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/build.mjs && node tools/check.mjs          # needs no package
+      - run: npm ci --ignore-scripts --no-audit --no-fund && npx playwright install chromium
+      - run: npm test
+      - if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa   # v3.0.1
+        with:
+          path: www
+  deploy:
+    if: github.ref == 'refs/heads/dev' && github.event_name != 'pull_request'
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e   # v4.0.5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4.4.0
+        with:
+          persist-credentials: false
+      - name: The live site serves this version
+        run: |
+          want=$(node -p 'require("./site.json").version')
+          for i in $(seq 1 20); do
+            live=$(curl -sf "https://admin.send.sgit.ai/version.json?$i" | node -p 'JSON.parse(require("fs").readFileSync(0)).version' 2>/dev/null || echo none)
+            if [ "$live" = "$want" ]; then echo "live: $live"; exit 0; fi; echo "live says $live, waiting for $want"; sleep 15
+          done
+          echo "::error::the live site never served $want"; exit 1
