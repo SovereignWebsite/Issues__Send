@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../send-1/README.md) / [send-82: Pay after the value: every action costs a little, from £5 of free credit](../../README.md)<br>
 > **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)<br>
-> Pages: **work/cl-1.send.design/README.md**
+> Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.billing/README.md](../cl-2.send.billing/README.md)
 <!-- /nav -->
 
 > **Approved by Dinis Cruz, 29 December 2026, 22:53:15Z, in the session of cl-1.send.design:** "Also, those other drawings are perfect. Can you please execute them? They're really cool. Those persona page, the counter, the look for the briefs, and then the sending." (event f3c5bab4-7b6d-8f10-8262-df83bde5c75b). The prices and the payment link still wait for his word, and the page is linked from nowhere until then

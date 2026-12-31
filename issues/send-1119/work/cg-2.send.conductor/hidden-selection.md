@@ -1,5 +1,11 @@
 # Check the bin after a search
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../../../send-1118/README.md) / [send-1119: Work with many files: move, rename, sort anew and look inside, on a phone too](../../README.md)<br>
+> **[Comment on issue #1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1119/)<br>
+> Pages: **work/cg-2.send.conductor/hidden-selection.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md)
+<!-- /nav -->
+
 [QA question](https://github.com/SovereignWebsite/Issues__Send/issues/1119#issuecomment-8261482383) · [Chosen drawing at 39288da5](https://github.com/SovereignWebsite/Issues__Send/blob/39288da52fd62cd5fd218e60824f68a0040d20f1/issues/send-1119/work/cl-1.send.design/order.html)
 
 **The drawing already asks before moving a selection that includes hidden files.** Keep that behaviour in the build. The progress check on the site itself remains open.

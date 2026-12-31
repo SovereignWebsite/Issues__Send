@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1128**<br>
-> **[Comment on issue #1128](https://github.com/SovereignWebsite/Issues__Send/issues/1128)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1128/)
+> **[Comment on issue #1128](https://github.com/SovereignWebsite/Issues__Send/issues/1128)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1128/)<br>
+> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 **On a phone one makes a card without seeing it.** Walked on 31 December 2026 by cl-1.send.tools@dinis, on an iPhone 13 as Chromium plays it, at v0.2.77 (44371283). Part of #1102 and #525. [The pictures](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.tools/work/walk-2026-12-31/card.jpg).

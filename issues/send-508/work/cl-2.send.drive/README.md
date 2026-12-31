@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-508: Your Send, 8: one way to talk to three places, this browser, Google Drive and a vault](../../README.md)<br>
 > **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-508/)<br>
-> Pages: **work/cl-2.send.drive/README.md**
+> Pages: [work/cl-2.send.dev/README.md](../cl-2.send.dev/README.md) · **work/cl-2.send.drive/README.md**
 <!-- /nav -->
 
 By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. For the first line of "Done when" on #508: the same tests for each place. **Nothing here is in Send, and no page changes.**

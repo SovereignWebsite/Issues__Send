@@ -1,5 +1,11 @@
 # This browser as a place for files, and one list over all places
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-508: Your Send, 8: one way to talk to three places, this browser, Google Drive and a vault](../../README.md)<br>
+> **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-508/)<br>
+> Pages: **work/cl-2.send.dev/README.md** · [work/cl-2.send.drive/README.md](../cl-2.send.drive/README.md)
+<!-- /nav -->
+
 > **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)**
 
 By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the first lines of "Done when" on #508. **Nothing here is in Send, no page uses it, and one part waits for security:** how a persona locks a file.

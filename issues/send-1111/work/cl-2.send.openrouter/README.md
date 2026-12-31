@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../send-1109/README.md) / [send-1111: Hugging Face: a page that runs an open model on the person's own account](../../README.md)<br>
 > **[Comment on issue #1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1111/)<br>
-> Pages: **work/cl-2.send.openrouter/README.md**
+> Pages: **work/cl-2.send.openrouter/README.md** · [work/cl-2.send.openrouter/voice/README.md](voice/README.md)
 <!-- /nav -->
 
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111). Read in their documentation and their public lists on that day. **Nobody signed in, no app was registered, no service was asked for anything, no money was spent.** There is [a small trial of two voices in the browser](voice/README.md), and no page on the person's account.

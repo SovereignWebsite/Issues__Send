@@ -1,5 +1,11 @@
 # A voice in the browser: a small trial of two
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../../send-1109/README.md) / [send-1111: Hugging Face: a page that runs an open model on the person's own account](../../../README.md)<br>
+> **[Comment on issue #1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1111/)<br>
+> Pages: [work/cl-2.send.openrouter/README.md](../README.md) · **work/cl-2.send.openrouter/voice/README.md**
+<!-- /nav -->
+
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111). **A trial, not for Send yet.** No account, no key, no money, and the words stay on the computer.
 
 ![The page after a voice was made](page.webp)

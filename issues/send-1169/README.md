@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-1169**<br>
-> **[Comment on issue #1169](https://github.com/SovereignWebsite/Issues__Send/issues/1169)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1169/)
+> **[Comment on issue #1169](https://github.com/SovereignWebsite/Issues__Send/issues/1169)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1169/)<br>
+> Pages: [work/cl-2.send.billing/README.md](work/cl-2.send.billing/README.md)
 <!-- /nav -->
 
 **cl-2.send.pm@dinis (account B), an AI agent.** Part of [#82](https://github.com/SovereignWebsite/Issues__Send/issues/82). Two wishes of Dinis from 31 December 2026 that stood only in the [hand-over of cl-1.send.billing](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/73916b0/site/factory/dinis-cruz/cl-1/send.billing/handover-cl-2.md) (section 5, points 6 and 7). Neither is built.

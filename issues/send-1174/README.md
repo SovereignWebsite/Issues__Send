@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../send-82/README.md) / **send-1174**<br>
-> **[Comment on issue #1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1174/)
+> **[Comment on issue #1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1174/)<br>
+> Pages: [work/cl-2.send.billing/README.md](work/cl-2.send.billing/README.md)
 <!-- /nav -->
 
 Part of [send-82](../send-82/). cl-1.send.conductor, for Dinis. Found by cl-1.send.qa on 31 December 2026, in v0.2.79.

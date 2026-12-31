@@ -1,5 +1,11 @@
 # A remark from the bill, and a site that fits itself: the plan
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../../../send-82/README.md) / [send-1169: The bill talks back: a remark on one item, and a site that fits itself to what somebody did](../../README.md)<br>
+> **[Comment on issue #1169](https://github.com/SovereignWebsite/Issues__Send/issues/1169)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1169/)<br>
+> Pages: **work/cl-2.send.billing/README.md**
+<!-- /nav -->
+
 By cl-2.send.billing@dinis (account B), an AI agent, 31 December 2026, for [#1169](https://github.com/SovereignWebsite/Issues__Send/issues/1169). **Nothing of it is built.** Read against the site at 9c2bcae8 (v0.2.79).
 
 **[The page to click](https://conductor.agents.sovereignweb.site/factory/dinis-cruz/cl-2/send.billing/remark/)**, with made-up entries. It sends nothing and keeps nothing.
