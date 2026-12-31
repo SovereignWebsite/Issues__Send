@@ -1,0 +1,75 @@
+From ac1b0264c2055180fe7ffcb71b7b0fed2d68da1b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 21:09:23 +0000
+Subject: [PATCH] The size of a kept file as the person knows it, and what a
+ list that cannot be read means (#508, #1119)
+
+Agent: cl-2.send.dev@dinis
+Account: riskmandate-agent
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwBgwmnZwRrVUu7b14J
+---
+ tests/test_files_layer.mjs   | 6 ++++++
+ website/assets/app/files.mjs | 8 ++++----
+ 2 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/tests/test_files_layer.mjs b/tests/test_files_layer.mjs
+index eb0d33bf..a86149a2 100644
+--- a/tests/test_files_layer.mjs
++++ b/tests/test_files_layer.mjs
+@@ -46,6 +46,12 @@ describe('one list over all places (508)', { skip: run.skip('memory') }, () => {
+         const o = await files.open(b); assert.equal(await o.blob.text(), 'two'); assert.deepEqual([o.name, o.kind, o.from], ['Rent 2027.txt', 'text/plain', a.id]); assert.equal(o.blob.type, 'application/octet-stream', 'no type of a file runs on a page of ours')
+         for (const p of [home, far.place]) for await (const page of p.list()) for (const e of page) { assert.ok(Object.keys(e).every(k => ['id', 'place', 'size', 'made', 'changed', 'version', 'from'].includes(k))); const raw = Buffer.from(await (await p.read(e.id)).arrayBuffer()).toString('latin1'); assert.doesNotMatch(raw, /Rent|Home|Ada|made-up-1|two/) }
+     })
++    test('the size as the person knows it stands in the list, and the place holds another; a list from before has none, and none is guessed; a list that cannot be read is said with what it means (cl-2.send.design, 1119)', async () => {
++        const { files, names, home, far, lock } = await made(); const a = await files.save(blob('seven b'), { name: 'a.txt', bytes: 999 }, { place: 'far' }); await files.save(blob(''), { name: 'empty.txt' }, { place: 'far' }); assert.equal(a.bytes, 7, 'counted here, not told')
++        let r = await all(files), by = n => r.entries.find(e => e.name === n); assert.equal(by('a.txt').bytes, 7); assert.ok(by('a.txt').size > 7); assert.equal(by('empty.txt').bytes, 0)
++        for (const bad of [undefined, -1, 1.5, '7', 1e300]) { await names.change(l => { const k = [...l.keys()].find(k => k.endsWith(a.id)); l.set(k, { ...l.get(k), bytes: bad }) }); r = await all(files); assert.ok(!('bytes' in by('a.txt')), String(bad)) }
++        const other = await lockOf(2), said = []; for await (const x of filesOf({ places: [home, far.place], lock: other, names: namesIn(home, other) }).list()) if (x.place === null) said.push(x.words); assert.equal(said.length, 1); assert.match(said[0], /without names and folders\. Each file still says its own name/)
++    })
+     test('a place that never answers holds up no other, and one that is signed out says so; the list can be stopped', { timeout: 20000 }, async () => {
+         const { files, far, lock, names, home } = await made(); await files.save(blob('here'), { name: 'here.txt' }, { place: 'browser' }); await files.save(blob('there'), { name: 'there.txt' }, { place: 'far' })
+         far.o.signedOut = true; let r = await all(files); assert.deepEqual(r.entries.map(e => e.name), ['here.txt']); assert.deepEqual(r.faults, { far: 'ESIGNEDOUT' }); await code(() => files.save(blob('x'), { name: 'x' }, { place: 'far' }), 'ESIGNEDOUT'); far.o.signedOut = false
+diff --git a/website/assets/app/files.mjs b/website/assets/app/files.mjs
+index d5c02790..02a4aa13 100644
+--- a/website/assets/app/files.mjs
++++ b/website/assets/app/files.mjs
+@@ -2,7 +2,7 @@
+  *
+  *   const files = filesOf({ places: [browserPlace(…), drivePlace(…)], lock, names })       names: namesIn(place, lock, seen), the persona's encrypted list, below
+  *   for await (const x of files.list({ signal })) ...     each place when it is there, and none waits for another:
+- *        { place, entries: [{ id, place, size, made, changed, version, name, kind, folder, from, for, words }] }     what nobody knows is missing, and never guessed
++ *        { place, entries: [{ id, place, size, bytes, made, changed, version, name, kind, folder, from, for, words }] }     what nobody knows is missing, and never guessed. bytes: how large the file is as the person knows it; size: what the place holds, encrypted
+  *        { place, done: true }                            the last of this place
+  *        { place, fault, words }                          this place does not answer, and why. place: null: the list of the names cannot be read, so the files come without them; or, ECHANGED, it is older than one that this browser saw, and the files come with what it says
+  *   files.open({ id, place }, { signal, progress })       -> { blob, name, kind, made, from }: as the file says itself. Nothing is written on the way.
+@@ -22,7 +22,7 @@ const SUM = /^[0-9a-f]{64}$/, sumOf = async bytes => [...new Uint8Array(await cr
+ const KIND = /^[a-z]+\/[\w.+-]{1,100}$/i, FROM = /^[\w-]{1,200}$/
+ const wordsOf = w => { const e = w && typeof w === 'object' && !Array.isArray(w) ? Object.entries(w).filter(([k, v]) => /^[a-z]{1,30}$/.test(k) && text(String(v), 500)).slice(0, 30).map(([k, v]) => [k, String(v)]) : []; return e.length ? Object.fromEntries(e) : undefined }
+ /** A line of the list, with only the fields of a line, whoever wrote it. */
+-const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words), sum: SUM.test(l?.sum) ? l.sum : undefined })          // sum: the SHA-256 of the encrypted file as it was written, so that a place cannot give another one
++const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words), sum: SUM.test(l?.sum) ? l.sum : undefined, bytes: Number.isSafeInteger(l?.bytes) && l.bytes >= 0 ? l.bytes : undefined })          // sum: the SHA-256 of the encrypted file as it was written, so that a place cannot give another one
+ const keyOf = e => `${e.place}/${e.id}`
+ 
+ /** What is encrypted: the length of a small JSON, the JSON, and the bytes of the file. */
+@@ -81,7 +81,7 @@ export function filesOf({ places, lock, names }) {
+             let stop, off; const cut = new Promise((_, fail) => { stop = () => fail(new PlaceFault('EABORT')); signal?.addEventListener('abort', stop) }); cut.catch(() => {}); off = () => signal?.removeEventListener('abort', stop)
+             const open = new Map(places.map(p => [p.id, p.list({ signal })[Symbol.asyncIterator]()])), step = id => open.get(id).next().then(r => ({ id, r }), e => ({ id, fault: faultOf(e) })), next = new Map([...open.keys()].map(id => [id, step(id)]))
+             try {
+-                let lines = new Map(); try { const r = await Promise.race([names.read(), cut]); lines = r.lines; if (r.old) yield { place: null, fault: 'ECHANGED', words: 'The list of your files is older than the one that this browser saw last. A name or a folder can be missing. The files themselves are all shown.' } } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: f.words } }
++                let lines = new Map(); try { const r = await Promise.race([names.read(), cut]); lines = r.lines; if (r.old) yield { place: null, fault: 'ECHANGED', words: 'The list of your files is older than the one that this browser saw last. A name or a folder can be missing. The files themselves are all shown.' } } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: [f.words, 'The list of the names cannot be read, so your files stand here without names and folders. Each file still says its own name when you open it.'].filter(Boolean).join(' ') } }
+                 while (next.size) {
+                     const { id, r, fault } = await Promise.race([...next.values(), cut])
+                     if (fault || r.done) { next.delete(id); open.delete(id); yield fault ? { place: id, fault: fault.code, words: fault.words } : { place: id, done: true }; continue }
+@@ -97,7 +97,7 @@ export function filesOf({ places, lock, names }) {
+         },
+         async save(blob, about = {}, { place, from, signal, progress } = {}) {
+             try {
+-                const p = at(place), line = lineOf({ ...about, from: from?.id }); if (!line.name) no('ECANNOT', 'A file needs a name.')
++                const p = at(place), line = lineOf({ ...about, from: from?.id, bytes: blob.size }); if (!line.name) no('ECANNOT', 'A file needs a name.')
+                 const id = await p.newId() || undefined, sealed = await lock.seal(pack({ name: line.name, kind: line.kind, from: line.from, made: new Date().toISOString() }, await bytesOf(blob)), { id, from: line.from }), sum = await sumOf(await bytesOf(sealed))
+                 const e = await p.write(sealed, { ...id && { id }, signal, progress, ...from?.place === place && p.can().from && { from: from.id } })
+                 try { await names.change(lines => lines.set(keyOf(e), { ...line, sum })); return { ...e, ...line } } catch { return { ...e, ...line, listed: false } }
+-- 
+2.43.0
+
