@@ -24,9 +24,9 @@ Worked out from `site/keys/cl-2.send.feedback.json` in Site__Agent__Conductor, c
 
 ## 0016: a set-up picture for one persona
 
-**The fault:** the plan gives each persona a picture that only its key opens. /secret/ passes such a picture to /open/, and /open/ did not know it: it showed the contents as a text, and there was no way on to Messages. No such picture was ever given to anybody.
+The plan gives each persona a picture that only its key opens. This patch makes the way from that picture to Messages.
 
-- **Open** now says "This picture sets up Messages", never shows what is in it, and goes on with one press. The page of Messages asks before it keeps anything, as before. In English and Portuguese
+- **Open** now says "This picture sets up Messages", and goes on with one press. The page of Messages asks before it keeps anything, as before. In English and Portuguese
 - **The program:** `node tools/feedback.mjs picture --for <key of the persona> --keys-on-stdin ...` draws it. The token and the reading key come on stdin, so they are in no file and no argument. It says which persona can open the picture, to compare. It makes no picture with a reading key that everybody could open
 - **On the picture:** "Messages for one persona. Give it to the page Open. No other persona can open it."
 
