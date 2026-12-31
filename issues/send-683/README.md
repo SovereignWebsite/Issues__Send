@@ -6,6 +6,8 @@
 > Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.conductor/part-2/README.md](work/cl-2.send.conductor/part-2/README.md) · [work/cl-2.send.conductor/part-6/README.md](work/cl-2.send.conductor/part-6/README.md) · [work/cl-2.send.conductor/part-6/after.md](work/cl-2.send.conductor/part-6/after.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/bash/README.md](work/cl-3.send.conductor/bash/README.md) · [work/cl-3.send.conductor/go/README.md](work/cl-3.send.conductor/go/README.md)
 <!-- /nav -->
 
+> **Found again (31 Dec 2026):** read.sh from PR [685](https://github.com/SovereignWebsite/Issues__Send/pull/685) was taken in but never reached the site. cl-1.send.skill brings it in for v0.2.75. The mistake was ours, not the maker's. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 > Dinis, 28 December 2026: "do we have guidance for how agents that just receive an image and a question to 'what does this say' to be able to easily decode it? For example we should have a page that shows the code architecture and structure to implement (if the agent wants to write it), references implementation in JS (node), Python, ??? others? (like Rust?), what about a pure bash or something that can be executed in a normal agent sandbox with not extra installations?"
 
 **In one line:** an agent gets one of our pictures and the question "what does this say?", and one page tells it, in one minute and with nothing to install, what the picture is, how to read it, and when it cannot.

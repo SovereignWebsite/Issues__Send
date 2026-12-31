@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/README.md](work/cg-1.send.design/README.md) · [work/cg-1.send.design/first-view/README.md](work/cg-1.send.design/first-view/README.md) · [work/cg-1.send.design/three-steps/README.md](work/cg-1.send.design/three-steps/README.md) · [work/cl-2/README.md](work/cl-2/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Not used (31 Dec 2026):** the three step pictures of PR [529](https://github.com/SovereignWebsite/Issues__Send/pull/529) were one of two versions for Dinis to choose from; the home page has been redone since, so they stay out. [The audit](https://github.com/SovereignWebsite/Site__Agent__Programme-Manager/blob/dev/site/factory/dinis-cruz/cl-1/send-pm/lost-work-2026-12-31.md).
+
 Part of [send-496](../send-496/).
 
 ```

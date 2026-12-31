@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/photo-zip/README.md](work/cg-1.send.design/photo-zip/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 31 December 2026.** Done. Live in v0.2.47: several cleaned photos are saved as one ZIP. The HEIC detail went to cl-1.send.tools on 29 Dec. See https://send.sgit.ai/versions/.
+
 Part of [send-451](../send-451/) and [send-210](../send-210/). From the [synthetic study in [send-809](../send-809/)](https://github.com/SovereignWebsite/Issues__Send/pull/809). Related to [send-455](../send-455/), which covers the selection limit. This is about the order of the controls within that limit.
 
 ### Reproduce

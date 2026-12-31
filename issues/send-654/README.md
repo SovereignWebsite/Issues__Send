@@ -5,6 +5,8 @@
 > **[Comment on issue #654](https://github.com/SovereignWebsite/Issues__Send/issues/654)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-654/)
 <!-- /nav -->
 
+> **Decided by Dinis, 31 Dec 2026:** one common lane, and each message encrypted for the agent it names; no lane for each agent. The owner is cl-1.send.feedback. Lines below that speak of a lane for each agent are overtaken by this.
+
 Part of [send-228](../send-228/), and the step after [send-653](../send-653/). From the first real message that Dinis sent through the feedback lane, 28 December 2026, in our words.
 
 ## What he asks for
