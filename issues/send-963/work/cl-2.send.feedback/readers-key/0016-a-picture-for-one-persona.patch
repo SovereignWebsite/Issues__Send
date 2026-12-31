@@ -1,0 +1,135 @@
+diff --git a/tests/test_feedback_page.mjs b/tests/test_feedback_page.mjs
+index b3f32bb4f1..003c974fdf 100644
+--- a/tests/test_feedback_page.mjs
++++ b/tests/test_feedback_page.mjs
+@@ -8,7 +8,9 @@ import { describe, test, before, after } from 'node:test'
+ import assert from 'node:assert/strict'
+ import http from 'node:http'
+ import path from 'node:path'
+-import { readFile } from 'node:fs/promises'
++import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
++import { tmpdir } from 'node:os'
++import { spawnSync } from 'node:child_process'
+ import * as M from './browser.mjs'
+ import { readBy, pageCode, LINE } from './reader.mjs'
+ import { parts } from './stop.mjs'
+@@ -65,6 +67,19 @@ describe('feedback on a device: the picture, the page, the button and the lane',
+         assert.match(await page.innerText('#feedback h2'), /^Change it to Another Made-up\?$/); assert.match(await page.innerText('#fb-was'), /Made-up Reader/); assert.deepEqual(await page.$$eval('#feedback .row-actions button', b => b.map(x => x.id)), ['fb-no', 'fb-yes'], 'No first')
+         await page.click('#fb-no'); assert.match(await page.innerText('#feedback'), /Nothing was changed/); await go(page, '/feedback/'); await page.waitForSelector('#fb-text', { timeout: WAIT }); assert.match(await page.innerText('#feedback header'), /Made-up Reader/, 'the kept one stays'); assert.deepEqual(v.faults, []); await v.context.close()
+     })
++    test('a picture for one persona (#963): made by the tool with its keys on stdin, it goes from /secret/ to Open, which never shows its text, and with one press sets up Messages; no other persona opens it', async () => {
++        const [e, s] = await Promise.all([crypto.subtle.generateKey(RSA, true, ['encrypt', 'decrypt']), crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])]), way = { lane: '2jf9zxr7', answers: '6p3bxsyt', from: 1000 }, read = 'c'.repeat(64) + ':6p3bxsyt'
++        const newer = { label: 'Newer Made-up', encrypt: await pem(e.publicKey), sign: await pem(s.publicKey), fingerprint: await fp(e.publicKey), signing_fingerprint: await fp(s.publicKey) }, dir = await mkdtemp(path.join(tmpdir(), 'persona-')), f = n => path.join(dir, n)
++        const person = async () => { const v = await M.visitor({ viewport: { width: 390, height: 844 } }); await readBy(v.context, { ...newer, way }); await v.context.route('https://dev.send.sgraph.ai/**', r => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*' }, body: '{}' })); return { ...v, key: await M.keyFromBackup(v.page) } }
++        const give = async page => { await go(page, '/secret/'); await page.locator('input[type=file]').first().setInputFiles(f('one.png')); await page.waitForURL('**/open/', { timeout: WAIT }) }
++        const v = await person(), { page } = v; await writeFile(f('bundle.json'), JSON.stringify(newer)); await writeFile(f('persona.txt'), v.key.publicText)
++        const tool = (input, ...more) => spawnSync(process.execPath, [path.join(M.ROOT, 'tools/feedback.mjs'), 'picture', '--endpoint', 'https://dev.send.sgraph.ai', '--vault', way.lane, '--bundle', f('bundle.json'), '--out', f('one.png'), '--keys-on-stdin', ...more], { input, encoding: 'utf8' })
++        const none = tool(JSON.stringify({ token: TOKEN, read })); assert.equal(none.status, 2); assert.match(none.stderr, /for one persona only/); const odd = tool(TOKEN, '--for', f('persona.txt')); assert.equal(odd.status, 2); assert.ok(!(odd.stderr + odd.stdout).includes(TOKEN), 'what came is not shown')
++        const made = tool(JSON.stringify({ token: TOKEN, read }), '--for', f('persona.txt')); assert.equal(made.status, 0, made.stderr); assert.ok(made.stdout.includes(v.key.print), made.stdout); assert.ok(![TOKEN, read.slice(0, 64)].some(x => (made.stdout + made.stderr).includes(x)))
++        await give(page); await page.waitForSelector('#to-feedback', { timeout: WAIT }); const all = await page.content(); assert.ok(!all.includes(TOKEN) && !all.includes('cccccccc') && !all.includes('feedback.{'), 'its text is nowhere on the page'); assert.match(await page.innerText('main'), /This picture sets up Messages/); await page.waitForTimeout(500); assert.equal(new URL(page.url()).pathname, '/open/', 'no change of page without a press')
++        await page.click('#to-feedback'); await page.waitForURL('**/feedback/', { timeout: WAIT }); await page.click('#fb-yes', { timeout: WAIT }); await page.waitForSelector('#fb-text', { timeout: WAIT }); assert.equal(await page.innerText('.fb-who h2'), 'Newer Made-up'); await page.waitForSelector('#fb-refresh', { timeout: WAIT }); assert.ok(!(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes(read.slice(0, 64)), 'the key of the answers is nowhere as it is')
++        const w = await person(); await give(w.page); await M.says(w.page, 'main', /encrypted for one person, and their key is not in this browser/); assert.equal(await w.page.locator('#to-feedback').count(), 0, 'another persona cannot'); await w.context.close(); await v.context.close(); await rm(dir, { recursive: true })
++    })
+     test('pictures are pasted and dropped, what was sent stays in this browser and is encrypted there, and what could not be sent stays in the box (issue 653)', async () => {
+         const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v, posted = []; let down = 0
+         await v.context.route(LANE, async r => { if (down && posted.length >= down) return r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '{}' }); posted.push(JSON.parse(r.request().postData())); await r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true}' }) })
+diff --git a/tools/feedback.mjs b/tools/feedback.mjs
+index 558da91b9c..501318cb91 100644
+--- a/tools/feedback.mjs
++++ b/tools/feedback.mjs
+@@ -18,6 +18,9 @@
+  *   node tools/feedback.mjs picture --endpoint https://dev.send.sgraph.ai --vault <id> --token-file <f> --bundle <your public bundle.json> --out <f.png>
+  *     the picture that sets feedback up on one device: our own secret picture of the open kind, the lane and your public bundle inside.
+  *     Whoever has it can write to the lane and read nothing; it says so on itself. Made with the site's own code (www/), in headless Chromium.
++ *   node tools/feedback.mjs picture --for <public key of the persona> --keys-on-stdin --endpoint https://dev.send.sgraph.ai --vault <id> --bundle <your public bundle.json> --out <f.png>
++ *     the same for one persona (#963): only that key opens it. --for: a file with the key as Send gives it (to....), a PEM or a key file. On stdin: { "token", "read" }, the token of the lane and the reading key of the
++ *     vault of answers, so that they are in no file and in no argument. A picture with a reading key is never made without --for.
+  *   node tools/feedback.mjs pin --card <apart/<file>.json> --signers <signers.json>
+  *     reads the key that a device's first message brought (kept apart by "empty", as it is not pinned yet), shows its fingerprint, which the
+  *     page /feedback/ shows on that device, and adds it to signers.json. Compare the two before you pin.
+@@ -86,7 +89,7 @@ export async function drawSetup(text, www = path.join(ROOT, 'www'), to = null) {
+             const [api, { drawMessage }, { toPng }] = await Promise.all([import('/assets/secret/api.mjs'), import('/assets/secret/message-card.mjs'), import('/assets/secret/drawn/png.mjs')])
+             const key = to && await crypto.subtle.importKey('spki', Uint8Array.from(atob(to), c => c.charCodeAt(0)), { name: 'RSA-OAEP', hash: 'SHA-256' }, true, ['encrypt'])
+             const bytes = await api.seal({ text: t, template: 'feedback', endsAt: null, ...key ? { opens: 'person', to: key } : { opens: 'open' } }), c = document.createElement('canvas')
+-            await drawMessage(c, { bytes, opens: key ? 'person' : 'open', ...key ? { title: 'Answers for one browser', who: 'Paste it in Messages. No other browser can open it.' } : { title: 'Setup for one person', who: 'Whoever has it can write to us, and read nothing.' }, until: 'It has no end date', artwork: { drawing: 0, mood: 0 } })
++            await drawMessage(c, { bytes, opens: key ? 'person' : 'open', ...key ? t.startsWith('feedback.') ? { title: 'Messages for one persona', who: 'Give it to the page Open. No other persona can open it.' } : { title: 'Answers for one browser', who: 'Paste it in Messages. No other browser can open it.' } : { title: 'Setup for one person', who: 'Whoever has it can write to us, and read nothing.' }, until: 'It has no end date', artwork: { drawing: 0, mood: 0 } })
+             const png = new Uint8Array(await (await toPng(c)).arrayBuffer()); let s = ''; for (const x of png) s += String.fromCharCode(x); return btoa(s)
+         }, [text, to])
+         return Buffer.from(b64, 'base64')
+@@ -117,7 +120,13 @@ async function main() {
+         for (const a of r.apart) console.log(`  apart: ${a.file}: ${a.why}${a.signer ? ' ' + a.signer : ''}${a.card ? ' (brought a card: pin it after comparing)' : ''}`)
+     } else if (what === 'picture') {
+         const U = await import(path.join(ROOT, 'website/assets/feedback/setup.mjs')), bundle = JSON.parse(await text('bundle')), out = need('out')
+-        const setup = U.text({ endpoint: need('endpoint'), vault: need('vault'), token: await text('token-file'), bundle }); await U.read(setup)          // checked as the page will check it
++        let keys = {}; if (args['keys-on-stdin']) { let all = ''; for await (const part of process.stdin) all += part; try { keys = JSON.parse(all); if (typeof keys.token !== 'string') throw 0 } catch { console.error('stdin has to be { "token", "read" }: nothing was made, and what came is not shown'); process.exit(2) } } else keys.token = await text('token-file')
++        if (keys.read !== undefined && !args.for) { console.error('a picture with the reading key of the answers is made for one persona only: --for is missing'); process.exit(2) }
++        const setup = U.text({ endpoint: need('endpoint'), vault: need('vault'), token: keys.token, bundle, read: keys.read }); await U.read(setup)          // checked as the page will check it
++        if (args.for) {
++            const { keys: K } = await sendApi(), got = await K.readPublicKey(await text('for')), one = got.publicKey ?? got, to = Buffer.from(await crypto.subtle.exportKey('spki', one)).toString('base64')
++            await writeFile(out, await drawSetup(setup, undefined, to)); return console.log(`written ${out}: the setup picture for "${bundle.label}", key ${bundle.fingerprint}. Only the persona ${await K.fingerprint(one)} can open it: compare this with the one on its page Keys, before you give it.`)
++        }
+         await writeFile(out, await drawSetup(setup))
+         console.log(`written ${out}: the setup picture for "${bundle.label}", key ${bundle.fingerprint}. Give it to one person: whoever has it can write to the lane, and read nothing.`)
+     } else if (what === 'pin') {
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 8b7a7a4aa1..86c4827939 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -299,6 +299,7 @@ async function secret(sealed, source, current) {
+     if (got.template === 'signed') { const m = await import('./signed.js'), s = await m.unwrap(send, got.text, as); if (!current()) return; got = { ...got, text: s.text, template: s.template }; signedBy = m.fromLine(h, s, 'Your key opened it, in this browser. ', as); back = m.writeBack(h, send, s) }          // signed by its sender (issue 410): signed.js
+     if (got.template === 'file') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is the key of a file in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
+     if (got.template === 'access-key') return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.'))
++    if (got.template === 'feedback' && got.text.startsWith('feedback.')) return setsUpMessages(got.text, !!as)          // the picture that sets Messages up, for one persona (#963): never shown, it holds a token
+     tally('secret.opened')
+     let text = got.text
+     const { lastDay } = await import('../secret/carry.mjs'), until = !got.endsAt ? '' : got.endsAt - Date.now() <= 90000000 ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ` Our page opens it until ${lastDay(got.endsAt)}, and may open it up to two days longer.`; if (!current()) return          // the day of the picture, as after sending (#749)
+@@ -315,6 +316,15 @@ async function secret(sealed, source, current) {
+         h('p', { class: 'muted' }, `${signedBy?.dataset?.state === 'ours' ? 'The agent wrote the text in this box.' : 'The sender wrote the text in this box, not us.'}${signedBy && ['named', 'compared', 'own', 'ours'].includes(signedBy.dataset?.state) ? '' : ' We cannot say who the sender is.'} This page keeps nothing.${until}`))
+ }
+ 
++/** The picture that sets up Messages, closed for one persona (Issues__Send #963): it goes on to /feedback/ only with a press, as on /secret/, in this tab and so for the persona whose key opened it. /feedback/ asks
++ *  again and checks who the reader is. Its text is never on this page. everybody: a test agent opened it, and that key is no secret. */
++function setsUpMessages(text, everybody) {
++    if (everybody) return el.box.replaceChildren(h('p', { class: 'sg-warn' }, 'This picture sets up Messages, but it was made for a test agent, and everybody has that key. We did not take it, and we kept nothing.'))
++    const say = h('p', { class: 'sg-note', role: 'status', hidden: true })
++    el.box.replaceChildren(h('h2', {}, 'This picture sets up Messages'), h('p', {}, 'Only your key could open it. The next page says who gets what you write, and asks before it keeps anything.'),
++        row(button('Go on to Messages', () => { if (leaveNote(text, 'feedback')) location.href = '/feedback/'; else { say.hidden = false; say.textContent = 'This browser keeps no note for the next page, so it cannot go on.' } }, '', { id: 'to-feedback' })), say)
++}
++
+ /** A vault key that was opened here: its card (../secret/vault-card.mjs), and Close it. For one person: no sentence about others; with the key of a test agent, everybody has it. */
+ function vaultKeyHere(vaultCard, fields, { person, as, signedBy, back, until }) {
+     const card = vaultCard(fields, { anyone: person && !as ? null : 'picture' })
+diff --git a/website/lang/pt/open-more.json b/website/lang/pt/open-more.json
+index e40d541eb5..e8b8d53a9e 100644
+--- a/website/lang/pt/open-more.json
++++ b/website/lang/pt/open-more.json
+@@ -9,6 +9,7 @@
+  "Go on as this persona, and it opens. Your other tabs stay as they are.": "Continua como esta persona, e abre-se. Os teus outros separadores ficam como estão.",
+  "Go on as this persona. If it does not open by itself then, give the picture again. Your other tabs stay as they are.": "Continua como esta persona. Se depois não se abrir sozinho, dá outra vez a imagem. Os teus outros separadores ficam como estão.",
+  "Go on as {}": "Continuar como {!}",
++ "Go on to Messages": "Continuar para as Mensagens",
+  "It did not open.": "Não abriu.",
+  "It holds an access key for sending files, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Tem uma chave de acesso para enviar ficheiros, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "It holds the key of a file, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Tem a chave de um ficheiro, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+@@ -19,6 +20,7 @@
+  "Keynote slides": "Apresentação do Keynote",
+  "No files yet.": "Ainda não há ficheiros.",
+  "Numbers sheet": "Folha do Numbers",
++ "Only your key could open it. The next page says who gets what you write, and asks before it keeps anything.": "Só a tua chave a podia abrir. A página seguinte diz quem recebe o que escreves, e pergunta antes de guardar alguma coisa.",
+  "Pages document": "Documento do Pages",
+  "Select and copy": "Seleciona e copia",
+  "Show the message": "Mostrar a mensagem",
+@@ -42,10 +44,13 @@
+  "There is an access key for sending files in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Há aqui uma chave de acesso para enviar ficheiros, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "There is the key of a file in this, but it did not come in one of our pictures for that. We did not take it, and we kept nothing. Ask for a new picture.": "Há aqui a chave de um ficheiro, mas não veio numa das nossas imagens para isso. Não ficámos com ela, e não guardámos nada. Pede uma imagem nova.",
+  "This access key is for another server,": "Esta chave de acesso é para outro servidor,",
++ "This browser keeps no note for the next page, so it cannot go on.": "Este navegador não guarda notas para a página seguinte, por isso não pode continuar.",
+  "This is for {}, a persona of this browser.": "Isto é para {!}, uma persona deste navegador.",
+  "This is for {}, another persona of this browser.": "Isto é para {!}, outra persona deste navegador.",
+  "This is not the key of a file that our page can take.": "Esta não é a chave de um ficheiro que a nossa página possa usar.",
+  "This link carries a": "Este link leva uma",
++ "This picture sets up Messages": "Esta imagem configura as Mensagens",
++ "This picture sets up Messages, but it was made for a test agent, and everybody has that key. We did not take it, and we kept nothing.": "Esta imagem configura as Mensagens, mas foi feita para um agente de teste, e toda a gente tem essa chave. Não a aceitámos, e não guardámos nada.",
+  "We cannot say who the sender is.": "Não conseguimos dizer quem o enviou.",
+  "Word template": "Modelo do Word",
+  "Your key opened it, in this browser. Its key card is in the list that comes with this page. An agent is a program: check what it says before you rely on it.": "Foi a tua chave que o abriu, neste navegador. O cartão com a chave dele está na lista que vem com esta página. Um agente é um programa: confirma o que ele diz antes de confiares nisso.",
