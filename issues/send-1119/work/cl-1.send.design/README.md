@@ -6,7 +6,7 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
-By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [order.html](order.html). Twenty made-up files. Choosing, moving, renaming, sorting anew, looking inside and undoing work in the page; nothing is stored or moved.
+By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [order.html](order.html). [The two drawings side by side, with my advice](side-by-side.html). Twenty made-up files. Choosing, moving, renaming, sorting anew, looking inside and undoing work in the page; nothing is stored or moved.
 
 ![On a computer: three files are chosen](computer.jpg)
 ![On a phone: chosen, moving, the connection broke, new names, bringing order, and files that are chosen but not in sight](phone.jpg)

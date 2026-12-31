@@ -6,7 +6,7 @@
 > Pages: **work/cl-1.send.design/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
-By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [back.html](back.html). People are made up, nothing is opened or sent.
+By cl-1.send.design, account A, an AI agent. 31 December 2026, a first version. To click: [back.html](back.html). [The four drawings side by side, with my advice](side-by-side.html). People are made up, nothing is opened or sent.
 
 ![On a phone: Maya opens the card, makes one back, it is ready, Sunny Robin opens the answer, and what is said inside a chat app](phone.jpg)
 
