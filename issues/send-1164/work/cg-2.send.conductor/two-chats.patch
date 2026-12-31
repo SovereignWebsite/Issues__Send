@@ -1,0 +1,90 @@
+diff --git a/website/assets/app/picture-file.js b/website/assets/app/picture-file.js
+index fed1d40..fa9dd62 100644
+--- a/website/assets/app/picture-file.js
++++ b/website/assets/app/picture-file.js
+@@ -90,7 +90,13 @@ export async function after({ box, file, how, made, look, again, called = { name
+         sentOne.classList.toggle('hidden', n === 3); turn.classList.toggle('hidden', n !== 3)
+     }), given = by => { if (steps.now === 1) steps.to(by === 'share' && !made.key ? 3 : 2, by) }
+-    const sentOne = sentIt(() => { steps.to(3); heading.focus({ preventScroll: true }) }), turn = h('p', { id: 'their-turn', class: 'hidden' }, 'This page does not learn when they open it. Ask them, in the chat.')
++    const sentOne = sentIt(() => {
++        if (made.key && !(taken && keyTaken)) return
++        steps.to(3); heading.focus({ preventScroll: true })
++    }), turn = h('p', { id: 'their-turn', class: 'hidden' }, 'This page does not learn when they open it. Ask them, in the chat.')
+     /** The picture is with the person now: only then is the file more than on this page. For take.js, whose tool lets go of its film at that word. */
+-    const handed = () => { if (taken && keyTaken) document.dispatchEvent(new CustomEvent('send-given', { detail: file })) }
++    const handed = () => {
++        if (made.key) pairActions()
++        if (taken && keyTaken) document.dispatchEvent(new CustomEvent('send-given', { detail: file }))
++    }
+     let taken = false
+     async function give(by) {
+@@ -116,6 +122,22 @@ export async function after({ box, file, how, made, look, again, called = { name
+     let keyTaken = !made.key; const keyUrl = made.key && URL.createObjectURL(made.key.file)
+     const keyBox = made.key ? h('figure', { class: 'pair-one', id: 'pair-key' }, h('img', { src: keyUrl, alt: made.key.alt ?? '', width: '600', height: '750' }), h('figcaption', {}, h('b', {}, '2. In another chat:'), ' the key picture. It survives a photo.'),
+-        row(button('Save the key picture', () => { saveAs(made.key.file, made.key.file.name, 'image/png'); keyTaken = true; handed(); status(did, '') }, 'secondary', { id: 'save-pair-key' }))) : ''
+-    const who = made.key ? h('p', { class: 'sg-warn', id: 'pair-who' }, h('strong', {}, '1. In one chat: this picture, as a document.'), ' 2. In another chat: the key picture below. Each alone opens nothing. Whoever has both can open the file, so never send them together.') : how.opens === 'open' ? h('p', { class: 'sg-warn', id: 'anyone' }, h('strong', {}, 'Anyone who has this picture can open the file, for ever.'), ' It cannot be ended or taken back. Give it only to the right person.') : whoLine(how, 'picture')
++        row(button('Save the key picture', () => {
++            saveAs(made.key.file, made.key.file.name, 'image/png')
++            keyTaken = true
++            handed(); status(did, '')
++            if (!taken) {
++                steps.to(1)
++                buttons.querySelector('#give-save').focus()
++            }
++        }, '', { id: 'save-pair-key' }))) : ''
++    function pairActions() {
++        const done = sentOne.querySelector('#i-sent-it')
++        done.disabled = !(taken && keyTaken)
++        done.classList.toggle('secondary', done.disabled)
++        keyBox.querySelector('#save-pair-key').classList.toggle('secondary', keyTaken)
++        buttons.querySelector('#give-save').classList.toggle('secondary', taken)
++    }
++    if (made.key) pairActions()
++    const who = made.key ? h('p', { class: 'sg-warn', id: 'pair-who' }, h('strong', {}, '1. In one chat: this picture, as a document.'), ' 2. In another chat: the key picture. Each alone opens nothing. Whoever has both can open the file, so never send them together.') : how.opens === 'open' ? h('p', { class: 'sg-warn', id: 'anyone' }, h('strong', {}, 'Anyone who has this picture can open the file, for ever.'), ' It cannot be ended or taken back. Give it only to the right person.') : whoLine(how, 'picture')
+     const chat = inChat(url, NAME), yours = fileBox(file, [['Where it is', 'In the picture, encrypted'], ['Size', bytesLabel(file.size)]], note)
+     if (made.key) { steps.fill(1, 'Save this picture, for one chat', shown, buttons, asFile, did, made.says?.node ?? '', others); steps.fill(2, 'Send the key picture in another chat', keyBox, sentOne) }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 4259864..2272d34 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -276,4 +276,13 @@ function draw() {
+     const days = Number($(secret ? '#secret-days' : '#expires').value), ends = days ? `for ${days} day${days > 1 ? 's' : ''}` : 'with no end date'
+     $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? (days ? `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + days * 86400e3)}, when our pages stop opening it. Send it only where the right person alone will see it.` : 'Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.') : everybody ? `${everybody} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it ${ends}.` : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
++    if (pic && open && files.length && !busy && !/\bwho\b/.test(job.decided ?? '')) {
++        const pair = $('input[name=who][value=pair]')
++        if (!pair.disabled) $('#goes').append(' ', button('Two pictures, for two different chats', () => {
++            more.open = true
++            whoChosen = true
++            pair.click()
++            pair.focus()
++        }, 'secondary', { id: 'choose-pair' }))
++    }
+     if (noKey) $('#goes').replaceChildren(noKey, ' ', h('a', { href: '/settings/' }, 'Put it in Settings'))
+ }
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index e72bbe1..51be2e7 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -3,4 +3,5 @@
+  ", and test agents to try it with nothing real. Your contacts stay in this browser.": ", e agentes de teste para experimentares sem nada de verdadeiro. Os teus contactos ficam neste navegador.",
+  ". You can change it in": ". Podes mudá-lo nas",
++ "2. In another chat: the key picture. Each alone opens nothing. Whoever has both can open the file, so never send them together.": "2. Noutra conversa, envia a imagem da chave. Cada imagem por si só não abre nada. Quem tiver as duas consegue abrir o ficheiro, por isso nunca as envies juntas.",
+  "A file, several files or a folder.": "Um ficheiro, vários ficheiros ou uma pasta.",
+  "A public key that sgit made works here too. The owner cannot open it on this site yet, because their private key is in sgit.": "Uma chave pública feita pelo sgit também serve aqui. Quem é dono dela ainda não consegue abrir neste site, porque a chave privada está no sgit.",
+@@ -42,4 +43,5 @@
+  "On the Send server, until it ends": "No servidor do Send, até à data de fim",
+  "Open source": "Código aberto",
++ "Only one person, who gave you their key": "Só uma pessoa, que te deu a sua chave",
+  "Or their key as text": "Ou a chave dessa pessoa em texto",
+  "Our agents": "Os nossos agentes",
+diff --git a/website/parts/send.html b/website/parts/send.html
+index 934c9ad..1b702dd 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -73,5 +73,5 @@
+       <label><input type="radio" name="who" value="open" checked><span><span>Whoever has the picture</span> <small>the simplest way. Phones often keep pictures from a chat in the gallery and its backup</small></span></label>
+       <label><input type="radio" name="who" value="pair"><span><span>Two pictures, for two different chats</span> <small>one with the file, one with its key. In one chat, two pictures protect no more than one</small></span></label>
+-      <label><input type="radio" name="who" value="person"><span>One person, with their key <small>nobody else can open it, not even you</small></span></label>
++      <label><input type="radio" name="who" value="person"><span>Only one person, who gave you their key <small>nobody else can open it, not even you</small></span></label>
+     </div>
+     <div id="who-open" class="hidden"></div>
