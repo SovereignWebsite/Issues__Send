@@ -1,0 +1,102 @@
+From efdd4116ee003328b10d5df9e672e1245177777a Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 18:30:46 +0000
+Subject: [PATCH] The line of what things cost: under the bar on every page, on
+ a phone (Issues__Send #1174)
+
+On top of cg-2's patch of Issues__Send 1188. 'body > main' is not there on 122 of the 207 pages with the bar, and on those the line stood below the foot.
+It stays when a file is chosen, for it lies over nothing. It is as high as before. Whoever has scrolled sees nothing move, also in Safari.
+
+Agent: cl-2.send.billing@dinis
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwDx2S2c3wcYZaHt1Km
+---
+ tests/test_usage.mjs           | 20 ++++++++++++++++++++
+ website/assets/first-line.css  | 11 ++++-------
+ website/assets/usage/first.mjs | 10 ++++------
+ 3 files changed, 28 insertions(+), 13 deletions(-)
+
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index 52c46cbba..a17d2c5c6 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -61,6 +61,26 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+             await line.getByRole('button').click(); await line.waitFor({ state: 'detached' }); if (at.endsWith('learn/')) await page.locator('#first-line').waitFor({ timeout: WAIT }); assert.equal((await all(page))[ON], 'yes'); const n = (await lines(page)).filter(x => x.u === 'page').length; assert.equal(n, 1); await go(page, '/learn/'); await wait(page, 2); await page.waitForTimeout(300); assert.equal(await line.count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
+         }
+     })
++    test('on a phone the line has a place of its own under the bar, and lies over nothing, at the top and further down; on a wide window it stays at the lower edge (#1174)', async () => {
++        const under = p => p.evaluate(() => { const l = document.querySelector('#used-first').getBoundingClientRect(); return [...document.querySelectorAll('main, main :is(a, button, label, input, select, textarea, summary), footer a')].filter(e => e.checkVisibility() && [...e.getClientRects()].some(r => r.width && r.bottom > l.top + 1 && r.top < l.bottom - 1)).map(e => e.id || e.innerText.slice(0, 40)) })
++        await Promise.all([[320, 568], [360, 640], [390, 664]].map(async ([width, height]) => {
++            const v = await person({ viewport: { width, height }, isMobile: true, hasTouch: true }), { page } = v
++            for (const at of ['/', '/pt/', '/send/', '/pt/send/', '/open/', '/drive/', '/pt/drive/', '/login/', '/keys/', '/settings/']) {
++                await go(page, at); await page.locator('#used-first').waitFor({ timeout: WAIT }); const name = `${at} at ${width}`; assert.deepEqual(await under(page), [], name); assert.ok(await page.evaluate(() => Math.abs(document.querySelector('#used-first').getBoundingClientRect().top - document.querySelector('.sg-header').getBoundingClientRect().bottom) < 2), name)
++                for (const y of [300, 1e6]) { await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), y); await page.waitForTimeout(50); assert.deepEqual(await under(page), [], `${name}, further down`) }
++            }
++            assert.deepEqual(v.faults, []); await v.context.close()
++        }))
++        const w = await person(); await go(w.page, '/learn/'); await w.page.locator('#used-first').waitFor({ timeout: WAIT }); assert.ok(await w.page.evaluate(() => Math.abs(document.querySelector('#used-first').getBoundingClientRect().bottom - innerHeight) < 2)); await w.context.close()
++    })
++    test('whoever has scrolled on a phone before the line comes sees nothing move (#1174)', async () => {
++        for (const holds of [true, false]) {          // false: a browser that does not hold the page by itself, as Safari
++            const v = await person({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }), { page } = v; let free; const wait = new Promise(ok => { free = ok }); await page.route('**/assets/first-line.css*', async r => { await wait; await r.continue() })
++            if (!holds) await v.context.addInitScript(() => { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] === 'overflow-anchor' ? false : s(...a); document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.overflowAnchor = 'none' }) })
++            await go(page, '/learn/'); await page.evaluate(() => scrollTo({ top: 400, behavior: 'instant' })); await page.waitForTimeout(100); const y = () => page.evaluate(() => document.querySelector('main').getBoundingClientRect().top), was = await y(); free(); await page.locator('#used-first').waitFor({ state: 'attached', timeout: WAIT }); await page.waitForTimeout(200)
++            assert.ok(Math.abs(await y() - was) < 2, `${holds}: ${was} and now ${await y()}`); assert.deepEqual(v.faults, []); await v.context.close()
++        }
++    })
+     test('a person on the page of the number: no line, for the page says it; "Stop" holds on the next pages, and nothing is asked again; a robot is left alone', async () => {
+         const v = await person(), { page } = v; await go(page, '/use/credit/'); await page.waitForSelector('.used-box li'); assert.equal(await page.locator('#used-first').count(), 0); assert.equal((await lines(page)).length, 1); assert.equal(await top(page), '£4.99'); assert.match(await page.innerText('.used-box'), /This stops your list, and not our count of steps\. That one has a switch of its own: What this site counts\./); await page.getByRole('button', { name: 'Stop writing it down' }).click(); assert.equal(await top(page), '£5.00'); assert.match(await page.innerText('.used-box'), /Switched off: pages and presses are not written down, and cost nothing\./); assert.doesNotMatch(await page.innerText('.used-box'), /false|This stops your list/)
+         const kept = await all(page); await go(page, '/learn/'); await page.waitForTimeout(500); assert.deepEqual(await all(page), kept); assert.equal(await page.locator('#used-first').count(), 0); await go(page, '/use/credit/'); await page.getByRole('button', { name: 'Write down what I do here' }).click(); await wait(page, 3); assert.equal((await all(page))[ON], 'yes'); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/website/assets/first-line.css b/website/assets/first-line.css
+index a70ccf016..3e3788a05 100644
+--- a/website/assets/first-line.css
++++ b/website/assets/first-line.css
+@@ -6,12 +6,9 @@
+ .first-line :focus-visible { outline: 3px solid var(--first-ink); outline-offset: -3px; }
+ body:has(.first-line) .fb-button { bottom: 100px; }          /* the feedback button, where it is switched on, goes above it */
+ @media (max-width: 760px) { .first-line { font-size: .9rem; padding: 9px 50px 9px 14px; text-align: start; } .first-line .link { right: 3px; top: 8px; } }
+-/* #1174. The longer cost notice has its own row above main on a phone.
+- * Keep the close button relative to this row, and the link's tap area inside it. */
+-@media screen and (max-width: 760px) {
+-    #used-first.first-line { position: relative; inset: auto; z-index: auto; min-height: 60px; overflow-wrap: anywhere; }
+-    #used-first.first-line a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; margin: 0; padding: 0; white-space: normal; }
+-}
++/* What things cost (usage/first.mjs) takes four lines on a phone, and lay over the main button of many pages. There it stands in the page, under the bar, and scrolls away with it (#1174) */
++@media (max-width: 760px) { #used-first { border-bottom: 1px solid var(--first-edge); border-top: 0; position: relative; } }
+ @media print { .first-line { display: none; } }
+ /* once something is in the box, its button has the lower edge of a small screen */
+-body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) .first-line { display: none; }
++body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) .first-line:not(#used-first) { display: none; }
++@media (min-width: 761px) { body:has(#send-form:is([data-stage="file"], [data-stage="secret"])) #used-first { display: none; } }
+diff --git a/website/assets/usage/first.mjs b/website/assets/usage/first.mjs
+index 9a86c8782..1f6f610a7 100644
+--- a/website/assets/usage/first.mjs
++++ b/website/assets/usage/first.mjs
+@@ -1,20 +1,18 @@
+ /* first.mjs: one line at the first visit, that things cost a little here and that nobody has to pay (Issues__Send #82; cl-1.security.semgrep, 31 December 2026: "on by default" with one line and the switch).
+- * It precedes the page on phones (#1174). The persona line waits for it (../app/first-persona.mjs). It goes with the cross, with the page of the number, and with a switch of the person. */
++ * On a wide window it stands where the line of the persona stands (../first-line.css), which waits for it (../app/first-persona.mjs). On a phone it has a place of its own, under the bar, and lies over nothing (#1174). It goes with the cross, with the page of the number, and with a switch of the person. */
+ import { PRICE } from './units.mjs'
+ import { ON, said, agree } from './log.mjs'
+ export const GONE = 'send-used-first'
+ const pence = t => `${t / 10}p`, make = (tag, set, ...in_) => { const e = Object.assign(document.createElement(tag), set); e.append(...in_); return e }
+ let line = null
+ function hide() { line?.remove(); line = null; dispatchEvent(new Event(GONE)) }
++/** Under the bar. Whoever has scrolled already sees nothing move: the browser holds the page, and where it cannot, we do. */
++function place() { const y = scrollY; document.querySelector('nav.site').closest('header').after(line); if (y > 0 && !CSS.supports('overflow-anchor', 'auto') && getComputedStyle(line).position !== 'fixed') scrollBy({ top: line.offsetHeight, behavior: 'instant' }) }
+ export async function tell() {
+     if (line || !document.querySelector('nav.site')) return; const pt = document.documentElement.lang.startsWith('pt'), at = `${pt ? '/pt' : ''}/use/credit/`
+     if (location.pathname === at) return agree()          // that page says all of it
+     const x = make('button', { type: 'button', className: 'link', onclick: () => { agree(); hide() } }, '\u2715'); x.setAttribute('aria-label', 'Close')
+     line = make('p', { id: 'used-first', className: 'first-line' }, make('span', {}, `This browser keeps a list of what you do here, and what it costs: ${pence(PRICE.page)} a page, ${pence(PRICE.press)} a press. Only this browser has it. You start with £5.00, and nobody has to pay.`), ' ', make('a', { href: at }, 'See the list'), ' ', x); line.setAttribute('role', 'status')
+-    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok })))
+-    if (line && said() === null) {
+-        // The stylesheet handles rotation. Never put the notice inside the sticky header.
+-        document.body.insertBefore(line, document.querySelector('body > main'))
+-    } else hide()
++    await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok }))); if (line && said() === null) place(); else hide()
+     addEventListener('storage', e => { if (e.key === ON && line) hide() })
+ }
+-- 
+2.43.0
+
