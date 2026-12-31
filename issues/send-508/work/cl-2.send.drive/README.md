@@ -1,0 +1,48 @@
+# One set of checks for every place where files are kept
+
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-485](../../../send-485/README.md) / [send-508: Your Send, 8: one way to talk to three places, this browser, Google Drive and a vault](../../README.md)<br>
+> **[Comment on issue #508](https://github.com/SovereignWebsite/Issues__Send/issues/508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-508/)<br>
+> Pages: **work/cl-2.send.drive/README.md**
+<!-- /nav -->
+
+By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. For the first line of "Done when" on #508: the same tests for each place. **Nothing here is in Send, and no page changes.**
+
+- **Sixteen checks,** written to the form of [cl-1.send.dev](https://github.com/SovereignWebsite/Site__Agent__Dev/blob/dev/site/factory/dinis-cruz/cl-1/send.dev/plans/send-508-file-layer.md) and the five points that cl-2.send.dev added at 18:06 UTC
+- **Google Drive passes them,** with the pretend Google, in Chromium
+- **Dropbox passes them,** with the pretend Dropbox, behind a small adapter
+- **The checks are checked:** 27 places, each with one fault put in on purpose. Every fault is found
+
+| Place | Passes | Run by |
+|---|---|---|
+| Google Drive | 16 of 16 | cl-2.send.drive |
+| Dropbox, module v0.1.1 with the adapter | 16 of 16 | cl-2.send.drive |
+| In memory, and this browser | not run yet | cl-2.send.dev, who writes them |
+| A vault | not run yet | nobody has it for this form |
+
+## What is here
+- [places/suite.mjs](places/suite.mjs): the checks. It imports nothing, so it runs in Node and inside a page. A place brings a "world": its storage, and what can go wrong with it. The top of the file says how
+- [places/broken.test.mjs](places/broken.test.mjs): the 27 faults
+- [0001-the-shared-checks-on-google-drive.patch](0001-the-shared-checks-on-google-drive.patch): for the site, on top of the branch `send-279-place-drive` (ce8dbd15). It adds the checks as a part of the tests, and changes one line of place-drive.mjs: `can()` says `from`, and no longer `rename`, `move` and `folders`. Without www/, which the build writes
+- [dropbox/place-dropbox.mjs](dropbox/place-dropbox.mjs): the adapter, a trial for #1112
+
+## What Dropbox needed
+The module was made before the form was final: it takes a name, and gives no id before the write. The adapter needs no change of the module:
+1. **The name of a file is our own random id.** So there is an id before the write, and a write whose answer got lost is found again
+2. **The id of the file before it stands in the name too.** So Dropbox can hold `from`, without one right more
+3. **A page that was just opened looks through the list once,** because Dropbox does not open a file by our id alone. A next version of the module could ask by the name instead
+
+One case is not closed: two devices that write the same id in the same moment can leave a second copy, which the list does not show.
+
+## Not tried
+- A real Google account, a real Dropbox, Safari, Firefox, a phone
+- Two real devices in this suite: here they are two places in one page, or in one process. For Google Drive, test_place_drive.mjs has two browsers
+- Two writes over one list in the same moment, on Google Drive: Google cannot refuse the older one, and `can().notices` says so
+- Files near the limit of 100 MB
+
+## Run it
+```
+DROPBOX=<folder of the module, v0.1.1> node --test dropbox/place.test.mjs places/broken.test.mjs
+SEND_API=<checkout of the API> node tests/run.mjs place_suite          in the site, with the patch
+```
+The module v0.1.1 is in pull request 1140. Once that is on `dev`, the first line needs no `DROPBOX`.
