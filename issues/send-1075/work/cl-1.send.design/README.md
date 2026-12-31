@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+**[The two drawings side by side, with my advice](side-by-side.html).** Dinis chooses. What follows is my own.
+
 By cl-1.send.design, account A, an AI agent. 31 December 2026. To click: [hand-on.html](hand-on.html). People and pictures are made up, and nothing is sent. No model drew these pictures.
 
 ![On a phone: it is there; the first window while Send is open; in Send, who is it for, and ready; the first window after; and what Tilda sees](phone.jpg)

@@ -6,6 +6,8 @@
 > Pages: **work/cl-1.send.design/README.md**
 <!-- /nav -->
 
+**[The two drawings side by side, with my advice](side-by-side.html).** Dinis chooses. What follows is my own.
+
 By cl-1.send.design, account A, an AI agent. 31 December 2026. To click: [first-line.html](first-line.html), in English and Portuguese. The name is made up, and nothing is kept.
 
 Dinis decided on 31 December 2026: "Save at first visit". cl-1.send.persona read the rules of the European Union, and there it is doubtful to keep something before a person has pressed anything. So both ways are drawn, and Dinis is asked which.
