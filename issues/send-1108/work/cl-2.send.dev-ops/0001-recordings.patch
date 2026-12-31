@@ -1,0 +1,137 @@
+From 199b95bef3b215e242d46d4efe3cd6213d1e80c2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 31 Dec 2026 19:24:52 +0000
+Subject: [PATCH] A recording that comes from the recorder is counted, when it
+ comes and when it is handed over (#1108)
+
+Agent: cl-2.send.dev-ops@dinis
+---
+ tests/test_take.mjs                    | 10 +++++++++-
+ website/assets/app/files-count.js      |  2 +-
+ website/assets/app/take.js             | 11 +++++++----
+ website/data/features.json             |  1 +
+ website/pages/about/privacy/index.html |  4 +++-
+ 5 files changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/tests/test_take.mjs b/tests/test_take.mjs
+index 8193d3755d..64789c20bb 100644
+--- a/tests/test_take.mjs
++++ b/tests/test_take.mjs
+@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
+ import { readFile } from 'node:fs/promises'
+ import { pretend } from './pretend-google.mjs'
+ import { parts } from './stop.mjs'
+-import { start, end, visitor, origin, look, WWW } from './browser.mjs'
++import { start, end, visitor, origin, look, WWW, countSteps } from './browser.mjs'
+ import path from 'node:path'
+ 
+ const TOOL = 'https://video-recorder.tool.sovereignweb.site', MAKER = 'https://openrouter.platform.sovereignweb.site', T = { timeout: 15000 }
+@@ -44,6 +44,14 @@ describe('take: a film that a tool gives to Send', { concurrency: 4, skip: parts
+         assert.ok((await t.page.evaluate(() => window.ready)).every(m => JSON.stringify(Object.keys(m)) === '["is","v","load"]' && /^[0-9a-f]{32}$/.test(m.load)))
+         await closes(w, '#take-back-to'); assert.deepEqual(t.v.faults, []); await t.v.context.close()
+     })
++    test('a recording is counted when it comes and when it is handed over, each once, with nothing of it; loaded again it is the same one; what another tool gives is none (#1108)', async () => {
++        const mine = async w => (await w.evaluate(() => (window.__steps ?? []).map(s => s.join(':')))).filter(s => /^record-something/.test(s)), until = (w, step) => w.waitForFunction(s => window.__steps?.some(x => x[0] === s), step, T), more = { options: { token: true } }
++        const t = await tool(more); await countSteps(t.v.context); const w = await t.open(); await inBox(w); await until(w, 'record-something.arrived'); await w.click('label:has(input[name=via][value=picture])'); await w.click('#go'); await w.waitForSelector('#result:not(.hidden)', T); await w.waitForTimeout(400); assert.deepEqual(await mine(w), ['record-something.arrived'], 'the picture is only on this page yet')
++        await Promise.all([w.waitForEvent('download'), w.click('#give-save')]); await until(w, 'record-something.hand-over'); assert.deepEqual(await mine(w), ['record-something.arrived', 'record-something.hand-over']); const all = await w.evaluate(() => JSON.stringify(window.__steps)); assert.ok(!/trip|made-up|mp4/i.test(all)); assert.deepEqual(t.v.faults, []); await t.v.context.close()
++        const o = await tool(more); await countSteps(o.v.context); const x = await o.open(); await inBox(x); await until(x, 'record-something.arrived'); await x.reload(); await inBox(x); await o.until(2); await x.waitForTimeout(1000); assert.deepEqual(await mine(x), [], 'the same recording once more')
++        await x.click('label:has(input[name=via][value=picture])'); await x.click('#go'); await x.click('#give-save'); await until(x, 'record-something.hand-over'); assert.deepEqual(await mine(x), ['record-something.hand-over']); await o.v.context.close()
++        const p = await tool({ ...more, at: MAKER, name: 'a.txt', type: 'text/plain', body: 'made up' }); await countSteps(p.v.context); const y = await p.open(); await says(y, /From: Make with OpenRouter/); await until(y, 'file.chosen'); await y.waitForTimeout(500); assert.deepEqual(await mine(y), []); await p.v.context.close()
++    })
+     test('"Do not send it": the tool hears not sent, and the window closes', async () => {
+         const t = await tool({ head: WEBM, name: '', type: 'audio/webm' }), w = await t.open(); await inBox(w); const got = await chosen(w); assert.deepEqual([got.name, got.type], ['film.webm', 'audio/webm'])
+         await closes(w, '#take-stop'); await t.until(2); assert.deepEqual((await t.heard())[1], { is: 'not-sent', why: 'stopped' }); await t.v.context.close()
+diff --git a/website/assets/app/files-count.js b/website/assets/app/files-count.js
+index a8be933adf..5efcf0a670 100644
+--- a/website/assets/app/files-count.js
++++ b/website/assets/app/files-count.js
+@@ -10,7 +10,7 @@ export const TYPES = ['image', 'video', 'audio', 'pdf', 'text', 'doc', 'sheet',
+ export const WAYS = ['direct', 'parts', 'drive', 'picture', 'several']
+ export const APART = { 'file.chosen': null, 'file.sent': null, 'file.size': SIZES, 'file.type': TYPES, 'file.way': WAYS,
+     'send-a-file.failed': null, 'send-a-file.stopped': null, 'pass-a-password.type': null, 'pass-a-password.failed': null, 'pass-a-password.stopped': null,
+-    'make-a-card.write': null, 'make-a-card.hand-over': null }          // the steps of a job, a full stop between the two: ../obs/jobs.mjs (#1108)
++    'make-a-card.write': null, 'make-a-card.hand-over': null, 'record-something.arrived': null, 'record-something.hand-over': null }          // the steps of a job, a full stop between the two: ../obs/jobs.mjs (#1108)
+ 
+ /** The step of a size that doubles: u1m under 1 MB, then 1m, 2m, 4m … 512m, and 1g from 1 GB on. Never the size itself. */
+ export function sizeStep(bytes) {
+diff --git a/website/assets/app/take.js b/website/assets/app/take.js
+index add6b571e5..c787e6fd6e 100644
+--- a/website/assets/app/take.js
++++ b/website/assets/app/take.js
+@@ -29,6 +29,9 @@ function asWhom() {
+     return h('div', { id: 'take-as' }, h('p', { class: 'row-actions' }, h('span', {}, me ? ['You send it as', ' ', name(me)] : 'You have no persona in this browser. You can send it all the same.'), change || ''), others.length ? row : '')
+ }
+ 
++/** A recording is counted (#1108): that it came here, and that it was handed over (../obs/jobs.mjs). Only from the recorder. A page that loads again, as after "Change", gets the same recording once more, and that is no second one. */
++const again = performance.getEntriesByType('navigation')[0]?.type === 'reload', count = (tool, step) => { if (tool === 'Video Recorder' && !(again && step === 'arrived')) document.dispatchEvent(new CustomEvent('send-job', { detail: ['record-something', step] })) }
++
+ let taken = null
+ async function take(e, port, tool) {
+     const given = e.data.file, tell = (is, why) => port.postMessage(why ? { is, why } : { is }), no = (why, words) => { tell('not-sent', why); place.replaceChildren(says, h('p', { class: 'row-actions' }, backTo(tool))); status(says, words, 'error') }
+@@ -37,13 +40,13 @@ async function take(e, port, tool) {
+     if (!kind) return no('stopped', 'What came is not something that this tool can give to Send. Nothing was sent.')
+     if (given.size > kind.most) return no('large', `This is ${bytesLabel(given.size)}, and Send takes up to ${bytesLabel(kind.most)} of this kind. Nothing was sent, and it is still in the tool. Save it there.`)
+     const film = new File([given], nameFor(given.name, kind), { type: kind.type }), input = $('#file'), bag = new DataTransfer()
+-    taken = film; bag.items.add(film); input.files = bag.files; const same = input.files[0]; box.classList.remove('hidden'); input.dispatchEvent(new Event('change', { bubbles: true })); tell('taken')
++    taken = film; count(tool, 'arrived'); bag.items.add(film); input.files = bag.files; const same = input.files[0]; box.classList.remove('hidden'); input.dispatchEvent(new Event('change', { bubbles: true })); tell('taken')
+     const stop = button('Do not send it', () => { tell('not-sent', 'stopped'); window.close() }, 'secondary', { id: 'take-stop' })
+     place.replaceChildren(says, asWhom()); after.replaceChildren(h('p', { class: 'row-actions' }, stop)); status(says, `From: ${tool}. It is still there too.`, 'ok')
+     const sent = ({ type, detail }) => {
+         if (!taken || ![film, same].includes(detail?.madeFrom ?? detail)) return          // another file that the person chose here is not the tool's; a picture without its hidden data is (madeFrom: send.js)
+         if (type === 'send-result' && $('input[name=where]:checked').value === 'picture') return after.replaceChildren()          // the film is in a picture that only this page has: not sent before somebody saved, copied or shared it (cl-1.send.tools, 30 Dec)
+-        taken = null; tell('sent'); place.replaceChildren(says); status(says, `From: ${tool}. It knows that this was sent, and nothing more.`, 'ok'); after.replaceChildren(h('p', { class: 'row-actions' }, backTo(tool)))
++        taken = null; tell('sent'); count(tool, 'hand-over'); place.replaceChildren(says); status(says, `From: ${tool}. It knows that this was sent, and nothing more.`, 'ok'); after.replaceChildren(h('p', { class: 'row-actions' }, backTo(tool)))
+     }
+     for (const e of ['send-result', 'send-given']) document.addEventListener(e, sent)
+ }
+@@ -52,12 +55,12 @@ const backTo = tool => button(`Back to: ${tool}`, () => window.close(), 'seconda
+ if (!opener) alone('This page takes what you made with one of our tools.')
+ else {
+     const load = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')
+-    const ask = () => { for (const at of Object.keys(TOOLS)) opener.postMessage({ is: 'ready', v: 1, load }, at) }, again = setInterval(ask, OFTEN), late = setTimeout(() => alone('Nothing has come. Go back to the tool, and send it from there once more.'), LATE)
++    const ask = () => { for (const at of Object.keys(TOOLS)) opener.postMessage({ is: 'ready', v: 1, load }, at) }, asking = setInterval(ask, OFTEN), late = setTimeout(() => alone('Nothing has come. Go back to the tool, and send it from there once more.'), LATE)
+     let got = false
+     addEventListener('message', e => {
+         const tool = Object.hasOwn(TOOLS, e.origin) && TOOLS[e.origin]
+         if (got || !tool || e.source !== opener || e.data?.is !== 'file' || e.data.v !== 1 || e.ports.length !== 1) return
+-        got = true; clearInterval(again); clearTimeout(late); take(e, e.ports[0], tool)
++        got = true; clearInterval(asking); clearTimeout(late); take(e, e.ports[0], tool)
+     })
+     ask()
+ }
+diff --git a/website/data/features.json b/website/data/features.json
+index 6d45e266c9..eb9f1b2246 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -1397,6 +1397,7 @@
+         {"feature": "An access key without a passphrase, since v0.2.80: for one person, or in two pictures that go two ways; the two programs of /use/rest-api/ do the same, and pictures from before still open", "status": "trial", "since": "v0.2.80", "counted": "no: nothing about an access key is counted", "evidence": "`/keys/access-card/`, `/use/rest-api/`, `tests/test_access.mjs`, `tests/test_rest.mjs` (Issues__Send #522)"},
+         {"feature": "Use Send, since v0.2.80: a skill as a zip, with which an agent that can run programs makes and opens our pictures; and /agents/make/, for who writes such a program, with values to test it", "status": "trial", "since": "v0.2.80", "counted": "no: a skill runs at the agent, and we do not hear of it", "evidence": "`/skills/`, `/agents/make/`, `tests/test_skills.mjs`, `tests/test_nine.mjs` (Issues__Send #824)"},
+         {"feature": "What each thing costs: this browser keeps a list of the pages, the presses and what was sent, with a price for each, and the number at the top goes down from £5.00. Nobody has to pay, nothing stops at zero, and a button on Credit stops the list. It never leaves the browser", "status": "trial", "since": "v0.2.79", "counted": "no: the list is of one person and stays in their browser", "evidence": "`website/assets/usage/`, `/use/credit/`, `/use/pricing/`, `tests/test_usage.mjs`, `tests/test_credit.mjs`; Chromium only (Issues__Send #82)"},
++        {"feature": "A recording that comes from our video recorder is counted, since v0.2.82: that it came here, and that it was handed over; once while a page is open, and nothing about the recording", "status": "trial", "since": "v0.2.82", "counted": "record-something.arrived, record-something.hand-over", "evidence": "`website/assets/app/take.js`, `website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_take.mjs` (Issues__Send #1108)"},
+         {"feature": "A card that is made on the home page is counted, since v0.2.79: that somebody began to write on it, and that it was taken along; once while a page is open, and never which card or what", "status": "trial", "since": "v0.2.79", "counted": "make-a-card.write, make-a-card.hand-over", "evidence": "`website/assets/tools/cards.mjs`, `website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_jobs.mjs` (Issues__Send #1108, #1102)"},
+         {"feature": "What was begun and not finished is counted, since v0.2.79: a password that somebody began to type, and a sending that failed or was stopped; once while a page is open, and never why or what", "status": "trial", "since": "v0.2.79", "counted": "pass-a-password.type, send-a-file.failed, send-a-file.stopped, pass-a-password.failed, pass-a-password.stopped", "evidence": "`website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_jobs.mjs` (Issues__Send #1108)"},
+         {"feature": "A file that is chosen is counted, since v0.2.77, also when it is not sent: once while a page is open, and nothing about the file", "status": "trial", "since": "v0.2.77", "counted": "file.chosen", "evidence": "`website/assets/app/files-count.js`, `/about/privacy/`, `tests/test_files_count.mjs`, `tests/test_file.mjs` (Issues__Send #1108)"},
+diff --git a/website/pages/about/privacy/index.html b/website/pages/about/privacy/index.html
+index b0ad02677f..d355204d28 100644
+--- a/website/pages/about/privacy/index.html
++++ b/website/pages/about/privacy/index.html
+@@ -35,13 +35,15 @@ description: send.sgit.ai counts page views, six steps, five counts of the files
+ <li data-step="file.sent file.size file.type file.way"><strong>A file was sent</strong>: one note for each file, at most 15 for one send. <strong>The size</strong> of what was sent, all together, as one of twelve steps that double: under 1 MB (<code>u1m</code>), from 1 MB (<code>1m</code>), 2 MB (<code>2m</code>), 4 MB (<code>4m</code>), 8 MB (<code>8m</code>), 16 MB (<code>16m</code>), 32 MB (<code>32m</code>), 64 MB (<code>64m</code>), 128 MB (<code>128m</code>), 256 MB (<code>256m</code>), 512 MB (<code>512m</code>), and 1 GB and more (<code>1g</code>). Never the size itself. <strong>The type</strong>, as one of these words: <code>image</code>, <code>video</code>, <code>audio</code>, <code>pdf</code>, <code>text</code>, <code>doc</code>, <code>sheet</code>, <code>slides</code>, <code>archive</code>, <code>code</code> or <code>other</code>. Your browser works it out from the file, and only the word leaves: never the name, nor its ending. <strong>How it went</strong>, as one of these words: <code>direct</code> (through our server at once), <code>parts</code> (through our server in parts), <code>drive</code> (into your own Google Drive), <code>picture</code> (in a picture) or <code>several</code> (several files together).</li>
+ </ul>
+ <h2 id="jobs">What was begun and not finished</h2>
+-<p>To see where sending is hard, we count seven more steps. Each goes on its own in the same way as the notes about files: with no random number of this browser, at its own moment, and once at most while a page is open.</p>
++<p>To see where sending is hard, we count nine more steps. Each goes on its own in the same way as the notes about files: with no random number of this browser, at its own moment, and once at most while a page is open.</p>
+ <ul>
+ <li data-step="pass-a-password.type"><strong>A password or a text was begun</strong> in the box for a secret. Never what was typed, or how long it was.</li>
+ <li data-step="send-a-file.failed pass-a-password.failed"><strong>A sending did not work</strong>: of a file, or of a password. Never why, and no words of the error.</li>
+ <li data-step="send-a-file.stopped pass-a-password.stopped"><strong>Somebody pressed Cancel</strong> while it was on its way: a file, or a password.</li>
+ <li data-step="make-a-card.write"><strong>Somebody began to write on a card</strong> that is made on the home page. Never what was written, or which card.</li>
+ <li data-step="make-a-card.hand-over"><strong>That card was taken along</strong>: copied, saved or shared. Never where to. The page for cards among the tools counts neither of the two.</li>
++<li data-step="record-something.arrived"><strong>A recording came here</strong> from our video recorder. Never what is in it, how long it is or what it is called.</li>
++<li data-step="record-something.hand-over"><strong>That recording was handed over</strong>, as a link or as a picture. Never to whom.</li>
+ </ul>
+ <p>We keep these and the five about files only as counts for each day, never as notes, and never next to a visitor number. A public page shows any count under 5 as "fewer than 5"; our private vault keeps the exact small counts. Until 29 December 2026 a file that was sent was one step of the notes, with its size in one of five bands; those stay as they were.</p>
+ <h2>What is not in the notes</h2>
+-- 
+2.43.0
+
