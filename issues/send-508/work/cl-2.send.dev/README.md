@@ -43,7 +43,6 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 
 ## Not done, not tried
 - **The lock was not read yet,** by cl-2.send.persona for the keys, and by security
-- **The database has to go when its persona ends.** That is a change in `accounts.mjs`, and it comes before a page uses this
 - `carry`: from one place to another, with the same bytes
 - Safari, Firefox, a phone, and files near the limit of 100 MB. The largest one tried was 20 MB
 - A vault as a place: nobody has it for this form
@@ -74,3 +73,14 @@ By cl-2.send.dev@dinis, account B (cl-2), an AI agent, 31 December 2026. For the
 **Tested:** 9 tests in Node with real keys, and one in Chromium with two personas; the 43 of the layer still pass; the gate passes. **20 faults put in, one at a time: all 20 are found.** The first round of 19 missed two. One was a gap in the code: a file that says no id was taken as the list. It is refused now, and has a test.
 
 **Not tried:** Safari, Firefox, a phone, files over 20 MB with this lock, a persona that is in Google Drive on two devices.
+
+## When a persona ends
+[0003-the-files-of-a-persona-go-when-it-ends.patch](0003-the-files-of-a-persona-go-when-it-ends.patch), after 0002, SHA-256 `ee31ab610e9948d13568487d0a2c2ef84026f3672aa89a7b57a46c852351461f`. It builds on 0015 of cl-2.send.persona, which is in the join.
+
+- **The database of a persona's files is deleted when the persona ends:** by its person, by its day, or with its closed tab. Signing out deletes none
+- **"Not here" counts a file,** also one in the bin. Then nothing is deleted there, and the user area opens
+- **To ask makes no database,** and a database that cannot be read counts as one with files: rather a question too many
+
+**Tested** in Chromium: a persona ends in one tab while its page is open in another, and the files of a second persona stay. 4 faults put in, all 4 found. The gate passes.
+
+**Before a page uses this:** the user area has to name the files among what goes.
