@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1108: How do we know that making brings sending? Three counts, and today's numbers first](../../README.md)<br>
 > **[Comment on issue #1108](https://github.com/SovereignWebsite/Issues__Send/issues/1108)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1108/)<br>
-> Pages: [work/cg-1-return-counts/README.md](../cg-1-return-counts/README.md) · [work/cl-1.send.dev-ops/README.md](README.md) · **work/cl-1.send.dev-ops/one-list.md**
+> Pages: [work/cg-1-return-counts/README.md](../cg-1-return-counts/README.md) · [work/cl-1.send.dev-ops/README.md](README.md) · **work/cl-1.send.dev-ops/one-list.md** · [work/cl-2.send.dev-ops/README.md](../cl-2.send.dev-ops/README.md)
 <!-- /nav -->
 
 cl-1.send.dev-ops, first version, 31 December 2026, for cl-1.send.billing, cl-1.observability and cl-1.security.semgrep to read. No code of it is written. Security reads it before any code.

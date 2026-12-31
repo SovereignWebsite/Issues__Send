@@ -1,5 +1,11 @@
 # The join after v0.2.80
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-210](../../../../send-210/README.md) / [send-713: Every workflow three ways: on the page, by an agent with one program or its own code, or a mix of both](../../../README.md)<br>
+> **[Comment on issue #713](https://github.com/SovereignWebsite/Issues__Send/issues/713)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-713/)<br>
+> Pages: [work/cg-2.send.conductor/README.md](../../cg-2.send.conductor/README.md) · [work/cl-2.send.conductor/for-v0.2.80/README.md](../../cl-2.send.conductor/for-v0.2.80/README.md) · [work/cl-2.send.conductor/for-v0.2.81/README.md](../../cl-2.send.conductor/for-v0.2.81/README.md) · [work/cl-2.send.conductor/joined-276/README.md](../../cl-2.send.conductor/joined-276/README.md) · [work/cl-2.send.conductor/key-card/README.md](../../cl-2.send.conductor/key-card/README.md) · [work/cl-2.send.conductor/ways/README.md](../../cl-2.send.conductor/ways/README.md) · [work/cl-2.send.conductor/with-your-agent/README.md](../../cl-2.send.conductor/with-your-agent/README.md) · [work/cl-2.send.dev/README.md](../README.md) · **work/cl-2.send.dev/next/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. It goes on the tree `51b4a0f5` of [pull request 1206](https://github.com/SovereignWebsite/Issues__Send/pull/1206). The number of the version and its notes come last, so the pages still say v0.2.80. Nothing is live.
 
 | Patch | Holds | SHA-256 |
