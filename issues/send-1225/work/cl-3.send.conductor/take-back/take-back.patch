@@ -1,0 +1,43 @@
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index e9f311fa6a..04c3d87d7a 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -325,6 +325,14 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         assert.ok(String(fc.data).includes(pc) && !String(fc.data).includes(pb), 'this browser\'s persona is in Drive now')
+         for (const v of people) await v.context.close()
+     })
++    test('take it back with no connection: the page says so in plain words, takes nothing back, and opens no window; back online, one press takes it back', async () => {
++        const file = fileOf(800), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { viewport: { width: 390, height: 844 } })
++        await ready(a, file); await signIn(a); await send(a); let windows = 0; a.context.on('page', () => windows++)
++        await a.page.click('.take-back > summary'); await a.context.setOffline(true); await a.page.click('#take-back')
++        await says(a.page, '#take-back-says', /^There is no connection now\. Nothing was taken back yet: connect again, and press once more\.$/)
++        assert.equal(windows, 0, 'no Google window'); const [f] = g.files.values(); assert.ok(!f.trashed, 'nothing was taken back'); assert.ok(await a.page.isEnabled('#take-back'), 'the button can be pressed again')
++        await a.context.setOffline(false); await a.page.click('#take-back'); await says(a.page, '#result', /does not open any more/)
++    })
+     test('take it back: the link stops, the file is in the bin, the keys page says so; and signing out ends the sign-in at Google', async () => {
+         const file = fileOf(3000), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g), b = await visitor(g)
+         await ready(a, file); await signIn(a); await send(a); const key = await a.page.innerText('#key-apart'), link = await a.page.textContent('#address-link'); assert.match(link, /#g\.[\w-]+$/); assert.match(key, /^[\w-]{43}$/)
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index a3a6872e50..9216d30565 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -110,6 +110,7 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+     function takeBack({ file, name, fileId, entry, previewId }) {
+         const back = makeButton('Take it back', null, 'secondary', { id: 'take-back' }), tells = h('p', { id: 'take-back-says', class: 'progress', role: 'status' })
+         back.addEventListener('click', async () => {
++            if (navigator.onLine === false) return status(tells, 'There is no connection now. Nothing was taken back yet: connect again, and press once more.', 'error')          // the Google window would show only an error of the browser, and this would wait for it (#1225)
+             back.disabled = true
+             try {
+                 if (!google.isSignedIn()) { status(tells, 'Sign in with Google once more, in the small window.'); await google.signIn({ onClosed: () => { back.disabled = false } }) }
+diff --git a/website/lang/pt/send-drive.json b/website/lang/pt/send-drive.json
+index b15730027b..2d75820302 100644
+--- a/website/lang/pt/send-drive.json
++++ b/website/lang/pt/send-drive.json
+@@ -43,6 +43,7 @@
+  "The encrypted file is still in your Drive, as \"{}\". Nobody else has a link to it.": "O ficheiro encriptado continua no teu Drive, com o nome \"{!}\". Mais ninguém tem um link para ele.",
+  "The file was damaged on its way to your Drive, so we did not share it. Send it again.": "O ficheiro estragou-se a caminho do teu Drive, por isso não o partilhámos. Envia-o outra vez.",
+  "There is no connection now. Connect again, and press once more.": "Agora não há ligação. Liga-te outra vez, e carrega mais uma vez.",
++ "There is no connection now. Nothing was taken back yet: connect again, and press once more.": "Agora não há ligação. Ainda nada foi retirado: liga-te outra vez, e carrega mais uma vez.",
+  "There is no connection now. Your file is still here: connect again, and press once more.": "Agora não há ligação. O teu ficheiro continua aqui: liga-te outra vez, e carrega mais uma vez.",
+  "They see a small picture of it, its name, its size and its length before they download it. The preview is encrypted like the file, and Google cannot read it.": "Quem recebe vê uma imagem pequena, o nome, o tamanho e a duração antes de descarregar. A pré-visualização está encriptada como o ficheiro, e a Google não a consegue ler.",
+  "This link leads to a file in somebody's Google Drive. Send cannot open those yet.": "Este link leva a um ficheiro no Google Drive de alguém. O Send ainda não consegue abrir esses.",
