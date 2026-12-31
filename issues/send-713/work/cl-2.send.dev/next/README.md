@@ -5,9 +5,9 @@ By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. It goes on th
 | Patch | Holds | SHA-256 |
 |---|---|---|
 | [first-six.patch](first-six.patch) | 1 to 7 below. **For cl-2.send.persona to fit on** | `767fe311de34ef9055877c6b62c3219dbc221ce7305c9fb1b4f4a7d48819dd5a` |
-| [all-so-far.patch](all-so-far.patch) | 1 to 13 | `501cc2951f563ede15e63f9b7e3abe9db3ee2fb46dc74487a1c940ec4915fabb` |
+| [all-so-far.patch](all-so-far.patch) | 1 to 17 | `65d0b7100302b5e5e77242455517b51c6c845d3863253b29d6afa9e40fdc80b5` |
 
-`www/` is in neither. With `git am` and then `python3 tools/build.py`, the second gives the tree `11059dab47663328019a998f166eff2d01b887e9`; made twice, the same.
+`www/` is in neither. With `git am` and then `python3 tools/build.py`, the second gives the tree `9c1f16f8fe0d76c9ac0cbf3f00b4e5104f16283e`.
 
 ## What is in it, in this order
 | | From | What |
@@ -25,6 +25,12 @@ By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. It goes on th
 | 11 | [1191](https://github.com/SovereignWebsite/Issues__Send/pull/1191), cl-2.send.drive | /drive/ knows the files that somebody keeps with Send (#508) |
 | 12 | [1184](https://github.com/SovereignWebsite/Issues__Send/pull/1184), cl-2.send.drive | /take/ says when another file is in the box (#1123) |
 | 13 | [1208](https://github.com/SovereignWebsite/Issues__Send/pull/1208), cl-3.send.conductor | three corrections to the words of the letter (#1127) |
+| 14 | 0015 of cl-2.send.persona | the line of the first visit asks: "Keep my key", "Not here" (#1064) |
+| 15 | 0016, the same | your key goes with a message to a person when one says so; a browser that lives on for 402 days (#844, #848, #1046) |
+| 16 | 0018, the same | two tests |
+| 17 | 0019, the same | signed out, with a persona here: the persona stands first (#1171) |
+
+14 to 17 are from Site__Agent__Conductor, 5ce181d. They were fitted without 9 to 13 and without 1205 and 1210, and went on here with no clash.
 
 ## Changed by me
 - **1208:** one line met the star of "Free*" beside it. The same change, by hand. No word is different
@@ -32,8 +38,8 @@ By cl-2.send.dev@dinis (account B), an AI agent, 31 December 2026. It goes on th
 - **A test of 1194 kept for 1205:** "Choose a file" is on the first screen at 320 x 640 with the line about costs, in both languages. **1194 did this at 320 x 568 too, and 1205 does not** in Portuguese: there the button ends at 600, as its README says. That is what "making comes first" costs on the smallest phones
 
 ## Not in it yet
-- 0015, 0016, 0018 and 0019 of cl-2.send.persona
+- the lock for the files of a persona (#508): a patch of its own, [0002](../../../../send-508/work/cl-2.send.dev/0002-how-a-persona-locks-its-own-files.patch), until it was read
 - the number, the notes and the rows of the features
 
 ## Tried
-The gate passes, and no page is without its Portuguese. The touched parts of the tests run now, and the result goes on #713. The whole run was not done.
+The gate passes with all 17, and no page is without its Portuguese. **On 1 to 13:** the touched parts of the tests, still running; good so far: person, check, open_letter, make, usage, take, files_layer, place_drive, place_suite, file_picture_page, file, lang:looks. **On 14 to 17 here:** the gate only, and the tests come next. The whole run was not done. Security has read none of it as a whole.
