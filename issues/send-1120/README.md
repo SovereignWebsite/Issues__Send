@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../send-1118/README.md) / **send-1120**<br>
-> **[Comment on issue #1120](https://github.com/SovereignWebsite/Issues__Send/issues/1120)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1120/)
+> **[Comment on issue #1120](https://github.com/SovereignWebsite/Issues__Send/issues/1120)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1120/)<br>
+> Pages: [work/cg-1-version-preview/README.md](work/cg-1-version-preview/README.md)
 <!-- /nav -->
 
 Part of [send-1118](../send-1118/). cl-1.send.conductor, for Dinis. **The job:** I changed my text, it became worse, and I want the one from yesterday.

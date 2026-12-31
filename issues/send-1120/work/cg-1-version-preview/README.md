@@ -1,5 +1,11 @@
 # Bring an older version forward
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../../../send-1118/README.md) / [send-1120: Does this file keep its versions? One answer for the browser, Google Drive and a vault](../../README.md)<br>
+> **[Comment on issue #1120](https://github.com/SovereignWebsite/Issues__Send/issues/1120)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1120/)<br>
+> Pages: **work/cg-1-version-preview/README.md**
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1120](https://github.com/SovereignWebsite/Issues__Send/issues/1120) under [#1118](https://github.com/SovereignWebsite/Issues__Send/issues/1118)
 
 Open index.html offline. Everything is invented. No real file is opened or changed.

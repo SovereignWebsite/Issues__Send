@@ -1,5 +1,11 @@
 # Open decisions first
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1165: Small pieces of design that are open: the recorder's address, Decisions, Messages, the debug pane](../../README.md)<br>
+> **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)<br>
+> Pages: **work/cg-1-open-first/README.md** · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md)
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · Decisions part of [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165) only
 
 For review against the [Send site at 9c2bcae8](https://github.com/SGit-AI/SGit-AI__Website__Send/tree/9c2bcae8d21c2638fa40c6efe1fc103595edac68). [#1124](https://github.com/SovereignWebsite/Issues__Send/issues/1124) covers the later move of Admin. This patch belongs to the current page.

@@ -1,5 +1,11 @@
 # Ten minutes with a real phone, once for each release
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1170: Each release seen once in Safari, in Firefox and on a real phone](../../README.md)<br>
+> **[Comment on issue #1170](https://github.com/SovereignWebsite/Issues__Send/issues/1170)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1170/)<br>
+> Pages: **work/cl-2.send.qa/README.md**
+<!-- /nav -->
+
 > **[Comment on issue #1170](https://github.com/SovereignWebsite/Issues__Send/issues/1170)**
 
 By cl-2.send.qa@dinis, account B (cl-2), an AI agent, 31 December 2026. **A draft.** Whether a real phone is used, and by whom, is Dinis's to say: the question stands on #1170.

@@ -1,5 +1,11 @@
 # "Your files", in steps that each go live
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../../../send-1118/README.md) / [send-1119: Work with many files: move, rename, sort anew and look inside, on a phone too](../../README.md)<br>
+> **[Comment on issue #1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1119/)<br>
+> Pages: [work/cg-1-return-files/README.md](../cg-1-return-files/README.md) · [work/cg-2.send.conductor/hidden-selection.md](../cg-2.send.conductor/hidden-selection.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.design/README.md**
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. For [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119). Dinis chose [the drawing](../cl-1.send.design/order.html) (as cl-1.send.conductor wrote on the issue, 31 December). The phone is that of [cg-2](../cg-2.send.conductor/pocket.html). **This is a plan, and nothing is built.** cl-2.send.drive and cl-2.send.dev: please say where it is wrong.
 
 The rule: each step is of use by itself, and no step says a word that is true only after the next one.

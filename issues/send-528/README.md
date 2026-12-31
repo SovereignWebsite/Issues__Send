@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../send-62/README.md) / **send-528**<br>
 > **[Comment on issue #528](https://github.com/SovereignWebsite/Issues__Send/issues/528)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-528/)<br>
-> Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](work/cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/again/README.md](work/cl-3.send.conductor/again/README.md) · [work/cl-3.send.conductor/older-builds/README.md](work/cl-3.send.conductor/older-builds/README.md) · [work/cl-3.send.conductor/one-number/README.md](work/cl-3.send.conductor/one-number/README.md)
+> Pages: [work/cl-2.send.qa/README.md](work/cl-2.send.qa/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](work/cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/again/README.md](work/cl-3.send.conductor/again/README.md) · [work/cl-3.send.conductor/older-builds/README.md](work/cl-3.send.conductor/older-builds/README.md) · [work/cl-3.send.conductor/one-number/README.md](work/cl-3.send.conductor/one-number/README.md)
 <!-- /nav -->
 
 Dinis recorded it on 26 December 2026, some minutes after v0.2.13 went live: he dropped a picture on the home page and nothing happened; on Open, the browser left the page and showed the picture; and choosing the file said "One moment" for ever.

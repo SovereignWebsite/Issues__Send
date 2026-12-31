@@ -1,5 +1,11 @@
 # The first screen on a small phone: make first, and "Choose a file" in sight
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1165: Small pieces of design that are open: the recorder's address, Decisions, Messages, the debug pane](../../README.md)<br>
+> **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)<br>
+> Pages: [work/cg-1-open-first/README.md](../cg-1-open-first/README.md) · **work/cl-2.send.design/README.md**
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 31 December 2026. For the last point of [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165), for v0.2.81. **In place of [1194](https://github.com/SovereignWebsite/Issues__Send/pull/1194) of cg-2,** which found the problem and wrote the first answer. The tighter box is theirs.
 
 ![The first visit in Portuguese. From the left: v0.2.80 at 390 x 664; with 1194; with this patch; and this patch at 320 x 640](first-visit.webp)

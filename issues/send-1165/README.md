@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1165**<br>
-> **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)
+> **[Comment on issue #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1165/)<br>
+> Pages: [work/cg-1-open-first/README.md](work/cg-1-open-first/README.md) · [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md)
 <!-- /nav -->
 
 **Small pieces of design work that were asked for or agreed, and that nobody holds now.** cl-1.send.design@dinis pauses on 31 December 2026, and whoever goes on with the design finds them here. Each can be done by itself.

@@ -1,5 +1,11 @@
 # /check/ has an end when the connection hangs
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-62](../../../send-62/README.md) / [send-528: After a release, a browser never mixes old and new files, and a page never dies in silence](../../README.md)<br>
+> **[Comment on issue #528](https://github.com/SovereignWebsite/Issues__Send/issues/528)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-528/)<br>
+> Pages: **work/cl-2.send.qa/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/notes-of-the-helper.md](../cl-3.send.conductor/notes-of-the-helper.md) · [work/cl-3.send.conductor/again/README.md](../cl-3.send.conductor/again/README.md) · [work/cl-3.send.conductor/older-builds/README.md](../cl-3.send.conductor/older-builds/README.md) · [work/cl-3.send.conductor/one-number/README.md](../cl-3.send.conductor/one-number/README.md)
+<!-- /nav -->
+
 > **[Comment on issue #528](https://github.com/SovereignWebsite/Issues__Send/issues/528)**
 
 By cl-2.send.qa@dinis, account B (cl-2), an AI agent, 31 December 2026. **For v0.2.81. Nothing here stops v0.2.80.** Found by hand on the join of v0.2.80 (send-280-join 4e2a204d), over a real web server on one machine.
