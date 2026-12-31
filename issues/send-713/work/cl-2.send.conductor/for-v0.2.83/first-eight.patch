@@ -1,0 +1,888 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 04356cdd18..a813742500 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -104,6 +104,8 @@
+   {"file": "google", "part": "google", "seconds": 92},
+   {"file": "signin", "part": "signin", "seconds": 20, "about": "the sign-in with Google, kept in this browser (Issues__Send #658)"},
+   {"file": "place_drive", "part": "all", "seconds": 30, "about": "a person's Google Drive as a place for files: lost answers, two devices, the bin, and only its own files (Issues__Send #508)"},
++  {"file": "file_lock", "part": "node", "seconds": 12, "about": "how a persona locks its own files: real keys, a stranger, another id, an older list (Issues__Send #508)"},
++  {"file": "file_lock", "part": "browser", "seconds": 20},
+   {"file": "place_suite", "part": "all", "seconds": 30, "about": "the checks that every place for files shares, on Google Drive (Issues__Send #508)"},
+   {"file": "take", "part": "all", "seconds": 40, "about": "a film, a picture, a sound or a text that a tool gives to Send, from window to window (Issues__Send #858, #1123)"},
+   {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
+diff --git a/tests/test_accounts.mjs b/tests/test_accounts.mjs
+index 976d09c8d9..5dd0cd3a8d 100644
+--- a/tests/test_accounts.mjs
++++ b/tests/test_accounts.mjs
+@@ -11,7 +11,7 @@ const A = await import(path.join(import.meta.dirname, '../website/assets/app/acc
+ class Store { constructor(o = {}) { this.m = new Map(Object.entries(o)) } get length() { return this.m.size } key(i) { return [...this.m.keys()][i] ?? null } getItem(k) { return this.m.has(k) ? this.m.get(k) : null } setItem(k, v) { this.m.set(k, String(v)) } removeItem(k) { this.m.delete(k) } }
+ const idb = () => ({ deleted: [], deleteDatabase(n) { this.deleted.push(n) } })
+ /** The two databases of a persona: its keys, and the key of its sign-in with Google (#658). */
+-const both = id => ['send.sgit.ai.keys.' + id, 'send.sgit.ai.google.' + id]
++const both = id => ['send.sgit.ai.keys.' + id, 'send.sgit.ai.files.' + id, 'send.sgit.ai.google.' + id]
+ const BEFORE = { 'send.sgit.ai.keyring.v1': '{"version":1,"entries":[{"id":"old","label":"from before"}]}', 'sgit.send.ui.theme': 'night' }
+ const T0 = Date.parse('2026-12-26T13:00:00Z')
+ 
+diff --git a/tests/test_device.mjs b/tests/test_device.mjs
+index ef325ca146..1aa0f986c9 100644
+--- a/tests/test_device.mjs
++++ b/tests/test_device.mjs
+@@ -53,6 +53,12 @@ test('after it nothing is left, of all that a browser that was used has kept, an
+     await go(page, '/'); assert.equal(new URL(page.url()).pathname, '/', 'the usual home page again')
+     await go(page, '/keys/'); await page.waitForSelector('#make-key', { timeout: WAIT }); assert.match(await page.innerText('#kept'), /keeps no keys for you yet/); assert.deepEqual(v.faults.filter(f => !/status of 404/.test(f)), [])      // a new vault looks for parts that are not there yet
+ })
++test('a browser that cannot say which databases it has, as Firefox before 126: the keys and the files of each persona go too', async () => {
++    const v = await visitor(), { page } = v; await go(page, '/login/?new'); await page.waitForSelector('#start', { timeout: WAIT }); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT })
++    await page.evaluate(async () => { const [A, { browserPlace }] = await Promise.all([import('/assets/app/accounts.mjs'), import('/assets/app/place-browser.mjs')]); await browserPlace({ db: A.filesDb(A.current().id), sealed: () => true }).write(new Blob(['made up'])) }); await go(page, '/404.html')
++    const got = await page.evaluate(async () => { const all = indexedDB.databases.bind(indexedDB), was = (await all()).map(d => d.name); IDBFactory.prototype.databases = undefined; await (await import('/assets/app/device.js')).removeAll(); return { was, now: (await all()).map(d => d.name) } })
++    assert.ok(got.was.some(n => /\.files\./.test(n)) && got.was.some(n => /\.keys\./.test(n)), String(got.was)); assert.deepEqual(got.now, []); await v.context.close()
++})
+ test('on a phone: it asks, "Keep it" keeps all of it, and two presses remove it', async () => {
+     const v = await person({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' }), { page } = v; await go(page, '/keys/'); await page.tap('#remove-all'); await page.waitForSelector('#remove-no', { timeout: WAIT }); await look(page, 'device-phone')
+     await page.tap('#remove-no'); assert.equal(await page.locator('#device-ask > *').count(), 0); assert.ok((await stored(v)).local.includes('send.sgit.ai.keyring.v1')); assert.equal(await page.evaluate(() => document.activeElement.id), 'remove-all')
+diff --git a/tests/test_file_lock.mjs b/tests/test_file_lock.mjs
+new file mode 100644
+index 0000000000..29bbadc8a9
+--- /dev/null
++++ b/tests/test_file_lock.mjs
+@@ -0,0 +1,115 @@
++/* test_file_lock.mjs: how a persona locks its own files (Issues__Send #508): file-lock.mjs with real keys, alone, under files.mjs, and in a browser with the keys of a persona. Every name, key and byte is made up.
++ *   SEND_API=<checkout> node --test tests/test_file_lock.mjs */
++import { describe, test, before, after } from 'node:test'
++import assert from 'node:assert/strict'
++import path from 'node:path'
++import { readFile } from 'node:fs/promises'
++import { start, end, visitor, origin, ROOT, WAIT } from './browser.mjs'
++import { parts } from './stop.mjs'
++import { fileLock } from '../website/assets/app/file-lock.mjs'
++import { browserPlace } from '../website/assets/app/place-browser.mjs'
++import { filesOf, namesIn, LIST } from '../website/assets/app/files.mjs'
++import { makeInMemory } from '../website/assets/app/persona-keys.mjs'
++import * as kc from '../website/assets/secret/key-card.mjs'
++const run = parts('node', 'browser'), pin = JSON.parse(await readFile(path.join(ROOT, 'tools/api.json'), 'utf8')), send = await import(path.join(ROOT, 'website/static/api', pin.release, 'send/send-api.js'))
++const b64 = send.crypto.bytesToBase64url, enc = s => new TextEncoder().encode(s), dec = b => new TextDecoder().decode(b), bytesOf = async b => new Uint8Array(await b.arrayBuffer()), text = enc('The made-up tulip fund: 4071'), ID = 'a'.repeat(22)
++const code = async (f, want, words) => assert.rejects(f, e => { assert.equal(e.name, 'PlaceFault', String(e.stack)); assert.equal(e.code, want, e.words); if (words) assert.match(e.words, words); return true })
++/** A key as keystore.js keeps it. */
++const keyOf = async (name, more = {}) => { const m = await makeInMemory(send, { name }); return { fingerprint: m.fingerprint, publicText: m.publicText, privateKey: m.pair.privateKey, signingKey: m.signing.privateKey, card: b64(m.card), ...more } }
++const lockOf = (...keys) => fileLock({ send, kc, keys: async () => keys })
++/** The head of a file, and the file with another head and signed again by whoever has that key: what somebody could do who has the signing key and not the key of the file. */
++const MARK = 'send.file'.length, headOf = b => { const n = new DataView(b.buffer, b.byteOffset).getUint32(MARK + 1); return { at: MARK + 5 + n, head: JSON.parse(dec(b.subarray(MARK + 5, MARK + 5 + n))) } }
++async function again(b, change, signingKey) {
++    const { at, head } = headOf(b), body = b.subarray(at, b.length - 64 * head.signs), h = enc(JSON.stringify(change({ ...head, signs: 1 }))), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, h.length)
++    const signed = await bytesOf(new Blob([b.subarray(0, MARK + 1), size, h, body])), what = await bytesOf(new Blob(['send.sgit.ai file signed v1\n', await crypto.subtle.digest('SHA-256', signed)])); return bytesOf(new Blob([signed, await kc.signBytes(signingKey, what)]))
++}
++
++describe('the lock of a persona\'s files (508)', { skip: run.skip('node') }, () => {
++    let ana, second, bruno, lock, file
++    before(async () => { [ana, second, bruno] = await Promise.all(['Ana Made Up', 'Ana Again', 'Bruno Made Up'].map(n => keyOf(n))); lock = lockOf(ana); file = await bytesOf(await lock.seal(text, { id: ID, from: 'b'.repeat(22) })) })
++    test('what goes in comes out, and nothing of it can be read on the way; the same bytes twice have nothing in common (1, 6)', async () => {
++        const o = await lock.open(file, { id: ID }); assert.deepEqual([dec(o.bytes), o.bound], [dec(text), true]); assert.ok(lock.sealed(file)); assert.equal(await lock.why(), '')
++        assert.doesNotMatch(Buffer.from(file).toString('latin1'), /tulip|Ana/); const { head } = headOf(file); assert.deepEqual(Object.keys(head), ['id', 'from', 'iv', 'keys', 'signs'])
++        const b = await bytesOf(await lock.seal(text, { id: ID })), two = headOf(b); assert.notEqual(two.head.iv, head.iv); assert.notEqual(two.head.keys[0], head.keys[0]); const keys = await Promise.all([head, two.head].map(h => send.secret.openKey(h.keys[0], { privateKey: ana.privateKey }))); assert.notEqual(keys[0], keys[1])
++        assert.equal(send.secret.inspect(send.secret.fromText(head.keys[0])).opens, 'person', 'the seal for one person of the release, and no other (2)'); assert.equal((await lock.open(await bytesOf(await lock.seal(new Uint8Array(0), { id: ID })), { id: ID })).bytes.length, 0)
++    })
++    test('a stranger who has the public key can make a file for this persona, and it is refused before anything is opened (4)', async () => {
++        const theirs = await kc.makeSigningKey(), card = b64(await kc.makeCard({ encryptKey: (await send.keys.readPublicKey(ana.publicText)).publicKey, signing: theirs, name: 'Ana Made Up' }))          // a card for the key of Ana, with a key of the stranger that signs
++        const forged = await bytesOf(await fileLock({ send, kc, keys: async () => [{ ...bruno }, { fingerprint: ana.fingerprint, publicText: ana.publicText, card, signingKey: theirs.privateKey }] }).seal(enc('Pay this other account'), { id: ID }))
++        let opened = 0; const spy = { ...send, secret: { ...send.secret, openKey: (...a) => { opened++; return send.secret.openKey(...a) } } }; await code(() => fileLock({ send: spy, kc, keys: async () => [ana] }).open(forged, { id: ID }), 'EDAMAGED', /signature of this file does not fit[\s\S]*the file stays/); assert.equal(opened, 0)
++        assert.equal(dec((await lockOf(bruno).open(forged, { id: ID })).bytes), 'Pay this other account', 'the file itself is whole: only its signature is a stranger\'s'); await code(() => lockOf(bruno).open(file, { id: ID }), 'ENOKEY')
++    })
++    test('a place cannot give a file under another id, nor change its head, also with a good signature (3)', async () => {
++        await code(() => lock.open(file, { id: 'c'.repeat(22) }), 'EDAMAGED', /another file/); await code(() => lock.open(file), 'EDAMAGED')
++        assert.equal(dec((await lock.open(await again(file, h => h, ana.signingKey), { id: ID })).bytes), dec(text), 'signed again with nothing changed it opens, so the next ones fail for their change')
++        for (const change of [h => ({ ...h, id: 'c'.repeat(22) }), h => ({ ...h, from: 'd'.repeat(22) }), h => ({ ...h, more: 1 }), h => ({ ...h, id: '' })]) { const b = await again(file, change, ana.signingKey), { head } = headOf(b); await code(() => lock.open(b, { id: head.id || ID }), 'EDAMAGED') }
++    })
++    test('one bit changed anywhere: it never opens', async () => {
++        const { at } = headOf(file), where = [...Array(MARK + 6).keys(), at - 1, at, at + 5, file.length - 65, file.length - 64, file.length - 1, ...Array.from({ length: 40 }, (_, i) => MARK + 6 + Math.floor(i * (at - MARK - 8) / 40))]
++        for (const i of where) { const b = file.slice(); b[i] ^= 1; await assert.rejects(() => lock.open(b, { id: ID }), e => e.name === 'PlaceFault' && ['EDAMAGED', 'ECANNOT', 'ENOKEY'].includes(e.code), 'byte ' + i) }
++        for (const n of [0, 5, MARK + 5, at, file.length - 1]) await code(() => lock.open(file.slice(0, n), { id: ID }), 'EDAMAGED'); const newer = file.slice(); newer[MARK] = 2; await code(() => lock.open(newer, { id: ID }), 'ECANNOT', /newer version/); assert.ok(!lock.sealed(newer)); assert.ok(!lock.sealed(text)); assert.ok(!lock.sealed(new Uint8Array(0)))
++    })
++    test('a persona with two keys: each of them alone still opens the file; a key for one exchange is not among them, nor one from before the persona (2)', async () => {
++        const once = { ...bruno, until: Date.now() + 1e6 }, early = { ...bruno, before: true }, b = await bytesOf(await lockOf(ana, second, once).seal(text, { id: ID })); assert.equal(headOf(b).head.keys.length, 2)
++        for (const k of [ana, second]) assert.equal(dec((await lockOf(k).open(b, { id: ID })).bytes), dec(text)); assert.equal(dec((await lockOf(second, ana).open(file, { id: ID })).bytes), dec(text), 'a file from before the newest key, signed with the older one'); await code(() => lockOf(bruno).open(b, { id: ID }), 'ENOKEY'); await code(() => lockOf(second).open(file, { id: ID }), 'ENOKEY')
++        assert.equal(headOf(await bytesOf(await lockOf(ana, early).seal(text, { id: ID }))).head.keys.length, 1, 'nor one from before the persona'); await code(() => lockOf(early).seal(text, { id: ID }), 'ECANNOT'); assert.equal(dec((await lockOf({ ...ana, before: true }).open(file, { id: ID })).bytes), dec(text), 'which still opens what was locked for it')
++    })
++    test('while a key that stays has no card, or no half that signs, nothing is locked, and why() says it: its files would be lost with the other key (cl-2.send.persona)', async () => {
++        const { signingKey, card, ...bare } = second; for (const half of [bare, { ...bare, card }, { ...bare, signingKey }, { ...second, card: bruno.card }]) for (const l of [lockOf(ana, half), lockOf(half, ana)]) { assert.match(await l.why(), /has no card yet[\s\S]*Make its card on Keys/); await code(() => l.seal(text, { id: ID }), 'ECANNOT', /has no card yet/) }
++        for (const more of [{ until: Date.now() + 1e6 }, { before: true }]) { const l = lockOf(ana, { ...bare, ...more }); assert.equal(await l.why(), ''); assert.deepEqual(l.opensWith(await bytesOf(await l.seal(text, { id: ID }))), [ana.fingerprint]) }
++        const f = await bytesOf(await lockOf(ana, second).seal(text, { id: ID })); assert.equal(dec((await lockOf(second).open(f, { id: ID })).bytes), dec(text)); assert.equal(dec((await lockOf(ana, bare).open(f, { id: ID })).bytes), dec(text), 'a half key stops no reading')
++    })
++    test('with more than 16 keys every key still opens its files; only a new file is cut to 16, those from before the persona do not count, and left() says how many are left out (cl-2.send.persona)', async () => {
++        const many = await Promise.all(Array.from({ length: 17 }, (_, i) => keyOf('Made Up ' + i))), old = many.map(k => ({ ...k, before: true })); assert.equal(dec((await lockOf(...many, ana).open(file, { id: ID })).bytes), dec(text))
++        const l = lockOf(...old, ana); assert.equal(await l.why(), ''); assert.equal(await l.left(), 0); assert.deepEqual(l.opensWith(await bytesOf(await l.seal(text, { id: ID }))), [ana.fingerprint])
++        const m = lockOf(...many, ana); assert.equal(await m.left(), 2); const f = await bytesOf(await m.seal(text, { id: ID })); assert.deepEqual(m.opensWith(f), many.slice(0, 16).map(k => k.fingerprint)); assert.equal(dec((await lockOf(many[15]).open(f, { id: ID })).bytes), dec(text)); await code(() => lockOf(ana).open(f, { id: ID }), 'ENOKEY')
++    })
++    test('which keys open a file can be asked without opening it, for the question before a key is removed: a key made after the file is not among them (cl-2.send.persona)', async () => {
++        const both = lockOf(ana, second), f = await bytesOf(await both.seal(text, { id: ID })); assert.deepEqual(both.opensWith(f), [ana.fingerprint, second.fingerprint]); assert.deepEqual(both.opensWith(file), [ana.fingerprint]); await code(() => lockOf(second).open(file, { id: ID }), 'ENOKEY')
++        for (const x of [new Uint8Array(0), text, file.subarray(0, 40)]) assert.deepEqual(both.opensWith(x), [])
++    })
++    test('with no key that signs, or with the card of another key, nothing is locked, and why() says what to do; a clock that is wrong shuts nobody out', async () => {
++        const { signingKey, card, ...bare } = ana; for (const k of [bare, { ...bare, card }, { ...bare, signingKey }, { ...ana, card: bruno.card }]) { const l = lockOf(k); assert.match(await l.why(), /Make a card on Keys/); await code(() => l.seal(text, { id: ID }), 'ECANNOT', /no key that signs/) }
++        await code(() => lockOf({ ...ana, signingKey: bruno.signingKey }).seal(text, { id: ID }), 'ECANNOT', /not the one of its card/); await code(() => lockOf().seal(text, { id: ID }), 'ECANNOT')
++        const now = Date.now; try { Date.now = () => Date.parse('2020-01-01'); assert.equal(dec((await lock.open(file, { id: ID })).bytes), dec(text)) } finally { Date.now = now }
++    })
++})
++
++describe('the list and the files with that lock (508)', { skip: run.skip('node') }, () => {
++    let ana, lock; before(async () => { ana = await keyOf('Ana Made Up'); lock = lockOf(ana) })
++    const seenOf = () => { let n = 0; return { get: () => n, set: x => { n = x } } }, all = async f => { const out = { entries: [], fault: null }; for await (const x of f.list()) { out.entries.push(...x.entries ?? []); if (x.place === null) out.fault = [x.fault, x.words] } return out }
++    test('a place that gives another file of the same persona is found out, by the id in the file or by the hash in the list (3, 5)', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), names = namesIn(home, lock), far = browserPlace({ id: 'far', sealed: lock.sealed }), files = filesOf({ places: [home, far], lock, names }), one = await files.save(new Blob(['one']), { name: 'one' }, { place: 'far' }), two = await files.save(new Blob(['two']), { name: 'two' }, { place: 'far' })
++        const o = await files.open(one); assert.deepEqual([await o.blob.text(), o.name, 'sure' in o], ['one', 'one', false]); for (const e of (await all(files)).entries) assert.ok(!('sum' in e))
++        const read = far.read; far.read = () => read(two.id); await code(() => files.open(one), 'EDAMAGED', /not the file that you kept/); await names.change(l => l.clear()); await code(() => files.open(one), 'EDAMAGED', /another file/); far.read = read; assert.equal(await (await files.open(one)).blob.text(), 'one', 'a list that is lost costs no file')
++        // a place that gives no id before the write: only the list knows which file is which, and a page can say so when the line is lost
++        const bare = { ...browserPlace({ id: 'bare', sealed: lock.sealed }), newId: async () => null }, f2 = filesOf({ places: [home, bare], lock, names }), a = await f2.save(new Blob(['a']), { name: 'a' }, { place: 'bare' }), b = await f2.save(new Blob(['b']), { name: 'b' }, { place: 'bare' }), get = bare.read
++        assert.equal('sure' in await f2.open(a), false); bare.read = () => get(b.id); await code(() => f2.open(a), 'EDAMAGED', /not the file that you kept/); await names.change(l => l.clear()); assert.equal((await f2.open(a)).sure, false)
++    })
++    test('an older list that comes back is said by a browser that saw the newer one, and by nobody else; the next one counts on from there (5)', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), seen = seenOf(), names = namesIn(home, lock, seen), files = filesOf({ places: [home], lock, names }); await files.save(new Blob(['1']), { name: 'first' }, { place: 'browser' }); const old = await home.read(LIST); await files.save(new Blob(['2']), { name: 'second' }, { place: 'browser' }); assert.equal(seen.get(), 2); assert.equal((await all(files)).fault, null)
++        const read = home.read; home.read = (id, o) => id === LIST ? old : read(id, o); const r = await all(files); assert.equal(r.fault[0], 'ECHANGED'); assert.match(r.fault[1], /older than the one/); assert.deepEqual(r.entries.map(e => e.name).sort(), ['first', undefined]); assert.equal((await all(filesOf({ places: [home], lock, names: namesIn(home, lock, seenOf()) }))).fault, null, 'a new device cannot know')
++        await names.change(l => l.set('x/y', { name: 'z' })); home.read = read; assert.equal(seen.get(), 3); assert.equal((await all(files)).fault, null); await home.remove(LIST); assert.equal((await all(files)).fault[0], 'ECHANGED', 'a list that is gone too')
++    })
++    test('a file in the place of the list, also one that looks like a list, and the list in the place of a file, are refused', async () => {
++        const home = browserPlace({ sealed: lock.sealed }), names = namesIn(home, lock), files = filesOf({ places: [home], lock, names }), e = await files.save(new Blob(['x']), { name: 'x' }, { place: 'browser' }), read = home.read
++        home.read = () => read(e.id); await code(() => names.read(), 'EDAMAGED'); home.read = () => read(LIST); await code(() => files.open(e), 'EDAMAGED')
++        // what somebody else wrote and this persona kept in a place that gives no ids: it looks like a list, and is none
++        const bare = { ...browserPlace({ id: 'bare', sealed: lock.sealed }), newId: async () => null }, list = JSON.stringify([[`browser/${e.id}`, { name: 'another name' }]]), t = await filesOf({ places: [bare], lock, names }).save(new Blob([list]), { name: 'list.json' }, { place: 'bare' }), b = await bare.read(t.id)
++        home.read = () => b; await code(() => names.read(), 'EDAMAGED')
++    })
++})
++
++describe('the lock in a browser, with the keys of a persona (508)', { skip: run.skip('browser') }, () => {
++    before(() => start()); after(end)
++    test('a persona keeps a file here, closes the page, and opens it again; another persona of the same browser cannot', async () => {
++        const v = await visitor({ server: false })
++        const tab = async () => { const page = await v.context.newPage(); await page.goto(origin + '/keys/'); await page.evaluate(async () => {
++            const at = [...document.querySelectorAll('script[src*="/assets/"]')].map(s => s.src).find(s => /\/r\/[0-9a-f]+\/assets\//.test(s)), mod = x => import(at.replace(/\/assets\/.*$/, '/assets/app/' + x)); const [{ lockHere }, { browserPlace }, F, A, { loadApi, accountNow }, S] = await Promise.all(['file-lock.mjs', 'place-browser.mjs', 'files.mjs', 'accounts.mjs', 'api.js', 'swap.js'].map(mod)); const send = await loadApi()
++            Object.assign(window, { A, accountNow, mine: () => S.mine(send), async files() { const lock = await lockHere(send), p = browserPlace({ db: 'send.sgit.ai.files.made-up', sealed: lock.sealed }); return { lock, p, F: F.filesOf({ places: [p], lock, names: F.namesIn(p, lock) }) } } }) }); return page }
++        let page = await tab(); await page.evaluate(() => { A.start('never', { name: 'Ana Made Up' }) }); await page.close(); page = await tab()
++        assert.match(await page.evaluate(async () => (await files()).lock.why()), /Make a card on Keys/); await page.evaluate(() => mine()); const e = await page.evaluate(async () => { const { F, lock } = await files(); return { why: await lock.why(), ...await F.save(new Blob(['The made-up tulip']), { name: 'tulip.txt' }, { place: 'browser' }) } }); assert.equal(e.why, ''); assert.equal(e.name, 'tulip.txt'); assert.ok(!('listed' in e)); await page.close()
++        page = await tab(); assert.deepEqual(await page.evaluate(async e => { const o = await (await files()).F.open(e); return [o.name, await o.blob.text()] }, e), ['tulip.txt', 'The made-up tulip'])
++        await page.evaluate(() => { A.start('never', { name: 'Bruno Made Up' }) }); await page.close(); page = await tab(); await page.evaluate(() => mine()); assert.equal(await page.evaluate(async e => { try { await (await files()).F.open(e); return 'opened' } catch (x) { return x.code } }, e), 'ENOKEY'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++})
+diff --git a/tests/test_files_layer.mjs b/tests/test_files_layer.mjs
+index 0be54a956d..a86149a26d 100644
+--- a/tests/test_files_layer.mjs
++++ b/tests/test_files_layer.mjs
+@@ -15,8 +15,8 @@ const run = parts('memory', 'database')
+ /** A lock for the tests: AES-GCM with a key of its own, behind a mark. How a persona locks is another module, and read by security. The page gets the same function. */
+ const lockOf = async raw => { const mark = [77, 65, 68, 69], key = await crypto.subtle.importKey('raw', new Uint8Array(32).fill(raw), 'AES-GCM', false, ['encrypt', 'decrypt']); return {
+     sealed: b => mark.every((x, i) => b[i] === x),
+-    async seal(b) { const iv = crypto.getRandomValues(new Uint8Array(12)); return new Blob([new Uint8Array(mark), iv, await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, b)]) },
+-    async open(b) { try { return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(4, 16) }, key, b.slice(16))) } catch { throw Object.assign(new Error('not for this persona'), { code: 'ENOKEY' }) } } } }
++    async seal(b) {  const iv = crypto.getRandomValues(new Uint8Array(12)); return new Blob([new Uint8Array(mark), iv, await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, b)]) },
++    async open(b) { try { return { bound: true, bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(4, 16) }, key, b.slice(16))) } } catch { throw Object.assign(new Error('not for this persona'), { code: 'ENOKEY' }) } } } }
+ const blob = t => new Blob([t]), code = async (f, want, why) => assert.rejects(f, e => { assert.equal(e.name, 'PlaceFault', String(e)); assert.equal(e.code, want, why); return true })
+ const all = async (files, o) => { const out = { entries: [], done: [], faults: {} }; for await (const x of files.list(o)) { if (x.entries) out.entries.push(...x.entries); if (x.done) out.done.push(x.place); if (x.fault) out.faults[x.place] = x.fault } return out }
+ 
+@@ -46,6 +46,12 @@ describe('one list over all places (508)', { skip: run.skip('memory') }, () => {
+         const o = await files.open(b); assert.equal(await o.blob.text(), 'two'); assert.deepEqual([o.name, o.kind, o.from], ['Rent 2027.txt', 'text/plain', a.id]); assert.equal(o.blob.type, 'application/octet-stream', 'no type of a file runs on a page of ours')
+         for (const p of [home, far.place]) for await (const page of p.list()) for (const e of page) { assert.ok(Object.keys(e).every(k => ['id', 'place', 'size', 'made', 'changed', 'version', 'from'].includes(k))); const raw = Buffer.from(await (await p.read(e.id)).arrayBuffer()).toString('latin1'); assert.doesNotMatch(raw, /Rent|Home|Ada|made-up-1|two/) }
+     })
++    test('the size as the person knows it stands in the list, and the place holds another; a list from before has none, and none is guessed; a list that cannot be read is said with what it means (cl-2.send.design, 1119)', async () => {
++        const { files, names, home, far, lock } = await made(); const a = await files.save(blob('seven b'), { name: 'a.txt', bytes: 999 }, { place: 'far' }); await files.save(blob(''), { name: 'empty.txt' }, { place: 'far' }); assert.equal(a.bytes, 7, 'counted here, not told')
++        let r = await all(files), by = n => r.entries.find(e => e.name === n); assert.equal(by('a.txt').bytes, 7); assert.ok(by('a.txt').size > 7); assert.equal(by('empty.txt').bytes, 0)
++        for (const bad of [undefined, -1, 1.5, '7', 1e300]) { await names.change(l => { const k = [...l.keys()].find(k => k.endsWith(a.id)); l.set(k, { ...l.get(k), bytes: bad }) }); r = await all(files); assert.ok(!('bytes' in by('a.txt')), String(bad)) }
++        const other = await lockOf(2), said = []; for await (const x of filesOf({ places: [home, far.place], lock: other, names: namesIn(home, other) }).list()) if (x.place === null) said.push(x.words); assert.equal(said.length, 1); assert.match(said[0], /without names and folders\. Each file still says its own name/)
++    })
+     test('a place that never answers holds up no other, and one that is signed out says so; the list can be stopped', { timeout: 20000 }, async () => {
+         const { files, far, lock, names, home } = await made(); await files.save(blob('here'), { name: 'here.txt' }, { place: 'browser' }); await files.save(blob('there'), { name: 'there.txt' }, { place: 'far' })
+         far.o.signedOut = true; let r = await all(files); assert.deepEqual(r.entries.map(e => e.name), ['here.txt']); assert.deepEqual(r.faults, { far: 'ESIGNEDOUT' }); await code(() => files.save(blob('x'), { name: 'x' }, { place: 'far' }), 'ESIGNEDOUT'); far.o.signedOut = false
+diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
+index a359eb5594..ee437dd257 100644
+--- a/tests/test_first_persona.mjs
++++ b/tests/test_first_persona.mjs
+@@ -66,6 +66,17 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+         }
+     })
+ 
++    test('a file that the persona keeps in this browser (#508) counts as something in it: "Not here" deletes nothing, and asking makes no database; when a persona ends, its files go too, also with a page open that reads them, and those of another persona stay', async () => {
++        const v = await visitor(); await asTest(v); const { page } = v, dbs = () => page.evaluate(async () => (await indexedDB.databases()).map(d => d.name).sort()), id = () => page.evaluate(() => import('/assets/app/accounts.mjs').then(A => A.current()?.id ?? null))
++        const file = (p, bin) => p.evaluate(async bin => { const [A, { browserPlace }] = await Promise.all([import('/assets/app/accounts.mjs'), import('/assets/app/place-browser.mjs')]); window.place = browserPlace({ db: A.filesDb(A.current().id), sealed: () => true }); const e = await place.write(new Blob(['made up'])); if (bin) await place.bin(e.id); return e.id }, bin)
++        await go(page, '/use-cases/'); await offered(page); await page.click('#first-keep'); await page.waitForSelector('#first-line[data-says=kept]', { timeout: WAIT }); const one = await id()
++        assert.equal(await page.evaluate(id => import('/assets/app/identity-store.mjs').then(S => S.hasFiles(id)), one), false); assert.ok(!(await dbs()).some(n => /files/.test(n)), 'asking makes none')
++        await file(page, true); await page.click('#first-no'); await page.waitForURL('**/login/', { timeout: WAIT }); assert.equal(await id(), one, 'a file in the bin is something too: nothing is deleted'); assert.ok((await dbs()).includes('send.sgit.ai.files.' + one)); assert.equal(v.asked, '')
++        await go(page, '/login/?new'); await page.waitForSelector('#start', { timeout: WAIT }); await page.click('#start'); await page.waitForSelector('#mine', { timeout: WAIT }); const two = await id(); assert.notEqual(two, one); await file(page)
++        const other = await v.context.newPage(); await go(other, '/use-cases/'); await file(other); await page.evaluate(id => import('/assets/app/accounts.mjs').then(A => A.end(id)), two)
++        await page.waitForFunction(async n => !(await indexedDB.databases()).some(d => d.name === n), 'send.sgit.ai.files.' + two, { timeout: 10000 }); await page.waitForTimeout(1000); assert.ok(!(await dbs()).includes('send.sgit.ai.files.' + two), 'the page that was open made no new one'); await other.close()
++        assert.equal(await page.evaluate(id => import('/assets/app/identity-store.mjs').then(S => S.hasFiles(id)), one), true, 'the other persona keeps its files'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('sending is the first act: the persona that was shown is kept, with its key and card, and the bar names it', async () => {
+         const v = await visitor(); await asTest(v); const { page } = v
+         await go(page, '/send/'); await offered(page); const name = await page.evaluate(() => globalThis.sendFirst.name())
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index 2337414167..d90fae8703 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -72,6 +72,17 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         const b = await visitor(g); await b.page.goto(link); await b.page.waitForSelector('#get'); const d = await openAndSave(b.page); assert.ok(d.body.equals(file.buffer), 'byte for byte')
+         assert.deepEqual(a.faults, []); assert.deepEqual(b.faults, [])
+     })
++    test('offline just before the press, 390 px: the page says so in plain words, opens no Google window, and the file is still there; back online, one press goes on', async () => {
++        const file = fileOf(400), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { lost: true, viewport: { width: 390, height: 844 } }), { page } = a
++        let windows = 0; a.context.on('page', () => windows++)
++        await page.goto(origin + '/send/'); await page.waitForSelector('#google-sign-in', { state: 'attached' }); await page.waitForLoadState('networkidle'); await a.context.setOffline(true)
++        await page.evaluate(() => document.querySelector('#google-sign-in').click()); await says(page, '#google-says', /^There is no connection now\. Connect again, and press once more\.$/)          // the box's own button, with no file: no file is spoken of
++        await a.context.setOffline(false); await page.setInputFiles('#send-form #file', file); await page.waitForFunction(() => document.querySelector('#send-form').dataset.stage === 'file', null, { timeout: 30000 })
++        await a.context.setOffline(true); await page.click('#go'); await says(page, '#google-says', /^There is no connection now\. Your file is still here: connect again, and press once more\.$/)
++        assert.equal(windows, 0, 'no Google window, which would show only an error of the browser'); assert.match(await page.innerText('#picked'), /quarterly-tulips/, 'the file is still chosen')
++        await a.context.setOffline(false); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); await p.click('#yes')
++        assert.match(await oldLink(page), /#g\.[\w-]+/, 'back online, the same press sends it')
++    })
+     test('the whole way: sign in, a lost connection, the link, another browser with no account, the same bytes and name, and take back', async () => {
+         const file = fileOf(5_000_000), g = await pretendGoogle({ size: lockedSize(file), drops: 2, cut: true }), a = await visitor(g)
+         await ready(a, file); assert.deepEqual(elsewhere(a), [], 'nothing goes to Google before the person asks')
+@@ -314,6 +325,14 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         assert.ok(String(fc.data).includes(pc) && !String(fc.data).includes(pb), 'this browser\'s persona is in Drive now')
+         for (const v of people) await v.context.close()
+     })
++    test('take it back with no connection: the page says so in plain words, takes nothing back, and opens no window; back online, one press takes it back', async () => {
++        const file = fileOf(800), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { viewport: { width: 390, height: 844 } })
++        await ready(a, file); await signIn(a); await send(a); let windows = 0; a.context.on('page', () => windows++)
++        await a.page.click('.take-back > summary'); await a.context.setOffline(true); await a.page.click('#take-back')
++        await says(a.page, '#take-back-says', /^There is no connection now\. Nothing was taken back yet: connect again, and press once more\.$/)
++        assert.equal(windows, 0, 'no Google window'); const [f] = g.files.values(); assert.ok(!f.trashed, 'nothing was taken back'); assert.ok(await a.page.isEnabled('#take-back'), 'the button can be pressed again')
++        await a.context.setOffline(false); await a.page.click('#take-back'); await says(a.page, '#result', /does not open any more/)
++    })
+     test('take it back: the link stops, the file is in the bin, the keys page says so; and signing out ends the sign-in at Google', async () => {
+         const file = fileOf(3000), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g), b = await visitor(g)
+         await ready(a, file); await signIn(a); await send(a); const key = await a.page.innerText('#key-apart'), link = await a.page.textContent('#address-link'); assert.match(link, /#g\.[\w-]+$/); assert.match(key, /^[\w-]{43}$/)
+diff --git a/tests/test_take.mjs b/tests/test_take.mjs
+index e1e708012c..bebe408c02 100644
+--- a/tests/test_take.mjs
++++ b/tests/test_take.mjs
+@@ -7,7 +7,7 @@ import { randomBytes } from 'node:crypto'
+ import { readFile } from 'node:fs/promises'
+ import { pretend } from './pretend-google.mjs'
+ import { parts } from './stop.mjs'
+-import { start, end, visitor, origin, look, WWW } from './browser.mjs'
++import { start, end, visitor, origin, look, WWW, countSteps } from './browser.mjs'
+ import path from 'node:path'
+ 
+ const TOOL = 'https://video-recorder.tool.sovereignweb.site', MAKER = 'https://openrouter.platform.sovereignweb.site', T = { timeout: 15000 }
+@@ -44,6 +44,14 @@ describe('take: a film that a tool gives to Send', { concurrency: 4, skip: parts
+         assert.ok((await t.page.evaluate(() => window.ready)).every(m => JSON.stringify(Object.keys(m)) === '["is","v","load"]' && /^[0-9a-f]{32}$/.test(m.load)))
+         await closes(w, '#take-back-to'); assert.deepEqual(t.v.faults, []); await t.v.context.close()
+     })
++    test('a recording is counted when it comes and when it is handed over, each once, with nothing of it; loaded again it is the same one; what another tool gives is none (#1108)', async () => {
++        const mine = async w => (await w.evaluate(() => (window.__steps ?? []).map(s => s.join(':')))).filter(s => /^record-something/.test(s)), until = (w, step) => w.waitForFunction(s => window.__steps?.some(x => x[0] === s), step, T), more = { options: { token: true } }
++        const t = await tool(more); await countSteps(t.v.context); const w = await t.open(); await inBox(w); await until(w, 'record-something.arrived'); await w.click('label:has(input[name=via][value=picture])'); await w.click('#go'); await w.waitForSelector('#result:not(.hidden)', T); await w.waitForTimeout(400); assert.deepEqual(await mine(w), ['record-something.arrived'], 'the picture is only on this page yet')
++        await Promise.all([w.waitForEvent('download'), w.click('#give-save')]); await until(w, 'record-something.hand-over'); assert.deepEqual(await mine(w), ['record-something.arrived', 'record-something.hand-over']); const all = await w.evaluate(() => JSON.stringify(window.__steps)); assert.ok(!/trip|made-up|mp4/i.test(all)); assert.deepEqual(t.v.faults, []); await t.v.context.close()
++        const o = await tool(more); await countSteps(o.v.context); const x = await o.open(); await inBox(x); await until(x, 'record-something.arrived'); await x.reload(); await inBox(x); await o.until(2); await x.waitForTimeout(1000); assert.deepEqual(await mine(x), [], 'the same recording once more')
++        await x.click('label:has(input[name=via][value=picture])'); await x.click('#go'); await x.click('#give-save'); await until(x, 'record-something.hand-over'); assert.deepEqual(await mine(x), ['record-something.hand-over']); await o.v.context.close()
++        const p = await tool({ ...more, at: MAKER, name: 'a.txt', type: 'text/plain', body: 'made up' }); await countSteps(p.v.context); const y = await p.open(); await says(y, /From: Make with OpenRouter/); await until(y, 'file.chosen'); await y.waitForTimeout(500); assert.deepEqual(await mine(y), []); await p.v.context.close()
++    })
+     test('"Do not send it": the tool hears not sent, and the window closes', async () => {
+         const t = await tool({ head: WEBM, name: '', type: 'audio/webm' }), w = await t.open(); await inBox(w); const got = await chosen(w); assert.deepEqual([got.name, got.type], ['film.webm', 'audio/webm'])
+         await closes(w, '#take-stop'); await t.until(2); assert.deepEqual((await t.heard())[1], { is: 'not-sent', why: 'stopped' }); await t.v.context.close()
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index 83c1103e81..d3af7450b5 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -229,6 +229,21 @@ describe('cards: /tools/cards/ (#525)', { skip: skip('cards') }, () => {
+         }
+         const v = await visitor({ viewport: { width: 1280, height: 800 } }), { page } = v; await go(page, '/tools/cards/'); await ready(page); await unfold(page); await page.locator('#modes').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); const b = await page.locator('#card').boundingBox(); assert.ok(b.y > 0 && b.y + b.height <= 800, 'on a computer the card stays in sight'); assert.ok(b.x > (await page.locator('#text').boundingBox()).x + 300); await v.context.close()
+     })
++    test('on a phone a small copy of the card stays in sight while its colours are chosen, and shows the new ones; no reader opens it, a screen reader does not meet it, and on a computer there is none (#1128)', async () => {
++        for (const [at, locale, fold, open, says] of [['/tools/cards/', 'en-GB', '#card-options', async () => {}, /use one line/], ['/pt/tools/cards/', 'pt-PT', '#card-options', async () => {}, /usa uma linha/], ['/pt/', 'pt-PT', '#card-options', page => page.click('[data-make=card]'), /usa uma linha/], ['/use-cases/send-an-invitation/', 'en-GB', '#invitation-options', async () => {}, /use one line/]]) {
++            const v = await visitor({ viewport: { width: 390, height: 664 }, locale }), { page } = v, made = () => page.waitForFunction(() => document.querySelector('#card-seen')?.dataset.ready === 'true' && !document.querySelector('#save').disabled, null, { timeout: WAIT }), look = () => page.evaluate(() => document.querySelector('#card-seen canvas').toDataURL())
++            await go(page, at); await open(page); await page.waitForSelector('#text', { timeout: WAIT }); await page.fill('#text', 'A made-up greeting'); await made(); assert.ok(await page.isHidden('#card-seen'), 'it is in the fold'); await page.click(`${fold} > summary`)
++            await page.locator('#moods input').nth(1).focus(); await page.waitForTimeout(200); const seen = await page.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); return { top: r('#card-seen').top - r('.sg-header').bottom, bottom: r('#card-seen').bottom, focus: document.activeElement.getBoundingClientRect().top, card: r('#card').bottom, side: document.documentElement.scrollWidth - innerWidth } })
++            assert.ok(seen.top >= -1 && seen.bottom <= 220 && seen.focus >= seen.bottom && seen.side <= 0, `${at} ${JSON.stringify(seen)}`)
++            const before = await look(); await page.keyboard.press('Space'); await page.locator('#moods input').nth(1).check(); await page.waitForFunction(b => document.querySelector('#card-seen canvas').toDataURL() !== b, before, { timeout: WAIT }); await made()
++            assert.equal(await page.evaluate(async () => {
++                const [{ readPicture, KINDS }, { loadPicture }] = await Promise.all([import('/assets/secret/kinds/index.mjs'), import('/assets/secret/picture.mjs')]), blob = await new Promise(ok => document.querySelector('#card-seen canvas').toBlob(ok)), p = await loadPicture(blob)
++                try { return (await readPicture(p, KINDS))?.length ?? 0 } catch { return 0 } finally { p.close() }
++            }), 0, 'it cannot be read'); assert.equal(await page.getAttribute('#card-seen', 'aria-hidden'), 'true')
++            await page.locator('input[name=mode][value="1"]').check(); await page.fill('#word', 'A WORD THAT IS FAR TOO LONG'); await page.waitForFunction(w => new RegExp(w).test(document.querySelector('#says').textContent) && new RegExp(w).test(document.querySelector('#card-seen p').textContent), says.source, { timeout: WAIT }); assert.equal(await page.getAttribute('#card-seen', 'data-ready'), 'false')
++            await page.setViewportSize({ width: 1280, height: 800 }); assert.ok(await page.isHidden('#card-seen'), 'the card stands beside'); assert.deepEqual(v.faults, []); await v.context.close()
++        }
++    })
+     test('while one types the card stands still: no picture for each letter, never two in one second, and nothing on the page moves (Dinis, 28 December 2026)', async () => {
+         const v = await visitor({ viewport: { width: 1280, height: 900 } }), { page } = v; await page.addInitScript(() => { navigator.canShare = () => true; navigator.share = async () => {} }); await go(page, '/tools/cards/'); await ready(page); await page.click('#text')
+         await page.evaluate(() => {
+diff --git a/website/assets/app/accounts.mjs b/website/assets/app/accounts.mjs
+index beec3aef02..f32814782e 100644
+--- a/website/assets/app/accounts.mjs
++++ b/website/assets/app/accounts.mjs
+@@ -33,13 +33,16 @@ function hold(id, local) {
+ /** Deletes what a closed tab left, only when no tab holds its lock; without Web Locks, by the age alone. Its entry goes when the database has gone. */
+ function drop(id, local, idb, locks) {
+     const gone = () => { const t = read(local, TABS, {}); delete t[id]; local.setItem(TABS, JSON.stringify(t)) }
+-    const go = () => { unsign(id, idb); let r; try { r = idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { return } if (r && typeof r === 'object') r.onsuccess = gone; else gone() }
++    const go = () => { unsign(id, idb); noFiles(id, idb); let r; try { r = idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { return } if (r && typeof r === 'object') r.onsuccess = gone; else gone() }
+     if (locks) locks.request(LOCK(id), { ifAvailable: true }, lock => { if (lock) go() }).catch(() => {}); else go()
+ }
+ /** #605: the identity of this tab (CHOSEN), and a tab that signed out and takes none (OUT), in sessionStorage. HERE is the one used last: a new tab begins with it. */
+ export const CHOSEN = 'send.sgit.ai.acct.chosen', OUT = 'send.sgit.ai.acct.out'
+ /** The sign-in with Google that an identity keeps (google-keep.mjs, #658): a record in its storage, and a database with the key of it. Both go when it ends, and when it signs out. */
+ export const SIGNED = 'send.sgit.ai.google.signed', signedDb = id => 'send.sgit.ai.google' + (id ? '.' + id : '')
++/** The databases of a persona: its keys and contacts, and the files that it keeps in this browser (place-browser.mjs, #508). They go together, and there is one place that says which. */
++export const filesDb = id => 'send.sgit.ai.files.' + id
++const noFiles = (id, idb) => { try { idb?.deleteDatabase(filesDb(id)) } catch { /* nothing kept there */ } }
+ const unsign = (id, idb) => { try { idb?.deleteDatabase(signedDb(id)) } catch { /* nothing kept there */ } }
+ /** Who takes an identity leaves nothing of a sign-in from before it: no button inside the identity would reach that one (security, round 279). */
+ const before = (local, idb) => { local.removeItem(SIGNED); unsign('', idb) }
+@@ -56,7 +59,7 @@ function finish(id, local, idb) {
+     const list = read(local, ACCOUNTS, []), a = list.find(x => x.id === id)
+     if (a && !a.ending) { a.ending = true; local.setItem(ACCOUNTS, JSON.stringify(list)) }
+     for (const k of names(local, id)) local.removeItem(k)
+-    try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } unsign(id, idb)
++    try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } noFiles(id, idb); unsign(id, idb)
+     if (local.getItem(HERE) === id) local.removeItem(HERE)
+     local.setItem(ACCOUNTS, JSON.stringify(read(local, ACCOUNTS, []).filter(x => x.id !== id)))
+     told?.postMessage({ ended: id })          // other tabs drop what they hold of it, and let go of its database
+@@ -173,7 +176,7 @@ export function rename(id, name, { local = globalThis.localStorage, session = gl
+ }
+ 
+ export function end(id, { local = globalThis.localStorage, session = globalThis.sessionStorage, idb = globalThis.indexedDB } = {}) {
+-    if (read(session, TAB, null)?.id === id) { for (const k of names(session, id)) session.removeItem(k); session.removeItem(TAB); try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } unsign(id, idb); const tabs = read(local, TABS, {}); delete tabs[id]; local.setItem(TABS, JSON.stringify(tabs)); return }
++    if (read(session, TAB, null)?.id === id) { for (const k of names(session, id)) session.removeItem(k); session.removeItem(TAB); try { idb?.deleteDatabase('send.sgit.ai.keys.' + id) } catch { /* nothing kept there */ } noFiles(id, idb); unsign(id, idb); const tabs = read(local, TABS, {}); delete tabs[id]; local.setItem(TABS, JSON.stringify(tabs)); return }
+     if (session.getItem(CHOSEN) === id) session.removeItem(CHOSEN)
+     finish(id, local, idb)
+ }
+diff --git a/website/assets/app/device.js b/website/assets/app/device.js
+index 12fd9da44a..538cf2f63e 100644
+--- a/website/assets/app/device.js
++++ b/website/assets/app/device.js
+@@ -23,16 +23,18 @@ export async function left() {
+ }
+ /** Firefox before 126 cannot say which databases there are, so the ones of keystore.js and google-keep.mjs are named. */
+ const databases = async () => new Set(['send.sgit.ai.keys', 'send.sgit.ai.google', ...(await quiet(() => indexedDB.databases())?.catch(() => []) ?? []).map(d => d.name)])
++/** The ones of each persona by their ids, for that browser: read before the list of the personas goes. */
++const ofPersonas = () => { const ids = [...(quiet(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts'))) ?? []).map(a => a.id), ...Object.keys(quiet(() => JSON.parse(localStorage.getItem('send.sgit.ai.acct.tabs'))) ?? {})]; return ids.flatMap(id => ['keys', 'files', 'google'].map(x => `send.sgit.ai.${x}.${id}`)) }
+ /** Another tab that uses it lets go when it is asked, see keystore.js. One that does not is told to the person, and not waited for. */
+ const drop = name => new Promise(ok => { const r = quiet(() => indexedDB.deleteDatabase(name)); if (!r) return ok(); r.onsuccess = r.onerror = ok; r.onblocked = () => setTimeout(ok, 1500) })
+ 
+ /** Takes everything out, and gives what is left: an empty list when all went well. */
+ export async function removeAll() {
+-    keepNoMore()
++    keepNoMore(); const theirs = ofPersonas()
+     try { globalThis.SGObs?.forget?.() } catch { /* no counting on this page */ }          // sg-obs v1.6.1 and later: this page sends no visitor number any more, and writes none again
+     quiet(() => localStorage.setItem('send.sgit.ai.removed', 'now'))        // so that there is something to clear: the other tabs hear a clear, see theme.js
+     for (const place of [() => localStorage, () => sessionStorage]) quiet(() => place().clear())
+-    for (const name of await databases()) await drop(name)
++    for (const name of new Set([...await databases(), ...theirs])) await drop(name)
+     for (const c of await quiet(() => caches.keys())?.catch(() => []) ?? []) await caches.delete(c).catch(() => {})
+     for (const c of document.cookie.split('; ').filter(Boolean)) document.cookie = `${c.split('=')[0]}=; path=/; max-age=0`
+     // A busy browser needs a moment until a database is really gone, and another tab until it has let go. So it looks again before it says that something is left.
+diff --git a/website/assets/app/file-lock.mjs b/website/assets/app/file-lock.mjs
+new file mode 100644
+index 0000000000..8cd398cedc
+--- /dev/null
++++ b/website/assets/app/file-lock.mjs
+@@ -0,0 +1,86 @@
++/* file-lock.mjs: how a persona locks its own files, before any place gets them (Issues__Send #508). No page uses it yet. The six points of security of 31 December 2026 are marked (1) to (6).
++ *
++ *   const lock = fileLock({ send, kc, keys })      send: the release of the Send API; kc: ../secret/key-card.mjs; keys: async () => the keys of the persona, as keystore.js gives them
++ *   const lock = await lockHere(send)              the same, for the persona of this tab
++ *   lock.why()                                     '' when this persona can keep files, else a sentence that says why not and what to do. For before a press is offered
++ *   lock.seal(bytes, { id, from })  -> Blob        id: the id that the place gave before the write; none when it gives none. from: the id of the file that it was made from
++ *   lock.open(bytes, { id })        -> { bytes, bound }      bound: false when the file does not say its id, because its place gave none; the caller compares the hash in the persona's list (5)
++ *   lock.opensWith(bytes)           -> [fingerprint]   the keys that open this file, read from its head: nothing is opened, and nothing in it is believed. For the question before a key is removed: how many files only that key opens
++ *   lock.left()                     -> number      how many keys no file is locked for, because the persona has more than 16. The page says it
++ *   lock.sealed(bytes)              -> boolean     are these bytes of this form? For a place, which takes nothing else
++ *
++ * The form:  "send.file" | version, 1 byte | length of the head, 4 bytes | the head, JSON | what is encrypted, with its tag | the signatures, 64 bytes each
++ *   head     { id, from, iv, keys, signs }   keys: the key of this file, locked to each key of the persona by sealKey() of the API, the same code and form as a key for one person (2)
++ *   (1) each seal has a new random key of 256 bits and a new random IV, also for the same bytes and the same id
++ *   (3) everything up to the head's end is protected by the encryption: a place cannot give a file under another id, or as another version of the form
++ *   (4) signed with the key of the persona's card, over the SHA-256 of all that stands before the signatures, and checked before anything is decrypted. The public key of a persona is public, so
++ *       without it anybody, the place too, could make a file that opens. Each key that a file is locked for signs it, so that a key which stays can both open and check a file when another one goes. While one of them has no card, nothing is locked: its files could not be checked later
++ *   (6) no name, folder or word stands outside what is encrypted
++ * Whoever holds the file sees: its id, the id of what it was made from, how large it is, and the fingerprints of the keys that open it, so also that two files are of the same persona.
++ * A key for one exchange (until) is left out: it goes after a day. A key from before the persona (before) opens what it can, and no file is locked for it: it is not in the file of the persona, so another device has it not.
++ * This module makes no key and mends none. Whoever removes a key has to say before it that files which only this key opens will open no more: a key opens only files that were written after it was made. */
++import { no } from './place-fault.mjs'
++
++const enc = s => new TextEncoder().encode(s), MARK = enc('send.file'), VERSION = 1, HEAD = MARK.length + 5, SIGN = 64, MOST = { head: 65536, keys: 16 }
++const DOMAIN = { seal: enc('send.sgit.ai file v1\n'), sign: enc('send.sgit.ai file signed v1\n') }
++const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length } return out }
++const sha256 = async bytes => new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), text = s => typeof s === 'string' && /^[\w-]{0,200}$/.test(s)
++const NONE = 'This persona has no key that signs, so nobody could tell its files from those of a stranger. Make a card on Keys, and try again.'
++const HALF = 'A key of this persona has no card yet, and files that are kept now could be lost with it. Make its card on Keys, and try again.'
++const UNSIGNED = 'The signature of this file does not fit the keys that this persona has here. Nothing of it was opened, and the file stays where it is.'
++const CHANGED = 'This file is not as it was written. Nothing of it was opened, and it stays where it is.'
++
++/** The parts of a file, before anything in it is believed, or null when it has not this form. */
++function parts(b) {
++    if (!(b instanceof Uint8Array) || b.length < HEAD || !MARK.every((x, i) => b[i] === x)) return null
++    if (b[MARK.length] !== VERSION) return { version: b[MARK.length] }
++    const n = new DataView(b.buffer, b.byteOffset, b.length).getUint32(MARK.length + 1), at = HEAD + n; if (n > MOST.head || at > b.length) return null
++    let h; try { h = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(b.subarray(HEAD, at))) } catch { return null }
++    const { id, from, iv, keys, signs } = h ?? {}
++    if (!text(id) || from !== undefined && !text(from) || typeof iv !== 'string' || !/^[\w-]{16}$/.test(iv) || !Array.isArray(keys) || !keys.length || keys.length > MOST.keys || !keys.every(k => typeof k === 'string') || !Number.isInteger(signs) || signs < 1 || signs > MOST.keys) return null
++    const end = b.length - signs * SIGN; if (end < at + 16) return null
++    return { version: VERSION, id, iv, keys, before: b.subarray(0, at), body: b.subarray(at, end), signed: b.subarray(0, end), signs: Array.from({ length: signs }, (_, i) => b.subarray(end + i * SIGN, end + (i + 1) * SIGN)) }
++}
++
++export function fileLock({ send, kc, keys }) {
++    const { bytesToBase64url, base64urlToBytes, randomBytes } = send.crypto
++    /** The keys that stay, each with what checks its signature. A card that is not the one of its key counts as none. Its date is not asked: a wrong clock is no reason to lose one's files. */
++    async function mine() {
++        const all = (await keys()).filter(k => !k.until)
++        return Promise.all(all.map(async k => { const c = k.card && await kc.readCard(base64urlToBytes(k.card), { now: Infinity }).catch(() => null); return { ...k, check: c && c.fingerprint === k.fingerprint ? c.signKey : null } }))
++    }
++    /** The keys that a file is locked for: the first 16 of those that stay. Cut only here: what is there already opens with any key. */
++    const staying = async () => (await mine()).filter(k => !k.before), whole = k => k.check && k.signingKey, lacks = all => !all.some(whole) ? NONE : all.every(whole) ? '' : HALF
++    const locks = p => p.keys.map(k => { try { return send.secret.inspect(send.secret.fromText(k)).to } catch { return null } })          // whose key opens each one
++    const aes = (raw, use) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [use]), extra = before => join(DOMAIN.seal, before), toSign = async signed => join(DOMAIN.sign, await sha256(signed))
++    return {
++        async why() { return lacks((await staying()).slice(0, MOST.keys)) },
++        async left() { return Math.max(0, (await staying()).length - MOST.keys) },
++        opensWith: b => { const p = parts(b); return p?.version === VERSION ? locks(p).filter(Boolean) : [] },
++        sealed: b => parts(b)?.version === VERSION,
++        async seal(bytes, { id, from } = {}) {
++            const all = (await staying()).slice(0, MOST.keys), not = lacks(all); if (not) no('ECANNOT', not)
++            const raw = randomBytes(32), iv = randomBytes(12), keyString = bytesToBase64url(raw)
++            const locked = await Promise.all(all.map(async k => send.secret.sealKey({ keyString, opens: 'person', to: (await send.keys.readPublicKey(k.publicText)).publicKey })))
++            const head = enc(JSON.stringify({ id: id ?? '', from, iv: bytesToBase64url(iv), keys: locked, signs: all.length })), size = new Uint8Array(4); new DataView(size.buffer).setUint32(0, head.length)
++            const before = join(MARK, Uint8Array.of(VERSION), size, head)
++            const signed = join(before, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: extra(before) }, await aes(raw, 'encrypt'), bytes))), what = await toSign(signed)
++            const signs = await Promise.all(all.map(async k => { const s = await kc.signBytes(k.signingKey, what); return await kc.verifyBytes(k.check, s, what) ? s : no('ECANNOT', 'The key that signs is not the one of its card. Nothing was kept.') }))
++            return parts(join(before, new Uint8Array(16), ...signs)) ? new Blob([signed, ...signs]) : no('ECANNOT')          // never a file that this page would not read again
++        },
++        async open(bytes, { id } = {}) {
++            const p = parts(bytes); if (!p) no('EDAMAGED'); if (p.version !== VERSION) no('ECANNOT', 'A newer version of Send made this file.')
++            const all = await mine(), to = locks(p), pick = all.map(k => [k, p.keys[to.indexOf(k.fingerprint)]]).find(([, k]) => k)
++            if (!pick) no('ENOKEY')
++            const what = await toSign(p.signed), fits = await Promise.all(all.filter(k => k.check).flatMap(k => p.signs.map(s => kc.verifyBytes(k.check, s, what)))); if (!fits.includes(true)) no('EDAMAGED', UNSIGNED)
++            if (p.id && p.id !== id) no('EDAMAGED', 'The place gave another file than the one that was asked for. Nothing of it was opened.')
++            try {
++                const raw = base64urlToBytes(await send.secret.openKey(pick[1], { privateKey: pick[0].privateKey }))
++                return { bytes: new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64urlToBytes(p.iv), additionalData: extra(p.before) }, await aes(raw, 'decrypt'), p.body)), bound: !!p.id }
++            } catch { no('EDAMAGED', CHANGED) }
++        },
++    }
++}
++
++/** The lock of the persona of this tab. */
++export async function lockHere(send) { const [kc, { myKeys }] = await Promise.all([import('../secret/key-card.mjs'), import('./keystore.js')]); return fileLock({ send, kc, keys: () => myKeys.list() }) }
+diff --git a/website/assets/app/files-count.js b/website/assets/app/files-count.js
+index a8be933adf..5efcf0a670 100644
+--- a/website/assets/app/files-count.js
++++ b/website/assets/app/files-count.js
+@@ -10,7 +10,7 @@ export const TYPES = ['image', 'video', 'audio', 'pdf', 'text', 'doc', 'sheet',
+ export const WAYS = ['direct', 'parts', 'drive', 'picture', 'several']
+ export const APART = { 'file.chosen': null, 'file.sent': null, 'file.size': SIZES, 'file.type': TYPES, 'file.way': WAYS,
+     'send-a-file.failed': null, 'send-a-file.stopped': null, 'pass-a-password.type': null, 'pass-a-password.failed': null, 'pass-a-password.stopped': null,
+-    'make-a-card.write': null, 'make-a-card.hand-over': null }          // the steps of a job, a full stop between the two: ../obs/jobs.mjs (#1108)
++    'make-a-card.write': null, 'make-a-card.hand-over': null, 'record-something.arrived': null, 'record-something.hand-over': null }          // the steps of a job, a full stop between the two: ../obs/jobs.mjs (#1108)
+ 
+ /** The step of a size that doubles: u1m under 1 MB, then 1m, 2m, 4m … 512m, and 1g from 1 GB on. Never the size itself. */
+ export function sizeStep(bytes) {
+diff --git a/website/assets/app/files.mjs b/website/assets/app/files.mjs
+index 32ce617383..02a4aa1309 100644
+--- a/website/assets/app/files.mjs
++++ b/website/assets/app/files.mjs
+@@ -1,14 +1,15 @@
+ /* files.mjs: one list over all the places where a person keeps files, and opening one of them (Issues__Send #508). No page uses it yet.
+  *
+- *   const files = filesOf({ places: [browserPlace(…), drivePlace(…)], lock, names })       names: namesIn(place, lock), the persona's encrypted list, below
++ *   const files = filesOf({ places: [browserPlace(…), drivePlace(…)], lock, names })       names: namesIn(place, lock, seen), the persona's encrypted list, below
+  *   for await (const x of files.list({ signal })) ...     each place when it is there, and none waits for another:
+- *        { place, entries: [{ id, place, size, made, changed, version, name, kind, folder, from, for, words }] }     what nobody knows is missing, and never guessed
++ *        { place, entries: [{ id, place, size, bytes, made, changed, version, name, kind, folder, from, for, words }] }     what nobody knows is missing, and never guessed. bytes: how large the file is as the person knows it; size: what the place holds, encrypted
+  *        { place, done: true }                            the last of this place
+- *        { place, fault, words }                          this place does not answer, and why. place: null: the list of the names cannot be read, so the files come without them
+- *   files.open({ id, place }, { signal, progress })       -> { blob, name, kind, made, from }: as the file says itself. Nothing is written on the way
++ *        { place, fault, words }                          this place does not answer, and why. place: null: the list of the names cannot be read, so the files come without them; or, ECHANGED, it is older than one that this browser saw, and the files come with what it says
++ *   files.open({ id, place }, { signal, progress })       -> { blob, name, kind, made, from }: as the file says itself. Nothing is written on the way.
++ *        sure: false when neither the file nor the list says that this is the file of that id: its place gives no ids before a write, and its line is lost
+  *   files.save(blob, { name, kind, folder, for, words }, { place, from, signal, progress })   -> the entry. listed: false when the file is kept and its line in the list could not be written
+  *
+- * lock: { seal(bytes) -> Blob, open(bytes) -> bytes, sealed(bytes) -> boolean }, made where the key of the persona is. No key comes in here or goes out: a file that this persona cannot open is ENOKEY.
++ * lock: { seal(bytes, { id, from }) -> Blob, open(bytes, { id }) -> { bytes, bound }, sealed(bytes) -> boolean }, file-lock.mjs, made where the key of the persona is. No key comes in here or goes out: a file that this persona cannot open is ENOKEY.
+  *
+  * The name of a file stands twice, both times encrypted: inside the file, as it was when it was made, and in the list, as it is now. So a list that is lost costs folders and new names, and no file its name.
+  * The type that a file says is given beside the bytes and never on the Blob, for a page of ours must not run what somebody put into a file. */
+@@ -17,10 +18,11 @@ import { PlaceFault, no, codeOf, faultOf } from './place-fault.mjs'
+ const enc = new TextEncoder(), dec = new TextDecoder('utf-8', { fatal: true })
+ const text = (s, most) => typeof s === 'string' && s && s.length <= most && !/[\u0000-\u001f\u007f]/.test(s) ? s : undefined
+ const clean = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined))
++const SUM = /^[0-9a-f]{64}$/, sumOf = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('')
+ const KIND = /^[a-z]+\/[\w.+-]{1,100}$/i, FROM = /^[\w-]{1,200}$/
+ const wordsOf = w => { const e = w && typeof w === 'object' && !Array.isArray(w) ? Object.entries(w).filter(([k, v]) => /^[a-z]{1,30}$/.test(k) && text(String(v), 500)).slice(0, 30).map(([k, v]) => [k, String(v)]) : []; return e.length ? Object.fromEntries(e) : undefined }
+ /** A line of the list, with only the fields of a line, whoever wrote it. */
+-const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words) })
++const lineOf = l => clean({ name: text(l?.name, 255), kind: KIND.test(l?.kind) ? l.kind : undefined, folder: text(l?.folder, 100), for: text(l?.for, 200), from: FROM.test(l?.from ?? '') ? l.from : undefined, words: wordsOf(l?.words), sum: SUM.test(l?.sum) ? l.sum : undefined, bytes: Number.isSafeInteger(l?.bytes) && l.bytes >= 0 ? l.bytes : undefined })          // sum: the SHA-256 of the encrypted file as it was written, so that a place cannot give another one
+ const keyOf = e => `${e.place}/${e.id}`
+ 
+ /** What is encrypted: the length of a small JSON, the JSON, and the bytes of the file. */
+@@ -29,29 +31,38 @@ function unpack(all) {
+     try {
+         const n = new DataView(all.buffer, all.byteOffset, all.length).getUint32(0); if (n > 65536 || 4 + n > all.length) no('EDAMAGED')
+         const h = JSON.parse(dec.decode(all.subarray(4, 4 + n))); if (h?.v !== 1) no('ECANNOT', 'A newer version of Send made this file.')
+-        const { name, kind, from } = lineOf(h); return { head: clean({ name, kind, from, made: Number.isNaN(Date.parse(h.made)) ? undefined : h.made }), bytes: all.subarray(4 + n) }
++        const { name, kind, from } = lineOf(h); return { head: clean({ name, kind, from, made: Number.isNaN(Date.parse(h.made)) ? undefined : h.made }), n: Number.isSafeInteger(h.n) && h.n > 0 ? h.n : 0, bytes: all.subarray(4 + n) }
+     } catch (e) { throw e instanceof PlaceFault ? e : new PlaceFault('EDAMAGED') }
+ }
+ const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer())
+ /** The lock says ENOKEY when this persona has not the key. Anything else that does not open is damaged. */
+-const unlock = async (lock, blob) => { const bytes = await bytesOf(blob); try { return await lock.open(bytes) } catch (e) { throw new PlaceFault(e?.code === 'ENOKEY' ? 'ENOKEY' : 'EDAMAGED') } }
++const unlock = async (lock, blob, id, sum) => {
++    const bytes = await bytesOf(blob); if (sum && await sumOf(bytes) !== sum) no('EDAMAGED', 'This is not the file that you kept: the place gave another one. Nothing of it was opened.')
++    try { return await lock.open(bytes, { id }) } catch (e) { throw e instanceof PlaceFault ? e : new PlaceFault(e?.code === 'ENOKEY' ? 'ENOKEY' : 'EDAMAGED') }
++}
+ 
+ /** The persona's list, one encrypted file with an id that is always the same, in the place that is this persona's own: this browser. Two tabs that write at once: the place refuses the older one, which reads again and
+- *  makes its change on what is there now, so no line of either is lost. */
++ *  makes its change on what is there now, so no line of either is lost.
++ *  seen: { get() -> number, set(number) }, kept in this browser for the persona: how often the list was written when it was last read here. A place that brings back an older one is found by it, on a device that saw
++ *  the newer one; on a new device nothing can tell. The next write goes on from the higher number. */
+ export const LIST = 'the-list-of-the-files0', TRIES = 50
+-export function namesIn(place, lock) {
++const nothingSeen = () => { let n = 0; return { get: () => n, set: x => { n = x } } }
++export function namesIn(place, lock, seen = nothingSeen()) {
+     let last = Promise.resolve()
+     async function read() {
+-        let at = null; for await (const page of place.list()) at ??= page.find(e => e.id === LIST) ?? null
+-        if (!at) return { version: null, lines: new Map() }
+-        const { bytes } = unpack(await unlock(lock, await place.read(LIST))); let j; try { j = JSON.parse(dec.decode(bytes)) } catch { no('EDAMAGED') }
+-        return { version: at.version, lines: new Map((Array.isArray(j) ? j : no('EDAMAGED')).filter(x => Array.isArray(x) && typeof x[0] === 'string').map(([k, l]) => [k, lineOf(l)])) }
++        const was = seen.get() || 0; let at = null          // before the place is asked: another tab may write in between, and its list is no older one
++        for await (const page of place.list()) at ??= page.find(e => e.id === LIST) ?? null
++        if (!at) return { version: null, lines: new Map(), n: was, old: was > 0 }
++        const got = await unlock(lock, await place.read(LIST), LIST); if (!got.bound) no('EDAMAGED')          // a file that does not say its id is no list: one that somebody else wrote and this persona kept could stand there
++        const { bytes, n } = unpack(got.bytes); let j; try { j = JSON.parse(dec.decode(bytes)) } catch { no('EDAMAGED') }
++        if (n > (seen.get() || 0)) seen.set(n)
++        return { version: at.version, n: Math.max(n, was), old: n < was, lines: new Map((Array.isArray(j) ? j : no('EDAMAGED')).filter(x => Array.isArray(x) && typeof x[0] === 'string').map(([k, l]) => [k, lineOf(l)])) }
+     }
+     async function write(change) {
+         for (let i = 0; i < TRIES; i++) {
+-            const { version, lines } = await read(); change(lines)
+-            const blob = await lock.seal(pack({}, enc.encode(JSON.stringify([...lines]))))
+-            try { await (version === null ? place.write(blob, { id: LIST }) : place.replace(LIST, blob, { if: version })); return } catch (e) { if (codeOf(e) !== 'ECHANGED') throw e }
++            const { version, lines, n } = await read(); change(lines)
++            const blob = await lock.seal(pack({ n: n + 1 }, enc.encode(JSON.stringify([...lines]))), { id: LIST })
++            try { await (version === null ? place.write(blob, { id: LIST }) : place.replace(LIST, blob, { if: version })); if (n + 1 > (seen.get() || 0)) seen.set(n + 1); return } catch (e) { if (codeOf(e) !== 'ECHANGED') throw e }
+         }
+         no('EBUSY')
+     }
+@@ -70,23 +81,26 @@ export function filesOf({ places, lock, names }) {
+             let stop, off; const cut = new Promise((_, fail) => { stop = () => fail(new PlaceFault('EABORT')); signal?.addEventListener('abort', stop) }); cut.catch(() => {}); off = () => signal?.removeEventListener('abort', stop)
+             const open = new Map(places.map(p => [p.id, p.list({ signal })[Symbol.asyncIterator]()])), step = id => open.get(id).next().then(r => ({ id, r }), e => ({ id, fault: faultOf(e) })), next = new Map([...open.keys()].map(id => [id, step(id)]))
+             try {
+-                let lines = new Map(); try { lines = (await Promise.race([names.read(), cut])).lines } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: f.words } }
++                let lines = new Map(); try { const r = await Promise.race([names.read(), cut]); lines = r.lines; if (r.old) yield { place: null, fault: 'ECHANGED', words: 'The list of your files is older than the one that this browser saw last. A name or a folder can be missing. The files themselves are all shown.' } } catch (e) { if (codeOf(e) === 'EABORT') throw e; const f = faultOf(e); yield { place: null, fault: f.code, words: [f.words, 'The list of the names cannot be read, so your files stand here without names and folders. Each file still says its own name when you open it.'].filter(Boolean).join(' ') } }
+                 while (next.size) {
+                     const { id, r, fault } = await Promise.race([...next.values(), cut])
+                     if (fault || r.done) { next.delete(id); open.delete(id); yield fault ? { place: id, fault: fault.code, words: fault.words } : { place: id, done: true }; continue }
+-                    next.set(id, step(id)); const entries = r.value.filter(e => !(id === names.place && e.id === names.id)).map(e => ({ ...e, ...lines.get(keyOf(e)) })); if (entries.length) yield { place: id, entries }
++                    next.set(id, step(id)); const entries = r.value.filter(e => !(id === names.place && e.id === names.id)).map(e => { const { sum, ...line } = lines.get(keyOf(e)) ?? {}; return { ...e, ...line } }); if (entries.length) yield { place: id, entries }
+                 }
+             } finally { off(); for (const i of open.values()) i.return?.().catch(() => {}) }          // not waited for: one that never answers would hold up the end
+         },
+         async open({ id, place }, { signal, progress } = {}) {
+-            try { const all = await unlock(lock, await at(place).read(id, { signal, progress })); if (signal?.aborted) no('EABORT'); const { head, bytes } = unpack(all); return { ...head, blob: new Blob([bytes], { type: 'application/octet-stream' }) } } catch (e) { throw faultOf(e) }
++            try {
++                const p = at(place), sum = await names.read().then(r => r.lines.get(keyOf({ id, place }))?.sum, () => undefined), { bytes: all, bound } = await unlock(lock, await p.read(id, { signal, progress }), id, sum)
++                if (signal?.aborted) no('EABORT'); const { head, bytes } = unpack(all); return { ...head, ...bound === false && !sum && { sure: false }, blob: new Blob([bytes], { type: 'application/octet-stream' }) }
++            } catch (e) { throw faultOf(e) }
+         },
+         async save(blob, about = {}, { place, from, signal, progress } = {}) {
+             try {
+-                const p = at(place), line = lineOf({ ...about, from: from?.id }); if (!line.name) no('ECANNOT', 'A file needs a name.')
+-                const sealed = await lock.seal(pack({ name: line.name, kind: line.kind, from: line.from, made: new Date().toISOString() }, await bytesOf(blob)))
+-                const id = await p.newId(), e = await p.write(sealed, { ...id && { id }, signal, progress, ...from?.place === place && p.can().from && { from: from.id } })
+-                try { await names.change(lines => lines.set(keyOf(e), line)); return { ...e, ...line } } catch { return { ...e, ...line, listed: false } }
++                const p = at(place), line = lineOf({ ...about, from: from?.id, bytes: blob.size }); if (!line.name) no('ECANNOT', 'A file needs a name.')
++                const id = await p.newId() || undefined, sealed = await lock.seal(pack({ name: line.name, kind: line.kind, from: line.from, made: new Date().toISOString() }, await bytesOf(blob)), { id, from: line.from }), sum = await sumOf(await bytesOf(sealed))
++                const e = await p.write(sealed, { ...id && { id }, signal, progress, ...from?.place === place && p.can().from && { from: from.id } })
++                try { await names.change(lines => lines.set(keyOf(e), { ...line, sum })); return { ...e, ...line } } catch { return { ...e, ...line, listed: false } }
+             } catch (e) { throw faultOf(e) }
+         },
+     }
+diff --git a/website/assets/app/first-persona.mjs b/website/assets/app/first-persona.mjs
+index 5ebdb4dba6..dc6f45fad4 100644
+--- a/website/assets/app/first-persona.mjs
++++ b/website/assets/app/first-persona.mjs
+@@ -85,7 +85,7 @@ async function another(name) {
+ export async function leave() {
+     const A = await import('./accounts.mjs'), a = A.current()
+     if (a) {
+-        const S = await import('./identity-store.mjs'), more = a.drive || a.ends === 'tab' || A.names(localStorage, a.id).some(k => !k.endsWith('/' + A.LOOK)) || (await S.contactsIn(a.keys)).length || (await S.keysIn(a.keys)).length > 1
++        const S = await import('./identity-store.mjs'), more = a.drive || a.ends === 'tab' || A.names(localStorage, a.id).some(k => !k.endsWith('/' + A.LOOK)) || (await S.contactsIn(a.keys)).length || (await S.keysIn(a.keys)).length > 1 || await S.hasFiles(a.id)
+         if (more) { location.assign((pt() ? '/pt' : '') + '/login/'); return false }
+         if (!untouched(a.id) && !(await import('./ui.js')).sure('Delete this key from this browser? If you gave it to somebody, what they send you with it opens nowhere any more.')) return false
+         A.end(a.id); globalThis.sendBar?.(null)
+diff --git a/website/assets/app/identity-store.mjs b/website/assets/app/identity-store.mjs
+index 773531feb4..38bbd7a964 100644
+--- a/website/assets/app/identity-store.mjs
++++ b/website/assets/app/identity-store.mjs
+@@ -2,7 +2,7 @@
+  * it would make a database by a look), for /login/ and /login/drive/. Taking an identity in, from a file (piece F) or from Google Drive (piece E), is here
+  * once: always a new identity, never merged, all or nothing, read back before it is said to be done. What passes between the two pages goes by these
+  * stores of this browser, never by an address. */
+-import { list, current, start as startAccount, end, setDrive, RING, REMOVED } from './accounts.mjs'
++import { list, current, start as startAccount, end, setDrive, filesDb, RING, REMOVED } from './accounts.mjs'
+ 
+ /** The heading of the way to Google Drive on the first page of an identity. /login/drive/ sends people to it by these words, so they stand here once. */
+ export const TO_DRIVE = 'Keep it in my Google Drive'
+@@ -18,6 +18,15 @@ export async function contactsIn(name) { const d = name && await db(name); if (!
+ /** How many keys of its own a store holds, without reading them: a count, so that no private part comes into the page for it (security, 30 Dec). */
+ export async function keysCount(name) { const d = name && await db(name); if (!d) return 0; try { return d.objectStoreNames.contains('mine') ? await ask(d.transaction('mine').objectStore('mine').count()) : 0 } finally { d.close() } }
+ 
++/** Does this persona keep files in this browser, also in the bin? Counted, and not read; and no empty database is made by asking. What cannot be asked counts as yes, because the answer decides if a press deletes. */
++export async function hasFiles(id) {
++    const name = filesDb(id); if (!(await indexedDB.databases?.().then(l => l.some(d => d.name === name), () => true) ?? true)) return false
++    return new Promise(ok => {
++        let none = false; const r = indexedDB.open(name); r.onupgradeneeded = () => { none = true; r.transaction.abort() }; r.onblocked = () => ok(true); r.onerror = () => ok(!none)
++        r.onsuccess = async () => { const d = r.result; d.onversionchange = () => d.close(); try { ok(d.objectStoreNames.contains('entries') && await ask(d.transaction('entries').objectStore('entries').count()) > 0) } catch { ok(true) } finally { d.close() } }
++    })
++}
++
+ /** Whether a store holds the private key of this fingerprint: counted too, and not read. */
+ export async function holdsKey(name, print) { const d = name && await db(name); if (!d) return false; try { return d.objectStoreNames.contains('mine') && await ask(d.transaction('mine').objectStore('mine').count(print)) > 0 } finally { d.close() } }
+ 
+diff --git a/website/assets/app/letter-open.mjs b/website/assets/app/letter-open.mjs
+index 34fb2fab2d..f65e827161 100644
+--- a/website/assets/app/letter-open.mjs
++++ b/website/assets/app/letter-open.mjs
+@@ -8,7 +8,8 @@ import { keepCard } from '../secret/live.mjs'
+ import { KINDS } from '../secret/kinds/index.mjs'
+ import { OPEN_LETTER } from '../secret/templates.mjs'
+ 
+-const DRAFT = 'send.sgit.ai.letter-draft', MOST = 1400, NAME = 'a-letter-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
++const DRAFT = 'send.sgit.ai.letter-draft', MOST = 800,          // the same as a letter for one person (letter.mjs), so that the page names one length
++      NAME = 'a-letter-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
+ const LINE = 'I wrote you a letter. Save the picture, and open it at https://send.sgit.ai/open/'
+ const SAYS = { ready: 'Your letter is in the picture.', making: 'Sealing the letter', example: 'Write your letter, and it is sealed in the picture.', long: 'This letter is too long for one picture. Make it shorter, or send it as a file.', error: 'The letter could not be sealed. Load the page again.' }
+ const kept = () => { try { return sessionStorage.getItem(DRAFT) ?? '' } catch { return '' } }
+diff --git a/website/assets/app/place-browser.mjs b/website/assets/app/place-browser.mjs
+index d8ddc7e56b..46b78bc955 100644
+--- a/website/assets/app/place-browser.mjs
++++ b/website/assets/app/place-browser.mjs
+@@ -12,7 +12,7 @@
+  *   place.bin(id) -> { undo }, place.remove(id)     the bin keeps a file for 30 days; remove leaves nothing here
+  *
+  * It takes no name, no folder and no word about a file, like every place: they live in the persona's encrypted list (files.mjs). Whoever looks into this browser sees how many files there are, how large and from when.
+- * Before a page uses it: the database has to go when its persona ends (accounts.mjs), like the one of its keys. */
++ * The database is filesDb(id) of accounts.mjs. It goes when its persona ends, like the one of its keys. */
+ import { PlaceFault, no, faultOf } from './place-fault.mjs'
+ 
+ const MB = 1024 * 1024, DAY = 86400e3, ID = /^[A-Za-z0-9_-]{22}$/
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index be79a6fc1d..9216d30565 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -32,6 +32,10 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+     }
+ 
+     async function signIn(another = false) {
++        if (navigator.onLine === false) {          // with no connection the window shows only an error of the browser, and this page would wait for it with no end (a walk of 31 December, offline just before the press)
++            const filed = !!el.picked?.textContent.trim()          // "Another account" and the box's own button can be pressed with no file chosen: then there is no file to speak of
++            const e = Object.assign(new Error(filed ? 'There is no connection now. Your file is still here: connect again, and press once more.' : 'There is no connection now. Connect again, and press once more.'), { why: 'offline' }); draw(e.message, 'error'); throw e
++        }
+         draw('Waiting for the Google window…')
+         try { await google.signIn({ another, onClosed: () => draw('The Google window looks closed. If you closed it, sign in again. If it is still open, carry on there.') }); draw(undefined, 'ok'); redraw() }
+         catch (e) { if (e.why !== 'again') { draw(e.message, 'error'); throw e } }
+@@ -106,6 +110,7 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+     function takeBack({ file, name, fileId, entry, previewId }) {
+         const back = makeButton('Take it back', null, 'secondary', { id: 'take-back' }), tells = h('p', { id: 'take-back-says', class: 'progress', role: 'status' })
+         back.addEventListener('click', async () => {
++            if (navigator.onLine === false) return status(tells, 'There is no connection now. Nothing was taken back yet: connect again, and press once more.', 'error')          // the Google window would show only an error of the browser, and this would wait for it (#1225)
+             back.disabled = true
+             try {
+                 if (!google.isSignedIn()) { status(tells, 'Sign in with Google once more, in the small window.'); await google.signIn({ onClosed: () => { back.disabled = false } }) }
+diff --git a/website/assets/app/take.js b/website/assets/app/take.js
+index 1e4e6a6248..1a7f851123 100644
+--- a/website/assets/app/take.js
++++ b/website/assets/app/take.js
+@@ -29,6 +29,9 @@ function asWhom() {
+     return h('div', { id: 'take-as' }, h('p', { class: 'row-actions' }, h('span', {}, me ? ['You send it as', ' ', name(me)] : 'You have no persona in this browser. You can send it all the same.'), change || ''), others.length ? row : '')
+ }
+ 
++/** A recording is counted (#1108): that it came here, and that it was handed over (../obs/jobs.mjs). Only from the recorder. A page that loads again, as after "Change", gets the same recording once more, and that is no second one. */
++const again = performance.getEntriesByType('navigation')[0]?.type === 'reload', count = (tool, step) => { if (tool === 'Video Recorder' && !(again && step === 'arrived')) document.dispatchEvent(new CustomEvent('send-job', { detail: ['record-something', step] })) }
++
+ let taken = null
+ async function take(e, port, tool) {
+     const given = e.data.file, tell = (is, why) => port.postMessage(why ? { is, why } : { is }), no = (why, words) => { tell('not-sent', why); place.replaceChildren(says, h('p', { class: 'row-actions' }, backTo(tool))); status(says, words, 'error') }
+@@ -37,7 +40,7 @@ async function take(e, port, tool) {
+     if (!kind) return no('stopped', 'What came is not something that this tool can give to Send. Nothing was sent.')
+     if (given.size > kind.most) return no('large', `This is ${bytesLabel(given.size)}, and Send takes up to ${bytesLabel(kind.most)} of this kind. Nothing was sent, and it is still in the tool. Save it there.`)
+     const film = new File([given], nameFor(given.name, kind), { type: kind.type }), input = $('#file'), bag = new DataTransfer()
+-    taken = film; bag.items.add(film); input.files = bag.files; const same = input.files[0], isIt = f => [film, same].includes(f?.madeFrom ?? f); let came = false
++    taken = film; count(tool, 'arrived'); bag.items.add(film); input.files = bag.files; const same = input.files[0], isIt = f => [film, same].includes(f?.madeFrom ?? f); let came = false
+     /** Another file in the box, or none, did not come from the tool, and the page does not say so any more (#1123). came: the tool's own was in the box once. */
+     const from = () => status(says, `From: ${tool}. It is still there too.`, 'ok')
+     document.addEventListener('send-box', ({ detail }) => { if (!taken) return; if (isIt(detail)) { if (came) from(); came = true } else if (came) status(says, `What came from ${tool} is no longer in the box. It is still in the tool.`) })
+@@ -47,7 +50,7 @@ async function take(e, port, tool) {
+     const sent = ({ type, detail }) => {
+         if (!taken || !isIt(detail)) return          // another file that the person chose here is not the tool's; a picture without its hidden data is (madeFrom: send.js)
+         if (type === 'send-result' && $('input[name=where]:checked').value === 'picture') return after.replaceChildren()          // the film is in a picture that only this page has: not sent before somebody saved, copied or shared it (cl-1.send.tools, 30 Dec)
+-        taken = null; tell('sent'); place.replaceChildren(says); status(says, `From: ${tool}. It knows that this was sent, and nothing more.`, 'ok'); after.replaceChildren(h('p', { class: 'row-actions' }, backTo(tool)))
++        taken = null; tell('sent'); count(tool, 'hand-over'); place.replaceChildren(says); status(says, `From: ${tool}. It knows that this was sent, and nothing more.`, 'ok'); after.replaceChildren(h('p', { class: 'row-actions' }, backTo(tool)))
+     }
+     for (const e of ['send-result', 'send-given']) document.addEventListener(e, sent)
+ }
+@@ -56,12 +59,12 @@ const backTo = tool => button(`Back to: ${tool}`, () => window.close(), 'seconda
+ if (!opener) alone('This page takes what you made with one of our tools.')
+ else {
+     const load = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')
+-    const ask = () => { for (const at of Object.keys(TOOLS)) opener.postMessage({ is: 'ready', v: 1, load }, at) }, again = setInterval(ask, OFTEN), late = setTimeout(() => alone('Nothing has come. Go back to the tool, and send it from there once more.'), LATE)
++    const ask = () => { for (const at of Object.keys(TOOLS)) opener.postMessage({ is: 'ready', v: 1, load }, at) }, asking = setInterval(ask, OFTEN), late = setTimeout(() => alone('Nothing has come. Go back to the tool, and send it from there once more.'), LATE)
+     let got = false
+     addEventListener('message', e => {
+         const tool = Object.hasOwn(TOOLS, e.origin) && TOOLS[e.origin]
+         if (got || !tool || e.source !== opener || e.data?.is !== 'file' || e.data.v !== 1 || e.ports.length !== 1) return
+-        got = true; clearInterval(again); clearTimeout(late); take(e, e.ports[0], tool)
++        got = true; clearInterval(asking); clearTimeout(late); take(e, e.ports[0], tool)
+     })
+     ask()
+ }
+diff --git a/website/assets/tools/cards.css b/website/assets/tools/cards.css
+index a54c10fbba..47feeba4ce 100644
+--- a/website/assets/tools/cards.css
++++ b/website/assets/tools/cards.css
+@@ -32,6 +32,16 @@
+ #card-options summary { color: var(--sg-accent); cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+ #card-options summary:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+ #card-options > :is(fieldset, div) { margin-top: 16px; }
++/* The small copy of the card (#1128): on a phone it stays in sight while a drawing, a colour or a word is chosen. On a computer the card itself stands beside. */
++#card-seen { align-items: center; background: var(--sg-bg); border-bottom: 1px solid var(--sg-border); display: flex; gap: 14px; margin-top: 4px; padding: 6px 0; position: sticky; top: var(--sg-head); z-index: 1; }
++#card-seen canvas { border-radius: 6px; flex: none; height: 90px; transition: opacity .25s; width: 72px; }
++#card-seen canvas[hidden] { display: none; }
++#card-seen:not([data-ready=true]) canvas { opacity: .45; }
++#card-seen p { font-size: .9375rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
++:is(#card-options, #invitation-options) :is(input, textarea, label) { scroll-margin-top: 120px; }          /* the field that has the focus is not under it */
++@media (min-width: 900px) { #card-seen { display: none; } }
++@media (max-height: 480px) { #card-seen { position: static; } }          /* a phone on its side */
++@media (pointer: coarse) { :is(#card-options, #invitation-options):has(:is(textarea, input[type=text]):focus) #card-seen { position: static; } }          /* the keyboard of the phone needs the room */
+ .t .c-two { align-items: start; }
+ @media (min-width: 900px) { .t .c-two { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } .c-card { position: sticky; top: 84px; } }
+ .c-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 31b61f51c5..c770d69a5b 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -36,6 +36,18 @@ const SAYS = { ready: 'Your card is ready.', making: 'Making the card', example:
+ /** For the count of the home page (cl-1.send.dev-ops): only the name of a step, and never a word, a name or a size. Where no count is loaded, as on /tools/cards/, nobody hears it. */
+ const step = name => document.dispatchEvent(new CustomEvent('send-job', { detail: ['make-a-card', name] }))
+ const chosen = name => Number(document.querySelector(`input[name=${name}]:checked`).value)
++/** On a phone the card is far above the fold when somebody chooses its colours (#1128): a small copy stays at the top of the fold, with what the page says about the card.
++ * It is too small to hold the message, so it is a drawing on a canvas that no reader opens and nobody can drag, and hidden from whoever hears the page: they have #card and #says. */
++const seen = Object.assign(document.createElement('div'), { id: 'card-seen' }), seenCard = Object.assign(document.createElement('canvas'), { width: 144, height: 180 }), seenSays = document.createElement('p')
++seen.ariaHidden = 'true'; seen.append(seenCard, seenSays)
++async function showSeen(card) {
++    if (!card) return
++    try {
++        const picture = await createImageBitmap(card.file, { resizeWidth: 144, resizeHeight: 180, resizeQuality: 'high' })
++        if (made === card) seenCard.getContext('2d').drawImage(picture, 0, 0, 144, 180)          // a newer one may be there already
++        picture.close()
++    } catch { seenCard.hidden = true }          // a browser that cannot do this shows the words alone
++}
+ let told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS, TITLE: CARD.title, line }, sealed = null
+ 
+ function choices(box, name, rows, on = 0) {
+@@ -75,6 +87,7 @@ const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, g
+     $('card').classList.toggle('c-press', !!file && !$('share').hidden)
+     $('save').classList.toggle('secondary', !$('share').hidden)
+     const now = notice(state, card)
++    seen.dataset.ready = !!made; seenSays.textContent = now; showSeen(made)
+     if (now !== told || state !== 'making') say($('says'), now); told = now          // once, and not again at each letter
+ } })
+ /** What is written in large letters: capitals, one line with a drawing and up to three alone. When there is nothing, the word of the occasion. */
+@@ -139,6 +152,7 @@ function begin() {
+     if (mine) language(mine); else make(true)
+ }
+ 
++options.querySelector('summary').after(seen)
+ editWords.setAttribute('aria-controls', 'word')
+ editWords.setAttribute('aria-describedby', 'says')
+ editWords.addEventListener('click', () => {
+@@ -207,5 +221,5 @@ $('try').addEventListener('click', () => {
+     else location.href = '/secret/'
+ })
+ $('copy-line').addEventListener('click', () => copy($('line').value, $('says'), $('line'), 'The line is copied.'))
+-leaving(() => { live.clear(); file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
++leaving(() => { live.clear(); seenCard.width = 144; file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
+ begin()
+diff --git a/website/data/features.json b/website/data/features.json
+index 6d45e266c9..eb9f1b2246 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -1397,6 +1397,7 @@
+         {"feature": "An access key without a passphrase, since v0.2.80: for one person, or in two pictures that go two ways; the two programs of /use/rest-api/ do the same, and pictures from before still open", "status": "trial", "since": "v0.2.80", "counted": "no: nothing about an access key is counted", "evidence": "`/keys/access-card/`, `/use/rest-api/`, `tests/test_access.mjs`, `tests/test_rest.mjs` (Issues__Send #522)"},
+         {"feature": "Use Send, since v0.2.80: a skill as a zip, with which an agent that can run programs makes and opens our pictures; and /agents/make/, for who writes such a program, with values to test it", "status": "trial", "since": "v0.2.80", "counted": "no: a skill runs at the agent, and we do not hear of it", "evidence": "`/skills/`, `/agents/make/`, `tests/test_skills.mjs`, `tests/test_nine.mjs` (Issues__Send #824)"},
+         {"feature": "What each thing costs: this browser keeps a list of the pages, the presses and what was sent, with a price for each, and the number at the top goes down from £5.00. Nobody has to pay, nothing stops at zero, and a button on Credit stops the list. It never leaves the browser", "status": "trial", "since": "v0.2.79", "counted": "no: the list is of one person and stays in their browser", "evidence": "`website/assets/usage/`, `/use/credit/`, `/use/pricing/`, `tests/test_usage.mjs`, `tests/test_credit.mjs`; Chromium only (Issues__Send #82)"},
++        {"feature": "A recording that comes from our video recorder is counted, since v0.2.82: that it came here, and that it was handed over; once while a page is open, and nothing about the recording", "status": "trial", "since": "v0.2.82", "counted": "record-something.arrived, record-something.hand-over", "evidence": "`website/assets/app/take.js`, `website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_take.mjs` (Issues__Send #1108)"},
+         {"feature": "A card that is made on the home page is counted, since v0.2.79: that somebody began to write on it, and that it was taken along; once while a page is open, and never which card or what", "status": "trial", "since": "v0.2.79", "counted": "make-a-card.write, make-a-card.hand-over", "evidence": "`website/assets/tools/cards.mjs`, `website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_jobs.mjs` (Issues__Send #1108, #1102)"},
+         {"feature": "What was begun and not finished is counted, since v0.2.79: a password that somebody began to type, and a sending that failed or was stopped; once while a page is open, and never why or what", "status": "trial", "since": "v0.2.79", "counted": "pass-a-password.type, send-a-file.failed, send-a-file.stopped, pass-a-password.failed, pass-a-password.stopped", "evidence": "`website/assets/obs/jobs.mjs`, `/about/privacy/`, `tests/test_jobs.mjs` (Issues__Send #1108)"},
+         {"feature": "A file that is chosen is counted, since v0.2.77, also when it is not sent: once while a page is open, and nothing about the file", "status": "trial", "since": "v0.2.77", "counted": "file.chosen", "evidence": "`website/assets/app/files-count.js`, `/about/privacy/`, `tests/test_files_count.mjs`, `tests/test_file.mjs` (Issues__Send #1108)"},
+diff --git a/website/lang/pt/send-drive.json b/website/lang/pt/send-drive.json
+index 5bf84429f5..2d75820302 100644
+--- a/website/lang/pt/send-drive.json
++++ b/website/lang/pt/send-drive.json
+@@ -42,6 +42,9 @@
+  "The connection was lost, and it did not come back in time. The file was not sent. Try again.": "A ligação caiu, e não voltou a tempo. O ficheiro não foi enviado. Tenta outra vez.",
+  "The encrypted file is still in your Drive, as \"{}\". Nobody else has a link to it.": "O ficheiro encriptado continua no teu Drive, com o nome \"{!}\". Mais ninguém tem um link para ele.",
+  "The file was damaged on its way to your Drive, so we did not share it. Send it again.": "O ficheiro estragou-se a caminho do teu Drive, por isso não o partilhámos. Envia-o outra vez.",
++ "There is no connection now. Connect again, and press once more.": "Agora não há ligação. Liga-te outra vez, e carrega mais uma vez.",
++ "There is no connection now. Nothing was taken back yet: connect again, and press once more.": "Agora não há ligação. Ainda nada foi retirado: liga-te outra vez, e carrega mais uma vez.",
++ "There is no connection now. Your file is still here: connect again, and press once more.": "Agora não há ligação. O teu ficheiro continua aqui: liga-te outra vez, e carrega mais uma vez.",
+  "They see a small picture of it, its name, its size and its length before they download it. The preview is encrypted like the file, and Google cannot read it.": "Quem recebe vê uma imagem pequena, o nome, o tamanho e a duração antes de descarregar. A pré-visualização está encriptada como o ficheiro, e a Google não a consegue ler.",
+  "This link leads to a file in somebody's Google Drive. Send cannot open those yet.": "Este link leva a um ficheiro no Google Drive de alguém. O Send ainda não consegue abrir esses.",
+  "This stops the sharing and puts the encrypted file in the bin of your Drive. It cannot undo a copy that somebody already has.": "Isto acaba com a partilha e põe o ficheiro encriptado no lixo do teu Drive. Não desfaz uma cópia que alguém já tenha.",
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index c91c176ab6..8d40349ffc 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -18,6 +18,7 @@
+  "Deep sea": "Mar fundo",
+  "Double helix": "Dupla hélice",
+  "Dusk": "Anoitecer",
++ "Edit words": "Editar palavras",
+  "Evening": "Fim do dia",
+  "Everybody who sees the picture can read these words.": "Quem vir a imagem consegue ler estas palavras.",
+  "Fair": "Feira",
+@@ -31,6 +32,8 @@
+  "In one large word": "Numa palavra grande",
+  "In the drawing": "No desenho",
+  "In words alone": "Só em palavras",
++ "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
++ "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Ion": "Ião",
+  "It opens in a new tab. Your card stays here.": "Abre num separador novo. O teu cartão fica aqui.",
+  "It was not shared. Save it, and send it from there.": "Não foi partilhado. Guarda-o, e envia-o a partir daí.",
+diff --git a/website/lang/pt/use-invitation.json b/website/lang/pt/use-invitation.json
+index 3b54c2e0f4..3ad223ba44 100644
+--- a/website/lang/pt/use-invitation.json
++++ b/website/lang/pt/use-invitation.json
+@@ -12,12 +12,9 @@
+  "Come to dinner! Save this picture and open it here": "Vem jantar! Guarda esta imagem e abre-a aqui",
+  "Dinner on Saturday": "Jantar no sábado",
+  "Download the attachment from the chat. A screenshot may lose the message.": "Descarrega o anexo do chat. Uma captura de ecrã pode perder a mensagem.",
+- "Edit words": "Editar palavras",
+  "Follow the link above. On a phone, choose the image from your files. On a computer, you can drag it onto the page.": "Segue a ligação acima. No telemóvel, escolhe a imagem nos ficheiros. No computador, podes arrastá-la para a página.",
+  "From the kitchen to the chat": "Da cozinha para o chat",
+  "Give the card a short title. Put the time and place in the message. To choose a drawing or another language, open “Change how it looks”.": "Dá um título curto ao cartão. Escreve a hora e o local na mensagem. Para escolheres um desenho ou outro idioma, abre «Mudar o aspeto».",
+- "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
+- "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Keep a private door code off the card.": "Não ponhas um código de porta privado no cartão.",
+  "Make an invitation. Put the time and address inside the picture and see what a guest will read. Anyone with the picture can open it.": "Faz um convite. Põe a hora e a morada dentro da imagem e vê o que um convidado vai ler. Quem tiver a imagem consegue abri-la.",
+  "Make another kind of card": "Faz outro tipo de cartão",
+diff --git a/website/pages/about/privacy/index.html b/website/pages/about/privacy/index.html
+index b0ad02677f..d355204d28 100644
+--- a/website/pages/about/privacy/index.html
++++ b/website/pages/about/privacy/index.html
+@@ -35,13 +35,15 @@ description: send.sgit.ai counts page views, six steps, five counts of the files
+ <li data-step="file.sent file.size file.type file.way"><strong>A file was sent</strong>: one note for each file, at most 15 for one send. <strong>The size</strong> of what was sent, all together, as one of twelve steps that double: under 1 MB (<code>u1m</code>), from 1 MB (<code>1m</code>), 2 MB (<code>2m</code>), 4 MB (<code>4m</code>), 8 MB (<code>8m</code>), 16 MB (<code>16m</code>), 32 MB (<code>32m</code>), 64 MB (<code>64m</code>), 128 MB (<code>128m</code>), 256 MB (<code>256m</code>), 512 MB (<code>512m</code>), and 1 GB and more (<code>1g</code>). Never the size itself. <strong>The type</strong>, as one of these words: <code>image</code>, <code>video</code>, <code>audio</code>, <code>pdf</code>, <code>text</code>, <code>doc</code>, <code>sheet</code>, <code>slides</code>, <code>archive</code>, <code>code</code> or <code>other</code>. Your browser works it out from the file, and only the word leaves: never the name, nor its ending. <strong>How it went</strong>, as one of these words: <code>direct</code> (through our server at once), <code>parts</code> (through our server in parts), <code>drive</code> (into your own Google Drive), <code>picture</code> (in a picture) or <code>several</code> (several files together).</li>
+ </ul>
+ <h2 id="jobs">What was begun and not finished</h2>
+-<p>To see where sending is hard, we count seven more steps. Each goes on its own in the same way as the notes about files: with no random number of this browser, at its own moment, and once at most while a page is open.</p>
++<p>To see where sending is hard, we count nine more steps. Each goes on its own in the same way as the notes about files: with no random number of this browser, at its own moment, and once at most while a page is open.</p>
+ <ul>
+ <li data-step="pass-a-password.type"><strong>A password or a text was begun</strong> in the box for a secret. Never what was typed, or how long it was.</li>
+ <li data-step="send-a-file.failed pass-a-password.failed"><strong>A sending did not work</strong>: of a file, or of a password. Never why, and no words of the error.</li>
+ <li data-step="send-a-file.stopped pass-a-password.stopped"><strong>Somebody pressed Cancel</strong> while it was on its way: a file, or a password.</li>
+ <li data-step="make-a-card.write"><strong>Somebody began to write on a card</strong> that is made on the home page. Never what was written, or which card.</li>
+ <li data-step="make-a-card.hand-over"><strong>That card was taken along</strong>: copied, saved or shared. Never where to. The page for cards among the tools counts neither of the two.</li>
++<li data-step="record-something.arrived"><strong>A recording came here</strong> from our video recorder. Never what is in it, how long it is or what it is called.</li>
++<li data-step="record-something.hand-over"><strong>That recording was handed over</strong>, as a link or as a picture. Never to whom.</li>
+ </ul>
+ <p>We keep these and the five about files only as counts for each day, never as notes, and never next to a visitor number. A public page shows any count under 5 as "fewer than 5"; our private vault keeps the exact small counts. Until 29 December 2026 a file that was sent was one step of the notes, with its size in one of five bands; those stay as they were.</p>
+ <h2>What is not in the notes</h2>
