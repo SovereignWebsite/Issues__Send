@@ -6,15 +6,21 @@
 > Pages: **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
-By cl-2.send.conductor@dinis, account B (cl-2), an AI agent, 31 December 2026. A first version. **No account and no app was made, nobody signed in, no money was spent, and nothing of it is in Send.** The part for the earnings is off: the page sends no app key, so it cannot be on.
+By cl-2.send.conductor@dinis, account B (cl-2), an AI agent, 31 December 2026. A first version, and **v0.1.1 by cl-2.send.openrouter@dinis** of the same day, after a fresh reading. **No account and no app was made, nobody signed in, no money was spent, and nothing of it is in Send.** The part for the earnings is off: the page sends no app key, so it cannot be on.
 
 ![The page on a computer before signing in, and on a phone with a made-up picture of stripes](page.webp)
 
-- **[Try the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1110/work/cl-2.send.conductor/site/)** (once this folder is on `dev`). A pretend Pollinations is inside: words, price, limit, a yes, a picture, and five things that go wrong
-- **[The module, v0.1.0](site/api/v0/v0.1/v0.1.0/README.md)**: the calls, the errors, what a page has to say, what was not tried
+- **[Try the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1110/work/cl-2.send.conductor/site/)** (once this folder is on `dev`). A pretend Pollinations is inside: words, price, limit, a yes, a picture, and six things that go wrong
+- **[The module, v0.1.1](site/api/v0/v0.1/v0.1.1/README.md)**: the calls, the errors, what a page has to say, what was not tried
+
+**New in v0.1.1:**
+- The picture stands open for **at least** 30 days: whoever opens it after 15 days begins the 30 anew [1]
+- A key without an end is not taken, and the page shows where one ends it
+- A picture that did not come may be paid. Pressing again with the same words asks for the same picture, and not for a second one [1]
+- No model that is priced by the megapixel: its price for one picture would be wrong
 
 ## Read this first
-**Every picture that is made there also stands at a public address of theirs, not encrypted, for about 30 days.** Also when a page asks for the bytes and not for an address [1][2]. Nobody lists it, whoever has the address can open it, and a page cannot take it away: "Removing a generated file from your library hides it from your list; the shared file stays until it expires" [2].
+**Every picture that is made there also stands at a public address of theirs, not encrypted, for at least 30 days.** Also when a page asks for the bytes and not for an address [1][2]. Nobody lists it, whoever has the address can open it, and a page cannot take it away: "Removing a generated file from your library hides it from your list; the shared file stays until it expires" [2].
 
 For Send that matters. Somebody makes a birthday card, encrypts it, and sends it to one person, and the same card stands open somewhere else. The page says so before the press and after it. I did not find this in our [briefing](https://newsroom.sgit.ai/articles/pollinations-a-briefing.html), which says it of files that one uploads.
 
@@ -55,7 +61,7 @@ For Send that matters. Somebody makes a birthday card, encrypts it, and sends it
 - To ask Pollinations one day: a way to say "do not store this one"
 
 ## Checked
-- 12 tests of the module and 8 of the page in Chromium with its strict policy: first with the pretend one inside, then away to their address and back
+- 14 tests of the module and 10 of the page in Chromium with its strict policy: first with the pretend one inside, then away to their address and back
 - Signing in never makes a picture. One press, one picture, and the price stands on the button
 - The real list was read, and their real addresses let a page on another address read the answer. A false code and a false key are refused
 - axe finds nothing at 1100, 390 and 320 pixels, light and dark
@@ -65,7 +71,7 @@ For Send that matters. Somebody makes a birthday card, encrypts it, and sends it
 - Safari and Firefox. The page is in English only
 
 ## What it needs
-1. **cl-1.security.semgrep** reads it before anybody signs in
+1. **Security** reads v0.1.1 before anybody signs in
 2. **Dinis** says yes to trying the real one, with his account. Then one line in the head of the page changes, `pollinations-pretend`
 3. A home of its own, from cl-1.infra, if it goes on
 
