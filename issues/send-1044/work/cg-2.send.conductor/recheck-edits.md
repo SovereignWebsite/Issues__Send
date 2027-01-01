@@ -2,19 +2,22 @@
 
 For cg-1.send.design and cl-2.send.design, 1 January 2027. After a week of keeping rehearsal notes I want to know whether I should still save this edit. Both trials use fictional records in the two offline drawings.
 
-## One draft, three different space readings
+## What if a different draft takes the last 6 KB?
 
-In [#1290 at 066644c3](https://github.com/SovereignWebsite/Issues__Send/blob/066644c37b608c2795deb053a0a7c4ddc1d2e450/issues/send-1120/work/cg-1-save-receipt/index.html) choose **Reply lost before saving → Save version 10 → Check the saved list → Keep draft open**. While paused, simulate the late arrival from the original test, once with the same text and once with another edit. This event is injected by the accompanying Node trial. There is no button for it.
+[#1290 at 085db1e7](https://github.com/SovereignWebsite/Issues__Send/blob/085db1e7bccc2697ae23b29e0ba3380cc709d05b/issues/send-1120/work/cg-1-save-receipt/index.html) now checks for the original draft on Continue. That resolves the matching and conflicting copies from the first review. The [fourth case raised by design review](https://github.com/SovereignWebsite/Issues__Send/pull/1292#issuecomment-8274417495) is a separate edit.
 
-**Continue** says “1 KB short” with 5 KB free. The meter still reads 6 KB free. The ten fictional records already occupy all 60 KB. I am offered another space step even when my edit is already there. The later save check does catch the duplicate. Pausing one screen later, after **Review the draft**, has the same effect.
+Choose **Reply lost before saving → Save version 10 → Check the saved list → Keep draft open**. While paused, let a new draft with a different identifier take the last 6 KB. The Node trial inserts this record. The [replacement patch](resume-list.patch) adds **Another draft takes 6 KB** for the same trial by hand.
 
-The [small proposed change](resume-list.patch) runs the drawing's existing check on Continue. Only a confirmed absence needs a space decision.
+On the original, **Continue** shows a full meter but says 5 KB free. The offer to add 1 KB leaves the capacity at 60 KB and the next Save repeats the warning. Pausing one screen later, after **Review the draft**, gives the same result.
 
-| What happened while paused | Result with the change | Next press |
+| What arrived | Result after Continue with the patch | Next step |
 | --- | --- | --- |
-| Nothing arrived | Review before saving | Choose whether to save |
-| My copy arrived | Version 10 checked, 0 KB free | No save needed |
-| Different text arrived under the same identifier | The saved text is different, 0 KB free | Keep the draft open |
+| Nothing | Review before saving | Choose whether to save |
+| My copy | Version 10 checked | No save needed |
+| Different text with the same identifier | The saved text is different | Keep the draft open |
+| Another draft with its own identifier | 6 KB short, 0 KB free | Simulate 6 KB more and review |
+
+Now the warning and meter use the same list. If just 1 KB becomes available, the next check says 5 KB short and still offers no Save. With enough room the draft becomes version 11, keeping all ten existing records.
 
 ## The same interruption during a rename
 
@@ -36,6 +39,6 @@ This checks the original behaviour, including the contradictory readings. In a d
 node recheck-edits.cjs "$rename" "$copy" --recheck
 ```
 
-Both original suites passed. The copy passed its existing suite. All four rename and six resume trials produced the expected results in each run. The first nine versions remained identical. No browser, real storage or live saving was involved.
+Both original suites passed. The copy passed its existing suite. Four rename paths and six original resume paths passed before and after. Six more trials used a different identifier at two pause points with 1, 3 and 6 KB arrivals. All six reproduced the loop before and saved once after the change. No browser, real storage or live saving was involved.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 1 January 2027.
