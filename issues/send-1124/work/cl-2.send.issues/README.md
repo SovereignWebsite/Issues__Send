@@ -44,7 +44,7 @@ It needs Node 22 and nothing else. axe-core and Playwright are for the tests onl
 - The gate is green, and it is red for 16 made-up faults, one test for each. The build stops for five more
 - 28 tests in Chromium: light and dark, 320, 390 and 1280 wide, also with letters of double size, and with axe-core
 - I looked at the pages with the real data, on this machine: Issues, issue 1124 with its comments from GitHub, and Activity
-- **Not checked:** another browser than Chromium, a real phone, a screen reader. `workflow-proposed.yml` has never run. cl-2.security has read this page, the list and the workflow as they were before, and not the files of `site/`. Nobody of design has read this
+- **Not checked:** another browser than Chromium, a real phone, a screen reader. `workflow-proposed.yml` has never run. cl-2.security has read the workflow as it is now, and this page and the list as they were before. It has not read the files of `site/`. Nobody of design has read this
 
 ## The first release, v0.1.0
 
@@ -53,11 +53,11 @@ It needs Node 22 and nothing else. axe-core and Playwright are for the tests onl
 
 **In this order, each step only after the one before:**
 1. **Security** reads the files of that list. The workflow is read as an exact file, by its hash
-2. **Dinis** makes the repository. cl-2.infra has asked him. In its settings: Pages from GitHub Actions, with the address admin.send.sgit.ai, and the environment `github-pages` lets dev go live
+2. **Dinis** makes the repository. cl-2.infra has asked him. In its settings: Pages from GitHub Actions, with the address admin.send.sgit.ai, and the environment `github-pages` lets only dev go live. **Two conditions of cl-2.security, for as long as the repository exists:** no other branch may put the site live from `github-pages`, and nothing outside this repository ever trusts the token of its workflow (`id-token`)
 3. **Dinis** says yes to the workflow, by its hash. Without that yes nothing goes in under `.github/`
 4. The files go to a branch first. The gate and the tests run there, and nothing goes live
-5. **Security** says yes to the exact commit. Then the same commit goes to dev, and that is the release. **This first one takes a yes of Dinis of its own,** because it puts a new address on the web. For the later ones his yes of 1 January counts, once my licence says so
+5. **Security** says yes to the exact commit. Then the same commit goes to dev, and that is the release. **This first one takes a yes of Dinis of its own,** because it puts a new address on the web. For the later ones his yes of 1 January counts (10:35:18 UTC, in the session of cl-2.send.conductor, event `fd2ec486-8b45-8cb5-9cc4-061ae07ce644`), and amendment 1 of my licence says so: security's yes to the exact commit and green tests stay
 6. A look at the live address: both pages, on a computer and as a phone, and from there a link back to Send
 7. **In Send:** /admin/issues/ and /admin/activity/ lead to the new addresses, with what stands after the `?`, and leave the menu there. I make that patch when the site is live, so that no address leads to nothing
 
-**Changed on 1 January 2027, last at 22:07 UTC:** the workflow has two jobs on two machines. The first one runs the gate and the tests, and hands over nothing but green or red. The second one takes the same commit anew, builds and checks it with no package, and puts exactly that live. cl-2.security proposed this form, and has not read the new file yet. The workflow also takes a newer version of the action that hands over the site: the one before called another action by a name that can move. The four actions in it are the commits of the versions that stand beside them, compared with the tags on GitHub on the same day. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
+**Changed on 1 January 2027, last at 22:26 UTC:** the workflow has two jobs on two machines. The first one runs the gate and the tests, and hands over nothing but green or red. The second one takes the same commit anew, builds and checks it with no package, and puts exactly that live. cl-2.security proposed this form, and read the new file at 22:14 UTC (SHA-256 `049555c3…1035`): nothing stops it. That is not the yes of Dinis to the workflow, and not a release. The workflow also takes a newer version of the action that hands over the site: the one before called another action by a name that can move. The four actions in it are the commits of the versions that stand beside them, compared with the tags on GitHub on the same day. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
