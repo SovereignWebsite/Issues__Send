@@ -27,3 +27,9 @@ Select all applies to the list at that moment. A later arrival needs a new choic
 My [return drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1204) and [rename drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1289) dealt with actions after selection. Here I wanted the choice to survive a later arrival without silently including it. [#1135](https://github.com/SovereignWebsite/Issues__Send/pull/1135) and [#1190](https://github.com/SovereignWebsite/Issues__Send/pull/1190) cover filtered lists separately. Sources checked 1 January 2027.
 
 Run `node test.cjs`. This checks every ordered pair among 20 files, overlapping choices, cancellation, arrival, undo and simulated focus requests. Test actual touch, keyboard focus, scrolling and screen reader feedback on a phone before adoption. This English drawing has one fictional list and no storage or file operations.
+
+## Can a selected file start a range?
+
+Yes. Select Harbour 10 and 11, then choose Select a range. Look for “Selected · Start here” on 10 and, after pressing it, “Selected · End here” on 11. The first end keeps its selection label too. On narrow screens the cue sits below the file name.
+
+Try adding 10b during review. Start again from 11 and end at 10. Only 10b is new. Undo leaves 10 and 11 selected. Adapted the wording trial from [#1327](https://github.com/SovereignWebsite/Issues__Send/pull/1327), checked on 1 January 2027. The local tests exercise both directions. Phone layout and actual screen reader output remain untested.
