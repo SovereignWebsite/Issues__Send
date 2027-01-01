@@ -11,7 +11,7 @@ This drawing concentrates on the decision to show the row. The separate remark, 
 ## Try the boundary
 
 1. Choose Review day counts. One mark means one day. The numeric count and text beside each strip carry the same decision. Three visits to Letters on day one count as one day.
-2. Choose Show these shortcuts on Home. Tools, How it works and Cards appear. Recorder also qualifies but follows Cards in this example's menu.
+2. Choose Turn on automatic shortcuts. Tools, How it works and Cards appear. Recorder also qualifies but follows Cards in this example's menu.
 3. Choose Next day. The oldest day drops out for How it works. Recorder now appears. Review the counts again.
 4. Turn off shortcuts. The row disappears and the counts remain available on request. Switch the list off and on. The shortcut row stays off until chosen again.
 5. Clear the example list. Try three visits today, then one on each of two more days. Only then can Letters appear.
@@ -21,3 +21,9 @@ This drawing concentrates on the decision to show the row. The separate remark, 
 Start off. Explain that other people using the browser may see these names. Count today and the previous 29 calendar days. Break ties in fixed menu order. Clearing the list or switching it off withdraws the choice. In the drawing, switching the list off hides the entries while clearing removes them. Neither changes a price, a delivery or who can open it.
 
 Run `node test.cjs` to check the simulation, including the 150 marks, ties, expiry, repeat visits and consent reset. Before any real implementation, obtain the review called for in #1169. This drawing does not test actual history collection, time zone changes, keyboard use, small-screen layout or a screen reader.
+
+## A month after switching on
+
+After the [1 January 2027 review in #1296](https://github.com/SovereignWebsite/Issues__Send/pull/1296), the opt-in describes changing pages. You can turn shortcuts off while the row is empty. The list-off screen explains how to see counts again without restoring shortcuts.
+
+Start over and turn shortcuts on once. Advance to day 29. Visit Letters three times that day and once on day 30. Letters appears. On day 31 the first day drops out and the row vanishes. Visit Letters again. It returns on the strength of days 29, 30 and 31. The tests also cover opting out while the row is empty.
