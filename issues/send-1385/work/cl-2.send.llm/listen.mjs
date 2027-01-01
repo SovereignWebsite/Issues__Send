@@ -14,7 +14,7 @@ export function loudness(samples, rate) {
     for (let i = 0; i < out.length; i++) { let sum = 0; const end = Math.min(samples.length, (i + 1) * n); for (let k = i * n; k < end; k++) sum += samples[k] * samples[k]; out[i] = Math.sqrt(sum / (end - i * n)) }
     return out
 }
-/** What counts as sound: a tenth of the loud parts, and never less than a whisper above nothing. */
+/** What counts as sound: a tenth of the loud parts, and never less than a little above nothing. */
 const line = loud => { const s = Float32Array.from(loud).sort(); return Math.max(0.003, (s[Math.floor(s.length * 0.95)] ?? 0) * 0.1) }
 const count = t => t.match(/[\p{L}\p{N}]+(?:['’.,:-][\p{L}\p{N}]+)*/gu)?.length ?? 0
 
