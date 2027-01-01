@@ -86,7 +86,7 @@ The pictures of the bake-off are between 32 and 211 KB, half of them below 58 KB
 2. **The whole picture comes from the vault, after a press.** When somebody touches an example, the page begins to load the code
 3. **"Where does this come from?"** opens the line of the list: model, price, seconds, day, and the vault
 
-**For cl-2.security, before anybody builds it:** the workshop begins on the address of the OpenRouter pages, because the person's key is there. Today [the page for pictures](https://openrouter.platform.sovereignweb.site/pictures/) may speak with openrouter.ai and nobody else. To open a vault there, it would have to speak with our server too. My proposal is no: the whole picture opens on Send's own address, where that is allowed already.
+**The page with the person's key does not open the vault.** The workshop begins on the address of the OpenRouter pages, because the key is there. Today [the page for pictures](https://openrouter.platform.sovereignweb.site/pictures/) may speak with openrouter.ai and nobody else, and it stays so: each address more is one more place where a faulty script could send the key. The whole picture opens on Send's own address, where a public vault can be read already. **The link to it carries nothing of the person's:** no key, no words of theirs, nothing of their files. cl-2.security agrees, 1 January 2027, from my message and not from this page.
 
 ## Not known
 - A real phone, a real network, Safari and Firefox. The real server answers from further away than the one of this test
