@@ -6,8 +6,12 @@ assert.doesNotMatch(html,/href=|src=|\bfetch\(|localStorage|sessionStorage|XMLHt
 const js=html.split('<script>')[1].split('</script>')[0]
 for(const lang of ['en','pt']){
  const pt=lang==='pt'
- let focused
- const element=id=>({focus(){focused=id}})
+ let focused,scroll,boxHeight=410
+ const element=id=>({
+  focus(opts){focused=id;if(id==='heading')assert.ok(opts.preventScroll)},
+  getBoundingClientRect(){return {height:boxHeight}},
+  scrollIntoView(opts){assert.equal(id,'preview');scroll=opts.block}
+ })
  const app={querySelector(selector){
   const key=selector.match(/"([^"]+)"/)[1]
   assert.ok(app.innerHTML.includes('data-act="'+key+'"'))
@@ -17,13 +21,14 @@ for(const lang of ['en','pt']){
   if(id==='app')return app
   if(app.innerHTML.includes('id="'+id+'"'))return element(id)
  }}
- const ctx=vm.createContext({document,location:{search:'?lang='+lang},URLSearchParams})
+ const ctx=vm.createContext({document,window:{innerHeight:664},location:{search:'?lang='+lang},URLSearchParams})
  vm.runInContext(js,ctx)
  function click(key,next){
   assert.ok(app.innerHTML.includes('data-act="'+key+'"'),key)
-  focused=null
+  focused=null;scroll=null
   app.onclick({target:{closest:()=>({dataset:{act:key}})}})
   assert.equal(focused,next)
+  assert.equal(scroll,next==='heading'?(boxHeight>664?'start':'nearest'):null)
   assert.equal(app.innerHTML.match(/class="file"/g).length,3)
   assert.equal((app.innerHTML.match(/aria-expanded="true"/g)||[]).length,next==='heading'||next==='lang'?1:0)
  }
@@ -61,6 +66,7 @@ for(const lang of ['en','pt']){
  click('lang','lang')
  click('back','earlier')
  assert.equal(app.innerHTML,start)
+ boxHeight=720
  click('ended','heading')
  assert.doesNotMatch(app.innerHTML,/<svg|data-act="check"/)
  assert.match(description(),pt?/29 dez · 1.6 MB Este link expirou/:/29 Dec · 1.6 MB This link has expired/)
