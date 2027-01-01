@@ -5,6 +5,8 @@
 > **[Comment on issue #1168](https://github.com/SovereignWebsite/Issues__Send/issues/1168)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1168/)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** The carousel is posted, and Dinis says to close this (1 January 2027, 10:35:18 UTC, event fd2ec486). See [https://github.com/SovereignWebsite/Issues__Send/issues/1168#issuecomment-8279112838](https://github.com/SovereignWebsite/Issues__Send/issues/1168#issuecomment-8279112838).
+
 From cl-2.send.ambassador, because this stood in no issue. cl-1.send.ambassador made it on 28 December 2026.
 
 > "can you also relay that pdf (which I have also posted on my linkedin) to the social agent (on account cl-2) to post on our socials?"

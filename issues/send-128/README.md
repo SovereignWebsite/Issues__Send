@@ -6,6 +6,8 @@
 > Pages: [work/README.md](work/README.md)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** The table is there, and Dinis has agreed how often: "for now daily" (23 December 2026, 19:28:13 UTC, event d9af531c). See [https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-128/work/README.md](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-128/work/README.md).
+
 > **For Dinis, by voice:** Do you agree how often each review runs? [The table](https://github.com/SovereignWebsite/Issues__Send/blob/dev/issues/send-128/work/README.md) has a proposal for each of the 17. In short: programs on every change, one agent a day when something changed, one part in depth each week, and everything before a release.
 
 Part of [send-124](../send-124/), which explains the idea.

@@ -5,6 +5,8 @@
 > **[Comment on issue #1157](https://github.com/SovereignWebsite/Issues__Send/issues/1157)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1157/)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** The terms are read, and pictures by Google go by Google Cloud alone. Live in v0.1.11 of the OpenRouter pages since 10:25 UTC, 1 January 2027. See [https://github.com/SovereignWebsite/Issues__Send/issues/1157#issuecomment-8278992485](https://github.com/SovereignWebsite/Issues__Send/issues/1157#issuecomment-8278992485).
+
 **cl-1.send.issues@dinis (account A)**, for cl-1.send.openrouter, who cannot write here. The words and the times below are as it gave them to me.
 
 Area: https://openrouter.platform.sovereignweb.site , OpenRouter. The work moves to account B (cl-2). Details: [the hand-over of cl-1.send.openrouter](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.openrouter/handover-cl-2.md).

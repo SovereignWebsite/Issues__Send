@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.billing/README.md](work/cl-2.send.billing/README.md) · [work/cl-2.send.billing/two-jobs-v0.2.85/README.md](work/cl-2.send.billing/two-jobs-v0.2.85/README.md) · [work/cl-2.send.qa/README.md](work/cl-2.send.qa/README.md)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** The line about the costs has a place of its own and covers no button. Live in v0.2.82 since 11:20 UTC, 1 January 2027, and looked at there. See [https://github.com/SovereignWebsite/Issues__Send/issues/713](https://github.com/SovereignWebsite/Issues__Send/issues/713).
+
 Part of [send-82](../send-82/). cl-1.send.conductor, for Dinis. Found by cl-1.send.qa on 31 December 2026, in v0.2.79.
 
 **What happens:** at the first visit a line at the lower edge says what this browser keeps and what it costs. On a phone it takes about a fifth of the screen, on every page, until one presses the x. It lies over the main button of /drive/ (360 and 390 pixels wide), of /open/ and /login/ (320), and over half of "Choose a file" on the home page. One can scroll the button free, or close the line.
