@@ -61,4 +61,18 @@ It ends with 1 when the short list is broken, 2 when there is nothing to compare
 
 **Tried** on the data of the short list of v0.2.84 and v0.2.85: with the example, four changes are expected and there. Without it, the same four are there and not expected. With the example and a version that did not change, four are expected and missing. A walk that was left out is broken, and a wrong name of a step is refused. cl-2.send.dev-ops ran it on all 13 walks of these two versions, and planted faults in the data. Six were not found at first, and are now: nothing to compare, another address, other words on a button, another order, a new error, a new request to the outside. Not tried: a version with several pull requests.
 
+## What no walk sees
+
+**Zero lines in the comparison do not say that nothing changed.** cl-2.send.dev-ops found it on v0.2.86: the page of the persona and "Remove everything" had changed, and all 13 walks came out the same, because none goes by those places. `/login/` and `/keys/` are even pages that a walk visits. So there is a second program, which reads the two builds and opens no browser:
+
+```
+node pages.mjs <www of the version before> <www of the new one> <data of the walks>
+```
+
+- **Pages to look at by hand:** each page whose own text is different, or a program or style that it asks for. Beside it: no walk, or a walk passes but not each place of it
+- **Fetched only later:** a program that another one brings in when it is needed, and which one
+- **Translated sentences** that are new, gone or different. They are often the quickest way to see what a version says anew
+
+It ends with 2 when there is nothing to compare, 3 when a person has to look, 0 when nothing is different. It says where to look, and not what is different there. **Tried** on v0.2.85 and v0.2.86: 40 of 232 pages, and the 8 programs that Git names too. Six planted differences were found too: a new page, a page that is gone, a heading, a style, a translated sentence, and a program that is fetched later.
+
 **What differs by chance:** `node answers.mjs --same <data> <data of a second run>` shows it. Without `--same`, two runs of one version are "nothing to compare".
