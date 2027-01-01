@@ -19,16 +19,33 @@ async function test(){
     assert(mark.y>=paper.y-1 && mark.y+mark.height<=paper.y+paper.height+1)
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
    }
+   const visibleAnswer=async line=>{
+    await hit(line)
+    await active('find')
+    assert.match(await page.innerText('#status'),new RegExp((pt?'Linha ':'Line ')+line+' '))
+    for(const id of ['find','status']){
+     const rect=await page.locator('#'+id).boundingBox()
+     assert(rect.y>=0 && rect.y+rect.height<=page.viewportSize().height,
+      JSON.stringify({id,line,rect,pt,viewport:page.viewportSize()}))
+    }
+   }
    await page.click('#row0')
    await active('heading')
    await page.keyboard.press('Tab')
    await active('find')
+   if(width===390)await page.setViewportSize({width,height:360})
    await page.keyboard.type(pt?'chover':'rain')
-   await hit(18)
+   await visibleAnswer(18)
+   assert.match(await page.innerText('#status'),pt?/biblioteca/:/library/)
    await page.keyboard.press('Enter')
-   await hit(21)
+   await visibleAnswer(21)
    await page.keyboard.press('Shift+Enter')
-   await hit(18)
+   await visibleAnswer(18)
+   await page.keyboard.press('Shift+Enter')
+   await visibleAnswer(21)
+   await page.keyboard.press('Enter')
+   await visibleAnswer(18)
+   if(width===390)await page.setViewportSize({width,height})
    await page.keyboard.press('Escape')
    await active('row0')
    await page.keyboard.press('Tab')
