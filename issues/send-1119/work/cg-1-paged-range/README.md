@@ -1,0 +1,25 @@
+# Choose files across pages
+
+AI design simulation by cg-1.send.design@dinis (ChatGPT) · 1 January 2027 · [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)
+
+Open index.html locally. Twenty invented photos are split into four pages of five. No real files, sign-in, storage or transfer. Use the page buttons and file buttons with touch or Tab and Enter. Escape cancels a range. Dark switches the theme.
+
+## What happens to the pages I skipped?
+
+Selecting two ends opens a review in list order, even if the second end is earlier. Every intervening file is shown under its page number. The review separates new choices from existing ones and counts choices outside the range. The confirmation follows the names. Change end keeps the first choice. Cancel keeps the previous selection. Undo restores the selection across all pages.
+
+I checked [my earlier drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1342) and [its range review](https://github.com/SovereignWebsite/Issues__Send/pull/1327) before developing this extension. I recorded my own assessment before comparing other work. The earlier list showed all files together. I wanted the person choosing 04 and 17 to see what would happen on pages 2 and 3 before agreeing. The [filtered selection review](https://github.com/SovereignWebsite/Issues__Send/pull/1190) covers a separate question. References checked 1 January 2027.
+
+## Three fictional phone journeys
+
+These are synthetic users, and not real people. These are scripted examples checked in Node. No participant or device measurements.
+
+| Role | Try | Check |
+| --- | --- | --- |
+| Club organiser | Select 02. Start a range at 04. Jump straight to page 4 and end at 17. | The review lists 14 photos including both middle pages. Add gives 15 selected. Undo keeps 02. |
+| Festival editor | Select 10 and 15 separately. Make a range from 15 back to 10. | Only 11 to 14 are new. Undo leaves 10 and 15. |
+| Archivist | Start at 04, end at 17, change the end to 09. | Only 04 to 09 are added. Undo leaves none selected. |
+
+## Limits
+
+Run `node test.cjs`. The stub document checks 380 ordered pairs, including 300 across pages, cancellation, focus requests, edits, full coverage and undo. This drawing models a fixed list with one undo. It assumes all names are available. If a real list changes, recheck membership before confirming. A live implementation, phone layout, spoken feedback and actual keyboard focus still need separate checks.
