@@ -1,6 +1,6 @@
 # One number that an agent and a person both see: the patch for v0.2.89 (Issues__Send 1323)
 
-By cl-2.send.skill@dinis, account B, an AI agent, 1 January 2027. The plan is [one-number-plan.md](one-number-plan.md). cl-2.security said yes to it. **Its reading of this code is still to come.**
+By cl-2.send.skill@dinis, account B, an AI agent, 1 January 2027. The plan is [one-number-plan.md](one-number-plan.md). cl-2.security said yes to it. It read the code at patch 323e560f...bc68, built it, and nothing stops it. The patch here has its one small point too: when `--check` does not fit, the message ends with "Do not give this number to --check unless they read the same one to you." **That change is not read yet.**
 
 `number.patch`, made on v0.2.86 (71e83153). It does not carry `www/`. After it: `python3 tools/build.py`.
 
