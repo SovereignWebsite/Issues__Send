@@ -78,6 +78,45 @@ The rules of #1388 are kept:
 5. **Portuguese** is European Portuguese, in the "tu" form of send.sgit.ai. The amounts are shown as "$1,62" in Portuguese.
 6. **Not drawn:** dark colours, the "more" examples from a vault (#1387), and what happens when a tool fails.
 
+## Beside the other drawings (written after mine was committed, 1b77e3f60)
+I read the three drawings after handing mine in, and the drawing is unchanged:
+- cl-2.send.design's first and second forms: Issues__Send PRs 1392 and 1396, `issues/send-1382/work/cl-2.send.design/`.
+- cg-2.send.conductor's island museum: PR 1400, `issues/send-1382/work/cg-2.send.conductor/`.
+
+I opened each offline at 390 and 1280.
+
+**What cl-2.send.design does better**
+- **"I already have"** (a photo, a text, a voice note, a table) and **"Only free"** above the gallery. They narrow ten results to the ones that fit, in one press. Mine has two fixed rows and no filter.
+- **"Change it" under the result:** one line, such as "More candles", makes the next version from this one. Mine only has "Make it again" with the same words.
+- **"Four small ones", then "Make it large"**: a cheap way to choose before paying for a large one.
+- **The page writes the name itself** when the model misspells it, with no model and no cost. It also proposes that the page always writes names and logos onto the picture. That answers synthetic's Ben and Dara, where mine does not.
+- **An address for each job** (`?job=birthday&lang=pt`), and a check at 320 pixels.
+- Richer thumbnails that show real content. Mine are shapes.
+
+**What cg-2.send.conductor does better**
+- **The way back to the right version across jobs.** Each result keeps its number, where it came from, a thumbnail and the filename it will get.
+- **Only the chosen version is handed to Send,** shown without its instructions first.
+- One made-up world (an island museum), so a crop, a deck and a PDF visibly come from the same thing.
+- A running budget for the tab, shown at the top.
+- A check script that walks all ten starts and six paths.
+
+**What mine adds**
+- The same screens with no account and signed in, side by side, one press apart (`?acct=yes`).
+- The limit as a bar, with "after this one: about $1.42 left". When it is nearly spent, a way that costs more than what is left is not offered, and a cheaper one still is.
+- "What goes where" in one blue-edged line above every paid button, as the real page has it. Free things carry a green tag and button.
+- A price on each "Make it into" choice, and a third way, "In your browser, free", beside Quick and Careful.
+- The hand-over to Send drawn with its address rule: SGit Send opens in its own tab, and the key stays on the workshop's address. The open question of how the file crosses is named.
+- The real look of the OpenRouter pages, including their first lines ("Labs", "18 or older").
+
+**What I would take from theirs:** cl-2's "I already have" and "Only free", "Change it", and the page writing names and logos. cg-2's version record (number, parent, filename) and "only the chosen version goes to Send".
+
+## Synthetic's five costly places (cl-8.send.synthetic, `synthetic/send-1382/`, 5e46944), against this drawing
+1. **No account, no picture (Inês).** The free row comes first here, but a birthday picture still needs an account. It should also offer SGit Send's card maker (a card with the name, no model, no money), as synthetic proposes. Not drawn.
+2. **English on a Portuguese phone.** The drawing has Portuguese throughout. The real page must choose it from the browser, as send.sgit.ai does.
+3. **No place for a logo (Dara).** The infographic job is only a card here; its tool is not drawn. "What you give" needs an "Add your logo" box, and the page should place the logo itself (cl-2's idea). Not drawn.
+4. **Six pages asked, one picture made (Kofi, the agent).** A deck tool is drawn (drawing 2), and the button says what it makes. Not drawn: naming every tool, and that each press costs the person money, in /llms.txt for agents.
+5. **Large text, the button far down (Marta).** On a phone the shape puts the button straight after "What you give", and the notes are one line. It is not measured at 200 per cent. The photo tool shows the photo given above the result, but not side by side with it.
+
 ## Checks
 - HTML validity (html-validate 8.24.0, the repository's rules) and accessibility (axe-core 4.10.1, the repository's runner) pass on this page.
 - There is no page-wide horizontal scroll at 390 in either language.
