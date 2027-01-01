@@ -1,0 +1,74 @@
+diff --git a/tests/test_open_letter.mjs b/tests/test_open_letter.mjs
+index b288aaa..d599951 100644
+--- a/tests/test_open_letter.mjs
++++ b/tests/test_open_letter.mjs
+@@ -31,3 +31,17 @@ for (const [lang, at, options] of [['English', '', {}], ['Portuguese', '/pt', {
+     await Promise.all([b.page.waitForURL(`**${at}/use-cases/write-to-each-other/`, { timeout: WAIT }), back.click()]); await b.page.waitForSelector('#lo-text', { timeout: WAIT })
+     await v.context.close(); await b.context.close()
+ })
++
++for (const [lang, at, options] of [['English', '', {}], ['Portuguese', '/pt', { locale: 'pt-PT' }]]) test(`${lang}: the length under "How long can a letter be?" is the one that the box takes, and the longest letter opens`, async () => {
++    const v = await visitor({ ...options, viewport: PHONE }), { page } = v
++    await go(page, `${at}/use-cases/write-to-each-other/`)
++    const said = (await page.locator('#help details').allTextContents()).filter(t => /800 bytes/.test(t)); assert.equal(said.length, 1, 'one answer names the lengths')
++    const [most, one] = [...said[0].matchAll(/(\d[\d,\s]*) bytes/g)].map(m => Number(m[1].replace(/\D/g, ''))); assert.deepEqual([most, one], [1400, 800])
++    const longest = 'á'.repeat(100) + 'word '.repeat(240).trimEnd() + '.'; assert.equal(Buffer.byteLength(longest), most)
++    await page.click('#letter-new'); await page.waitForSelector('#lo-text', { timeout: WAIT }); await page.fill('#lo-text', longest); await ready(page)
++    const file = await saved(page, () => page.click('#lo-save'))
++    await page.fill('#lo-text', longest + '!'); await page.waitForFunction(() => document.querySelector('#lo-save').disabled && document.querySelector('#lo-says').textContent, null, { timeout: WAIT })
++    const b = await visitor({ ...options, viewport: PHONE }); await go(b.page, '/open/'); await b.page.setInputFiles('#open-picture', { name: 'letter.png', mimeType: 'image/png', buffer: file.body })
++    await b.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await b.page.locator('#read-text').textContent(), longest)
++    await v.context.close(); await b.context.close()
++})
+diff --git a/website/assets/app/letter-open.mjs b/website/assets/app/letter-open.mjs
+index f65e827..b166211 100644
+--- a/website/assets/app/letter-open.mjs
++++ b/website/assets/app/letter-open.mjs
+@@ -8,7 +8,7 @@ import { keepCard } from '../secret/live.mjs'
+ import { KINDS } from '../secret/kinds/index.mjs'
+ import { OPEN_LETTER } from '../secret/templates.mjs'
+ 
+-const DRAFT = 'send.sgit.ai.letter-draft', MOST = 800,          // the same as a letter for one person (letter.mjs), so that the page names one length
++const DRAFT = 'send.sgit.ai.letter-draft', MOST = 1400,          // a letter for one person holds 800 (letter.mjs). The page says both, under "How long can a letter be?"
+       NAME = 'a-letter-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
+ const LINE = 'I wrote you a letter. Save the picture, and open it at https://send.sgit.ai/open/'
+ const SAYS = { ready: 'Your letter is in the picture.', making: 'Sealing the letter', example: 'Write your letter, and it is sealed in the picture.', long: 'This letter is too long for one picture. Make it shorter, or send it as a file.', error: 'The letter could not be sealed. Load the page again.' }
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index 80246ef..b8d08f5 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -115,7 +115,7 @@
+      ["Can they show my letter to others?", "Yes. A letter is signed, so whoever gets it can show that your card wrote it. Write in it what you would sign."],
+      ["What if I use another browser?", "Open letters in the browser where you made your card. A private window forgets it when you close it."],
+      ["Can I make a card just for one exchange?", "Yes, when you make it. It has no backup, can no longer be used after a day, and goes when you are done."],
+-     ["How long can a letter be?", "Up to 800 bytes, about 800 plain letters. For more, send a file."]
++     ["How long can a letter be?", "Up to 1,400 bytes, about as many plain letters. A letter for one person only can have up to 800 bytes. For more, send a file."]
+     ],
+     "more": ["/learn/what-a-letter-proves/", "What a letter is, and what it proves", "What is on the picture, what the signature says and does not say, and what the number is for."],
+     "next": "ask-for-a-secret"
+diff --git a/website/lang/pt/use-letter.json b/website/lang/pt/use-letter.json
+index a058522..b7a34b5 100644
+--- a/website/lang/pt/use-letter.json
++++ b/website/lang/pt/use-letter.json
+@@ -34,7 +34,7 @@
+  "This letter is too long for one picture. Make it shorter, or send it as a file.": "Esta carta é longa demais para uma imagem. Encurta-a, ou envia-a como ficheiro.",
+  "Under each letter there is a button to answer. The answer brings back a number from your letter, so you see that it answers yours.": "Debaixo de cada carta há um botão para responder. A resposta traz de volta um número da tua carta, e assim vês que responde à tua.",
+  "Until then, a letter says that it was written for you, and who it says it is from. After that, the page shows the name as checked.": "Até lá, uma carta diz que foi escrita para ti, e de quem diz ser. Depois disso, a página mostra o nome como verificado.",
+- "Up to 800 bytes, about 800 plain letters. For more, send a file.": "Até 800 bytes, cerca de 800 letras simples. Para mais, envia um ficheiro.",
++ "Up to 1,400 bytes, about as many plain letters. A letter for one person only can have up to 800 bytes. For more, send a file.": "Até 1 400 bytes, cerca de 1 400 letras simples. Uma carta só para uma pessoa pode ter até 800 bytes. Para mais, envia um ficheiro.",
+  "Up to 800 bytes: about 800 plain letters, fewer with accents or emoji. Your browser makes a picture of an envelope. Only the browser where their card was made opens it.": "Até 800 bytes: cerca de 800 letras simples, menos com acentos ou emojis. O teu navegador faz a imagem de um envelope. Só a abre o navegador onde foi feito o cartão da outra pessoa.",
+  "What if I use another browser?": "E se eu usar outro navegador?",
+  "What is on the picture, what the signature says and does not say, and what the number is for.": "O que está na imagem, o que a assinatura diz e não diz, e para que serve o número.",
+diff --git a/website/pages/use-cases/write-to-each-other/index.html b/website/pages/use-cases/write-to-each-other/index.html
+index 27c9d28..323346a 100644
+--- a/website/pages/use-cases/write-to-each-other/index.html
++++ b/website/pages/use-cases/write-to-each-other/index.html
+@@ -31,7 +31,7 @@ head: <link rel="stylesheet" href="/assets/use-cases.css">
+ <ol class="u-does"><li><span aria-hidden="true">1</span><div><b>They give your card to our page</b><p>They paste it, drop it or choose it. The page asks them for a name, and makes a card for them too.</p></div></li>
+ <li><span aria-hidden="true">2</span><div><b>They write back</b><p>Under each letter there is a button to answer. The answer brings back a number from your letter, so you see that it answers yours.</p></div></li>
+ <li><span aria-hidden="true">3</span><div><b>You both compare the number</b><p>Until then, a letter says that it was written for you, and who it says it is from. After that, the page shows the name as checked.</p></div></li></ol></div></div></section>
+-<section class="h-sec" id="help"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Questions</h2></div><div><details open><summary>Can somebody else read a letter?</summary><p>A letter from Write a letter: yes, whoever has the picture can open it, and so can the chat that carries it. A letter for one person only: no. It opens only in the browser where the card it was written for was made. The picture of a card opens nothing, so it may lie in the chat. Somebody who sees the letter there sees an envelope.</p></details><details><summary>How do I know who wrote it?</summary><p>The page checks that nobody changed it, and that it came with the card that wrote it. Whose card that is, you know only when you have compared the number with them on a call. The small stamp helps you recognise a card. It is not a proof: only the number that you compare together is.</p></details><details><summary>Can they show my letter to others?</summary><p>Yes. A letter is signed, so whoever gets it can show that your card wrote it. Write in it what you would sign.</p></details><details><summary>What if I use another browser?</summary><p>Open letters in the browser where you made your card. A private window forgets it when you close it.</p></details><details><summary>Can I make a card just for one exchange?</summary><p>Yes, when you make it. It has no backup, can no longer be used after a day, and goes when you are done.</p></details><details><summary>How long can a letter be?</summary><p>Up to 800 bytes, about 800 plain letters. For more, send a file.</p></details></div></div></section>
++<section class="h-sec" id="help"><div class="h-wrap h-help"><div class="h-sec__head"><h2>Questions</h2></div><div><details open><summary>Can somebody else read a letter?</summary><p>A letter from Write a letter: yes, whoever has the picture can open it, and so can the chat that carries it. A letter for one person only: no. It opens only in the browser where the card it was written for was made. The picture of a card opens nothing, so it may lie in the chat. Somebody who sees the letter there sees an envelope.</p></details><details><summary>How do I know who wrote it?</summary><p>The page checks that nobody changed it, and that it came with the card that wrote it. Whose card that is, you know only when you have compared the number with them on a call. The small stamp helps you recognise a card. It is not a proof: only the number that you compare together is.</p></details><details><summary>Can they show my letter to others?</summary><p>Yes. A letter is signed, so whoever gets it can show that your card wrote it. Write in it what you would sign.</p></details><details><summary>What if I use another browser?</summary><p>Open letters in the browser where you made your card. A private window forgets it when you close it.</p></details><details><summary>Can I make a card just for one exchange?</summary><p>Yes, when you make it. It has no backup, can no longer be used after a day, and goes when you are done.</p></details><details><summary>How long can a letter be?</summary><p>Up to 1,400 bytes, about as many plain letters. A letter for one person only can have up to 800 bytes. For more, send a file.</p></details></div></div></section>
+ <section class="h-sec h-sec--soft"><div class="h-wrap"><div class="h-sec__head"><h2>What next?</h2></div>
+ <a class="u-next" href="/use-cases/ask-for-a-secret/"><svg viewBox="0 0 360 240" aria-hidden="true"><rect width="360" height="240" fill="url(#dusk)"/><circle cx="262" cy="170" r="22" fill="#FFD98C"/><path fill="#5E9C93" d="M0 176C45 150 90 154 126 170s101 22 146 2 70-14 88-4V240H0z"/><path fill="#134454" d="M0 196c67-22 124-6 180-4s124-16 180 0V240H0z"/><g transform="translate(66 184) scale(2.1)"><circle cy="-16" r="8" fill="#F6F1E8"/><path d="M-13 10a13 15 0 0 1 26 0z" fill="#F6F1E8"/></g><g transform="translate(98 150) scale(0.8)" fill="none" stroke="#F6A623" stroke-width="8" stroke-linecap="round"><circle cx="12" cy="14" r="12"/><path d="M25 14h34M50 14v13M59 14v9"/></g><rect x="118" y="44" width="214" height="74" rx="16" fill="#5CD6C4"/><g font-weight="800" font-size="19" fill="#0A1F33"><text x="134" y="72">Send me the</text><text x="134" y="99">password here.</text></g><path fill="#5CD6C4" d="M136 112l-26 26 46-22z"/></svg><span><i>The next use case</i><b>Ask somebody for a password, so that only you can read it</b>You send them your public key, as a picture. What they type is encrypted with it, before it leaves their browser.</span></a>
+ <ul class="g-claims u-ways"><li><b>More choices</b><p>What is on the picture, what the signature says and does not say, and what the number is for.</p><a class="g-link" href="/learn/what-a-letter-proves/">What a letter is, and what it proves</a></li><li><b>All use cases</b><p>What people do with Send, one page for each job.</p><a class="g-link" href="/use-cases/">See them all</a></li><li><b>What we can see</b><p>Who can open it, what a server gets, and what has been reviewed.</p><a class="g-link" href="/learn/security/">Read about security</a></li></ul></div></section>
