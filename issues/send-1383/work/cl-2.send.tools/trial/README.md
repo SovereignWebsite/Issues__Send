@@ -1,0 +1,44 @@
+# Write Markdown, get a good PDF: a page to try
+
+By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial. Not live, and not yet read by security or design.** The facts behind it are in `facts.md`, in pull request 1391.
+
+**To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/work/cl-2.send.tools/trial/), once this is taken in. Or here: `python3 -m http.server 8383` in this folder, then http://localhost:8383/ and, in Portuguese, http://localhost:8383/?lang=pt
+
+![On a computer: the text on the left, the pages on the right](computer.webp)
+
+[The same on a phone, in Portuguese](phone.webp)
+
+## What one does
+1. Write or paste, or open a .md file. A made-up report and a made-up letter are there to begin with
+2. See the pages beside it. They are drawn from what the PDF holds, with the same letters, so the pages end where they end in the file
+3. Choose one of three looks, a colour, a logo, the paper, and the language of the text
+4. "Save the PDF". Or the same as one web page, or as Markdown
+
+"Send it to somebody" says what it would do on Send, and stops there.
+
+## What I decided, and why
+| | Why |
+|---|---|
+| **The PDF has its structure:** headings, lists, tables with their headers, links, and what a picture shows | Somebody who cannot see it can read it. The page says so when a picture has no words yet |
+| **The language of the text is a choice** | A program for the blind reads aloud with the voice of that language |
+| A colour too light to read on white becomes darker for words, and stays as it is for areas | A yellow logo is no reason for yellow letters |
+| A sign that our letters do not have is named | It comes out as ?, and one should know that before sending it |
+| A heading stays with what follows, a short table stays in one piece, and a long one repeats its header | |
+| A picture is drawn anew before it goes in | The place and the time that a camera wrote are gone |
+| **Nothing that comes in is read as HTML**, and nothing is fetched from elsewhere | It may be the text of a stranger, or of a model |
+| The page keeps nothing. It asks before one leaves | A draft in the browser would need its own yes |
+
+## Checked
+- 13 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
+- veraPDF 1.30.4 passes seven files against PDF/UA-1: the report in the three looks, in English and Portuguese, and two files made to break it
+- pdf.js and poppler read the text, the title, the language and the structure
+
+## Not known, or not there
+- **Nobody has listened to a PDF with a real screen reader.** And no try in Safari, Firefox, Acrobat or on a real phone
+- Emoji, Arabic, Hebrew, Chinese, Japanese and Korean do not come out. Footnotes and formulas neither
+- No cover page, no table of contents, no two columns. The file has bookmarks from its headings
+- To load: about 300 KB of program, and 110 to 140 KB of letters, if the server compresses. After that it needs no connection for a text in the same alphabet
+- Where it will live is open. On Send it can hand the PDF to the box on the home page, as the photo tools do
+
+## The files
+`make-pdf.mjs` from Markdown to PDF · `web-page.mjs` to one HTML file · `page.mjs` the page · `vendor/` PDFKit 0.21.0 and marked 18.4.0, as published · `fonts/` the letters and their licences
