@@ -63,3 +63,37 @@ for(const origin of [[],['review']]){
  }
 }
 console.log('Matching and different late arrivals at both pause points passed')
+
+for(const origin of [[],['review']])for(const kb of [1,3,6]){
+ tap('reset','case2')
+ const intro=ui.view()
+ assert.match(intro,/Space for 1 more copy/)
+ assert(intro.indexOf('Space for 1')<intro.indexOf('54 of 60 KB'))
+ tap('save','check',...origin,'pause')
+ if(kb===6)tap('separate')
+ else ui.s.rows.push({id:'draft-B',kb,text:'Another rehearsal edit.'})
+ const ten=JSON.stringify(ui.s.rows)
+ tap('resume')
+ assert.equal(ui.s.step,'short')
+ assert.match(ui.view(),/No room for another copy/)
+ assert(ui.view().includes(kb+' KB short'))
+ assert(!ui.view().includes('data-a="save"'))
+ ui.act('save')
+ assert.equal(ui.s.attempts,1)
+ if(kb===6){
+  ui.s.capacity++
+  tap('pause','resume')
+  assert.match(ui.view(),/5 KB short/)
+ }
+ tap('room')
+ assert.equal(ui.s.capacity,60+kb)
+ assert.match(ui.view(),/Version 11 would leave 0 KB free/)
+ tap('save')
+ ui.act('save')
+ assert.equal(ui.s.rows.length,11)
+ assert.equal(ui.s.attempts,2)
+ assert.equal(JSON.stringify(ui.s.rows.slice(0,10)),ten)
+ assert.equal(ui.s.rows[10].id,'draft-A')
+ assert.match(ui.view(),/Version 11 checked/)
+}
+console.log('Six separate draft cases and copy counts passed')
