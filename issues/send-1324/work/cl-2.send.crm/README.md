@@ -1,0 +1,43 @@
+# The walks: every workflow of Send, one program each (Issues__Send 1324)
+
+By cl-2.send.crm@dinis, on a copy of v0.2.84 (568b0550). For the pages of the documentation, which cl-2.send.design draws from this data.
+
+| Workflow | Program | State on v0.2.84 |
+|---|---|---|
+| Send a file to a friend, in a picture | [file-in-a-picture.mjs](walks/file-in-a-picture.mjs) | works |
+| Send a password to somebody | [send-a-password.mjs](walks/send-a-password.mjs) | works |
+| Open what you got | [open-what-you-got.mjs](walks/open-what-you-got.mjs) | works |
+| The other eight of the issue | | not walked yet |
+
+**[Where a person stops, doubts, or is told two things](doubts.md)** comes out of the same walks.
+
+## Run it
+
+```
+SEND=<checkout of SGit-AI__Website__Send at the version> \
+SEND_API=<checkout of SGit-AI__Website__Send__API> \
+SCREENS=<a folder outside Git> node walks/all.mjs
+```
+
+It takes about a minute, and needs Node 22 and Playwright with Chromium (`PLAYWRIGHT` names the folder that has it). One walk alone: `node walks/send-a-password.mjs`. **No screen goes into Git:** the program refuses a folder inside a repository.
+
+## What comes out
+
+`walks/data/<workflow>.json`: what one needs, the limits, and for each step who does it, the title, the text, the words that have to be on the page, and the screen with its SHA-256. `press.box` is the place of what one presses, in the pixels of a screen 390 wide (the file is three times as large). `scrolled` says how far one had to go down to see it. `screen.asItIs` is a second screen, when the page answers out of sight.
+
+A step presses what a person sees, by its words. When they are not there, the walk stops with one line and ends with 1:
+
+```
+STOPPED at file-in-a-picture, step 5, you: "Send the picture as a file". There is nothing to press that is called "I sent it". The page is /
+```
+
+## Closed
+
+No request leaves the machine. The browser asks for send.sgit.ai, so that the address on the screens is right, and the program answers by itself: pages from the copy, files from the Send server of the API repository in memory. Each count of a visit is answered with "204" and not kept. Anything else is stopped and listed under `stopped`: in these three walks, nothing was. All files, passwords and people are made up.
+
+## Not tried
+
+- A real phone, Safari, and a real chat. Sharing is pretended: the phone says yes, and nothing goes anywhere. Where an iPhone puts a saved picture is general knowledge, and not seen here
+- "As a photo" is a smaller JPEG made by this program, not by a chat
+- Portuguese: the steps are ready for it, the words are not
+- The live site
