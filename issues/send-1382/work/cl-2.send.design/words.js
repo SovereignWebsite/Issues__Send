@@ -5,9 +5,8 @@ const W = {
  h1:['What do you want to make?','O que queres fazer?'],
  first:['Press one, and make one like it.','Carrega num, e faz um igual.'],
  have:['I already have','Já tenho'], all:['Show all','Mostrar tudo'],
- free:['Free, without an account','Grátis, sem conta'], freeWhy:['It stays in your browser','Fica no teu navegador'],
- paid:['With your own OpenRouter account','Com a tua conta OpenRouter'], paidWhy:['You see the price before you press','Vês o preço antes de carregar'],
- isFree:['Free','Grátis'], about:['about','cerca de'], cents:['cents','cêntimos'], less:['under 1 cent','menos de 1 cêntimo'],
+ onlyFree:['Only free','Só grátis'], why:['Free ones work at once, in your browser. The others use your own OpenRouter account, and you see the price before you press.','Os grátis funcionam logo, no teu navegador. Os outros usam a tua conta OpenRouter, e vês o preço antes de carregar.'],
+ isFree:['Free','Grátis'], about:['about','cerca de'], cents:['cents','cêntimos'], cent:['cent','cêntimo'], less:['under 1 cent','menos de 1 cêntimo'],
  from:['Made from','Feito de'],
  example:['An example, already made','Um exemplo, já feito'], yours:['Yours','O teu'],
  make:['Make mine','Fazer o meu'], again:['One more','Mais um'],
@@ -31,18 +30,23 @@ const W = {
  sendGo:['Open Send','Abrir o Send'], sendDone:['Here the drawing ends: Send would open now.','O desenho acaba aqui: agora abria o Send.'],
  saveDone:['In the real page, your file would be saved now.','Na página real, o teu ficheiro era guardado agora.'],
  fixed:['In this drawing, the words of this example stay as they are.','Neste desenho, as palavras deste exemplo ficam como estão.'],
+ own:['Say it in your own words','Dizer por palavras tuas'], ownWhy:['These words made the example. In this drawing, only the choices above change the picture.','Estas palavras fizeram o exemplo. Neste desenho, só as escolhas acima mudam a imagem.'],
+ four:['Four small ones','Quatro pequenas'], small:['Small','Pequena'], large:['Make it large','Fazer em grande'], modelA:['Model A','Modelo A'], modelB:['Model B','Modelo B'],
+ change:['What should be different?','O que deve mudar?'], changeGo:['Change it','Mudar'], changed:['Changed','Mudado'], sayWhat:['Write first what should be different.','Escreve primeiro o que deve mudar.'],
+ nameLook:['Models misspell names. Is this one right?','Os modelos enganam-se nos nomes. Este está certo?'], nameBad:['The name is wrong','O nome está errado'], nameT:['How is it written?','Como se escreve?'],
+ nameWhy:['This page writes the name on the picture itself, so it is right. No model is asked.','É esta página que escreve o nome na imagem, por isso fica certo. Nenhum modelo é usado.'], nameGo:['Write it on the picture','Escrever na imagem'], nameDone:['The name is from this page','O nome é desta página'],
  yourThing:['What you gave','O que deste'], spaceHint:['Change what you like. The rest can stay.','Muda o que quiseres. O resto pode ficar.']
 }
 /* kind: what one has already. price: cents, quick and careful. 0: free. secs: the same. to: what it becomes in one press. */
 const JOBS = [
- {id:'photo',need:'photo',price:0,name:['A photo: crop it, hide a face, put words on it','Uma foto: cortar, tapar uma cara, pôr palavras'],to:['season','product']},
- {id:'pdf',need:'text',price:0,wide:1,name:['My text as a clean PDF','O meu texto num PDF limpo'],to:['deck','info','letter']},
- {id:'product',need:'photo',price:0,name:['A product photo in three sizes','Uma foto de produto em três tamanhos'],to:['photo','season']},
  {id:'birthday',need:'',price:[4,18],secs:[9,83],name:['A birthday picture with a name in it','Uma imagem de anos com um nome'],to:['photo','season']},
- {id:'info',need:'text',price:[4,18],secs:[9,83],name:['My article as an infographic, with my logo','O meu artigo numa infografia, com o meu logótipo'],to:['deck','letter','pdf']},
- {id:'deck',need:'text',price:[24,108],secs:[54,498],wide:1,name:['My notes as a deck of six pages','As minhas notas em seis diapositivos'],to:['info','pdf','letter']},
  {id:'season',need:'photo',price:[4,18],secs:[9,83],name:['A photo: another season, or a bag gone','Uma foto: outra estação, ou sem a mala'],to:['photo','product']},
+ {id:'info',need:'text',price:[4,18],secs:[9,83],name:['My article as an infographic, with my logo','O meu artigo numa infografia, com o meu logótipo'],to:['deck','letter','pdf']},
+ {id:'photo',need:'photo',price:0,name:['A photo: crop it, hide a face, put words on it','Uma foto: cortar, tapar uma cara, pôr palavras'],to:['season','product']},
+ {id:'deck',need:'text',price:[24,108],secs:[54,498],wide:1,name:['My notes as a deck of six pages','As minhas notas em seis diapositivos'],to:['info','pdf','letter']},
+ {id:'product',need:'photo',price:0,name:['A product photo in three sizes','Uma foto de produto em três tamanhos'],to:['photo','season']},
  {id:'letter',need:'text',price:[.5,2],secs:[4,12],wide:1,name:['A letter in another language, beside the original','Uma carta noutra língua, ao lado do original'],to:['pdf','deck']},
+ {id:'pdf',need:'text',price:0,wide:1,name:['My text as a clean PDF','O meu texto num PDF limpo'],to:['deck','info','letter']},
  {id:'voice',need:'voice',price:[2,6],secs:[20,45],wide:1,name:['Five minutes of voice as text, points or a letter','Cinco minutos de voz em texto, pontos ou carta'],to:['letter','pdf','deck','info']},
  {id:'chart',need:'table',price:[.5,2],secs:[5,15],wide:1,name:['A table as a chart','Uma tabela num gráfico'],to:['info','deck','pdf']}
 ]
@@ -65,9 +69,25 @@ const SAID = {
  notes:['# The garden club\nOur year in Ferncombe\n## What we did\n- Planted 120 trees\n- Opened the gate on 9 days\n- Gave away 310 kilos of vegetables\n## What comes next\n- A path for wheelchairs\n- A pond with frogs','# O clube do jardim\nO nosso ano em Ferncombe\n## O que fizemos\n- Plantámos 120 árvores\n- Abrimos o portão em 9 dias\n- Demos 310 quilos de legumes\n## O que vem a seguir\n- Um caminho para cadeiras de rodas\n- Um lago com rãs'],
  numbers:['Spring, 48\nSummer, 96\nAutumn, 71\nWinter, 22','Primavera, 48\nVerão, 96\nOutono, 71\nInverno, 22'],
  chartT:['Visitors in the garden','Visitas ao jardim'],
- cutting:['Each size is cut from the middle of your picture.','Cada tamanho é cortado do meio da tua imagem.'],
+ nameShort:['Name','Nome'], cutting:['Each size is cut from the middle of your picture.','Cada tamanho é cortado do meio da tua imagem.'],
  sizes:['Shop, post, story','Loja, publicação, história'], mug:['a mug','uma caneca']
 }
+/* What one may say under a result, and what it does in this drawing. */
+const CHANGES = {
+ birthday:[[['More candles','Mais velas'],g=>({candles:(g.candles??4)+3})],[['At night','À noite'],()=>({loves:'stars'})]],
+ season:[[['Evening light','Luz do fim do dia'],()=>({evening:true})],[['No bag','Sem a mala'],()=>({bag:true})]],
+ info:[[['Brighter colours','Cores mais vivas'],()=>({look:'bright'})]], deck:[[['Brighter colours','Cores mais vivas'],()=>({look:'bright'})]]
+}
+const PROMPT = {
+ birthday:g=>[`A cheerful birthday picture for ${g.name}, with a cake. Somebody who loves ${LOVES[g.loves][0]}. Much calm space for the name.`,`Uma imagem de anos alegre para ${g.name}, com um bolo. Alguém que gosta ${LOVES[g.loves][1]}. Muito espaço calmo para o nome.`],
+ season:g=>[`The same photo${g.winter?', in winter, with snow':''}${g.evening?', in the evening light':''}${g.bag?', without the bag':''}. Keep everything else as it is.`,`A mesma foto${g.winter?', no inverno, com neve':''}${g.evening?', com luz do fim do dia':''}${g.bag?', sem a mala':''}. Deixa o resto como está.`],
+ info:()=>['One tall infographic from my text, and only from it. Few words, large numbers. Keep the lower right corner free.','Uma infografia ao alto com o meu texto, e só com ele. Poucas palavras, números grandes. Deixa livre o canto de baixo, à direita.'],
+ deck:()=>['Six slides from my notes, and only from them. One thought on each, and the same look on all.','Seis diapositivos com as minhas notas, e só com elas. Uma ideia em cada, e o mesmo aspeto em todos.'],
+ letter:g=>[`Translate the letter into ${TONGUES[g.to]}. Keep the tone, and keep the names.`,`Traduz a carta para ${TONGUES[g.to]}. Mantém o tom, e mantém os nomes.`],
+ voice:()=>['Write down what is said. Leave out the ums, and add nothing.','Escreve o que é dito. Tira as hesitações, e não acrescentes nada.'],
+ chart:()=>['A chart with one bar for each line, and its number on top.','Um gráfico com uma barra para cada linha, e o número por cima.']
+}
+const LOVES = { garden:['gardens','de jardins'], sea:['the sea','do mar'], stars:['the stars','das estrelas'] }
 const LETTER = {
  en:['Dear neighbours,','On Saturday we open the garden. Come at ten, and bring a cup. There is tea for everybody.','Until then, Maren'],
  pt:['Queridos vizinhos,','No sábado abrimos o jardim. Venham às dez, e tragam uma chávena. Há chá para todos.','Até lá, Maren'],

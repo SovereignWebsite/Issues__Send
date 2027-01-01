@@ -18,14 +18,14 @@ function read(text) {
 }
 const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s
 const ART = {
- birthday({ name, loves, n = 0, careful }, label) {
+ birthday({ name, shown, plate, loves, candles = 4, n = 0, careful }, label) {
   const sky = { garden: ['#CDEBD3', '#3E8E5A'], sea: ['#CFE8F7', '#2A7FB0'], stars: ['#2B2F63', '#4B4F93'] }[loves], dark = loves === 'stars', ink = dark ? '#fff' : '#3A1433', turn = n * 23
   const bits = [...Array(careful ? 26 : 14)].map((_, i) => { const x = (i * 97 + turn * 7) % 400, y = (i * 53 + turn * 3) % 250; return loves === 'garden' ? `<g transform="translate(${x} ${330 + (i * 31 % 120)})"><path d="M0 0v34" stroke="#2F6B45" stroke-width="3"/><circle r="9" fill="${['#E8658F', '#F4B63F', '#fff'][i % 3]}"/><circle r="3" fill="#7A4A10"/></g>` : loves === 'sea' ? `<path d="M${x - 20} ${340 + (i * 29 % 120)}q10 -9 20 0t20 0" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>` : `<circle cx="${x}" cy="${y + 60}" r="${1.5 + i % 3}" fill="#FFE9A8"/>` }).join('')
   const flags = [...Array(9)].map((_, i) => `<path d="M${i * 46 + 2} ${26 + 16 * Math.sin(i / 8 * 3.14)}h36l-18 30z" fill="${['#E8658F', '#F4B63F', '#0B7570'][(i + n) % 3]}"/>`).join('')
-  const s = fit(name, 64, 340)
+  const word = shown ?? name, s = fit(word, 64, 340), many = Math.min(candles, 13)
   return svg(400, 500, `<path fill="${sky[0]}" d="M0 0h400v500H0z"/><path fill="${sky[1]}" d="M0 340q100 -40 200 0t200 0v160H0z"/>${bits}${flags}
-   ${t(200, 140, 27, pick(SAID.happy), ink, 'text-anchor="middle"')}${t(200, 205, s, name, ink, 'text-anchor="middle" font-weight="800"')}
-   <g transform="translate(200 ${400 + n % 2 * 6})"><ellipse cy="52" rx="112" ry="13" fill="#fff"/><path d="M-86 -12h172v62h-172z" fill="#F7C6D6"/><path d="M-86 -12h172v17q-14 16 -28 0t-29 0t-29 0t-29 0t-29 0t-28 0z" fill="#fff"/>${[-50, -17, 17, 50].map(x => `<path d="M${x - 4} -48h8v36h-8z" fill="#0B7570"/><path d="M${x} -66q9 11 0 17q-9 -6 0 -17" fill="#F4A92B"/>`).join('')}</g>`, label)
+   ${t(200, 140, 27, pick(SAID.happy), ink, 'text-anchor="middle"')}${plate ? '<path fill="#fff" d="M22 152h356v76h-356z"/>' : ''}${t(200, 205, s, word, plate ? '#3A1433' : ink, 'text-anchor="middle" font-weight="800"')}
+   <g transform="translate(200 ${400 + n % 2 * 6})"><ellipse cy="52" rx="112" ry="13" fill="#fff"/><path d="M-86 -12h172v62h-172z" fill="#F7C6D6"/><path d="M-86 -12h172v17q-14 16 -28 0t-29 0t-29 0t-29 0t-29 0t-28 0z" fill="#fff"/>${[...Array(many)].map((_, i) => -66 + (i + .5) * 132 / many).map(x => `<path d="M${x - 4} -48h8v36h-8z" fill="#0B7570"/><path d="M${x} -66q9 11 0 17q-9 -6 0 -17" fill="#F4A92B"/>`).join('')}</g>`, label)
  },
  garden({ src, winter, evening, bag, crop, face, words, n = 0 }, label) {
   const grass = winter ? '#EEF3F7' : evening ? '#7C8A45' : '#8CC379', sky = evening ? '#F6B98A' : winter ? '#D9E4EC' : '#BFE3F5', leaf = winter ? '#C4D0D8' : evening ? '#5E6B33' : '#3E8E5A'
