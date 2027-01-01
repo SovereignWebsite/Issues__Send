@@ -1,0 +1,163 @@
+From 32383792a7a5ef3438fd76882d95d4ed1549f51f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 17:54:55 +0000
+Subject: [PATCH] One sign-in with Google is enough, also when the persona
+ comes in the meantime (#843, #658)
+
+On a first visit the persona is made while the person looks around. When it came between the press and the sending, Send kept it, and that ended the sign-in that the person had just agreed to: Google was asked a second time.
+Now a sign-in that was agreed to on this page goes along with the persona that this page makes. Not one from before, and not to a persona of another tab.
+
+Agent: cl-2.send.dev-ops@dinis
+Co-Authored-By: Claude <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01Kw9UwFhvfe36Xzb8nmUEci
+---
+ tests/test_google.mjs                | 37 ++++++++++++++++++++++++++++
+ website/assets/app/first-persona.mjs |  2 +-
+ website/assets/app/google.js         | 17 ++++++++++---
+ website/assets/app/send-google.js    |  2 +-
+ website/assets/app/send.js           |  2 +-
+ 5 files changed, 53 insertions(+), 7 deletions(-)
+
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index dcd4ae9dd2..2873f4ea04 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -57,6 +57,43 @@ before(start)
+ after(async () => { for (const f of cleanup) f(); await end() })
+ 
+ describe('google: a file through the sender\'s own Google Drive', { concurrency: 4, skip: parts('google').skip('google') }, () => {
++    test('a first visit: the persona is there only while the person is at Google. One sign-in is enough, and the persona has it (#843)', async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g), { page } = a; let asked = 0, let_ = null; const held = new Promise(ok => { let_ = ok })
++        await a.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* the pretend Google's own page */ } }); a.context.on('page', () => { asked++ })
++        await a.context.route('**/app/persona-keys.mjs', async r => { await held; await r.fallback() })          // a slow phone: its key is not made yet when the person presses
++        await page.goto(origin + '/'); await page.waitForLoadState('load'); await page.setInputFiles('#send-form #file', file); await page.waitForFunction(() => document.querySelector('#send-form').dataset.stage === 'file', null, { timeout: 30000 })
++        const before = asked; const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); assert.ok(!await page.evaluate(() => globalThis.sendFirst?.pending), 'no persona yet at the press')
++        let_(); await page.waitForFunction(() => globalThis.sendFirst?.pending, null, { timeout: 30000 }); await p.click('#yes')
++        assert.match(await oldLink(page), /#g\.[\w-]+/, 'sent'); assert.equal(asked - before, 1, 'Google was asked once')
++        const s = await page.evaluate(() => ({ ids: JSON.parse(localStorage.getItem('send.sgit.ai.accts') ?? '[]').map(x => x.id), signed: Object.keys(localStorage).filter(k => k.endsWith('send.sgit.ai.google.signed')) }))
++        assert.equal(s.ids.length, 1, 'sending is the first act: the persona is kept'); assert.deepEqual(s.signed, [`send.sgit.ai.acct.${s.ids[0]}/send.sgit.ai.google.signed`], 'the sign-in is with the persona, and nowhere else')
++        assert.ok(!JSON.stringify(await kept(a)).includes(g.token), 'and never as it is'); await page.reload(); await page.waitForSelector('#signed-as:not(.hidden)', { state: 'attached' }); await a.context.close()
++    })
++    for (const way of ['another tab makes the persona', 'the person says no']) test(`a first visit, and while the person is at Google ${way}: the sign-in goes to no persona that this page did not make (#658, #843)`, async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g), { page } = a; let let_ = null; const held = new Promise(ok => { let_ = ok })
++        await a.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* the pretend Google's own page */ } })
++        await a.context.route('**/app/persona-keys.mjs', async r => { await held; await r.fallback() }); await page.goto(origin + '/'); await page.waitForLoadState('load')
++        await page.setInputFiles('#send-form #file', file); await page.waitForFunction(() => document.querySelector('#send-form').dataset.stage === 'file', null, { timeout: 30000 })
++        const press = async () => { const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); return p }, p = await press(); let_(); await page.waitForFunction(() => globalThis.sendFirst?.pending, null, { timeout: 30000 })
++        const signed = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.endsWith('send.sgit.ai.google.signed'))), ids = () => page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.accts') ?? '[]').map(x => x.id))
++        if (way === 'the person says no') {
++            await p.click('#no'); await says(page, '#google-says', /You did not agree/); assert.deepEqual([await signed(), g.files.size], [[], 0]); const q = await press()
++            assert.equal((await ids()).length, 1); assert.deepEqual(await signed(), [], 'nothing of a no goes along'); await q.click('#yes'); assert.match(await oldLink(page), /#g\.[\w-]+/); return a.context.close()
++        }
++        // the narrow moment: the person has agreed, and the other tab is first in the line of those who make the persona of this browser
++        const other = await a.context.newPage(); await other.goto(origin + '/learn/'); await other.waitForFunction(() => globalThis.sendFirst?.pending, null, { timeout: 30000 })
++        await other.evaluate(() => { navigator.locks.request('send.sgit.ai.first-persona', () => new Promise(ok => { window.letGo = ok })); window.making = globalThis.sendFirst.keep() }); await page.bringToFront()
++        const again = page.waitForEvent('popup', { timeout: 15000 }); await p.click('#yes'); for (const t = Date.now(); await page.evaluate(async () => (await navigator.locks.query()).pending.length) < 2;) { assert.ok(Date.now() - t < 15000, 'this page waits for its turn'); await page.waitForTimeout(50) }; assert.deepEqual(await signed(), ['send.sgit.ai.google.signed'], 'agreed, and no persona yet')
++        await other.evaluate(async () => { window.letGo(); await window.making }); await (await again).waitForSelector('#yes')
++        assert.equal((await ids()).length, 1, 'one persona, of the other tab'); assert.deepEqual(await signed(), [], 'it did not get the sign-in of this page'); assert.equal(g.files.size, 0); await a.context.close()
++    })
++    test('a sign-in that this browser had from before is not given to a new persona: Google is asked again (#658, #843)', async () => {
++        const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g), { page } = a
++        await ready(a); await signIn(a); await a.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* the pretend Google's own page */ } })
++        await page.goto(origin + '/send/'); await page.waitForFunction(() => globalThis.sendFirst?.pending, null, { timeout: 30000 }); await more(page); await choice(page, 'input[name=where][value=google]'); await page.waitForSelector('#signed-as:not(.hidden)', { state: 'attached' })
++        await page.setInputFiles('#file', file); await page.waitForSelector('#send-form[data-stage="file"]'); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); assert.equal(g.files.size, 0, 'nothing is sent before the person agrees')
++        await p.click('#yes'); assert.match(await oldLink(page), /#g\.[\w-]+/); await a.context.close()
++    })
+     for (const width of [390, 1280]) test(`from the home page, ${width} px: drop a file, Google is chosen already, sign in, the card shows who, send, and another browser opens it (#385)`, async () => {
+         const file = fileOf(900), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { viewport: { width, height: 900 } }), { page } = a, at = `home-${width}`
+         await countSteps(a.context)      // the steps, written down (#385)
+diff --git a/website/assets/app/first-persona.mjs b/website/assets/app/first-persona.mjs
+index dc6f45fad4..f533037995 100644
+--- a/website/assets/app/first-persona.mjs
++++ b/website/assets/app/first-persona.mjs
+@@ -175,7 +175,7 @@ export async function keep() {
+             await K.myKeys.put({ fingerprint: key.fingerprint, privateKey: key.privateKey, publicText: now.publicText, created: new Date().toISOString(), backup: false, signingKey, signingPublic: now.signing.publicKey, name: now.name, card: b64(now.card) })
+         } catch (e) { A.end(a.id); throw e }          // no persona without its key
+         kept = true; made = null; try { localStorage.setItem(NEW, a.id) } catch { /* then it asks */ } try { sessionStorage.removeItem(TAB_NAME) } catch { /* none */ }
+-        if (globalThis.sendFirst) globalThis.sendFirst.pending = false
++        if (globalThis.sendFirst) Object.assign(globalThis.sendFirst, { pending: false, made: a.id })          // made: by this page, for google.js
+         globalThis.sendBar?.(a.name); say('kept', a.name)          // now true
+         return A.current()
+     })
+diff --git a/website/assets/app/google.js b/website/assets/app/google.js
+index fe1bb66406..8fc666b77c 100644
+--- a/website/assets/app/google.js
++++ b/website/assets/app/google.js
+@@ -40,7 +40,7 @@ export function parseGoogleLink(input) {
+ 
+ // --- signing in ----------------------------------------------------------------------------------------------------
+ 
+-let token = null, ends = 0, waiting = null, kept = null, store = null          // kept: the id of what google-keep.mjs has of it, null when it is in this page alone. store: that module, once it is here
++let token = null, ends = 0, agreed = false, waiting = null, kept = null, store = null          // kept: the id of what google-keep.mjs has of it, null when it is in this page alone. store: that module, once it is here
+ /** Not with the page: who opens a file needs none of it. */
+ const keeper = async () => {
+     if (!store) { const k = await import('./google-keep.mjs'); if (!store) { store = k; k.onChange(async what => { if (what === 'in') await take(); else if (kept) forget(); tellAll() }) } }
+@@ -50,7 +50,7 @@ const SIGNED = 'send.sgit.ai.google.signed'          // as in accounts.mjs
+ /** Only a page whose policy lets it reach Google (policy.js) uses a kept sign-in. A closed page that has the code of sending, /use-cases/for-one-person/, never looks for one. */
+ const mayKeep = !!document.querySelector('script[data-connect*="https://www.googleapis.com"], meta[http-equiv][content*="https://www.googleapis.com"]')          // policy.js, or a page that talks to no server: /drive/
+ const anyKept = () => { try { return mayKeep && [localStorage, sessionStorage].some(s => Object.keys(s).some(k => k.endsWith(SIGNED))) } catch { return false } }
+-const forget = () => { token = null; ends = 0; me = null; kept = null }
++const forget = () => { token = null; ends = 0; agreed = false; me = null; kept = null }
+ /** The token, while it may be used. When another tab signed out, what was kept is gone, and then this page forgets it too, also a page that slept and heard nothing. */
+ function live() {
+     if (token && kept && store?.there() === false) forget()
+@@ -62,7 +62,7 @@ export const isSignedIn = () => !!live()
+ export const until = () => live() && new Date(ends)
+ 
+ /** A sign-in that this browser kept from another page. One of this page is never changed by another tab: a file that began in one Drive would be shared in another. */
+-async function take() { const k = await (await keeper()).load(); if (k && !live() && k.ends - 30000 > Date.now()) { ({ token, ends } = k); kept = k.id; me = null } }
++async function take() { const k = await (await keeper()).load(); if (k && !live() && k.ends - 30000 > Date.now()) { ({ token, ends } = k); agreed = false; kept = k.id; me = null } }
+ /** Has this browser a sign-in? Known when this is done. Every request waits for it. */
+ export const ready = configured() && anyKept() ? take().catch(() => {}) : Promise.resolve()
+ const changed = new Set(), tellAll = () => { for (const f of changed) f() }
+@@ -101,13 +101,22 @@ export function signIn({ onClosed = () => {}, another = false, ahead = null, kee
+ /** With the persona of this tab, from now on: for a sign-in that began before there was one (#937). */
+ export async function keepSignIn() { const mine = live(); if (!mine || !mayKeep) return; const id = await (await keeper()).save({ token, ends }).catch(() => null); if (token === mine) kept = id; else if (id) store.drop(id) }
+ 
++/** The persona of this page is kept (first: globalThis.sendFirst, first-persona.mjs), and that ends a sign-in from before it (#658). One that the person agreed to on this page goes along with the persona that this very call made: else Send asks for Google twice (#843).
++ *  Not one that this browser had from before, and not to a persona that another tab made in the meantime. */
++export async function along(first) {
++    const mine = agreed && live(), was = kept; if (mine) kept = null
++    let a = null; try { a = await first.keep() } catch (e) { if (mine && token === mine) kept = was; throw e }
++    if (mine && token === mine) { if (a && a.id === first.made) await keepSignIn(); else if (a) forget(); else kept = was }
++    return a
++}
++
+ function keep(m) {
+     if (m.error === 'access_denied') fail('denied', 'You did not agree in the Google window, so nothing was sent. You can sign in again.')
+     const got = String(m.scope || '').split(/\s+/).filter(Boolean)
+     if (!m.error && got.some(s => s !== SCOPE)) fail('wide', 'Google gave more access than we asked for. We did not use it, and nothing was sent. You can remove it at myaccount.google.com/permissions.')          // forgotten, and never kept: /google/ hands on no token of that kind
+     if (m.error || !m.token) fail('refused', `Google did not sign you in${/^[a-z_]{1,40}$/.test(m.error || '') ? ` (${m.error})` : ''}. Try again.`)
+     if (!got.length) fail('narrow', 'Google did not give the permission to save a file, so Send cannot use your Drive. Sign in again, and agree to it.')
+-    token = m.token; me = null; kept = null
++    token = m.token; agreed = true; me = null; kept = null
+     ends = Date.now() + Math.min(Number(m.expires) || 3600, 3600) * 1000
+ }
+ 
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index a852f71681..50634e6411 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -133,5 +133,5 @@ export function googleWay({ send, cfg, el, allHere, again, redraw = () => {} })
+     drawTop()      // "Sign in" is in the bar from the start
+     const me = accountNow(); if (me?.drive && me.storage.getItem('send.sgit.ai.in-step')) import('./drive-step.mjs').then(m => m.follow({ google, place: el.result })).catch(() => {})          // its persona in Drive, in step by itself (#866)
+     const anew = () => { redraw(); draw() }; google.ready.then(() => { if (google.isSignedIn()) anew() }); google.onChange(anew)          // a sign-in that this browser kept, and another tab that signed in or out (#658)
+-    return { MOST: google.MAX_BYTES, radio, show, send: sendIt, canSend: google.canSend, signedIn: google.isSignedIn, signIn }
++    return { MOST: google.MAX_BYTES, radio, show, send: sendIt, canSend: google.canSend, signedIn: google.isSignedIn, along: google.along, signIn }
+ }
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 6cc8672884..a25adabf32 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -515,7 +515,7 @@ el.form.addEventListener('submit', async e => {
+     e.preventDefault()
+     const to = way ?? (canCopy ? 'copy' : 'save'); way = null
+     if (busy || el.go.disabled || !secretFits()) return
+-    if (globalThis.sendFirst?.pending) { try { await globalThis.sendFirst.keep(); Object.assign(cfg, settings(send)) } catch { /* sent without a persona, as before */ } }          // sending is a first act: the persona in memory is kept now (#843)
++    if (globalThis.sendFirst?.pending) { try { await google.along(globalThis.sendFirst); Object.assign(cfg, settings(send)) } catch { /* sent without a persona, as before */ } }          // sending is a first act: the persona in memory is kept now (#843)
+     if (what() === 'secret' && !signer && who.now().person?.along) { signedFor = ''; signFor(true); await finding }          // to one person, with the tick "Your key goes with it": made now, if there was none (#963)
+     if (!askFirstForWhom()) return                                                          // from one person to everybody: never without a question that names them (Issues__Send #844)
+     const secretNow = what() === 'secret' && who.now(), gone = secretNow && secretNow.words !== '' && secretNow.person !== null && !both() && start(to)
+-- 
+2.43.0
+
