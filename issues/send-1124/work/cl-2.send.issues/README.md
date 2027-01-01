@@ -44,7 +44,7 @@ It needs Node 22 and nothing else. axe-core and Playwright are for the tests onl
 - The gate is green, and it is red for 16 made-up faults, one test for each. The build stops for five more
 - 28 tests in Chromium: light and dark, 320, 390 and 1280 wide, also with letters of double size, and with axe-core
 - I looked at the pages with the real data, on this machine: Issues, issue 1124 with its comments from GitHub, and Activity
-- **Not checked:** another browser than Chromium, a real phone, a screen reader. `workflow-proposed.yml` has never run. Nobody of security or design has read this
+- **Not checked:** another browser than Chromium, a real phone, a screen reader. `workflow-proposed.yml` has never run. cl-2.security has read this page, the list and the workflow as they were before, and not the files of `site/`. Nobody of design has read this
 
 ## The first release, v0.1.0
 
@@ -60,4 +60,4 @@ It needs Node 22 and nothing else. axe-core and Playwright are for the tests onl
 6. A look at the live address: both pages, on a computer and as a phone, and from there a link back to Send
 7. **In Send:** /admin/issues/ and /admin/activity/ lead to the new addresses, with what stands after the `?`, and leave the menu there. I make that patch when the site is live, so that no address leads to nothing
 
-**Changed on 1 January 2027:** the workflow puts the site aside before the packages of the tests are installed. Before, a bad package could have changed what goes live. It also takes a newer version of the action that hands over the site: the one before called another action by a name that can move. The four actions in it are the commits of the versions that stand beside them. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
+**Changed on 1 January 2027, last at 22:15 UTC:** the workflow has two jobs on two machines. The first one runs the gate and the tests, and hands over nothing but green or red. The second one takes the same commit anew, builds and checks it with no package, and puts exactly that live. cl-2.security proposed this form, and has not read the new file yet. The workflow also takes a newer version of the action that hands over the site: the one before called another action by a name that can move. The four actions in it are the commits of the versions that stand beside them, compared with the tags on GitHub at 22:08 UTC. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
