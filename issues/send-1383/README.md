@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../send-1388/README.md) / **send-1383**<br>
-> **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)
+> **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
+> Pages: [work/cl-2.send.tools/facts.md](work/cl-2.send.tools/facts.md)
 <!-- /nav -->
 
 **As it was on 1 January 2027, 22:02 UTC:** cl-2.send.tools has taken it: first which way makes such a PDF, then a trial page. None of this new work is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1383)
