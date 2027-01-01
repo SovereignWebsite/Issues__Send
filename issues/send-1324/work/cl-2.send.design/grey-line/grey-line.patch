@@ -1,0 +1,37 @@
+diff --git a/tests/test_your_key.mjs b/tests/test_your_key.mjs
+index fde174e..9f13db2 100644
+--- a/tests/test_your_key.mjs
++++ b/tests/test_your_key.mjs
+@@ -23,6 +23,20 @@ const menu = (v, answers = []) => v.context.addInitScript(answers => { globalThi
+ describe('the key on the home page (#1063)', { concurrency: 2 }, () => {
+     before(start, { timeout: WAIT }); after(end)
+ 
++    test('the line under the button can be read on the dark ground, by day and by night: what went well, what did not, and while it works (#1324)', async () => {
++        const v = await visitor(phone), { page } = v; await go(page, '/')
++        const low = await page.evaluate(() => {
++            const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgb = x => { c.clearRect(0, 0, 1, 1); c.fillStyle = x; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] }
++            const over = (top, below) => below.map((x, i) => top[i] * top[3] / 255 + x * (1 - top[3] / 255)), light = a => { const [r, g, b] = a.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
++            const line = document.querySelector('#k-says'), bad = []; line.textContent = 'Made up'
++            for (const theme of ['day', 'night']) for (const kind of ['', 'ok', 'error']) {
++                document.documentElement.dataset.theme = theme; line.className = `progress ${kind}`.trim(); const all = []; for (let e = line; e; e = e.parentElement) all.unshift(rgb(getComputedStyle(e).backgroundColor))
++                const ground = all.reduce((below, top) => over(top, below), [255, 255, 255]), [x, y] = [light(ground), light(over(rgb(getComputedStyle(line).color), ground))].sort((a, b) => b - a), r = (x + .05) / (y + .05); if (!(r >= 4.5)) bad.push(`${theme} ${kind}: ${r.toFixed(2)}`)
++            }
++            return bad
++        })
++        assert.deepEqual(low, []); await v.context.close()
++    })
+     test('a look keeps nothing; one press on a computer keeps the persona, and the picture in the clipboard is its card', async () => {
+         const v = await visitor({ clipboard: true }); await asTest(v); const { page } = v; await go(page, '/'); await ready(page); const n = await name(page); assert.match(n, /^[A-Z][a-z]+ [A-Z][a-z]+$/)
+         assert.equal(await page.innerText('#k-give'), `Give the key of ${n}`); assert.ok(await page.evaluate(() => { const i = document.querySelector('#k-pic'); return i.complete && i.naturalWidth > 600 && !!i.alt })); assert.equal(await page.locator('#first-line').count(), 0, 'the page shows the key: no line beside it'); assert.equal(await page.isVisible('#k-beside'), false)
+diff --git a/website/assets/home-examples.css b/website/assets/home-examples.css
+index 41b7ab7..bca2b0a 100644
+--- a/website/assets/home-examples.css
++++ b/website/assets/home-examples.css
+@@ -29,6 +29,7 @@
+ .m-key .h-btns { margin-top: 20px; }
+ .m-small { margin: 14px 0 0; }
+ #k-says:empty { display: none; }
++.m-key #k-says { color: var(--sg-on-stage); }          /* on the dark ground by day too: its own grey is for a light one (#1324) */
+ .m-name { margin: 18px 0 0; }
+ .m-name label { display: block; font-weight: 650; }
+ .m-name input { background: var(--sg-bg); border: 1px solid var(--sg-control-border); border-radius: 12px; color: var(--sg-text-heading); font: inherit; max-width: 24rem; min-height: 50px; padding: 0 14px; width: 100%; }
