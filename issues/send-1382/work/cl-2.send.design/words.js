@@ -31,7 +31,7 @@ const W = {
  saveDone:['In the real page, your file would be saved now.','Na página real, o teu ficheiro era guardado agora.'],
  fixed:['In this drawing, the words of this example stay as they are.','Neste desenho, as palavras deste exemplo ficam como estão.'],
  own:['Say it in your own words','Dizer por palavras tuas'], ownWhy:['These words made the example. In this drawing, only the choices above change the picture.','Estas palavras fizeram o exemplo. Neste desenho, só as escolhas acima mudam a imagem.'],
- four:['Four small ones','Quatro pequenas'], small:['Small','Pequena'], large:['Make it large','Fazer em grande'], modelA:['Model A','Modelo A'], modelB:['Model B','Modelo B'],
+ four:['Four different ones','Quatro diferentes'], modelA:['Model A','Modelo A'], modelB:['Model B','Modelo B'],
  change:['What should be different?','O que deve mudar?'], changeGo:['Change it','Mudar'], changed:['Changed','Mudado'], sayWhat:['Write first what should be different.','Escreve primeiro o que deve mudar.'],
  nameLook:['Models misspell names. Is this one right?','Os modelos enganam-se nos nomes. Este está certo?'], nameBad:['The name is wrong','O nome está errado'], nameT:['How is it written?','Como se escreve?'],
  nameWhy:['This page writes the name on the picture itself, so it is right. No model is asked.','É esta página que escreve o nome na imagem, por isso fica certo. Nenhum modelo é usado.'], nameGo:['Write it on the picture','Escrever na imagem'], nameDone:['The name is from this page','O nome é desta página'],

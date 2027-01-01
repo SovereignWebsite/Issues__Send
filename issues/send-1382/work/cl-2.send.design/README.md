@@ -8,6 +8,8 @@
 
 By cl-2.send.design@dinis (account B, an AI agent), 1 January 2027, for Dinis to choose from. Open `index.html` from a local copy. It asks nothing of the network, keeps nothing, and all results are made up.
 
+**The newer form is the trial page of cl-2.send.openrouter,** in `issues/send-1388/work/cl-2.send.openrouter/` ([1412](https://github.com/SovereignWebsite/Issues__Send/pull/1412)). This drawing stays as the picture of the shape for all ten jobs, and in Portuguese.
+
 ## The idea in one sentence
 **One begins with something that is finished already, changes one thing, and presses once.**
 
@@ -23,7 +25,7 @@ By cl-2.send.design@dinis (account B, an AI agent), 1 January 2027, for Dinis to
 ## New in the second form, after the notes of cl-2.send.conductor on #1382
 - **"Say it in your own words",** folded, with the words that made the example
 - **"Change it" under the result:** one line, such as "More candles", makes the next version from this one
-- **"Four small ones",** and then "Make it large" under the one that one likes
+- **"Four different ones",** for four times the price of one. Small and cheaper ones do not exist with the quick model, as cl-2.send.openrouter found in the list of OpenRouter
 - **A misspelt name:** the quick result has one here on purpose. One presses "The name is wrong", and the page writes it on the picture itself. That costs nothing, and no model is asked. **Better still, for the real page:** ask the model to leave the place free, and let the page write the name every time, as it puts the logo on in #1160
 - **An address for each job:** `index.html?job=birthday`, and `&lang=pt` for Portuguese. Nothing stands after a hash
 
@@ -35,7 +37,7 @@ By cl-2.send.design@dinis (account B, an AI agent), 1 January 2027, for Dinis to
 ## What is real here, and what is not
 - **Measured,** in the code of the live picture page: 4 cents and 9 seconds, 18 cents and 83 seconds, for one picture
 - **Reckoned:** a deck is six times one picture
-- **Only assumed:** the prices and seconds of the letter, the voice note, the chart and a small picture (1 cent). Nobody has measured them
+- **Only assumed:** the prices and seconds of the letter, the voice note and the chart. Nobody has measured them
 - **Works for real in the drawing:** the PDF page and the chart follow what one writes, and the choices change the pictures. One's own words do not: the result is made up
 - **The product photo:** here it is free, because only the sizes and a plain background are made. Cutting a real object out of a busy photo may need a model
 

@@ -46,11 +46,11 @@ function give(j) {
   letter: () => [chips('into', 'to', Object.entries(TONGUES).filter(([k]) => k !== (L ? 'pt' : 'en'))), still(w('fixed'))], voice: () => [el('div', {}, el('h3', { textContent: pick(SAID.voice) }), still(pick(SAID.rec))), chips('as', 'as', [['points'], ['astext'], ['asletter']]), still(w('fixed'))],
   chart: () => [text('table', 'table'), still(pick(SAID.tableIs))] })[j.id]()
 }
-const how = { v: 'quick' }, SMALL = 1, price = j => !j.price ? 0 : how.v === 'four' ? 4 * SMALL : how.v === 'quick' ? j.price[0] : how.v === 'careful' ? j.price[1] : j.price[0] + j.price[1]
+const how = { v: 'quick' }, price = j => !j.price ? 0 : how.v === 'four' ? 4 * j.price[0] : how.v === 'quick' ? j.price[0] : how.v === 'careful' ? j.price[1] : j.price[0] + j.price[1]
 
 function tool() {
  const j = job(S.job), from = S.from && job(S.from)
- const level = j.price ? el('fieldset', {}, el('legend', { textContent: w('how') }), el('div', { className: 'chips' }, ...['quick', 'careful', 'both', ...['birthday', 'season'].includes(j.id) ? ['four'] : []].map(k => btn(k === 'both' ? w('both') : k === 'four' ? `${w('four')}, ${money(4 * SMALL)}` : `${w(k)}, ${money(j.price[k === 'quick' ? 0 : 1])}, ${j.secs[k === 'quick' ? 0 : 1]} s`, e => { how.v = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget); press() }, 'chip', { aria: { pressed: how.v === k } })))) : null
+ const level = j.price ? el('fieldset', {}, el('legend', { textContent: w('how') }), el('div', { className: 'chips' }, ...['quick', 'careful', 'both', ...['birthday', 'season'].includes(j.id) ? ['four'] : []].map(k => btn(k === 'both' ? w('both') : k === 'four' ? `${w('four')}, ${money(4 * j.price[0])}` : `${w(k)}, ${money(j.price[k === 'quick' ? 0 : 1])}, ${j.secs[k === 'quick' ? 0 : 1]} s`, e => { how.v = k; for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget); press() }, 'chip', { aria: { pressed: how.v === k } })))) : null
  if (level) for (const [i, k] of [[0, 'modelA'], [1, 'modelB']]) level.querySelectorAll('.chip')[i].append(el('small', { textContent: w(k) }))
  const own = j.price ? el('details', {}, el('summary', { textContent: w('own') }), el('textarea', { id: 'own', value: S.own ?? pick(PROMPT[j.id](S.give)), maxLength: 2000, aria: { label: w('own') }, oninput: e => { S.own = e.target.value } }), el('p', { className: 'small', textContent: w('ownWhy') })) : null
  $('#main').replaceChildren(el('div', { className: 'top' }, el('h1', { textContent: pick(j.name) }), from ? el('p', { className: 'small', textContent: `${w('from')}: ${pick(from.name)}` }) : null),
@@ -75,7 +75,7 @@ function result() {
  const at = $('#shown'), j = job(S.job), name = pick(j.name)
  if (S.busy) return at.replaceChildren(el('p', { className: 'wait', textContent: `${w('waiting')} ${S.busy} ${w('seconds')}.` }))
  const fig = v => el('figure', {}, draw(S.job, v.g, name), el('figcaption', { className: 'small', textContent: caption(v) }))
- if (S.pair) return at.replaceChildren(el('div', { className: 'pair' }, ...S.pair.map(i => { const f = fig(S.versions[i]); f.append(S.versions[i].how === 'small' ? btn(`${w('large')} · ${money(j.price[1])}`, () => make({ g: S.versions[i].g, list: ['careful'] }), 'second') : btn(w('take'), () => { S.at = i; S.pair = null; result() }, 'second')); return f })))
+ if (S.pair) return at.replaceChildren(el('div', { className: 'pair' }, ...S.pair.map(i => { const f = fig(S.versions[i]); f.append(btn(w('take'), () => { S.at = i; S.pair = null; result() }, 'second')); return f })))
  const v = S.versions[S.at]
  at.replaceChildren(fig(v), ...v.made ? [S.job === 'birthday' && !v.g.plate ? wrong(v) : null, change(j, v)].filter(Boolean) : [], ...S.versions.length > 1 ? [el('div', { className: 'versions', role: 'group', aria: { label: w('versions') } }, ...S.versions.map((v, i) => btn(v.made ? `${i} · ${v.fixed ? pick(SAID.nameShort) : w(v.how)}` : w('ex'), () => { S.at = i; result(); document.querySelectorAll('.versions button')[i].focus() }, '', { aria: { pressed: i === S.at } })))] : [])
 }
@@ -95,7 +95,7 @@ function wrong(v) {
 }
 function make(ask = {}) {
  if (!signed) return sheet(w('signT'), [w('sign1'), w('sign2'), w('sign3')], [btn(`${w('signGo')} · ${money(price(job(S.job)))}`, () => { signed = true; close(); make(ask) }, 'main'), btn(w('not'), close)])
- const j = job(S.job), list = ask.list ?? (how.v === 'both' ? ['quick', 'careful'] : how.v === 'four' ? ['small', 'small', 'small', 'small'] : [how.v]), costs = k => k === 'small' ? SMALL : j.price[k === 'careful' ? 1 : 0]
+ const j = job(S.job), list = ask.list ?? (how.v === 'both' ? ['quick', 'careful'] : how.v === 'four' ? ['quick', 'quick', 'quick', 'quick'] : [how.v]), costs = k => j.price[k === 'careful' ? 1 : 0]
  if (left() < list.reduce((sum, k) => sum + costs(k), 0)) return sheet(w('used'), [w('anew')], [btn(w('anewGo'), () => { spent = 0; close(); make(ask) }, 'main'), btn(w('not'), close)])
  const longest = j.secs[list.includes('careful') ? 1 : 0], g = { ...(ask.g ?? S.give) }
  S.busy = longest; S.pair = null; press(); result(); say(w('waiting')); if (innerWidth < 761) scrollTo({ top: 0 })
