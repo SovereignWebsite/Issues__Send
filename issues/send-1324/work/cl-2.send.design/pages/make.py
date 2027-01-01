@@ -8,6 +8,7 @@ SCREENS  the folder with the screens of the walks, outside Git
 OUT      a folder outside Git: index.html, one page for each workflow, and screens/ as WebP
 --one-file  all of it in one HTML file to look at, with the screens inside
 
+A workflow with "hold" in workflows.json gets no page; --held makes it too, to look at.
 With SCREENS_AT=<address> the pages take the screens from there (the vault), and none is written.
 The program refuses when a screen is missing or is not the one of the data. It needs Pillow for the screens."""
 import base64, datetime, hashlib, html, io, json, os, re, subprocess, sys
@@ -24,7 +25,7 @@ CLASS = {'works': 'works', 'trial': 'trial', 'not yet': 'notyet', None: 'tocome'
 
 def text(t):
     """Words for the page: safe, with curly quotes, and the addresses of Send in one piece."""
-    t = re.sub(r'"([^"]*)"', r'“\1”', t); t = re.sub(r'(send\.sgit\.ai(?:/[a-z/]*[a-z])?)', r'<b class="at">\1</b>', html.escape(t, quote=False))
+    t = re.sub(r'"([^"]*)"', r'“\1”', t); t = re.sub(r'(?:https://)?send\.sgit\.ai(?:/[a-z/-]*[a-z]/?)?', lambda m: f'<b class="at{" long" if len(m[0]) > 24 else ""}">' + (m[0].replace('/', '/<wbr>').replace('/<wbr>/<wbr>', '//') if len(m[0]) > 24 else m[0]) + '</b>', html.escape(t, quote=False))
     return re.sub(r'\b([a-z0-9]+(?:-[a-z0-9]+)+\.(?:png|jpg|pdf|webp))\b', r'<span class="name">\1</span>', t)
 day = lambda d: '{0.day} {0:%B} {0.year}'.format(datetime.date.fromisoformat(d))
 badge = lambda state: f'<span class="state {CLASS[state]}">{STATES[state][0]}</span>'
@@ -43,51 +44,60 @@ def screen(s):
     if ONE: return 'data:image/webp;base64,' + base64.b64encode(b.getvalue()).decode()
     (OUT / 'screens').mkdir(exist_ok=True); (OUT / 'screens' / f'{src.stem}.webp').write_bytes(b.getvalue()); return f'screens/{src.stem}.webp'
 
+def say(s, n):
+    num = f'<span class="n" aria-hidden="true">{n}</span>' if n else ''
+    return f'<div class="say">{num}<h3>{f"<span class=vh>Step {n}: </span>" if n else ""}{text(s["title"])}</h3><p>{text(s["text"])}</p></div>'
+
 def step(wid, s, n, first):
     """One step: what to do, and the screen with a ring around what one presses. On a phone only that part of the screen shows, and a tick shows the rest."""
+    if 'screen' not in s:
+        says = f'<blockquote>{text(s["says"])}</blockquote>' if s.get('says') else ''
+        return f'''<li class="step" id="{wid}-step-{s["no"]}">{say(s, n)}<div class="off-page"><p>{text(s["where"][0].upper() + s["where"][1:])}. This is not on a page of Send, so there is no screen.</p>{says}</div></li>'''
     v, p = s['screen'], s.get('press'); w, h = v['width'], v['height']; PART = 330; ring = cut = ''; top = None
     if p:
         b = p['box']; pad = 6; ring = f'<span class="ring" style="left:{(b["x"]-pad)/w:.2%};top:{(b["y"]-pad)/h:.2%};width:{(b["width"]+2*pad)/w:.2%};height:{(b["height"]+2*pad)/h:.2%}"></span>'
         top = max(0, min(h - PART, round(b['y'] + b['height'] / 2 - PART * .62)))
         cut = f'<input type="checkbox" id="{wid}-{s["no"]}-all" class="all"><label for="{wid}-{s["no"]}-all">Show the whole screen<span class="vh"> of step {n}</span></label>' if n else ''
     alt = f'The screen: {s["title"]}' + (f'. A ring is around “{p["words"]}”' if p else '')
-    num = f'<span class="n" aria-hidden="true">{n}</span>' if n else ''
     style = f' style="--top:{-top/w:.2%}"' if cut else ''
-    return f'''<li class="step" id="{wid}-step-{s["no"]}"><div class="say">{num}<h3>{f'<span class="vh">Step {n}: </span>' if n else ''}{text(s["title"])}</h3><p>{text(s["text"])}</p></div>
+    return f'''<li class="step" id="{wid}-step-{s["no"]}">{say(s, n)}
 <div class="shot{' part' if cut else ''}"{style}>{cut}<div class="frame"><div class="in"><img src="{screen(v)}" width="{w}" height="{h}" alt="{html.escape(re.sub(r'"([^"]*)"', r'“\1”', alt))}"{'' if first else ' loading="lazy"'}>{ring}</div></div></div></li>'''
 
 def page(w, d, after):
-    """One workflow. Steps of two people: two parts, counted through. Parts of the data: other ways, each counted from 1, and not counted where nothing is pressed."""
-    wid, steps = w['id'], d['steps']; ways = any('part' in s for s in steps); parts = []
+    """One workflow. Steps of two people: a part at each change, counted through. When every step has a part: other ways, each counted from 1. A part where nothing is pressed is not counted."""
+    wid, steps = w['id'], d['steps']; ways = all('part' in s for s in steps); parts = []
     for s in steps:
-        name = s['part'] if ways else {'you': 'What you do', 'friend': 'What your friend does'}[s['who']]
+        name = s.get('part') or {'you': 'What you do', 'friend': 'What your friend does'}[s['who']]
         if not parts or parts[-1][0] != name: parts.append((name, []))
         parts[-1][1].append(s)
-    body = []; n = 0; first = True
+    body = []; n = 0; first = True; spans = []; names = []
     for i, (name, ss) in enumerate(parts):
         if ways: n = 0
-        counted = not ways or any('press' in s for s in ss); out = []
+        counted = 'part' not in ss[0] or any('press' in s for s in ss); out = []; begin = n + 1
         for s in ss:
             n += counted; out.append(step(wid, s, n if counted else 0, first)); first = False
-        who = '' if ways else ' ' + ss[0]['who']
+        who = '' if 'part' in ss[0] else ' ' + ss[0]['who']; spans.append((f'step {n}' if begin == n else f'steps {begin} to {n}') if counted else 'what to do')
+        name += ', again' if not ways and any(p[0] == name for p in parts[:i]) else ''; names.append(name)
         body.append(f'<section class="who{who}" id="{wid}-part-{i+1}"><h2>{text(name)}</h2><ol class="steps">{"".join(out)}</ol></section>')
-    jump = lambda i, name, ss: f'<li><a href="#{wid}-part-{i+1}"><b>{text(name)}</b><span>{len(ss)} {"step" if len(ss) == 1 else "steps"}</span></a></li>' if not ways or any('press' in s for s in ss) else f'<li><a href="#{wid}-part-{i+1}"><b>{text(name)}</b><span>what to do</span></a></li>'
+    jump = ''.join(f'<li><a href="#{wid}-part-{i+1}"><b>{text(a)}</b><span>{b}</span></a></li>' for i, (a, b) in enumerate(zip(names, spans))); also = ' '.join(x.rstrip('.') + '.' for x in d['also'])
     more = f'<p class="next"><a href="{link(after["id"])}"><span>Next</span><b>{text(after["title"])}</b></a></p>' if after else ''
     return f'''<p class="back"><a href="{home}">All the pages</a></p>
 <h1>{text(d["title"])}</h1><p class="lead">{text(w["line"])}.</p>
-<p class="facts">{badge(d["state"])}<span>{text(d["version"])}, {day(d["day"])}</span></p>
+<p class="facts">{badge(d["state"])}<span>{text(d["version"])}, {day(d["day"])}</span></p>{f'<p class="mind">{text(also)}</p>' if w.get("mind") else ""}
 <div class="need"><h2>What you need</h2><p>{text(d["needs"])}.</p></div>
-<nav aria-label="On this page"><h2>{"What did you get?" if ways else "On this page"}</h2><ul class="jump">{"".join(jump(i, *p) for i, p in enumerate(parts))}</ul></nav>
+<nav aria-label="On this page"><h2>{w["ask"] if ways else "On this page"}</h2><ul class="jump">{jump}</ul></nav>
 {"".join(body)}
 <section class="know"><h2>Good to know</h2><ul>{"".join(f"<li>{text(x)}</li>" for x in d["limits"])}</ul></section>
 <p class="go"><a class="button" href="https://send.sgit.ai{steps[0]["page"]}">{"Open it now" if ways else "Try it now"}</a></p>{more}
-<p class="small">The screens are real. A program took them on {day(d["day"])}, on a copy of {text(d["version"])}, with made-up people and files. Tried: {text(d["tried"])}.</p>'''
+<p class="small">The screens are real. A program took them on {day(d["day"])}, on a copy of {text(d["version"])}, with made-up people and files. Tried: {text(d["tried"])}.{" " + text(also) if also and not w.get("mind") else ""}</p>'''
 
 walked = {f.stem: json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))}
 every = [LIST['first']] + [w for g in LIST['groups'] for w in g['list']]; known = {w['id'] for w in every}
 if set(walked) - known: sys.exit(f'Not in workflows.json: {sorted(set(walked) - known)}')
+held = [w['id'] for w in every if w.get('hold') and w['id'] in walked and '--held' not in sys.argv]
+for i in held: del walked[i]; print(f'{i}: no page yet, {next(w for w in every if w["id"] == i)["hold"]}')
 for i, d in walked.items():
-    if d['state'] not in STATES: sys.exit(f'{i}: no such state: {d["state"]}')
+    if d['state'] not in STATES: sys.exit(f'{i}: the state of its walk is "{d["state"]}", so there is no page to draw. Run the walk again')
 
 def row(w, tag='h3', cls='row'):
     d = walked.get(w['id']); inside = f'<{tag}>{text((d or w)["title"])}</{tag}><p>{text(w["line"])}</p>{badge(d["state"] if d else None)}'
