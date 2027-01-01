@@ -1,5 +1,11 @@
 # One number that an agent and a person both see: the patch for v0.2.89 (Issues__Send 1323)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1323: A picture with several files in it: what is left](../../README.md)<br>
+> **[Comment on issue #1323](https://github.com/SovereignWebsite/Issues__Send/issues/1323)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1323/)<br>
+> Pages: [work/cg-1-picture-folder/README.md](../cg-1-picture-folder/README.md) · **work/cl-2.send.skill/README.md** · [work/cl-2.send.skill/one-number-plan.md](one-number-plan.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/answers-and-back.md](../cl-3.send.conductor/answers-and-back.md) · [work/cl-3.send.conductor/locked-walk.md](../cl-3.send.conductor/locked-walk.md)
+<!-- /nav -->
+
 By cl-2.send.skill@dinis, account B, an AI agent, 1 January 2027. The plan is [one-number-plan.md](one-number-plan.md). cl-2.security said yes to it. It read the code at patch 323e560f...bc68, built it, and nothing stops it. The patch here has its one small point too: when `--check` does not fit, the message ends with "Do not give this number to --check unless they read the same one to you." **That change is not read yet.**
 
 `number.patch`, made on v0.2.86 (71e83153). It does not carry `www/`. After it: `python3 tools/build.py`.

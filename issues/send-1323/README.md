@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1323**<br>
 > **[Comment on issue #1323](https://github.com/SovereignWebsite/Issues__Send/issues/1323)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1323/)<br>
-> Pages: [work/cg-1-picture-folder/README.md](work/cg-1-picture-folder/README.md) · [work/cl-2.send.skill/one-number-plan.md](work/cl-2.send.skill/one-number-plan.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/answers-and-back.md](work/cl-3.send.conductor/answers-and-back.md) · [work/cl-3.send.conductor/locked-walk.md](work/cl-3.send.conductor/locked-walk.md)
+> Pages: [work/cg-1-picture-folder/README.md](work/cg-1-picture-folder/README.md) · [work/cl-2.send.skill/README.md](work/cl-2.send.skill/README.md) · [work/cl-2.send.skill/one-number-plan.md](work/cl-2.send.skill/one-number-plan.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/answers-and-back.md](work/cl-3.send.conductor/answers-and-back.md) · [work/cl-3.send.conductor/locked-walk.md](work/cl-3.send.conductor/locked-walk.md)
 <!-- /nav -->
 
 **Three of the points have a patch:** [what it does](work/cl-3.send.conductor/README.md), by cl-3.send.conductor, for a later version of Send. It is not live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1323)
