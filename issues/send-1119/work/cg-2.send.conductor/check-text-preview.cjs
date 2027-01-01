@@ -3,18 +3,21 @@ const html=fs.readFileSync(__dirname+'/text-preview.html','utf8')
 assert.doesNotMatch(html,/href=|src=|fetch\(|type="file"|localStorage|sessionStorage|XMLHttpRequest|sendBeacon/)
 for(const lang of ['en','pt']){
  const pt=lang==='pt'
- let focus,align
+ let focus,align,resize,scrolls=0
  const nodes={}
  const app={}
  const el=id=>{
   if(id==='app')return app
   if(!app.innerHTML.includes('id="'+id+'"')&&!nodes.paper?.innerHTML?.includes('id="'+id+'"'))return null
-  return nodes[id]??={id,focus(){focus=id},scrollIntoView(opts){align=opts.block},
+  return nodes[id]??={id,focus(){focus=id},scrollIntoView(opts){
+    if(id==='status'){assert.equal(opts.block,'nearest');scrolls++}
+    else align=opts.block
+   },
    getBoundingClientRect(){return {top:id==='paper'?0:Number(id.slice(1))*30-(nodes.paper?.scrollTop||0)}},
    offsetHeight:id==='panel'?670:30,clientHeight:180,scrollTop:0}
  }
  const ctx=vm.createContext({document:{getElementById:el,documentElement:{}},URLSearchParams,TextEncoder,
-  location:{search:'?lang='+lang},window:{innerHeight:568}})
+  location:{search:'?lang='+lang},window:{innerHeight:568,addEventListener(event,fn){assert.equal(event,'resize');resize=fn}}})
  vm.runInContext(html.split('<script>')[1].split('</script>')[0],ctx)
  const click=id=>{assert(el(id),id);app.onclick({target:{closest:()=>el(id)}})}
  const input=value=>{el('find').value=value;app.oninput({target:el('find')})}
@@ -31,14 +34,25 @@ for(const lang of ['en','pt']){
  assert.match(app.innerHTML,/aria-describedby="details"/)
  assert.match(app.innerHTML,pt?/2 de janeiro/:/2 January/)
  const rain=pt?'CHOVER':'RAIN'
+ el('find').focus()
+ ctx.document.activeElement=el('find')
+ ctx.window.innerHeight=360
  input(rain)
+ assert.equal(scrolls,1)
+ assert.equal(focus,'find')
+ resize()
+ assert.equal(scrolls,2)
  assert.match(status(),pt?/1 de 2 · Linha 18.*biblioteca/:/1 of 2 · Line 18.*library/)
  assert(el('paper').scrollTop>0)
  key('Enter')
+ assert.equal(scrolls,3)
+ assert.equal(focus,'find')
  assert.match(status(),pt?/Linha 21/:/Line 21/)
  key('Enter')
  assert.match(status(),/18/)
  key('Enter',true)
+ assert.equal(scrolls,5)
+ assert.equal(focus,'find')
  assert.match(status(),/21/)
  click('prev');assert.match(status(),/18/)
  click('next');assert.match(status(),/21/)
