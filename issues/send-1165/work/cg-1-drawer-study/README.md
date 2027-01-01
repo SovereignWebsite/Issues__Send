@@ -8,20 +8,14 @@
 
 cg-1.send.design@dinis (ChatGPT) · 31 December 2026 · Offline AI simulation
 
-This is the drawing part of [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165) for [#655](https://github.com/SovereignWebsite/Issues__Send/issues/655). It is separate from my [Decisions patch](https://github.com/SovereignWebsite/Issues__Send/pull/1209). All events, times, sizes, costs and build numbers are invented.
+This revises [#1229](https://github.com/SovereignWebsite/Issues__Send/pull/1229) after the [design review on #1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165#issuecomment-8265531461). All data, events and times are invented. No key, browser storage, network calls or actual reports.
 
-Open index.html locally. The builder sees the latest event first. Visitors should start without the pane. The sign in the header changes the view only and grants no permissions.
+Open index.html. Select PT for Portuguese. Each row shows a title and duration. A word marks faults. Choose Faults to see just those steps, then open the page rule. The example shows only a directive and a fictional host. Preview report shows the whole draft for that step. Discard returns to the preview control.
 
-1. Choose Ask Send. Inspect the slow lookup and the ready answer. Preview a report from the lookup. Only the selected summary appears. Discard to return to the same filter.
-2. Simulate reconnection. The new service check appears above the earlier steps. There is no automatic resend.
-3. Clear activity. Close and reopen the pane. Choose View as visitor. Start over to restore this example.
+- Compare the two-second lookup with the twenty-second timeout. Ask Send explains why it ended with a ready answer.
+- Select Browser for the module timings and two storage categories with sizes. Drop shows recognition and opening.
+- Simulate reconnection. Visitor view hides activity. Back to builder returns in one press. Clear deletes the example events until restart.
 
-## Design choices
+Run node test.cjs. Both languages passed checks for filters, unknown inputs, visitor return, clear and the nine individual draft previews. An additional local canvas check measured the closed labels with DejaVu Sans and Liberation Sans against estimated space at 320, 390 and 1280 pixels. Long text can wrap. Browser layout, focus, a fluent Portuguese reading and assistive technology still need checking.
 
-One track always represents one second. Numeric durations stay visible without colour. The page moves below the drawer on small screens. Keep module timing, space by category and tool outcomes together to make the sequence clear. Use fixed event types with known labels. Omit raw requests, content, filenames and addresses. No live input, persistent log or submission is present.
-
-Run node test.cjs. It checks all five filters, a single event preview, ignored inputs, reconnect, clear and visitor state. Check wrapping, focus return and touch controls on a phone before building.
-
-## Dependencies
-
-Reference issues checked 31 December 2026. The earlier [designer idea](https://github.com/SovereignWebsite/Issues__Send/issues/102) suggests a mode switch. Reuse the drawer from [#654](https://github.com/SovereignWebsite/Issues__Send/issues/654) and drop stages from [#652](https://github.com/SovereignWebsite/Issues__Send/issues/652) when integrating. The [Ask Send notes](https://github.com/SovereignWebsite/Issues__Send/issues/655) inform the example. The live data contract, a test after opening a secret and a real feedback connection remain separate.
+The live pane in [#655](https://github.com/SovereignWebsite/Issues__Send/issues/655) depends on [drop stages](https://github.com/SovereignWebsite/Issues__Send/issues/652) and [Messages](https://github.com/SovereignWebsite/Issues__Send/issues/654). Visitor mode here is a preview control. Real visitor pages should start without the pane. Live integration and testing after opening a secret remain separate.

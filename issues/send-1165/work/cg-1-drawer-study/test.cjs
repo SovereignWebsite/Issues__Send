@@ -10,20 +10,36 @@ function tap(...ids){
  }
 }
 
-assert(ui.view().includes('7 steps shown'))
-ui.s.events.push({text:'fictional input'},-1,80,'2')
-assert(!ui.view().includes('fictional input'))
-assert(ui.view().includes('7 steps shown'))
-for(const [i,n] of [7,2,2,2,1].entries()){
- tap('group'+i)
- assert.equal(ui.view().match(/Preview report/g).length,n)
+const count=()=>ui.view().match(/class="activity"/g)?.length||0
+for(const language of ['en','pt']){
+ tap('reset')
+ if(language==='pt')tap('pt')
+ assert.equal(count(),8)
+ assert(!ui.view().includes('demo.invalid'))
+ assert(!ui.view().includes('width:'))
+ assert.match(ui.view(),/20 s/);assert.match(ui.view(),/>2 s</)
+ ui.s.events.push({name:'test marker'},88,'2',-1)
+ assert.equal(count(),8);assert(!ui.view().includes('test marker'))
+ tap('faults');assert.equal(count(),3)
+ tap('row4','draft')
+ assert(ui.view().includes('connect-src · demo.invalid'))
+ assert(!ui.view().includes('KB'))
+ assert.equal(ui.act('cancel'),'draft')
+ tap('visitor');assert.equal(count(),0)
+ ui.act('row7');assert.equal(count(),0)
+ tap('visitor');assert.equal(count(),3)
+ tap('faults')
+ for(const [i,n] of [8,3,2,2,1].entries()){
+  ui.act('area'+i);assert.equal(count(),n)
+ }
+ tap('again','dark');assert.equal(count(),9)
+ for(let i=0;i<=8;i++){
+  tap('row'+i,'draft')
+  assert(!ui.view().includes('test marker'))
+  assert.equal(ui.view().includes('2 KB'),i===1)
+  assert.equal(ui.view().includes('tokens'),i===6)
+  tap('cancel')
+ }
+ tap('clear','visitor','visitor');assert.equal(count(),0)
 }
-tap('group3','draft4')
-assert(ui.view().includes('Page lookup unavailable · 820 ms'))
-assert(!/Preview ready|billed tokens|Practice model|Service unavailable/.test(ui.view()))
-tap('cancel','again')
-assert(ui.view().includes('8 steps shown'))
-tap('clear');assert(!ui.view().includes('Preview report'))
-tap('toggle','toggle','hide')
-ui.act('toggle');assert(!/Builder|Activity|Preview report/.test(ui.view()))
-console.log('Filters, one-line preview, unknown inputs, reconnect, clear and visitor passed')
+console.log('EN and PT, filters, fault text, event details, draft isolation, return and clear passed')
