@@ -7,7 +7,7 @@ import { readFile, mkdtemp } from 'node:fs/promises'
 import { execFileSync, execSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), here = import.meta.dirname, TYPE = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript', '.png': 'image/png', '.md': 'text/markdown', '.ttf': 'font/ttf' }
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), here = import.meta.dirname, TYPE = { '.html': 'text/html', '.css': 'text/css', '.mjs': 'text/javascript', '.js': 'text/javascript', '.png': 'image/png', '.txt': 'text/plain', '.ttf': 'font/ttf' }
 let server, browser, origin, out
 before(async () => { out = await mkdtemp(path.join(tmpdir(), 'pdf-')); server = http.createServer(async (q, r) => { try { const p = path.join(here, decodeURIComponent(new URL(q.url, 'http://x').pathname).replace(/\/$/, '/index.html')); if (!p.startsWith(here)) throw 0; const b = await readFile(p); r.writeHead(200, { 'content-type': TYPE[path.extname(p)] ?? 'application/octet-stream' }).end(b) } catch { r.writeHead(404).end() } }); await new Promise(ok => server.listen(0, '127.0.0.1', ok)); origin = `http://127.0.0.1:${server.address().port}/`; browser = await chromium.launch() })
 after(async () => { await browser.close(); server.close() })

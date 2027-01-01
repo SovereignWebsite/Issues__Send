@@ -1,4 +1,5 @@
-/* page.mjs: the page to write on. It asks only its own address, for its letters and its examples. It keeps nothing. */
+/* page.mjs: the page to write on. It asks only its own address, for its letters and its examples. It keeps nothing. The examples are .txt, as a script of this
+ * repository writes its navigation into each .md. */
 import { marked } from './vendor/marked.esm.js'
 import { makePdf, textOf, chapters } from './make-pdf.mjs'
 import { withSigns } from './plain-text.mjs'
@@ -98,5 +99,5 @@ $('logo-file').addEventListener('change', async e => { const f = e.target.files[
 $('logo-off').addEventListener('click', () => { logo = null; $('logo-off').hidden = true; $('logo').focus(); soon(0) })
 for (const ev of ['dragover', 'drop']) $('words').addEventListener(ev, e => { const f = e.dataTransfer?.files?.[0]; if (ev === 'dragover') { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() } else if (f) { e.preventDefault(); f.type.startsWith('image/') ? putPicture(f) : openText(f) } })
 for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', async () => { if (!may()) return; try { await example(b.dataset.example) } catch (e) { $('says').textContent = say('wrong', e.message) } })
-async function example(which) { const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.md`, import.meta.url)); if (!r.ok) throw new Error(r.status); if (which === 'report' && !pictures.has('plan.png')) pictures.set('plan.png', await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob())); document.querySelector(`[name=look][value=${which}]`).checked = true; dressed(); await putText(await r.text()) }
+async function example(which) { const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.txt`, import.meta.url)); if (!r.ok) throw new Error(r.status); if (which === 'report' && !pictures.has('plan.png')) pictures.set('plan.png', await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob())); document.querySelector(`[name=look][value=${which}]`).checked = true; dressed(); await putText(await r.text()) }
 example('report').catch(() => make())
