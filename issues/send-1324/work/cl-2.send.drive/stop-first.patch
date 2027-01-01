@@ -1,0 +1,320 @@
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index dcd4ae9dd25acd87a33d68ae2890c47625cf8d99..114fd9cf0e84efa0435a44f7547e8f80e81ef7d4 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -571,6 +571,6 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+         await c.page.goto(origin + '/send/'); await look(c.page, `coming-${at}`); await c.page.goto(origin + '/google/'); await look(c.page, `back-${at}`)
+         await ready(a, file); await look(a.page, `send-${at}`); await signIn(a); await send(a); await look(a.page, `sent-${at}`); const key = await a.page.innerText('#key-apart'), link = await a.page.textContent('#address-link')
+         await b.page.goto(link); await asText(b.page); await look(b.page, `asks-${at}`); await b.page.fill('#key', key); await openAndSave(b.page); await look(b.page, `opened-${at}`)
+-        await a.page.click('.take-back > summary').then(() => a.page.click('#take-back')); await says(a.page, '#result', /Taken back/); await look(a.page, `taken-back-${at}`)
++        await a.page.click('.take-back > summary').then(() => a.page.click('#take-back')); await says(a.page, '#result', /Taken back/); const seen = await a.page.locator('#taken-back').evaluate(x => { const r = x.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, high: innerHeight, here: x === document.activeElement } }); assert.ok(seen.top >= 0 && seen.bottom <= seen.high && seen.here, 'it is in sight, and the keyboard is there (#1324): ' + JSON.stringify(seen)); await look(a.page, `taken-back-${at}`)
+     })
+ })
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 564d9a2892616c5e68c5383c5b01a169e91b38da..85faad15c49244487e4ecefe4bb25fd906e0711c 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -64,7 +64,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+         await told(page, '#progress', 'There is no picture in what you copied. Take a screenshot of the picture, and choose the screenshot here. Or hold your finger on the picture and choose Copy, and press Paste once more.', 'paste', false)
+         await page.evaluate(() => { navigator.clipboard.read = async () => [new ClipboardItem({ 'text/html': new Blob(['<img src="https://media.example/card.jpg">'], { type: 'text/html' }) })] }); await page.click('#paste-picture'); await told(page, '#progress', 'That was the address of the picture, and not the picture itself. Take a screenshot of it, or save it, and choose that here.', 'paste', false)
+         await page.evaluate(() => { navigator.clipboard.read = () => Promise.reject(new DOMException('no', 'NotAllowedError')) }); await page.click('#paste-picture'); await told(page, '#progress', 'This browser did not let the page read what you copied. Take a screenshot of the picture, or save it, and choose that here.', 'paste', false)
+-        await toSend(page); await page.setInputFiles('#file', small); await page.click('#go'); await page.waitForSelector('#sent-note', { timeout: WAIT }); await go(page, '/sent/'); await told(page, '#sent', 'Share again', 'lost-link', false); await told(page, '#sent', 'Forget it here', 'wrong-person', false); await told(page, '#ask-row', 'Check if they still work', 'wrong-person', false)
++        await toSend(page); await page.setInputFiles('#file', small); await page.click('#go'); await page.waitForSelector('#sent-note', { timeout: WAIT }); await go(page, '/sent/'); await told(page, '#sent', 'Share again', 'lost-link', false); await told(page, '#sent', 'Take it off this list', 'wrong-person', false); await told(page, '#ask-row', 'Check if they still work', 'wrong-person', false)
+         await page.click('#ask-all'); await told(page, '#sent', 'Nobody opened it yet', 'wrong-person', false); await told(page, '#sent', 'Stop it for everybody', 'wrong-person', false); assert.deepEqual(v.faults, [])
+     })
+     test('a piece of a link, a missing key and a wrong one', async () => {
+@@ -170,7 +170,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+             assert.ok(doc.includes('href="/storyboards/say-it-aloud/"'))
+             const says = en => prefix ? pt(en) : en          // the Portuguese is read from the translation: no test holds it
+             assert.ok(doc.includes(says('Why we stopped making spoken codes')))
+-            for (const words of ['Stop it for everybody', 'Forget it here']) assert.ok(part.includes(says(words)), words)
++            for (const words of ['Stop it for everybody', 'Take it off this list']) assert.ok(part.includes(says(words)), words)
+         }
+     })
+     test('checking a download needs no detour through stopping a file (#222)', async () => {
+diff --git a/tests/test_sent.mjs b/tests/test_sent.mjs
+index f658ceb1fac60d2169fac5e625b8fbb254460f4f..461e7b19b4a08e5c271fb71ac88941ba31cc5a00 100644
+--- a/tests/test_sent.mjs
++++ b/tests/test_sent.mjs
+@@ -1,5 +1,5 @@
+ /* test_sent.mjs: /sent/, the files that this browser sent (Issues__Send #448, point 4). The list with no key in it, "Share again", why it
+- * cannot, "Forget it here" against "Stop it for everybody", and that the page asks nobody anything before a press. Every name is made up.
++ * cannot, "Take it off this list" against "Stop it for everybody", and that the page asks nobody anything before a press. Every name is made up.
+  *
+  *   SEND_API=<checkout> node --test tests/test_sent.mjs         AXE=<axe-core> adds the accessibility check, SHOTS=<folder> keeps pictures */
+ import { describe, test, before, after } from 'node:test'
+@@ -281,15 +281,15 @@ describe('what this browser sent', () => {
+         const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'forget.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /forget\.txt/)
+         const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer')
+         v.accept = false; await page.click('[data-forget]'); assert.match(v.asked, /stops nothing/); assert.equal((await kept(page)).length, 2)
+-        v.accept = true; await page.click('[data-forget]'); await says(page, '#progress', /Forgotten here: forget\.txt\. The file itself still works/); assert.deepEqual((await kept(page)).map(x => x.kind), ['send-access-token'])
++        v.accept = true; await page.click('[data-forget]'); await says(page, '#progress', /Off this list: forget\.txt\. The file itself still works/); assert.deepEqual((await kept(page)).map(x => x.kind), ['send-access-token'])
+         assert.equal((await fetch(`${M.api.base}/api/transfers/info/${e.transferId}`)).status, 200, 'the server has it'); clean(v); await v.context.close()
+     })
+-    test('stop it for everybody: the server deletes it, the list says so, and only "Forget it here" is left', async () => {
++    test('stop it for everybody: the server deletes it, the list says so, and only "Take it off this list" is left', async () => {
+         const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'stop.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /stop\.txt/)
+         const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer'), there = async () => { const r = await fetch(`${M.api.base}/api/transfers/info/${e.transferId}`); return r.ok && (await r.json()).status !== 'deleted' }
+         v.accept = false; await page.click('[data-stop]'); assert.match(v.asked, /^Stop "stop\.txt", sent on [\s\S]*cannot undo/); assert.equal(await there(), true)
+         v.accept = true; await page.click('[data-stop]'); await says(page, '#progress', /Stopped for everybody: stop\.txt/); assert.equal(await there(), false)
+-        assert.match(await item(page, 'stop.txt').innerText(), /You stopped it on /); assert.deepEqual(await item(page, 'stop.txt').getByRole('button').allInnerTexts(), ['Forget it here']); await look(page, 'sent-stopped'); clean(v); await v.context.close()
++        assert.match(await item(page, 'stop.txt').innerText(), /You stopped it on /); assert.deepEqual(await item(page, 'stop.txt').getByRole('button').allInnerTexts(), ['Take it off this list']); await look(page, 'sent-stopped'); clean(v); await v.context.close()
+     })
+     test('stopped somewhere else: "Check if they still work" says that it is gone, and it cannot be shared again', async () => {
+         const v = await visitor({ token: true }), { page } = v; await sendOne(page, 'else.txt', 'made-up'); await go(page, '/sent/'); await says(page, '#sent', /else\.txt/); const [e] = (await kept(page)).filter(x => x.kind === 'send-transfer')
+@@ -309,7 +309,7 @@ describe('what this browser sent', () => {
+             const all = n => item(page, n).innerText(), has = (n, at) => item(page, n).locator(at).count()
+             assert.match(await all('words.pdf'), /^words\.pdf\n[\s\S]*or until it was opened once[\s\S]*cannot share it again[\s\S]*you need an access key for [\s\S]*it ends by itself/); assert.equal(await has('words.pdf', '[data-again], [data-stop]'), 0)
+             assert.match(await all('person.pdf'), /^person\.pdf\n[\s\S]*with no end date[\s\S]*for one person/)
+-            assert.match(await all('drive.pdf'), /your Google Drive[\s\S]*until you take it back[\s\S]*open it in your Google Drive/); assert.equal(await has('drive.pdf', '[data-again]'), 1)
++            assert.match(await all('drive.pdf'), /your Google Drive[\s\S]*until you take it back[\s\S]*stop sharing it in your Google Drive[\s\S]*Stop it in your Google Drive/); assert.equal(await has('drive.pdf', '[data-again]'), 1); assert.deepEqual(await item(page, 'drive.pdf').locator('.row-actions .btn').evaluateAll(all => all.slice(-2).map(b => b.dataset.drive ? 'stop' : b.dataset.forget ? 'list' : b.textContent)), ['stop', 'list'], 'what stops it stands first (#1324)')
+             assert.equal(await has('drive.pdf', '[data-open]'), 1); assert.equal(await has('drive.pdf', `a[href="https://drive.google.com/file/d/${FID}/view"][rel~=noreferrer]`), 1)
+             assert.match(await all('back.pdf'), /You stopped it on 2 December 2026/); assert.match(await all('over.pdf'), /It ended on /); assert.equal(await has('over.pdf', '[data-again]'), 0)
+             assert.match(await all('(final) (2).pdf'), /We do not know its end date here/); assert.equal(await has('(final) (2).pdf', '[data-again]'), 1)
+@@ -321,7 +321,7 @@ describe('what this browser sent', () => {
+         for (const width of [320, 390, 1280]) for (const [list, told] of [[two('2026-12-24T09:10:00.000Z', '2026-12-24T14:20:00.000Z'), [/09:10/, /14:20/]], [two('2026-12-24T09:10:05.000Z', '2026-12-24T09:10:40.000Z'), [/09:10, number 1 of 2/, /09:10, number 2 of 2/]]]) {
+             const v = await visitor({ viewport: { width, height: 640 }, timezoneId: 'UTC' }), { page } = v; await have(page, list)
+             const older = page.locator('[data-forget="t0"]'), newer = page.locator('[data-forget="t1"]'), texts = await page.locator('#sent li').allInnerTexts(); assert.notEqual(texts[0], texts[1])
+-            for (const [b, t] of [[older, told[0]], [newer, told[1]]]) { assert.match(await b.getAttribute('aria-label'), /^Forget it here: photo\.jpg, sent on 24 December 2026/); assert.match(await b.getAttribute('aria-label'), t); v.accept = false; await b.focus(); await page.keyboard.press('Enter'); assert.match(v.asked, t); assert.equal((await kept(page)).length, 2) }
++            for (const [b, t] of [[older, told[0]], [newer, told[1]]]) { assert.match(await b.getAttribute('aria-label'), /^Take it off this list: photo\.jpg, sent on 24 December 2026/); assert.match(await b.getAttribute('aria-label'), t); v.accept = false; await b.focus(); await page.keyboard.press('Enter'); assert.match(v.asked, t); assert.equal((await kept(page)).length, 2) }
+             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no scrolling sideways at ${width}`)
+             v.accept = true; await older.click(); await says(page, '#how-many', /One file/); assert.deepEqual((await kept(page)).map(e => e.id), ['t1']); assert.equal(await page.evaluate(() => document.activeElement.dataset.forget), 't1', 'the keyboard is on the one that is left'); clean(v); await v.context.close()
+         }
+@@ -368,7 +368,7 @@ describe('find, which ones, and stop several (#487)', () => {
+                         assert.ok((await line.innerText()).includes(detail), detail)
+                     }
+                     const label = await button.getAttribute('aria-label')
+-                    assert.ok(label.includes(pt('Forget it here')) && label.includes(name) && label.includes(detail), label)
++                    assert.ok(label.includes(pt('Take it off this list')) && label.includes(name) && label.includes(detail), label)
+                     v.accept = false
+                     v.asked = ''
+                     await button.press('Enter')
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index a852f7168188d227d48c090cd1add3c0b13a255f..b425b5f7f3e8f875df6adccef054fb308f59ec58 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -119,11 +119,12 @@ export function googleWay({ send, cfg, el, allHere, again, redraw = () => {} })
+                 status(tells, 'Taking it back…')
+                 const { binned, gone } = await google.remove(fileId); if (previewId) await google.remove(previewId)
+                 cfg.ring.update(entry.id, { label: `${file.name} (taken back)`, revoked: new Date().toISOString(), link: null })
++                const head = h('h2', { id: 'taken-back', tabindex: '-1' }, 'Taken back')
+                 again(
+-                    h('h2', {}, 'Taken back'),
++                    head,
+                     h('p', {}, `What you gave out for ${file.name} does not open any more. ${gone ? 'The encrypted file was not in your Drive any more.' : binned ? 'The encrypted file is in the bin of your Google Drive.' : `We could not put the encrypted file in the bin. It is still in your Drive, as ${name}, and it is not shared.`}`),
+                     h('p', { class: 'muted' }, 'Google can take a moment to stop everywhere.'))
+-                draw()
++                draw(); head.scrollIntoView({ block: 'center' }); head.focus({ preventScroll: true })         // the page became shorter, and a phone stayed below it (#1324)
+             } catch (e) { if (e.why !== 'again') { status(tells, e.message, 'error'); back.disabled = false; draw() } }
+         })
+         return [h('p', {}, 'This stops the sharing and puts the encrypted file in the bin of your Drive. It cannot undo a copy that somebody already has.'),
+diff --git a/website/assets/app/sent.js b/website/assets/app/sent.js
+index 9d2e9ee64ff618c21cf37968d8976eac0ee195a1..0686616da814297b948029b200e199f0548dd28a 100644
+--- a/website/assets/app/sent.js
++++ b/website/assets/app/sent.js
+@@ -3,8 +3,8 @@
+  * today, the file of #486 later.
+  *
+  * Nothing leaves the browser when the page opens. "Check if they still work" asks our server about each file by its address, never with its
+- * key, and that counts as no download. Google is not asked. No key is shown here: /keys/ does that. "Forget it here" and "Stop it for
+- * everybody" are two buttons with two questions, because the first one stops nothing. */
++ * key, and that counts as no download. Google is not asked. No key is shown here: /keys/ does that. "Take it off this list" and
++ * "Stop it for everybody" are two buttons with two questions, because the first one stops nothing. */
+ import { loadApi, settings, accountNow } from './api.js'
+ import { $, h, button, status, failed, bytesLabel, sure } from './ui.js'
+ import { leaveNote } from '../secret/pass-on.mjs'
+@@ -108,15 +108,16 @@ function one(r) {
+         again.disabled = false
+     }, '', { 'data-again': e.id, 'aria-expanded': 'false', ...which('Share again') })
+     const why = [], stop = alive && stoppable(e) && button('Stop it for everybody', () => stopIt(e, name, at, stop), 'danger', { 'data-stop': e.id, ...which('Stop it for everybody') })
++    const inDrive = alive && google(e) && e.fileId && h('a', { class: 'btn danger', 'data-drive': e.id, href: `https://drive.google.com/file/d/${encodeURIComponent(e.fileId)}/view`, target: '_blank', rel: 'noopener noreferrer', ...which('Stop it in your Google Drive') }, 'Stop it in your Google Drive')
+     const pick = stop && h('input', { type: 'checkbox', class: 'sent-pick', 'data-pick': e.id, ...which('Choose to stop with others') })
+     if (pick) { pick.checked = chosen.has(e.id); pick.addEventListener('change', () => { if (pick.checked) chosen.add(e.id); else chosen.delete(e.id); draw(); el.box.querySelector(`[data-pick="${CSS.escape(e.id)}"]`)?.focus({ preventScroll: true }) }) }
+     if (alive && !bare(e)) why.push('You cannot share it again from here. It was encrypted with a passphrase or for one person, and this browser keeps only the encrypted key. Send the file again.')
+-    if (alive && google(e)) why.push(['To stop it for everybody, ', h('a', { href: `https://drive.google.com/file/d/${encodeURIComponent(e.fileId)}/view`, target: '_blank', rel: 'noopener noreferrer' }, 'open it in your Google Drive'), '. Stop sharing it there, or delete it.'])
++    if (alive && google(e)) why.push('To stop it for everybody, stop sharing it in your Google Drive, or delete it there.')
+     else if (alive && !stop) why.push(!e.deleteSecret ? 'You cannot stop it from here.' : [`To stop it for everybody, you need an access key for ${host(e)}. Put it in `, h('a', { href: '/settings/' }, 'Settings'), '. ', e.ends ? 'Or wait: it ends by itself.' : ''])
+     if (r.people.length) why.unshift(`For ${r.people[0]}.`)
+     return h('li', { 'data-state': state, 'data-file': e.id }, h('div', { class: 'sent-head' }, pick || '', h('h3', { translate: 'no' }, name)), h('p', { class: 'sent-line' }, h('span', { class: `sg-status ${alive ? 'sg-status-trial' : 'sg-status-absent'}` }, word), ' ', h('span', { class: 'muted' }, [`Sent on ${at}`, e.size && bytesLabel(e.size), google(e) ? 'your Google Drive' : host(e)].filter(Boolean).join(' · '))),
+         h('p', {}, says), why.map(w => h('p', { class: 'muted' }, w)),
+-        h('div', { class: 'row-actions' }, openFile, again, button('Forget it here', () => forget(e, name, at, alive), 'secondary', { 'data-forget': e.id, ...which('Forget it here') }), stop), place)
++        h('div', { class: 'row-actions' }, openFile, again, stop, inDrive, button('Take it off this list', () => forget(e, name, at, alive), 'secondary', { 'data-forget': e.id, ...which('Take it off this list') })), place)          // what stops it stands first: the other one stops nothing (#1324)
+ }
+ 
+ /** Keep the filter. Let the keyboard clear a name with Escape or a status with All.
+@@ -139,8 +140,8 @@ function onTo(at) {
+ function marked(e) { let a = null; try { a = accountNow() } catch { return } if (a?.drive) import('./accounts.mjs').then(A => A.removed(a.storage, e.kind === 'send-transfer' ? 'sent' : 'other', e.id)).catch(() => {}) }
+ function forget(e, name, at, alive) {
+     const here = [...el.box.querySelectorAll('[data-forget]')].findIndex(b => b.dataset.forget === e.id)
+-    if (!sure(`Forget "${name}", sent on ${at}, on this device?${alive ? ' It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.' : ''}`)) return
+-    ring.remove(e.id); marked(e); checks(); draw(); onTo(here); status(el.prog, `Forgotten here: ${name}.${alive ? ' The file itself still works.' : ''}`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })          // marked: in an identity kept in Drive, the removal travels (#605 piece E)
++    if (!sure(`Take "${name}", sent on ${at}, off this list?${alive ? ' It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.' : ''}`)) return
++    ring.remove(e.id); marked(e); checks(); draw(); onTo(here); status(el.prog, `Off this list: ${name}.${alive ? ' The file itself still works.' : ''}`, 'ok'); el.prog.scrollIntoView({ block: 'nearest' })          // marked: in an identity kept in Drive, the removal travels (#605 piece E)
+ }
+ 
+ async function stopIt(e, name, at, pressed) {
+diff --git a/website/assets/sent.css b/website/assets/sent.css
+index d5a67216aec19ff26b9904ecb962b9049ebb593d..f14895d4f2cad894cb21bf66951bfb2d2df9bcae 100644
+--- a/website/assets/sent.css
++++ b/website/assets/sent.css
+@@ -13,3 +13,4 @@
+ .sent-pick { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--sg-accent); }
+ .sent-chosen { position: sticky; top: calc(var(--sg-head) + 8px); z-index: 1; padding: var(--sg-sp-2) var(--sg-sp-3); background: linear-gradient(var(--sg-bg-surface), var(--sg-bg-surface)), var(--sg-bg); border: 1px solid var(--sg-border); border-radius: var(--sg-radius); }
+ .sent-chosen span { font-weight: 600; }
++.sent-list a.btn { text-decoration: none; }
+diff --git a/website/lang/pt/learn-codes.json b/website/lang/pt/learn-codes.json
+index 6b0cc7c4e3467adb09d6ab4e0b25b3c1007f1a31..3be6d2b7f0f5308247717fb231f48521d9cc8773 100644
+--- a/website/lang/pt/learn-codes.json
++++ b/website/lang/pt/learn-codes.json
+@@ -23,7 +23,7 @@
+  "are written down on the API's site.": "estão escritos no site da API.",
+  "has the research.": "tem a investigação.",
+  "here: the fragment grammar, the token derivations and the word list are the same, copied from the SG/Send repository and held by tests.": "aqui: a forma da parte depois do #, a maneira de tirar a chave de um código e a lista de palavras são as mesmas, copiadas do repositório do SG/Send e confirmadas por testes.",
+- "in the browser you used to send the file. Choose \"Stop it for everybody\" if available, then confirm. \"Forget it here\" only removes the entry from this list. Anyone who saved a copy still has it.": "no navegador que usaste para enviar o ficheiro. Escolhe \"Parar para toda a gente\" se a opção aparecer e confirma. \"Esquecer aqui\" só retira a entrada desta lista. Quem guardou uma cópia continua a tê-la.",
++ "in the browser you used to send the file. Choose \"Stop it for everybody\" if available, then confirm. \"Take it off this list\" stops nothing. Anyone who saved a copy still has it.": "no navegador que usaste para enviar o ficheiro. Escolhe \"Parar para toda a gente\" se a opção aparecer e confirma. \"Tirar desta lista\" não para nada. Quem guardou uma cópia continua a tê-la.",
+  "may come back in a stronger form.": "pode voltar numa forma mais forte.",
+  "the code is only the way to our page: it leads to": "o código é só o caminho para a nossa página: leva a",
+  "the reality file": "O que já existe",
+diff --git a/website/lang/pt/problems-both.json b/website/lang/pt/problems-both.json
+index 75f018390d59e105db83058249c44a0ea9844df6..2128b36e02206ace796b37737afef46cdcec8ed7 100644
+--- a/website/lang/pt/problems-both.json
++++ b/website/lang/pt/problems-both.json
+@@ -7,7 +7,7 @@
+  "\"This page did not load\"": "\"Esta página não carregou\"",
+  "\"This page is slow to load. Wait a little, or load it again.\"": "\"Esta página está a demorar. Espera um pouco, ou carrega-a outra vez.\"",
+  ", choose \"I have a backup of my key\". You need the backup file and its words. Without a backup the key is gone, and what was encrypted for it stays encrypted.": ", escolhe \"Tenho uma cópia de segurança da minha chave\". Precisas do ficheiro da cópia e das palavras dela. Sem cópia de segurança a chave desapareceu, e o que foi encriptado para ela fica encriptado.",
+- ", press \"open it in your Google Drive\". Stop sharing it there, or delete it.": ", carrega em \"abre-o no teu Google Drive\". Deixa de o partilhar lá, ou apaga-o.",
++ ", press \"Stop it in your Google Drive\". Stop sharing it there, or delete it.": ", carrega em \"Parar no teu Google Drive\". Deixa de o partilhar lá, ou apaga-o.",
+  ", under \"The server\". For most people it is send.sgraph.ai.": ", na parte \"O servidor\". Para a maior parte das pessoas é send.sgraph.ai.",
+  ". If not, ask each person for the picture with their public key again.": ". Se não, pede outra vez a cada pessoa a imagem com a sua chave pública.",
+  ". If not, they are gone. You cannot stop those links any more, and you cannot add to those vaults.": ". Se não, desapareceram. Já não podes parar esses links, e já não podes pôr nada nesses cofres.",
+@@ -19,7 +19,7 @@
+  "A secret: nobody can take it back.": "Um segredo: ninguém o pode retirar.",
+  "If the page shows no link after you pressed \"Encrypt and send\", there is nothing to hand over yet. Send it again.": "Se a página não mostra nenhum link depois de carregares em \"Encriptar e enviar\", ainda não há nada para entregar. Envia outra vez.",
+  "It is in the picture itself. If it is a password, change the password now. If it has a passphrase and you did not say the words yet, do not say them.": "Está na própria imagem. Se é uma palavra-passe, muda-a agora. Se tem palavras secretas e ainda não as disseste, não as digas.",
+- "It needs your access key in the same browser. Without it that button is not there, and the page says so. \"Forget it here\" stops nothing: it only takes the file out of your list.": "Para isso é precisa a tua chave de acesso no mesmo navegador. Sem ela esse botão não está lá, e a página diz isso. \"Esquecer aqui\" não para nada: só tira o ficheiro da tua lista.",
++ "It needs your access key in the same browser. Without it that button is not there, and the page says so. \"Take it off this list\" stops nothing: the file still works for whoever has the picture.": "Para isso é precisa a tua chave de acesso no mesmo navegador. Sem ela esse botão não está lá, e a página diz isso. \"Tirar desta lista\" não para nada: o ficheiro continua a funcionar para quem tiver a imagem.",
+  "It was encrypted for one person, and you sent it to another:": "Estava encriptado para uma pessoa, e enviaste-o a outra:",
+  "Links that you gave to people do not need your browser. Clearing it does not stop them.": "Os links que deste a outras pessoas não precisam do teu navegador. Limpá-lo não os para.",
+  "Load our page again, and try once more.": "Carrega a nossa página outra vez, e volta a tentar.",
+diff --git a/website/lang/pt/sent.json b/website/lang/pt/sent.json
+index e77f624ee827a26f3b3e265f1a84ca400e5d5d52..1bf918741bf67c3b23db2556c659a68dfa1414ff 100644
+--- a/website/lang/pt/sent.json
++++ b/website/lang/pt/sent.json
+@@ -12,12 +12,6 @@
+  "Choose to stop with others": "Escolher para parar com outros",
+  "Ended ({})": "Acabados ({})",
+  "Find a file": "Procurar um ficheiro",
+- "Forget \"{}\", sent on {}, on this device?": "Esquecer \"{!}\", enviado em {}, neste aparelho?",
+- "Forget \"{}\", sent on {}, on this device? It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.": "Esquecer \"{!}\", enviado em {}, neste aparelho? Isto não para nada: quem tiver a imagem ainda consegue abrir o ficheiro. Depois disto já não o podes partilhar outra vez nem parar a partir daqui.",
+- "Forget it here": "Esquecer aqui",
+- "Forget it here, or stop it for everybody": "Esquecê-lo aqui, ou pará-lo para toda a gente",
+- "Forgotten here: {}.": "Esquecido aqui: {!}.",
+- "Forgotten here: {}. The file itself still works.": "Esquecido aqui: {!}. O ficheiro continua a funcionar.",
+  "It ended on {}.": "Acabou em {}.",
+  "It ended, or it was opened as often as it may be.": "Acabou, ou já foi aberto as vezes que podia.",
+  "It should work until {}, or until it was opened once.": "Deve funcionar até {}, ou até ser aberto uma vez.",
+@@ -27,6 +21,8 @@
+  "May still work": "Ainda podem funcionar",
+  "May still work ({})": "Ainda podem funcionar ({})",
+  "No file matches": "Nenhum ficheiro corresponde",
++ "Off this list: {}.": "Fora desta lista: {!}.",
++ "Off this list: {}. The file itself still works.": "Fora desta lista: {!}. O ficheiro continua a funcionar.",
+  "One file": "Um ficheiro",
+  "One file chosen": "Um ficheiro escolhido",
+  "One file matches": "Um ficheiro corresponde",
+@@ -37,6 +33,7 @@
+  "Stop \"{}\", sent on {}, for everybody? The server deletes the encrypted file, and no picture opens it any more. You cannot undo this. What somebody saved already stays with them.": "Parar \"{!}\", enviado em {}, para toda a gente? O servidor apaga o ficheiro encriptado, e nenhuma imagem o volta a abrir. Não podes desfazer isto. O que alguém já guardou fica com essa pessoa.",
+  "Stop all {} for everybody": "Parar os {} para toda a gente",
+  "Stop it for everybody": "Parar para toda a gente",
++ "Stop it in your Google Drive": "Parar no teu Google Drive",
+  "Stop these {} files for everybody?": "Parar estes {!} ficheiros para toda a gente?",
+  "Stop this file for everybody?": "Parar este ficheiro para toda a gente?",
+  "Stopped ({})": "Parados ({})",
+@@ -44,7 +41,11 @@
+  "Stopped for everybody: {} files. The server deleted them.": "Parados para toda a gente: {} ficheiros. O servidor apagou-os.",
+  "Stopped for everybody: {}. The server deleted it.": "Parado para toda a gente: {!}. O servidor apagou-o.",
+  "Stopping {} of {}…": "A parar {} de {}…",
+- "The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, forget a file here, or stop it for everybody. The list stays in this browser.": "Os ficheiros que este navegador enviou com o Send. O dia, onde está cada um, e se ainda funciona. Partilha outra vez uma imagem, esquece um ficheiro aqui, ou para-o para toda a gente. A lista fica neste navegador.",
++ "Take \"{}\", sent on {}, off this list?": "Tirar \"{!}\", enviado em {}, desta lista?",
++ "Take \"{}\", sent on {}, off this list? It stops nothing: whoever has the picture can still open the file. After this you cannot share it again or stop it from here.": "Tirar \"{!}\", enviado em {}, desta lista? Isto não para nada: quem tiver a imagem ainda consegue abrir o ficheiro. Depois disto já não o podes partilhar outra vez nem parar a partir daqui.",
++ "Take it off this list": "Tirar desta lista",
++ "Take it off this list, or stop it for everybody": "Tirá-lo desta lista, ou pará-lo para toda a gente",
++ "The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, take a file off this list, or stop it for everybody. The list stays in this browser.": "Os ficheiros que este navegador enviou com o Send. O dia, onde está cada um, e se ainda funciona. Partilha outra vez uma imagem, tira um ficheiro desta lista, ou para-o para toda a gente. A lista fica neste navegador.",
+  "The files that you sent from this browser. The list stays here. It is on no other device, and we cannot see it.": "Os ficheiros que enviaste deste navegador. A lista fica aqui. Não está em mais nenhum aparelho, e nós não a vemos.",
+  "The files that you sent from this persona. The list is in this browser, and in the file of this persona in your Google Drive, where Google can read it. We cannot see it. Your other devices have it when you bring the persona in step on both.": "Os ficheiros que enviaste desta persona. A lista está neste navegador e no ficheiro desta persona no teu Google Drive, onde a Google a pode ler. Nós não a vemos. Os teus outros aparelhos têm-na quando pões a persona a par em ambos.",
+  "The files that you sent from this persona. The list stays in this browser. It is on no other device, and we cannot see it.": "Os ficheiros que enviaste desta persona. A lista fica neste navegador. Não está em mais nenhum aparelho, e nós não a vemos.",
+@@ -56,7 +57,7 @@
+  "This list shows files sent through the Send server or Google Drive. It leaves out files sent with “In a picture” and messages to contacts.": "Esta lista mostra os ficheiros que enviaste pelo servidor do Send ou pelo Google Drive. Não inclui os ficheiros que enviaste com a opção «Numa imagem» nem as mensagens que enviaste aos teus contactos.",
+  "This page needs JavaScript, because the list is kept only in your browser.": "Esta página precisa de JavaScript, porque a lista só está guardada no teu navegador.",
+  "This tab could not open the file. Use Share again, save the picture and choose it on the Open page.": "Este separador não conseguiu abrir o ficheiro. Usa Partilhar outra vez, guarda a imagem e escolhe-a na página Abrir.",
+- "To stop it for everybody,": "Para o parares para toda a gente,",
++ "To stop it for everybody, stop sharing it in your Google Drive, or delete it there.": "Para o parares para toda a gente, deixa de o partilhar no teu Google Drive, ou apaga-o lá.",
+  "To stop it for everybody, you need an access key for {}. Put it in": "Para o parares para toda a gente, precisas de uma chave de acesso para {}. Põe-na nas",
+  "We do not know its end date here. Check if it still works.": "Aqui não sabemos a data em que acaba. Vê se ainda funciona.",
+  "What is not in this list": "O que não está nesta lista",
+@@ -68,8 +69,7 @@
+  "You stopped it on {}. Nothing opens it any more.": "Paraste-o em {}. Já nada o abre.",
+  "Your files, in one list with Google Drive": "Os teus ficheiros, numa só lista com o Google Drive",
+  "deletes the encrypted file on our server. Then no picture opens it. What somebody saved before that stays with them.": "apaga o ficheiro encriptado no nosso servidor. Depois disso nenhuma imagem o abre. O que alguém guardou antes fica com essa pessoa.",
+- "open it in your Google Drive": "abre-o no teu Google Drive",
+- "takes the file out of this list. The file still works for whoever has the picture.": "tira o ficheiro desta lista. O ficheiro continua a funcionar para quem tiver a imagem.",
++ "stops nothing. The file still works for whoever has the picture.": "não para nada. O ficheiro continua a funcionar para quem tiver a imagem.",
+  "your Google Drive": "o teu Google Drive",
+  "{} files chosen": "{} ficheiros escolhidos",
+  "{} files match, the newest first": "{} ficheiros correspondem, os mais novos primeiro",
+diff --git a/website/pages/learn/problems/index.md b/website/pages/learn/problems/index.md
+index a24b355cbce6ca844ecad376c6333a07934df29c..7571e3a659dc5e6d343598ce00968c085c2da751 100644
+--- a/website/pages/learn/problems/index.md
++++ b/website/pages/learn/problems/index.md
+@@ -328,11 +328,11 @@ This is about a file in somebody's own Google Drive.
+ 2. Press "Check if they still work". For a working link, "Nobody opened it yet" means zero downloads. A download cannot tell you who read the file.
+ 3. Press "Stop it for everybody". The server deletes the encrypted file. Whoever opens the picture or the link after that sees "The server does not have this file. The link has a mistake in it, or somebody stopped it. ENOTFOUND".
+ 
+-It needs your access key in the same browser. Without it that button is not there, and the page says so.{{free: A free file ends by itself after {life}.||}} "Forget it here" stops nothing: it only takes the file out of your list.
++It needs your access key in the same browser. Without it that button is not there, and the page says so.{{free: A free file ends by itself after {life}.||}} "Take it off this list" stops nothing: the file still works for whoever has the picture.
+ 
+ [Keys](/keys/) has the same with more detail. "Was it opened?" says "Downloads so far". "Revoke transfer" stops the file, and then the page says "the server deleted it", or "Revoking needs the access key".
+ 
+-**A file in your own Google Drive: you can stop it too.** On [What you sent](/sent/), press "open it in your Google Drive". Stop sharing it there, or delete it.
++**A file in your own Google Drive: you can stop it too.** On [What you sent](/sent/), press "Stop it in your Google Drive". Stop sharing it there, or delete it.
+ 
+ **A file that is whole inside its picture: nobody can stop it.** Nothing of it is on a server. If it has a passphrase and you did not say the words yet, do not say them.
+ 
+diff --git a/website/pages/learn/qr-codes/index.md b/website/pages/learn/qr-codes/index.md
+index 511534969cac8af3436145b0e4d4b17c20921929..7a87d94bc1fd1ddfb8f314166c2905009e41ef05 100644
+--- a/website/pages/learn/qr-codes/index.md
++++ b/website/pages/learn/qr-codes/index.md
+@@ -22,7 +22,7 @@ That makes the QR code the first way to hand a link over when the two people are
+ `river-cloud-3847` was a link that you could say on the phone: two words and four digits. We took it off the Send page on 23 December 2026, because there are too few of them, and a program can try them all.
+ 
+ - **A token that you got still opens** on [the open page](/open/).
+-- **Did you send something with one?** Whoever knows or guesses the token can open the file. To stop it, open [What you sent](/sent/) in the browser you used to send the file. Choose "Stop it for everybody" if available, then confirm. "Forget it here" only removes the entry from this list. Anyone who saved a copy still has it.
++- **Did you send something with one?** Whoever knows or guesses the token can open the file. To stop it, open [What you sent](/sent/) in the browser you used to send the file. Choose "Stop it for everybody" if available, then confirm. "Take it off this list" stops nothing. Anyone who saved a copy still has it.
+ - **Something you can say** may come back in a stronger form. [Issue 281](https://github.com/SovereignWebsite/Issues__Send/issues/281) has the research.
+ 
+ ## Scanning
+diff --git a/website/pages/sent/index.html b/website/pages/sent/index.html
+index b1e9582304265fe6daca7eea81f5e8b1437edd16..749511c9f808fb06153291ab2fbe3ab26efacaed 100644
+--- a/website/pages/sent/index.html
++++ b/website/pages/sent/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: What you sent
+-description: The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, forget a file here, or stop it for everybody. The list stays in this browser.
++description: The files that this browser sent with Send. The day, where each one is, and if it still works. Share a picture again, take a file off this list, or stop it for everybody. The list stays in this browser.
+ policy: [server, keyring]
+ pictures: own
+ ---
+@@ -14,9 +14,9 @@ pictures: own
+ <p><a href="/files/">Your files, in one list with Google Drive</a> · <a href="/sent/used/">What you used, and what is left</a> · <a href="/drive/">What is in your Google Drive</a> · <a href="/kept/">What Send keeps, and where</a></p>
+ <noscript><p>This page needs JavaScript, because the list is kept only in your browser.</p></noscript>
+ 
+-<h2 id="two-things">Forget it here, or stop it for everybody</h2>
++<h2 id="two-things">Take it off this list, or stop it for everybody</h2>
+ <ul>
+-<li><strong>Forget it here</strong> takes the file out of this list. The file still works for whoever has the picture.</li>
++<li><strong>Take it off this list</strong> stops nothing. The file still works for whoever has the picture.</li>
+ <li><strong>Stop it for everybody</strong> deletes the encrypted file on our server. Then no picture opens it. What somebody saved before that stays with them.</li>
+ </ul>
+ <h2 id="not-here">What is not in this list</h2>
