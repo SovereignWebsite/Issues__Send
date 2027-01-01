@@ -23,29 +23,40 @@ function trial(pt) {
     now+=ms
     for(const [id,job] of jobs)if(job.due<=now){jobs.delete(id);job.fn()}
   }
+  let focused
   function node(){
-    return {dataset:{},attrs:{},focus(){},scrollIntoView(){},
+    return {dataset:{},attrs:{},focus(){focused=this},scrollIntoView(){},
       setAttribute(k,v){this.attrs[k]=v}, removeAttribute(k){delete this.attrs[k]},
       addEventListener(k,fn){this[k]=fn},removeEventListener(k,fn){if(this[k]===fn)delete this[k]}}
   }
   const cancel=node(),bar=node(),prog=node(),form=node(),title=node()
-  const scope=vm.createContext({AbortController,el:{prog,form},stageNow:()=>null,askFirst(){},megabytes:()=>'',
+  const scope=vm.createContext({AbortController,el:{prog,form},stageNow:()=>'file',titleOf:()=>pt?'Ficheiro':'File',askFirst(){},megabytes:()=>'',
     $:k=>({'#send-cancel':cancel,'#send-bar':bar,'#stage-title':title})[k],
     setTimeout(fn,ms){jobs.set(++next,{fn,due:now+ms});return next},clearTimeout:id=>jobs.delete(id)})
   if(pt)scope.sgWords=translate
   const start=vm.runInContext([friend,status,watch,'watch'].join('\n'),scope)
-  return {start,cancel,bar,prog,tick,jobs}
+  return {start,cancel,bar,prog,tick,jobs,title,get focused(){return focused}}
 }
 let count=0
 for(const pt of [false,true])for(const ending of ['fast','late','pending','normal']){
-  const {start,cancel,bar,prog,tick,jobs}=trial(pt)
+  const state=trial(pt)
+  const {start,cancel,bar,prog,tick,jobs,title}=state
+  const requested=pt?'Cancelamento pedido':'Cancellation requested'
+  const normal=pt?'A enviar o ficheiro':'Sending the file'
+  bar.setAttribute('aria-label',normal)
   const view=start()
-  view.bytes(1,9)
+  assert.equal(state.focused,cancel)
+  const sending=title.textContent
+  view.bytes(1,5)
   assert.equal(prog.attrs['aria-live'],'off')
   if(ending!=='normal'){
     cancel.click()
     assert.ok(view.signal.aborted && cancel.disabled)
     assert.equal(prog.attrs['aria-live'],'polite')
+    assert.equal(title.textContent,requested)
+    assert.equal(bar.attrs['aria-label'],requested)
+    assert.equal(prog.attrs.tabindex,'-1')
+    assert.equal(state.focused,prog)
     const first=prog.textContent
     tick(7999)
     assert.equal(prog.textContent,first)
@@ -55,6 +66,9 @@ for(const pt of [false,true])for(const ending of ['fast','late','pending','norma
       assert.ok(expected && (!pt || expected!==waiting))
       assert.equal(prog.textContent,expected)
       assert.equal(bar.attrs['aria-valuetext'],expected)
+      assert.equal(title.textContent,requested)
+      assert.equal(bar.attrs['aria-label'],requested)
+      assert.equal(state.focused,prog)
       view.bytes(8,9);view.step('complete');view.made(1);tick(60000)
       assert.equal(prog.textContent,expected)
       assert.equal(jobs.size,0)
@@ -66,12 +80,19 @@ for(const pt of [false,true])for(const ending of ['fast','late','pending','norma
   if(ending!=='pending'){
     prog.textContent='Final result'
     view.end()
+    assert.equal(prog.attrs.tabindex,undefined)
+    assert.equal(bar.attrs['aria-label'],normal)
+    assert.equal(title.textContent,pt?'Ficheiro':'File')
     assert.equal(jobs.size,0)
     assert.equal(cancel.click,undefined)
     assert.equal(prog.attrs['aria-live'],undefined)
     tick(10000)
     assert.equal(prog.textContent,'Final result')
     const another=start()
+    assert.equal(title.textContent,sending)
+    assert.ok(sending && sending!==requested)
+    assert.equal(bar.attrs['aria-label'],normal)
+    assert.equal(state.focused,cancel)
     tick(30000)
     assert.equal(prog.textContent,'Encrypting')
     another.end()
