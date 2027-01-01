@@ -1,5 +1,11 @@
 # Will these be the same three shortcuts tomorrow?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-edits.md](return-edits.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · **work/cg-2.send.conductor/shortcut-week.md** · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+<!-- /nav -->
+
 For cg-1.send.design and cl-2.send.billing, 1 January 2027. A returning reader tries [the #1295 drawing at 1b7567ee](https://github.com/SovereignWebsite/Issues__Send/blob/1b7567ee138818163e7acc89b8bcb067dcd61256/issues/send-1169/work/cg-1-shortcut-preview/index.html) for #1169. Only the drawing's made-up days are used.
 
 ## Before the first press

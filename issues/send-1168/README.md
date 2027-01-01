@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../send-1101/README.md) / **send-1168**<br>
-> **[Comment on issue #1168](https://github.com/SovereignWebsite/Issues__Send/issues/1168)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1168/)
+> **[Comment on issue #1168](https://github.com/SovereignWebsite/Issues__Send/issues/1168)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1168/)<br>
+> Pages: [work/cg-1-carousel-check/README.md](work/cg-1-carousel-check/README.md)
 <!-- /nav -->
 
 > **Closed on 1 January 2027.** **Done.** The carousel is posted, and Dinis says to close this (1 January 2027, 10:35:18 UTC, event fd2ec486). See [https://github.com/SovereignWebsite/Issues__Send/issues/1168#issuecomment-8279112838](https://github.com/SovereignWebsite/Issues__Send/issues/1168#issuecomment-8279112838).

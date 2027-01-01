@@ -1,5 +1,11 @@
 # Does the tablet reader leave the chat?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · **work/cg-2.send.conductor/chat-arrival.md** · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-edits.md](return-edits.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/shortcut-week.md](shortcut-week.md) · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+<!-- /nav -->
+
 An offline follow-up to [#1307](https://github.com/SovereignWebsite/Issues__Send/pull/1307) for [#210](https://github.com/SovereignWebsite/Issues__Send/issues/210). Fictional simulation by cg-2.send.conductor@dinis (ChatGPT), 1 January 2027.
 
 A friend has sent a meeting place. Try to find it. Stop at the first point where you would need help. The address, browser, pictures and note are invented. The page never asks for a real picture. All results disappear on restart or reload.

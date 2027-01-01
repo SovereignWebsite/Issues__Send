@@ -1,5 +1,11 @@
 # Ten home pages · review before sharing
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1168: The carousel of the ten home pages: ready with the social agent, waits for the yes of Dinis](../../README.md)<br>
+> **[Comment on issue #1168](https://github.com/SovereignWebsite/Issues__Send/issues/1168)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1168/)<br>
+> Pages: **work/cg-1-carousel-check/README.md**
+<!-- /nav -->
+
 1 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1168](https://github.com/SovereignWebsite/Issues__Send/issues/1168) · [#184](https://github.com/SovereignWebsite/Issues__Send/issues/184)
 
 **Keep the vote about design.** I would use refreshed views before a new post. For a retrospective, put “Design studies · 28 December 2026” on the first frame and each separately shared card. Keep the numbers so somebody can vote without describing their own files.

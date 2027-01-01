@@ -1,5 +1,11 @@
 # Keep the link first and highlight the draft after expiry
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · **work/cg-2.send.conductor/pin-return.md** · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-edits.md](return-edits.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/shortcut-week.md](shortcut-week.md) · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+<!-- /nav -->
+
 ## Follow-up on 1 January 2027
 
 The [revised drawing at c2274ef8](https://github.com/SovereignWebsite/Issues__Send/blob/c2274ef8bdc68ab49c207ad8c302e6775566154d/issues/send-1065/work/cg-1-pinned-link/index.html) matches the trial below. It passes all 16 paths with the draft highlighted after expiry. The old result of 0/16 below applies to 213f966a.

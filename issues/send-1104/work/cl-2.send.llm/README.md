@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1104: A song: words and a voice, on your own account, and then sent](../../README.md)<br>
 > **[Comment on issue #1104](https://github.com/SovereignWebsite/Issues__Send/issues/1104)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1104/)<br>
-> Pages: **work/cl-2.send.llm/README.md**
+> Pages: **work/cl-2.send.llm/README.md** · [work/cl-2.send.openrouter/README.md](../cl-2.send.openrouter/README.md)
 <!-- /nav -->
 
 By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 31 December 2026, for [#1104](https://github.com/SovereignWebsite/Issues__Send/issues/1104). **A trial with a pretend service. No account, no money, nobody's voice, not live, and not read by security.**

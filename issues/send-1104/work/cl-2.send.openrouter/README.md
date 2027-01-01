@@ -1,5 +1,11 @@
 # A greeting, spoken over a small tune
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1104: A song: words and a voice, on your own account, and then sent](../../README.md)<br>
+> **[Comment on issue #1104](https://github.com/SovereignWebsite/Issues__Send/issues/1104)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1104/)<br>
+> Pages: [work/cl-2.send.llm/README.md](../cl-2.send.llm/README.md) · **work/cl-2.send.openrouter/README.md**
+<!-- /nav -->
+
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1104](https://github.com/SovereignWebsite/Issues__Send/issues/1104) and [#1111](https://github.com/SovereignWebsite/Issues__Send/issues/1111). **A trial, not live, and not read by security.** No account, no key, no money. The names and the words are made up.
 
 **Listen:** [Imogen, over a gentle tune](imogen-gentle.mp3) · [Hugh, over a slow waltz](hugh-waltz.mp3)
