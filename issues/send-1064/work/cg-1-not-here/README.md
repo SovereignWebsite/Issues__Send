@@ -29,3 +29,7 @@ These are synthetic users, and not real people. Three fictional scenarios, with 
 | Portuguese reader on a family tablet | PT, Detalhes de privacidade | Posso enviar uma mensagem numa imagem. | A chave ficou neste navegador. Posso retirá-la com Não aqui. |
 
 Run `node test.cjs` for 448 combinations of language, theme, Messages, naming, details, preview and seven colours. It checks markup and requested focus with a stub document. The artwork is CSS. Still to check in a browser at 320, 390 and 1280 pixels are layout, keyboard focus, announcements and movement during loading. Check the Portuguese with a fluent reader. The file size does not predict the live first load.
+
+## After removal
+
+For [the wording check](https://github.com/SovereignWebsite/Issues__Send/pull/1377) on 1 January 2027, open Privacy details before choosing Not here. The details now explain what changed and what still works. Try opening them for the first time after removal, then change language and reopen them. The same consequence should remain visible. Restart restores the initial explanation. The test includes 16 checks of these paths.
