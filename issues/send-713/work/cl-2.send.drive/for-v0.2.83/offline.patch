@@ -1,0 +1,157 @@
+diff --git a/tests/test_file_picture_page.mjs b/tests/test_file_picture_page.mjs
+index 920f74edf1..11d53b5300 100644
+--- a/tests/test_file_picture_page.mjs
++++ b/tests/test_file_picture_page.mjs
+@@ -64,2 +64,7 @@ describe('a file in a picture, in the box that sends', () => {
+     after(async () => v?.context.close())
++    test('a second file with no connection: what makes the picture is in the page already, so it is made all the same', async () => {
++        const v = await visitor(), { page } = v; await makeIt(v, bytesOf(3000)); await page.click('#again'); await v.context.setOffline(true)
++        await page.setInputFiles('#file', { name: 'second-' + NAME, mimeType: 'application/octet-stream', buffer: bytesOf(4000, 5) }); await page.waitForSelector('#via-box:not(.hidden)', { timeout: WAIT }); await page.click('label:has(input[name=via][value=picture])'); assert.equal(await page.innerText('#go'), 'Make the picture')
++        await page.click('#go'); await page.waitForSelector('#result:not(.hidden) #file-picture', { timeout: WAIT }); await v.context.setOffline(false)
++    })
+     test('nothing of it loads before a file is chosen', async () => {
+diff --git a/tests/test_google.mjs b/tests/test_google.mjs
+index d90fae8703..cc46d690ef 100644
+--- a/tests/test_google.mjs
++++ b/tests/test_google.mjs
+@@ -74,11 +74,12 @@ describe('google: a file through the sender\'s own Google Drive', { concurrency:
+     })
+-    test('offline just before the press, 390 px: the page says so in plain words, opens no Google window, and the file is still there; back online, one press goes on', async () => {
++    for (const remembers of [false, true]) test(`offline just before the press, 390 px${remembers ? ', in a browser that never asks again for a module that failed once, as Chromium 153' : ''}: the page says so in plain words, opens no Google window, and the file is still there; back online, one press goes on`, async () => {
+         const file = fileOf(400), g = await pretendGoogle({ size: lockedSize(file) }), a = await visitor(g, { lost: true, viewport: { width: 390, height: 844 } }), { page } = a
+-        let windows = 0; a.context.on('page', () => windows++)
+-        await page.goto(origin + '/send/'); await page.waitForSelector('#google-sign-in', { state: 'attached' }); await page.waitForLoadState('networkidle'); await a.context.setOffline(true)
++        let windows = 0, gone = false; const dead = new Set(), line = async off => { gone = off; await a.context.setOffline(off) }; a.context.on('page', () => windows++)
++        if (remembers) await a.context.route(u => u.origin === origin && /\.m?js$/.test(u.pathname), r => { const q = r.request(), at = q.url(); if (q.resourceType() === 'script' && gone) dead.add(at); return gone || q.resourceType() === 'script' && dead.has(at) ? r.abort('internetdisconnected') : r.continue() })          // an import that fails is remembered, a prefetch is not
++        await page.goto(origin + '/send/'); await page.waitForSelector('#google-sign-in', { state: 'attached' }); await page.waitForLoadState('networkidle'); await line(true)
+         await page.evaluate(() => document.querySelector('#google-sign-in').click()); await says(page, '#google-says', /^There is no connection now\. Connect again, and press once more\.$/)          // the box's own button, with no file: no file is spoken of
+-        await a.context.setOffline(false); await page.setInputFiles('#send-form #file', file); await page.waitForFunction(() => document.querySelector('#send-form').dataset.stage === 'file', null, { timeout: 30000 })
+-        await a.context.setOffline(true); await page.click('#go'); await says(page, '#google-says', /^There is no connection now\. Your file is still here: connect again, and press once more\.$/)
++        await line(false); await page.setInputFiles('#send-form #file', file); await page.waitForFunction(() => document.querySelector('#send-form').dataset.stage === 'file', null, { timeout: 30000 })
++        await line(true); await page.click('#go'); await says(page, '#google-says', /^There is no connection now\. Your file is still here: connect again, and press once more\.$/)
+         assert.equal(windows, 0, 'no Google window, which would show only an error of the browser'); assert.match(await page.innerText('#picked'), /quarterly-tulips/, 'the file is still chosen')
+-        await a.context.setOffline(false); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); await p.click('#yes')
++        await line(false); const [p] = await Promise.all([page.waitForEvent('popup'), page.click('#go')]); await p.waitForSelector('#yes'); await p.click('#yes')
+         assert.match(await oldLink(page), /#g\.[\w-]+/, 'back online, the same press sends it')
+diff --git a/website/assets/app/send-google.js b/website/assets/app/send-google.js
+index 9216d30565..a852f71681 100644
+--- a/website/assets/app/send-google.js
++++ b/website/assets/app/send-google.js
+@@ -10,3 +10,3 @@ import * as google from './google.js'
+ /** again(...what): shows this in place of the result, with the box for the next file under it. */
+-export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
++export function googleWay({ send, cfg, el, allHere, again, redraw = () => {} }) {
+     const radio = $('input[name=where][value=google]')
+@@ -21,3 +21,3 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+         if (!on) { as.open = false; to.classList.add('hidden'); return }
+-        menu ??= import('./drive-menu.js').then(m => m.driveMenu({ google, as, to, other, leave: async () => { await leave(); back() }, said: (t, k) => { redraw(); draw(t, k); back() } })); menu.then(show => { as.classList.toggle('hidden', !can || !google.isSignedIn()); show() }).catch(() => { menu = null })          // seen once its look is here, send-file.css
++        menu ??= allHere('app/drive-menu.js').then(() => import('./drive-menu.js')).then(m => m.driveMenu({ google, as, to, other, leave: async () => { await leave(); back() }, said: (t, k) => { redraw(); draw(t, k); back() } })); menu.then(show => { as.classList.toggle('hidden', !can || !google.isSignedIn()); show() }).catch(() => { menu = null })          // seen once its look is here, send-file.css
+     }
+@@ -96,3 +96,4 @@ export function googleWay({ send, cfg, el, again, redraw = () => {} }) {
+         try {
+-            const P = await import('./preview.mjs'); if (file.size < P.FROM || !keyString || !wants.checked) return null
++            if (file.size < LARGE || !keyString || !wants.checked) return null
++            await allHere('app/preview.mjs'); const P = await import('./preview.mjs'); if (file.size < P.FROM) return null
+             id = (await google.put(await P.lock(send, await P.make(file), keyString), { preview: true })).fileId; await google.share(id); return id
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index c3a95ea752..261720a6be 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -34,2 +34,22 @@ const el = {
+ }
++/** What the page after the sending needs beyond this page: see handCode() below. Other parts of this page need some of it too. */
++const MAKING = 'app/after-steps.js app/as-agent.js app/file-look.js app/gallery.js app/hand-over.js app/preview.mjs app/says-picture.js app/send-look.js secret/api.mjs secret/card.mjs secret/drawn/access.mjs secret/drawn/address.mjs secret/drawn/alpine.mjs secret/drawn/balloon.mjs secret/drawn/blossom.mjs secret/drawn/coded.mjs secret/drawn/engine.mjs secret/drawn/helix.mjs secret/drawn/index.mjs secret/drawn/liftoff.mjs secret/drawn/lock.mjs secret/drawn/marks.mjs secret/drawn/monarch.mjs secret/drawn/png.mjs secret/drawn/saturn.mjs secret/drawn/softly.mjs secret/file-card.mjs secret/kinds/drawn.mjs secret/kinds/index.mjs secret/kinds/qr.mjs secret/kinds/strip.mjs secret/live.mjs secret/message-card.mjs secret/picture.mjs secret/says-inside.mjs secret/strip.mjs'.split(' ')          // hand-over.js and what it needs beyond this page: tools/check.py compares it with the import lines
++/** Asks for one file, and says if it came. Not with import(): some browsers never ask again for a module that failed once on a page (Chromium 153), so none is imported before all of them came.
++ *  prefetch puts it where import() finds it. Where a browser has none (Safari), preload asks under an address of its own each time, because a failed one is remembered too. */
++const coming = new Map(), can = rel => !!document.createElement('link').relList?.supports?.(rel), AHEAD = can('prefetch') ? 'prefetch' : can('preload') ? 'preload' : null, LATE = 15000; let asks = 0
++const bring = file => coming.get(file) ?? coming.set(file, new Promise(ok => {
++    const l = h('link', { rel: AHEAD, as: 'script', crossorigin: '' }), end = came => { clearTimeout(late); if (!came) coming.delete(file); l.remove(); ok(came) }, late = setTimeout(end, LATE, false)
++    l.onload = () => end(true); l.onerror = () => end(false); l.href = new URL(`../${file}`, import.meta.url).href + (AHEAD === 'preload' ? `?ask=${++asks}` : ''); document.head.append(l)
++})).get(file)
++/** Before anything else on this page imports some of those files: it waits until they came, and asks three times. One import() while the connection was gone, and such a browser makes no picture any more until the page is loaded
++ *  again, though the file is saved (v0.2.83, a press just before the connection came back). With no files it waits only for the connection, and asks for nothing ahead. */
++const loaded = new Set()          // what was imported after that: it is in the page, and needs no connection any more
++async function allHere(module, ...files) {
++    if (loaded.has(module)) return
++    for (const wait of [0, 1000, 3000]) { if (wait) await new Promise(ok => setTimeout(ok, wait)); if (await came(files.length ? [module, ...files] : [])) return loaded.add(module) }
++    throw new TypeError('Failed to fetch dynamically imported module')          // as the browser says it: each caller has its words for that
++}
++/** Once. Not while the browser says that there is no connection, also when a prefetch came: it can be asked for again. Who saves data gets no prefetch from the browser. */
++const came = async files => navigator.onLine !== false && (!AHEAD || !!navigator.connection?.saveData || !(await Promise.all(files.map(bring))).includes(false)) && navigator.onLine !== false
++const LOOK = ['app/file-look.js', 'app/gallery.js', 'app/send-look.js'], SECRETS = MAKING.filter(f => f.startsWith('secret/'))
+ const transfer = $('input[name=where][value=transfer]'), vault = $('input[name=where][value=vault]'), pictureWay = $('input[name=where][value=picture]')
+@@ -60,3 +80,3 @@ let added = null          // words and files in one picture, for one person (Iss
+ let line = null          // a line along with a file that was chosen first, for one person: with-words.js, once it goes to one
+-function along() { const on = what() === 'file' && files.length > 0 && who.opens() === 'person' && !!who.now().person && el.result.classList.contains('hidden'); if (line) line.show?.(on); else if (on) line = import('./with-words.js').then(m => { line = m.start($('#keep-them')); along() }, () => { line = null }) }
++function along() { const on = what() === 'file' && files.length > 0 && who.opens() === 'person' && !!who.now().person && el.result.classList.contains('hidden'); if (line) line.show?.(on); else if (on) line = allHere('app/with-words.js', LOOK[0]).then(() => import('./with-words.js')).then(m => { line = m.start($('#keep-them')); along() }, () => { line = null }) }
+ function withFiles() { try { return what() === 'secret' && who.opens() === 'person' } catch { return false } }          // who is made below, and may draw while it is made
+@@ -83,3 +103,3 @@ let signer = null, awake = false          // signs a secret for a contact with a
+ let whoChosen = false             // a secret goes with six words, and a file with its link, until the person chooses (issue 385)
+-const who = whoCanOpen({ send, onChange: () => { remember(); draw(); over?.feed(true) }, onEdit: () => { remember(); if (what() === 'secret') draw(); else along(); over?.feed() }, onText: t => giveBack(t), answers: true }), google = googleWay({ send, cfg, el, again: backWith, redraw: () => draw() }), more = $('#more')
++const who = whoCanOpen({ send, onChange: () => { remember(); draw(); over?.feed(true) }, onEdit: () => { remember(); if (what() === 'secret') draw(); else along(); over?.feed() }, onText: t => giveBack(t), answers: true }), google = googleWay({ send, cfg, el, allHere: module => allHere(module, ...LOOK), again: backWith, redraw: () => draw() }), more = $('#more')
+ 
+@@ -118,3 +138,3 @@ async function takeAny(picked, entries = []) {
+     try {
+-        const s = await import('./several.js'), all = folders ? await s.itemsOf(entries.filter(Boolean)) : s.itemsPicked(picked); if (mine !== latest) return
++        await allHere('app/several.js', LOOK[0]); const s = await import('./several.js'), all = folders ? await s.itemsOf(entries.filter(Boolean)) : s.itemsPicked(picked); if (mine !== latest) return
+         const items = s.tidy(all), name = s.nameOf(all.length ? all : [{ path: `${entries.find(x => x?.isDirectory)?.name ?? ''}/x` }]), wrong = !items.length ? 'There are no files in this folder.' : s.why(items)
+@@ -139,3 +159,3 @@ async function showLook() {
+     looked?.close?.(); lookPlace.replaceChildren(); const mine = looked = file ? { file } : null; if (!file) return
+-    const made = await (mine.wait = import('./send-look.js').then(m => m.lookBefore(file, items, f => { if (looked === mine) { if (f !== file) f.madeFrom = file; if (examples.has(mine.file)) examples.add(f); mine.file = f; list([f]) } })).catch(() => null)); if (!made) return          // f: the photo without its hidden data (#450)
++    const made = await (mine.wait = allHere('app/send-look.js', ...LOOK).then(() => import('./send-look.js')).then(m => m.lookBefore(file, items, f => { if (looked === mine) { if (f !== file) f.madeFrom = file; if (examples.has(mine.file)) examples.add(f); mine.file = f; list([f]) } })).catch(() => null)); if (!made) return          // f: the photo without its hidden data (#450)
+     if (looked !== mine) return made.close()
+@@ -181,6 +201,6 @@ async function lookAt(file, mine, before) {
+     if (!found) {                                            // nothing in it. A file picture that a chat made a photo of is no file to send either: whoever got it is told what to ask for
+-        const way = await import('./picture-file-look.js').catch(() => null); const gone = await way?.lost(file, true); if (!gone || mine !== latest) return false
++        const way = await allHere('app/picture-file-look.js', 'secret/picture.mjs').then(() => import('./picture-file-look.js')).catch(() => null); const gone = await way?.lost(file, true); if (!gone || mine !== latest) return false
+         toStage('open'); ask(el.picture, gone, [['Send it as a file anyway', () => { ask(el.picture, '', []); toStage('file') }]]); return true
+     }
+-    if (found.kind === 'letter') { el.input.value = ''; list([]); el.picture.replaceChildren(); toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./letter-read.js').then(m => m.letterGiven({ send, bytes: found.letter, place: openCard })).catch(e => failed(el.prog, e)); return true }          // a letter (#574)
++    if (found.kind === 'letter') { el.input.value = ''; list([]); el.picture.replaceChildren(); toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); allHere('app/letter-read.js', ...LOOK).then(() => import('./letter-read.js')).then(m => m.letterGiven({ send, bytes: found.letter, place: openCard })).catch(e => failed(el.prog, e)); return true }          // a letter (#574)
+     if (found.kind === 'card' || found.kind === 'answer') { el.input.value = ''; list([]); el.picture.replaceChildren(); swapOpen(m => m[found.kind === 'card' ? 'cardGiven' : 'answerGiven']({ send, bytes: found.card, place: openCard, sendTo })); return true }
+@@ -347,3 +367,3 @@ function giveBack(t) {
+ $('#add-file')?.addEventListener('click', () => $('#add-file-input').click())
+-$('#add-file-input')?.addEventListener('change', async e => { const got = [...e.target.files]; e.target.value = ''; try { added ??= (await import('./with-files.js')).start($('#with-files'), () => { count(); draw() }); added.add(got) } catch (x) { failed(el.prog, x) } })          // the code comes with the first file (#844)
++$('#add-file-input')?.addEventListener('change', async e => { const got = [...e.target.files]; e.target.value = ''; try { added ??= (await allHere('app/with-files.js', LOOK[0]).then(() => import('./with-files.js'))).start($('#with-files'), () => { count(); draw() }); added.add(got) } catch (x) { failed(el.prog, x) } })          // the code comes with the first file (#844)
+ $('#kept-back').addEventListener('click', () => { const t = kept; keep(''); giveBack(t) })
+@@ -376,3 +396,3 @@ startAgain.addEventListener('click', () => { begin(); $('#drop').focus() })
+ /** Swap keys with somebody (issue 410): swap.js, in the place of the box. sendTo: the box chooses the person whose answer came, for the next message. */
+-const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); import('./swap.js').then(f).catch(e => failed(el.prog, e)) }
++const swapOpen = f => { toStage('open'); openCard.replaceChildren(); openCard.classList.remove('hidden'); allHere('app/swap.js', ...LOOK).then(() => import('./swap.js')).then(f).catch(e => failed(el.prog, e)) }
+ const sendTo = async (text, how = 'choose') => { begin(); startText.focus(); shut = true; more.open = false; const to = await who[how](text); if (to?.known && to.label) { writeTo({ name: to.label, print: to.fingerprint }); $('#stage-title').textContent = titleOf(stageNow()) } return to }
+@@ -406,3 +426,3 @@ async function tryExample(id) {
+     try {
+-        const file = await import('./try-example.js').then(m => m.example(id)); if (mine !== latest || stageNow() !== 'start') return status(pasteSays, '')
++        const file = await allHere('app/try-example.js', ...SECRETS).then(() => import('./try-example.js')).then(m => m.example(id)); if (mine !== latest || stageNow() !== 'start') return status(pasteSays, '')
+         examples.add(file); takeAny([file]); if (!viaChosen && google.radio.checked) { wayBefore ??= google.radio; $('input[name=where][value=picture]').checked = true; byDefault(); draw() }          // an example asks for no account
+@@ -451,3 +471,3 @@ function wake() {
+     if (liveBox.dataset.on !== 'yes') { liveBox.dataset.on = 'yes'; if (job.what) $('#go-row').before(liveBox); liveBox.classList.remove('hidden') }
+-    return waking ??= import('../secret/live.mjs').then(m => {
++    return waking ??= allHere('secret/live.mjs').then(() => import('../secret/live.mjs')).then(m => {
+         live = m.keepCard({ image: $('#live-card'), limit: ROOM, name: 'send-secret.png', pause: 900, gap: 1000, still: true, changed: (state, more) => { liveSays.textContent = SAYS[state === 'making' && more === 'example' ? more : state] ?? '' }, taken: (card, way) => { if (way === 'drag') hand('drag') } }); awake = true; signFor(); feed(true); return live
+@@ -511,3 +531,3 @@ el.form.addEventListener('submit', async e => {
+         if (secret && both()) {          // words and files in one picture, for one person (#844): one zip, as a file for one person goes
+-            view = watch(); const P = await import('./picture-file.js'), { file, inPicture } = await added.zip(el.secret.value, P.MOST), counts = { files: [...added.files()], bytes: file.size, kind: 'archive' }
++            view = watch(); await allHere('app/picture-file.js', ...MAKING); const P = await import('./picture-file.js'), { file, inPicture } = await added.zip(el.secret.value, P.MOST), counts = { files: [...added.files()], bytes: file.size, kind: 'archive' }
+             if (inPicture) { over = await P.sent({ send, file, how, view, box: el.result, look: null, again: againRow(), called: added.called(el.secret.value) }); status(el.prog, ''); showIt(over.heading); counted853({ ...counts, way: 'picture' }); used('file') }          // the words with the files are one thing sent, as a file in a picture is
+@@ -518,3 +538,3 @@ el.form.addEventListener('submit', async e => {
+             view = watch(); const words = how.opens === 'person' && line?.said?.(), items = bundle?.items ?? [{ path: files[0].name, file: files[0] }], file = words ? await line.zip(items) : files[0], next = ['vault', 'picture'].includes(where) ? null : handCode()          // most often it is here already: fileStage()
+-            if (where === 'picture') { over = await (await import('./picture-file.js')).sent({ send, file, how, view, box: el.result, look: looked?.file === files[0] ? looked.node : null, again: againRow(), ...words && { called: line.called(items.length) } }); status(el.prog, ''); showIt(over.heading); counted853({ files: bundle ? bundle.items.map(i => i.file) : [files[0]], bytes: file.size, way: 'picture', kind: bundle ? 'archive' : undefined }); used('file') }
++            if (where === 'picture') { await allHere('app/picture-file.js', ...MAKING); over = await (await import('./picture-file.js')).sent({ send, file, how, view, box: el.result, look: looked?.file === files[0] ? looked.node : null, again: againRow(), ...words && { called: line.called(items.length) } }); status(el.prog, ''); showIt(over.heading); counted853({ files: bundle ? bundle.items.map(i => i.file) : [files[0]], bytes: file.size, way: 'picture', kind: bundle ? 'archive' : undefined }); used('file') }
+             else if (where === 'vault') await sendVault(bundle ? bundle.items : files.map(file => ({ path: file.name, file })), view)
+@@ -556,10 +576,2 @@ function watch() {
+ /** The code of the page after the sending, hand-over.js and all that makes the picture. It is asked for when a file is chosen, before the line is full of the file, and again when it did not come: null after the last time. */
+-const MAKING = 'app/after-steps.js app/as-agent.js app/file-look.js app/gallery.js app/hand-over.js app/preview.mjs app/says-picture.js app/send-look.js secret/api.mjs secret/card.mjs secret/drawn/access.mjs secret/drawn/address.mjs secret/drawn/alpine.mjs secret/drawn/balloon.mjs secret/drawn/blossom.mjs secret/drawn/coded.mjs secret/drawn/engine.mjs secret/drawn/helix.mjs secret/drawn/index.mjs secret/drawn/liftoff.mjs secret/drawn/lock.mjs secret/drawn/marks.mjs secret/drawn/monarch.mjs secret/drawn/png.mjs secret/drawn/saturn.mjs secret/drawn/softly.mjs secret/file-card.mjs secret/kinds/drawn.mjs secret/kinds/index.mjs secret/kinds/qr.mjs secret/kinds/strip.mjs secret/live.mjs secret/message-card.mjs secret/picture.mjs secret/says-inside.mjs secret/strip.mjs'.split(' ')          // hand-over.js and what it needs beyond this page: tools/check.py compares it with the import lines
+-/** Asks for one file, and says if it came. Not with import(): some browsers never ask again for a module that failed once on a page (Chromium 153), so none is imported before all of them came.
+- *  prefetch puts it where import() finds it. Where a browser has none (Safari), preload asks under an address of its own each time, because a failed one is remembered too. */
+-const here = new Set(), can = rel => !!document.createElement('link').relList?.supports?.(rel), AHEAD = can('prefetch') ? 'prefetch' : can('preload') ? 'preload' : null, LATE = 15000; let asks = 0
+-const bring = file => here.has(file) || new Promise(ok => {
+-    const l = h('link', { rel: AHEAD, as: 'script', crossorigin: '' }), end = came => { clearTimeout(late); if (came) here.add(file); l.remove(); ok(came) }, late = setTimeout(end, LATE, false)
+-    l.onload = () => end(true); l.onerror = () => end(false); l.href = new URL(`../${file}`, import.meta.url).href + (AHEAD === 'preload' ? `?ask=${++asks}` : ''); document.head.append(l)
+-})
+ let handing = null
+@@ -568,3 +580,3 @@ const handCode = () => handing ??= (async () => {
+         if (wait) await new Promise(ok => setTimeout(ok, wait))
+-        if (AHEAD && !navigator.connection?.saveData && (await Promise.all(MAKING.map(bring))).includes(false)) continue          // who saves data gets no prefetch from the browser
++        if (!await came(MAKING)) continue
+         try { return await import('./hand-over.js') } catch { /* once more */ }
