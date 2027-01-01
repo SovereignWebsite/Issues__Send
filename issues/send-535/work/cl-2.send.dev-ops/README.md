@@ -27,9 +27,30 @@ By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026, fin
 
 ## New in the final form
 - **What a page sends while it is closed or left went past our block.** A route in the browser does not catch it. Measured here against a trap on this machine, for five ways to end a page, with a proxy and without one: 4 to 8 notes got out in four of the five ways. Now it is 0 in all of them. A new test in tests/test_same.mjs is red when one gets out, and when a test starts a browser of its own without the option (`NOWHERE`)
-- **tools/examples/live.mjs** looks at the live site on purpose. Node now reads for its browser, by GET only, from four hosts that it names, and its visits carry our mark. Tried on the live site with three of the hosts: the 10 examples that need no other opened. **The 9 that come from send.sgraph.ai are not tried yet**
+- **tools/examples/live.mjs** looks at the live site on purpose. Node now reads for its browser, by GET only, from four hosts that it names, and its visits carry our mark. Tried on the live site at 02:36 UTC: **all 19 examples open, at 390 and at 1280 pixels, in 87 seconds**
 - **vault_key:all** was red now and then: a test looked once, before the page had brought the text in sight. 3 of 75 times on v0.2.80 too. It waits now: 0 of 60
 - **pictures:pass** was red now and then: the test went on in the same moment in which the page left for an address that answers 204, and Playwright then waits for ever. Made again in a small page: 8 of 50, and 0 of 400 when the test lets the page leave first. Both are faults of the tests, and not of the pages
+
+### The second patch: vault_arrives
+[0002-the-new-tab.patch](0002-the-new-tab.patch), SHA-256 `e35763bdfcc0aa69ac6fcba863ea8bde1259c4b91f3a436f085245e85d12b503`, tests/test_vault_arrives.mjs alone. It goes after the two steps above, and needs them. With it the tree is `b36b867f`.
+
+This test was red at GitHub on 31 December without a known cause (pull request 1245): a minute of waiting for a new tab. **The page is not at fault.** Playwright has two faults on a busy machine:
+
+| Fault | How it was seen |
+|---|---|
+| It never hears of a new tab | The browser has the tab, drawn, with its title. Also with a page of two lines that is not ours: 10 of 150 |
+| It holds the first request of the tab, and forgets it. The tab then waits for ever | In the log of the protocol: 546 requests held, 2 never let go, and these were the first script of the 2 tabs that stood still |
+
+So the test asks the browser for the tab, and takes its own answers away before the press, because Playwright holds requests only while there are some. No longer waiting time, and no second try. It is still red when the words are not on the page.
+
+| Under the same load | Red |
+|---|---|
+| The test as it was | 7 of 30, at least twice with the very words of GitHub |
+| Only the first fault repaired | 2 of 30 |
+| Both repaired | 0 of 90 (30 of them in the final form) |
+| The same press in the same Chromium, without Playwright | 0 of 409 |
+
+**Open:** 41 more places in 20 test files wait for a new tab in the old way. They can be red in the same manner, and are not changed here.
 
 ### Tests that asked another host until now
 They get the browser's own answer, 204 with nothing in it. **All of them pass with it.**
