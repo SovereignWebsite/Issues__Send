@@ -54,6 +54,11 @@ function read(){
  s.step=!same?'absent':same.text===draft.text&&same.kb===draft.kb?'verified':'conflict'
 }
 const canArrive=()=>s.path===2&&!s.rows.some(r=>r.id===draft.id)&&cost(s.rows)+draft.kb<=s.capacity
+const missing=()=>Math.max(0,cost(s.seen)+draft.kb-s.capacity)
+function reviewSpace(){
+ read()
+ if(s.step==='absent')s.step=missing()?'short':'retry'
+}
 function act(a){
  if(a==='reset'){s=fresh();return}
  if(s.step==='ready'&&/^case[0-4]$/.test(a))s.path=Number(a[4])
@@ -61,18 +66,22 @@ function act(a){
   s.attempts++
   if(s.path===3&&s.attempts===1)s.capacity=59
   if(s.rows.some(r=>r.id===draft.id)){read();return}
-  if(cost(s.rows)+draft.kb>s.capacity){s.step='short';return}
+  if(cost(s.rows)+draft.kb>s.capacity){reviewSpace();return}
   if(s.path!==2||s.attempts>1)s.rows.push({...draft})
   if(s.attempts===1&&[1,2,4].includes(s.path))s.step='uncertain'
   else read()
  }else if(a==='check'&&['uncertain','unavailable'].includes(s.step))read()
- else if(a==='review'&&s.step==='absent')s.step='retry'
- else if(a==='room'&&s.step==='short'){s.capacity=60;s.step='retry'}
+ else if(a==='review'&&s.step==='absent')reviewSpace()
+ else if(a==='room'&&s.step==='short'){
+  s.capacity+=missing()
+  reviewSpace()
+ }
  else if(a==='pause'&&['absent','short','retry'].includes(s.step))s.step='paused'
  else if(s.step==='paused'){
   if(a==='resume'){
-   read()
-   if(s.step==='absent')s.step=cost(s.seen)+draft.kb>s.capacity?'short':'retry'
+   reviewSpace()
+  }else if(a==='separate'&&canArrive()){
+   s.rows.push({id:'draft-B',kb:6,text:'Another rehearsal edit.'})
   }else if(canArrive()&&(a==='same'||a==='other')){
    s.rows.push(a==='same'?{...draft}:{...draft,text:'Rehearsal moved to the hall.'})
   }
@@ -81,20 +90,22 @@ function act(a){
 const B=(a,l,primary=false)=>`<button class="${primary?'primary':''}" data-a="${a}">${l}</button>`
 function view(){
  const t=s.step,used=cost(s.seen),room=s.capacity-used
+ const copies=Math.floor(room/draft.kb)
+ const space=copies===0?'No room for another copy':copies===1?'Space for 1 more copy':'Space for '+copies+' more copies'
  const H={
   ready:['Keep this edit as version 10?','One more full copy would use the last 6 KB. All nine earlier versions stay.'],
-  retry:['Review before saving','The draft is still here. Version 10 would leave 0 KB free.'],
-  short:['1 KB short','There is only 5 KB free. Nothing added or removed. Keep this tab open for the draft.'],
+  retry:['Review before saving',`The draft is still here. Version ${s.seen.length+1} would leave ${room-draft.kb} KB free.`],
+  short:[`${missing()} KB short`,`${room} KB free. This draft needs ${draft.kb} KB. Keep this tab open for the draft.`],
   uncertain:['Did the save finish?','No reply. Check the saved list before trying to save again.'],
   unavailable:['Still waiting for the list','The check could not finish. Keep this tab open and check again.'],
-  absent:['The draft is not on the list','Nine earlier versions confirmed. Review the draft before trying again.'],
+  absent:['The draft is not on the list',`${s.seen.length} earlier versions confirmed. Review the draft before trying again.`],
   paused:['Draft still open','Continue checks the list again. Keep this tab open.'],
   conflict:['The saved text is different','Keep the draft open. No other copy will be added here.'],
-  verified:['Version 10 checked','The saved text matches this edit. All nine earlier versions are still here.']
+  verified:[`Version ${s.seen.findIndex(r=>r.id===draft.id)+1} checked`,'The saved text matches this edit. All earlier versions are still here.']
  }[t]
  const pause=B('pause','Keep draft open')
  const choices={ready:B('save','Save version 10',true),retry:B('save','Save after review',true)+pause,
- short:B('room','Simulate 1 KB more and review',true)+pause,
+ short:B('room',`Simulate ${missing()} KB more and review`,true)+pause,
  uncertain:B('check','Check the saved list',true),unavailable:B('check','Check again',true),
  absent:B('review','Review the draft',true)+pause,paused:B('resume','Continue',true),verified:'',conflict:''}
  const uncertain=['uncertain','unavailable','paused'].includes(t)
@@ -102,8 +113,9 @@ function view(){
  <section class="slip ${['ready','verified','retry'].includes(t)?'':'warm'}"><p>${H[1]}</p>
  <p><b>${t==='verified'?'Checked copy':'Draft'} · 6 KB</b><br>${draft.text}</p>
  <div class="row">${choices[t]}</div></section>
- ${t==='paused'&&s.path===2?`<aside class="panel"><h2>Simulate a late reply</h2>${canArrive()?'<div class="row">'+B('same','Same copy arrives')+B('other','Different copy arrives')+'</div>':'<p>One copy arrived. Choose Continue to check it.</p>'}</aside>`:''}
+ ${t==='paused'&&s.path===2?`<aside class="panel"><h2>Simulate a late reply</h2>${canArrive()?'<div class="row">'+B('same','Same copy arrives')+B('other','Different copy arrives')+B('separate','Another draft takes 6 KB')+'</div>':'<p>Choose Continue to check the list and available space.</p>'}</aside>`:''}
  <section class="panel"><h2>${uncertain?'Last confirmed list':'Practice browser'} · ${s.seen.length} versions</h2>
+ <p><b>${space}</b>${uncertain?' at last check':''}</p>
  <meter aria-label="Space used in KB" min="0" value="${used}" max="${s.capacity}"></meter>
  <p>${used} of ${s.capacity} KB used · ${room} KB free${uncertain?' at last check':''}</p>
  <small>Fictional space for this one note. Resetting the example clears the changes.</small>
