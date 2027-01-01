@@ -9,9 +9,9 @@ async function check() {
   try {
     const page = await browser.newPage({offline: true})
     const button = key => page.locator('[data-do="' + key + '"]')
-    const load = async (lang, layout, job) => {
+    const load = async (lang, layout, job, list="full") => {
       const url = pathToFileURL(join(__dirname, 'two-routes.html'))
-      url.search = new URLSearchParams({lang, layout, job}).toString()
+      url.search = new URLSearchParams({lang, layout, job, list}).toString()
       await page.goto(url.href)
       await page.evaluate(() => document.fonts.ready.then(() => true))
     }
@@ -19,6 +19,13 @@ async function check() {
       await page.setViewportSize({width,height})
       for (const lang of ['pt','en']) {
         const pt = lang === 'pt'
+        for (const layout of ['A','B']) {
+          await load(lang,layout,'sent','empty')
+          assert.equal(await page.locator('.frame .pad button').count(),3)
+          await button('area').press('Enter')
+          assert.equal(await button('sent').count(),0)
+          assert.equal(await button('quick').count(),0)
+        }
         for (const job of ['sent','cost']) {
           await load(lang,'A',job)
           assert.equal(await button('quick').count(),0)
@@ -43,9 +50,9 @@ async function check() {
           assert.equal(await button('quick').innerText(),await button('sent').innerText())
           await button(key).press('Enter')
           assert.ok(await page.locator('#result').evaluate(el => el === document.activeElement))
-          assert.equal(await page.locator('code').innerText(),pt ? '/pt/sent/' : '/sent/')
+          assert.equal(await page.locator('code').innerText(),pt ? '/pt/files/' : '/files/')
           const name = key === 'sent' ? 'menu' : pt ? 'atalho' : 'shortcut'
-          const trail = pt ? 'Persona → O que enviaste' : 'User area → What you sent'
+          const trail = pt ? 'Persona → Os teus ficheiros' : 'User area → Your files'
           assert.ok((await page.locator('.answer p').last().innerText()).endsWith(trail+' ('+name+')'))
         }
         console.log(width,height,lang,'passed')
