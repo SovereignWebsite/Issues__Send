@@ -62,3 +62,32 @@ assert(!ui.s.pin)
 tap('home','lang','theme','dock')
 assert(ui.s.pt&&ui.s.dark&&ui.s.dock)
 console.log(count,'simulation settings and stale actions passed')
+
+function checkPin(primary){
+ const html=ui.view()
+ const actions=[...html.matchAll(/data-a="(\w+)" class="([^"]*)"/g)]
+ assert.deepEqual(actions.filter(m=>m[2]==='primary').map(m=>m[1]),[primary])
+ assert(html.indexOf('data-a="link"')<html.indexOf('data-a="altDraft"'))
+ covered()
+}
+let paths=0
+for(const pt of [false,true])for(const via of ['home','link','list','altDraft'])for(const first of ['link','altDraft']){
+ tap('reset')
+ if(pt)tap('lang')
+ tap('list','pin')
+ checkPin('link')
+ if(via!=='home')tap(via,'see')
+ tap('time')
+ covered()
+ if(via!=='home')tap('home')
+ checkPin('altDraft')
+ tap('switch','switch')
+ checkPin('altDraft')
+ tap(first)
+ assert.equal(ui.s.screen,first==='link'?'link':'draft')
+ covered()
+ tap('home')
+ checkPin('altDraft')
+ paths++
+}
+console.log(paths,'expiry and first press paths passed')
