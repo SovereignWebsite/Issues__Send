@@ -32,7 +32,7 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for job
 | On a street or in a room it does nothing, and says why | Half a job would look broken |
 | **It finds by itself how much of the background goes,** and one can change it | One fixed number cut into pale things, and left bands where the light falls off |
 | **Where the cut does not end at a clear edge, the page says so** | A thing with a piece missing must not go out unseen |
-| On a phone the photo stands first and the jobs under it | One sees what one changes |
+| On a phone the photo stands first and the jobs under it. At "For a shop" the new picture takes its place | One sees what one changes |
 | Gaps, as in a handle, are a choice, and off at first. The page asks about it under the result | The same colour inside can be a part of the thing |
 | **Three sizes:** 2000 × 2000 for a shop, 1080 × 1350 for a post, 600 × 600 for a list. The thing fills 85 percent, in the small one 90 | See below. Somebody who sells should say if these are the right three |
 | Never more dots than the photo has. Then it comes out smaller, and the page says so | Dots that we make up look soft |
@@ -40,7 +40,7 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for job
 **Where the sizes come from:** [Amazon's page for clothing](https://sellercentral.amazon.com/gp/help/external/G200498950) asks for pure white, 85 percent, and 1,000 or more on a side. For the others I found only pages of third parties: 2000 for [Etsy](https://picsart.com/sizes/etsy/), 1080 × 1350 for [Instagram](https://buffer.com/resources/instagram-image-size/). The 600 is my own choice. I read these in the results of a search, not on each page.
 
 ## Checked
-28 tests in Chromium, `node --test test.mjs`: the cover is solid in the saved file, also after a turn and a crop. Made-up data of a camera is not in the new file. The size asked for holds. The ZIP opens in another program. All of it by keyboard. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages.
+29 tests in Chromium, `node --test test.mjs`: the cover is solid in the saved file, also after a turn and a crop. Made-up data of a camera is not in the new file. The size asked for holds. The ZIP opens in another program. All of it by keyboard. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages.
 
 ## The white background, on real photos
 Thirty-one photos of things, each result looked at by eye, and small. 26 are from the Metropolitan Museum of Art, each marked as public domain in [its own data](https://metmuseum.github.io/); five are the usual test photos of two libraries. None of them is in this folder.
