@@ -97,7 +97,7 @@ It works, in 8 steps.
 - **The first thing on the page is about money, and the third line says "No account needed."** Somebody new reads prices before reading what the page is for. "£5.00" and "nobody has to pay" in one sentence: do I have a balance, or is it free? *Idea: Show this line after the first thing that somebody made, or on the page of prices.* (step 1, file-in-a-picture-01-home.png)
 - **"One thing left", and below it stand three steps.** One thing, or three? (step 4, file-in-a-picture-04-save.png)
 - **The explanation further down the same page calls it "PNG" and "document", and the step calls it "picture" and "file".** Two words for one thing, on one page. (step 5, file-in-a-picture-05-send.png)
-- **The same corner at the top right says, one after the other: "You", "£4.95", "User area".** Words, then an amount of money that goes down, and two letters that nobody chose. One wonders what was paid, and who that is. *Idea: One name for the corner on every page, and the amount only on its own page.* (step 4, file-in-a-picture-04-save.png)
+- **The same corner at the top right says, one after the other: "User area", "You", "£4.95".** Words, then an amount of money that goes down, and two letters that nobody chose. One wonders what was paid, and who that is. *Idea: One name for the corner on every page, and the amount only on its own page.* (step 4, file-in-a-picture-04-save.png)
 
 ### A person doubts
 
