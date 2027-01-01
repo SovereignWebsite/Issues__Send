@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SGit Send · Check a save</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#f4f3ed;--panel:#fffefa;--ink:#102c35;--dim:#45616b;--line:#c8d3cd;--brand:#08665f;--on:#fff;--tint:#dff1e8;--warm:#f9e8cb;color-scheme:light}
+:root.dark{--bg:#0a1821;--panel:#122832;--ink:#f9f8ef;--dim:#bdced4;--line:#3e5662;--brand:#86ead5;--on:#0b262c;--tint:#183d3c;--warm:#50391f;color-scheme:dark}
+body{margin:auto;max-width:73rem;padding:0 clamp(.8rem,3vw,2.4rem) 2rem;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+nav,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+nav{padding:1rem 0;border-bottom:1px solid var(--line)}
+nav b{margin-right:auto;font-size:1.2rem;letter-spacing:-.04em}
+nav b:before{content:'◒';color:var(--brand);margin-right:.45rem}
+footer{padding-top:1.4rem;color:var(--dim);font-size:.9rem}
+footer p{margin-right:auto}
+h1,h2,p,figure{margin:0}h1,h2{line-height:1.1;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2rem,4vw,3.5rem)/1.06 Georgia,serif}
+h2{font-size:1.26rem}h1:focus{outline:none}
+.k{color:var(--brand);font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.m,small,figcaption{color:var(--dim);font-size:.94rem}
+main,.stack,.panel,.slip,details[open]{display:grid;align-content:start;gap:1rem}
+main{padding-top:1.35rem}
+.panel,.slip{padding:clamp(.9rem,2vw,1.6rem);border-radius:1.2rem;background:var(--panel);border:1px solid var(--line)}
+.slip{border:none;background:var(--tint);gap:.45rem;border-radius:.85rem;padding:1rem}
+.warm{background:var(--warm)}
+button,select,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);padding:.7rem .9rem;border-radius:.75rem;max-width:100%;min-height:46px;white-space:normal;overflow-wrap:anywhere}
+button,summary{font-weight:650;cursor:pointer;line-height:1.35}
+button:hover,summary:hover{border-color:var(--brand);text-decoration:underline}
+button:disabled{opacity:.6;cursor:default}
+button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+summary{padding:.75rem 0;color:var(--brand)}
+@media(max-width:48rem){.grid{grid-template-columns:100%}nav{padding:.55rem 0}main{padding-top:1rem}.row button{flex:auto}}
+@media(max-width:24rem){button{padding:.6rem}.panel{padding:.75rem}.pair{gap:.45rem}}
+body{max-width:59rem}
+.primary{background:var(--brand);color:var(--on);border-color:transparent}
+meter{width:100%;height:1.6rem;accent-color:var(--brand)}
+body{max-width:44rem}ol{margin:0;line-height:1.85}
+</style>
+<nav><b>SGit Send</b><span class="k">Simulation</span><button id="mode">Dark</button></nav>
+<main id="app"></main>
+<footer><p>Invented data · Nothing stored on this device</p><button data-a="reset">Start over</button></footer>
+<script>
+const paths=['Confirmed','Reply lost after saving','Reply lost before saving','Space runs out','Check unavailable']
+const draft={id:'draft-A',kb:6,text:'Rehearsal at the blue pier. Bring a coat.'}
+const prior=Array.from({length:9},(_,i)=>({id:'earlier-'+i,kb:6,text:'Rehearsal note '+(i+1)}))
+const cost=rows=>rows.reduce((n,r)=>n+r.kb,0)
+const fresh=()=>({step:'ready',path:1,rows:[...prior],seen:[...prior],capacity:60,attempts:0,checks:0})
+let s=fresh()
+function read(){
+ s.checks++
+ if(s.path===4&&s.checks===1){s.step='unavailable';return}
+ s.seen=[...s.rows]
+ const same=s.seen.find(r=>r.id===draft.id)
+ s.step=!same?'absent':same.text===draft.text&&same.kb===draft.kb?'verified':'conflict'
+}
+function act(a){
+ if(a==='reset'){s=fresh();return}
+ if(s.step==='ready'&&/^case[0-4]$/.test(a))s.path=Number(a[4])
+ if(a==='save'&&['ready','retry'].includes(s.step)){
+  s.attempts++
+  if(s.path===3&&s.attempts===1)s.capacity=59
+  if(s.rows.some(r=>r.id===draft.id)){read();return}
+  if(cost(s.rows)+draft.kb>s.capacity){s.step='short';return}
+  if(s.path!==2||s.attempts>1)s.rows.push({...draft})
+  if(s.attempts===1&&[1,2,4].includes(s.path))s.step='uncertain'
+  else read()
+ }else if(a==='check'&&['uncertain','unavailable'].includes(s.step))read()
+ else if(a==='review'&&s.step==='absent')s.step='retry'
+ else if(a==='room'&&s.step==='short'){s.capacity=60;s.step='retry'}
+ else if(a==='pause'&&['absent','short','retry'].includes(s.step))s.step='paused'
+ else if(a==='resume'&&s.step==='paused')s.step=s.capacity-cost(s.rows)<draft.kb?'short':'retry'
+}
+const B=(a,l,primary=false)=>`<button class="${primary?'primary':''}" data-a="${a}">${l}</button>`
+function view(){
+ const t=s.step,used=cost(s.seen),room=s.capacity-used
+ const H={
+  ready:['Keep this edit as version 10?','One more full copy would use the last 6 KB. All nine earlier versions stay.'],
+  retry:['Review before saving','The draft is still here. Version 10 would leave 0 KB free.'],
+  short:['1 KB short','There is only 5 KB free. Nothing added or removed. Keep this tab open for the draft.'],
+  uncertain:['Did the save finish?','No reply. Check the saved list before trying to save again.'],
+  unavailable:['Still waiting for the list','The check could not finish. Keep this tab open and check again.'],
+  absent:['The draft is not on the list','Nine earlier versions confirmed. Review the draft before trying again.'],
+  paused:['Draft still open','Only the draft is on hold. Keep this tab open.'],
+  conflict:['The saved text is different','Keep the draft open. No other copy will be added here.'],
+  verified:['Version 10 checked','The saved text matches this edit. All nine earlier versions are still here.']
+ }[t]
+ const pause=B('pause','Keep draft open')
+ const choices={ready:B('save','Save version 10',true),retry:B('save','Save after review',true)+pause,
+ short:B('room','Simulate 1 KB more and review',true)+pause,
+ uncertain:B('check','Check the saved list',true),unavailable:B('check','Check again',true),
+ absent:B('review','Review the draft',true)+pause,paused:B('resume','Continue',true),verified:'',conflict:''}
+ const uncertain=['uncertain','unavailable'].includes(t)
+ return `<p class="k">Your files / Pier.notes</p><h1 tabindex="-1">${H[0]}</h1>
+ <section class="slip ${['ready','verified','retry'].includes(t)?'':'warm'}"><p>${H[1]}</p>
+ <p><b>${t==='verified'?'Checked copy':'Draft'} · 6 KB</b><br>${draft.text}</p>
+ <div class="row">${choices[t]}</div></section>
+ <section class="panel"><h2>${uncertain?'Last confirmed list':'Practice browser'} · ${s.seen.length} versions</h2>
+ <meter aria-label="Space used in KB" min="0" value="${used}" max="${s.capacity}"></meter>
+ <p>${used} of ${s.capacity} KB used · ${room} KB free${uncertain?' at last check':''}</p>
+ <small>Fictional space for this one note. Resetting the example clears the changes.</small>
+ <details><summary>See the names and sizes</summary><ol>${s.seen.map((r,i)=>`<li>Version ${i+1} · ${r.kb} KB</li>`).join('')}</ol></details></section>
+ ${t==='ready'?`<section class="stack"><h2>Choose a simulation</h2><div class="row">${paths.map((p,i)=>`<button aria-pressed="${s.path===i}" data-a="case${i}">${p}</button>`).join('')}</div></section>`:''}`
+}
+const app=document.getElementById('app')
+function render(a){
+ app.innerHTML=view();
+ (app.querySelector('[data-a="'+a+'"]')||app.querySelector('h1')).focus()
+}
+document.getElementById('mode').onclick=e=>{e.target.textContent=document.documentElement.classList.toggle('dark')?'Light':'Dark'}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('button[data-a]')?.dataset.a
+ if(a){act(a);render(a)}
+})
+app.innerHTML=view();
+</script></html>
