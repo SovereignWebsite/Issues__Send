@@ -50,20 +50,56 @@ for(const type of ['none','match','different'])for(const where of ['absent','ret
  if(type==='none'){
   tap('save')
   assert.equal(ui.s.step,'verified')
- }else if(process.argv[4]==='--recheck'){
+ }else{
   assert.equal(ui.s.step,type==='match'?'verified':'conflict')
   assert.equal(ui.s.seen.length,10)
   assert.match(ui.view(),/60 of 60 KB used · 0 KB free/)
   assert.ok(!ui.view().includes('data-a="save"'))
- }else{
-  // Document the observed contradiction at 066644c3. A fix should reach
-  // verified or conflict on this first read, without a room or save step.
-  assert.equal(ui.s.step,'short')
-  assert.match(ui.view(),/only 5 KB free/)
-  assert.match(ui.view(),/54 of 60 KB used · 6 KB free/)
-  tap('room','save')
-  assert.equal(ui.s.step,type==='match'?'verified':'conflict')
  }
  assert.equal(ui.s.rows.length,10)
  assert.equal(JSON.stringify(ui.s.rows.slice(0,9)),first)
 }
+const patched=process.argv[4]==='--recheck'
+for(const where of ['absent','retry'])for(const size of [6,3,1]){
+ const {tap,ui}=open(save)
+ tap('case2','save','check')
+ if(where==='retry')tap('review')
+ tap('pause')
+ if(patched&&size===6)tap('separate')
+ else ui.s.rows.push({id:'draft-B',kb:size,text:'A different note.'})
+ const before=JSON.stringify(ui.s.rows)
+ tap('resume')
+ assert.equal(ui.s.step,'short')
+ assert.equal(ui.s.seen.length,10)
+ assert.ok(!ui.view().includes('data-a="save"'))
+ assert.ok(ui.view().includes((54+size)+' of 60 KB used · '+(6-size)+' KB free'))
+ ui.act('save')
+ assert.equal(ui.s.attempts,1)
+ assert.equal(JSON.stringify(ui.s.rows),before)
+ if(!patched){
+  assert.match(ui.view(),/only 5 KB free/)
+  tap('room','save')
+  assert.equal(ui.s.step,'short')
+  continue
+ }
+ assert.ok(ui.view().includes(size+' KB short'))
+ assert.ok(ui.view().includes('Simulate '+size+' KB more and review'))
+ if(size===6){
+  ui.s.capacity++ // only part of the space becomes available
+  tap('pause','resume')
+  assert.match(ui.view(),/5 KB short/)
+  assert.match(ui.view(),/1 KB free/)
+  assert.ok(!ui.view().includes('data-a="save"'))
+ }
+ tap('room')
+ assert.equal(ui.s.capacity,60+size)
+ assert.match(ui.view(),/Version 11 would leave 0 KB free/)
+ tap('save')
+ ui.act('save')
+ assert.equal(ui.s.attempts,2)
+ assert.match(ui.view(),/Version 11 checked/)
+ assert.equal(ui.s.rows.length,11)
+ assert.equal(JSON.stringify(ui.s.rows.slice(0,10)),before)
+ assert.equal(ui.s.rows[10].id,'draft-A')
+}
+console.log(patched?'Six separate arrivals recovered.':'Six separate arrivals reproduced the space loop.')
