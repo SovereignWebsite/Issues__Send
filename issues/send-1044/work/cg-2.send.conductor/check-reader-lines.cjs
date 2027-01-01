@@ -33,7 +33,7 @@ for(const job of ['read','pass'])for(const v of ['A','B']){
   const content=start.split('<details>')[0].replace(/class="(upper|lower)" >[^<]+/g,'class="$1" >')
   original[job]??=content
   assert.equal(content,original[job])
-  assert.equal(start.includes('If you pass it on'),v==='B')
+  assert.equal(start.includes('If you pass it on, send it as a file, not as a photo.'),v==='B')
   assert.equal(start.includes('You received'),job==='read')
   click(first,'result')
   const before=app.innerHTML.match(/First choice<\/b><br>([^<]+)/)[1]
