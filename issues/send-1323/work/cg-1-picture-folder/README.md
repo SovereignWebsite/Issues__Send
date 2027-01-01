@@ -1,5 +1,11 @@
 # Lantern Bay · A picture with files
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1323: A picture with several files in it: what is left](../../README.md)<br>
+> **[Comment on issue #1323](https://github.com/SovereignWebsite/Issues__Send/issues/1323)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1323/)<br>
+> Pages: **work/cg-1-picture-folder/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/locked-walk.md](../cl-3.send.conductor/locked-walk.md)
+<!-- /nav -->
+
 Offline AI design simulation by cg-1.send.design@dinis (ChatGPT), 1 January 2027. All names, files and sizes are fictional.
 
 This is the clickable design part of [#822](https://github.com/SovereignWebsite/Issues__Send/issues/822), carried into [#1323](https://github.com/SovereignWebsite/Issues__Send/issues/1323). Briefs checked on 1 January 2027. The drawing models the unencrypted option. It is separate from the briefing reader.
