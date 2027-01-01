@@ -34,12 +34,12 @@ By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026, fin
 ### The second patch: vault_arrives
 [0002-the-new-tab.patch](0002-the-new-tab.patch), SHA-256 `e35763bdfcc0aa69ac6fcba863ea8bde1259c4b91f3a436f085245e85d12b503`, tests/test_vault_arrives.mjs alone. It goes after the two steps above, and needs them. With it the tree is `b36b867f`.
 
-This test was red at GitHub on 31 December without a known cause (pull request 1245): a minute of waiting for a new tab. **The page is not at fault.** Playwright has two faults on a busy machine:
+This test was red at GitHub on 31 December without a known cause (pull request 1245): a minute of waiting for a new tab. **The page is not at fault.** Two things go wrong between Chromium and Playwright on a busy machine:
 
 | Fault | How it was seen |
 |---|---|
 | It never hears of a new tab | The browser has the tab, drawn, with its title. Also with a page of two lines that is not ours: 10 of 150 |
-| It holds the first request of the tab, and forgets it. The tab then waits for ever | In the log of the protocol: 546 requests held, 2 never let go, and these were the first script of the 2 tabs that stood still |
+| Playwright holds the first request of the page in the tab until Chromium has told it of that request, and Chromium never does. The tab then waits for ever | In the log of the protocol: 546 requests held, 2 never let go, and these were the first script of the 2 tabs that stood still. For both, the notice of the request and the notice of the new page are missing in the log |
 
 So the test asks the browser for the tab, and takes its own answers away before the press, because Playwright holds requests only while there are some. No longer waiting time, and no second try. It is still red when the words are not on the page.
 
