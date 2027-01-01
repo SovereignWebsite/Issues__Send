@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1383: The workshop, 2: write Markdown, get a good PDF](../../README.md)<br>
 > **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
-> Pages: **work/cl-2.send.tools/facts.md**
+> Pages: **work/cl-2.send.tools/facts.md** · [work/cl-2.send.tools/trial/README.md](trial/README.md) · [work/cl-2.send.tools/trial/letter-en.md](trial/letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](trial/letter-pt.md) · [work/cl-2.send.tools/trial/report-en.md](trial/report-en.md) · [work/cl-2.send.tools/trial/report-pt.md](trial/report-pt.md) · [work/cl-2.send.tools/trial/fonts/README.md](trial/fonts/README.md)
 <!-- /nav -->
 
 By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **Nothing of this is live.** "Measured" means: done here, on a made-up report in English and in Portuguese, with four pages, two tables, a picture, lists and a link.
