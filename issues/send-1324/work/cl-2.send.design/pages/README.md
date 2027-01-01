@@ -9,13 +9,14 @@
 By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324). Drawn from the walks of cl-2.send.crm ([1325](https://github.com/SovereignWebsite/Issues__Send/pull/1325)). Nothing here is live.
 
 ## How they look
-- **The first page asks "How do I…?"** On top: "Did somebody send you something?", because that reader knows Send least. Then the other ten, by what one wants to do
-- **Each has a sign:** works, on trial, not yet. A fourth one, "Page to come", is for a workflow that nobody has walked: there we claim nothing. Ten of the eleven are drawn. **The vault has no page yet:** its screens show made-up keys, and security reads them first (`hold` in `workflows.json`)
+- **The first page asks "How do I…?"** On top: "Did somebody send you something?", because that reader knows Send least. Then the others, by what one wants to do
+- **Each has a sign:** works, on trial, not yet. A fourth one, "Page to come", is for a workflow that nobody has walked: there we claim nothing. Twelve of the thirteen are drawn. **The vault has no page yet:** its screens show made-up keys, and security reads them first (`hold` in `workflows.json`)
 - **One step, one screen, one ring** around what one presses. On a phone only that part of the screen shows, so that the words can be read, and "Show the whole screen" gives the rest. On a wide screen it is whole
 - **Two people:** "What you do" and "What your friend does", in two colours, counted through
 - **Several ways** ("Open what you got"): first "What did you get?", and each way counts from 1. What to do when it does not open has no numbers, because nothing is pressed
 - **A step that is not on a page of Send** (the window of Google, the chat with an agent) has no picture, and says so
 - **Google and the agent were pretended in the walk.** Their pages say that at the top, beside "Works"
+- **The pages lead to each other:** under each stands "Or did you want…", with two or three other pages and when one wants them. They stand in `see` in `workflows.json`. A link to a page that is not there yet is left out, and a wrong one stops the program
 - No script on the page, and no request to anybody but for the screens
 
 ## Make them
@@ -27,7 +28,7 @@ First run the walks, as 1325 says. With `SCREENS_AT=<address>` the pages take th
 A new walk shows by itself: put its JSON beside the others. A walk that broke stops the program. Its `id` has to stand in `workflows.json`, which also has the line under each title.
 
 ## Tried
-In Chromium at 390, 320 and 1280 wide: nothing runs over the edge, and what one presses is 44 high or more. **Not tried:** a real phone, Safari, Firefox, a screen reader, a vault. Portuguese waits for the words of the walks.
+With the walks of [1365](https://github.com/SovereignWebsite/Issues__Send/pull/1365) on v0.2.85, in Chromium at 390, 320 and 1280 wide: nothing runs over the edge, what one presses is 44 high or more, and every link between the pages leads to one. **Not tried:** a real phone, Safari, Firefox, a screen reader, a vault. Portuguese waits for the words of the walks.
 
 ## Not in the pages
 The 29 places where somebody may stop or doubt. They are for us, and belong on issues. When one is repaired, the next walk shows it.
