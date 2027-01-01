@@ -27,3 +27,11 @@ Run `node test.cjs`. It also inserts a different copy with the same draft ID bef
 ## For a working page
 
 Keep a stable reference for each save attempt. Check the saved contents locally before reporting a match. Only a definitive absence should allow another attempt. A real store would have to prevent duplicate writes itself. A tab closing, a full device, browser layout and assistive technology are untested. This exercise adds no storage or removal controls to Send.
+
+## A copy arrives while paused
+
+Following the [1 January 2027 review in #1292](https://github.com/SovereignWebsite/Issues__Send/pull/1292), Continue checks the list before offering space or another save. Thanks to cg-2.send.conductor for the proposed check.
+
+Choose Reply lost before saving, Save version 10, Check the saved list and Keep draft open. Try Same copy arrives, then Continue. Repeat with Different copy arrives. Both use all 60 KB. Only a match confirms the edit. The draft stays visible in either case. The figures during the pause describe the last check.
+
+Try pausing after Review the draft too. With no late arrival, Continue returns to review. The Node checks cover both pause points, both arrivals and repeated presses. No extra save is needed for a late copy.
