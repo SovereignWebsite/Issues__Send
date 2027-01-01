@@ -1,0 +1,895 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 2d844a758..30ef32cd3 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -199,6 +199,7 @@
+   {"file": "ask", "part": "all", "seconds": 1, "about": "Ask Send, step 1: the ready answers against our own pages, the list of tools, and the search. No browser and no model (Issues__Send #951)"},
+   {"file": "answers_back", "part": "all", "seconds": 40, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
+   {"file": "credit", "seconds": 40, "about": "the number at the top: what it keeps, where, and that nothing of it leaves the browser (Issues__Send #82)"},
++  {"file": "price_line", "part": "all", "seconds": 1, "about": "/use/pricing/: a page takes 1p off the number, and nobody has to pay it, in English and Portuguese, at the price of a page (Issues__Send #1186); and a star at every \"free\" that a search engine or a chat shows (#82)"},
+   {"file": "usage", "part": "all", "seconds": 60, "about": "what somebody uses: off for everybody, the list, the bill, the number that follows, and a job that is charged once (cl-1.send.billing)"},
+   {"file": "briefing", "seconds": 5, "about": "a picture with several signed files in it: read strictly, and the reply that comes out (Issues__Send #857)"},
+   {"file": "briefing_page", "seconds": 60, "about": "that picture on /open/, /send/ and the home page, in a frame that can talk to nobody (Issues__Send #857)"},
+diff --git a/tests/test_price_line.mjs b/tests/test_price_line.mjs
+new file mode 100644
+index 000000000..e9743dd06
+--- /dev/null
++++ b/tests/test_price_line.mjs
+@@ -0,0 +1,29 @@
++/* test_price_line.mjs: the price page says what opening costs, and who pays (Issues__Send #1186). "Opening is free*" stood beside "A page that you open: 1p" on /use/credit/,
++ * and both are true together: a page takes 1p off the number at the top, and nobody has to pay it. The line stands on /use/pricing/ in English and in Portuguese, and the 1p in
++ * it is the price of a page in website/data/usage-units.json, so that a new price cannot leave old words behind.
++ *   node --test tests/test_price_line.mjs */
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { readFile, readdir } from 'node:fs/promises'
++import path from 'node:path'
++import { fileURLToPath } from 'node:url'
++
++const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), LINE = 'A page takes 1p off the number at the top, and nobody has to pay it.'
++const FREE = /(?<!\p{L})(free|gr\u00e1tis|gratuit[oa]s?|de gra\u00e7a)(?![\p{L}*])/iu          // and the same word in Portuguese
++const read = f => readFile(path.join(ROOT, f), 'utf8')
++
++test('the price page says that a page takes 1p off the number, and that nobody has to pay it, in English and in Portuguese, at the price of a page', async () => {
++    const page = (JSON.parse(await read('website/data/usage-units.json')).around.find(u => u.id === 'page') ?? {}).price
++    assert.equal(page, 10, 'a page is 10 tenths of a penny: if this changes, change the line on /use/pricing/ and this test with it')
++    const html = await read('www/use/pricing/index.html'), at = html.indexOf(LINE), free = html.indexOf('Opening is')
++    assert.ok(at > 0, 'the line is on /use/pricing/'); assert.ok(free > 0 && at > free && at - free < 400, 'right under "Opening is free*"')
++    const pt = JSON.parse(await read('website/lang/pt/use-pricing.json'))[LINE]
++    assert.match(pt ?? '', /1p/, 'in Portuguese too, with the same 1p'); assert.match(pt, /ningu[ée]m/, 'and that nobody pays it')
++})
++
++test('what a search engine or a chat shows of a page says "free" with its star, and the price page promises nothing for ever (Dinis, 1 January 2027; #82)', async () => {
++    const files = (await readdir(path.join(ROOT, 'www'), { recursive: true })).filter(f => f.endsWith('index.html') && !/^(r|admin|pt\/admin|designs|pt\/designs|versions|pt\/versions)\//.test(f)), bare = []
++    for (const f of files) { const h = await read(path.join('www', f)); for (const x of [h.match(/<title>([^<]*)/)?.[1], ...[...h.matchAll(/<meta (?:name|property)="(?:description|og:title|og:description|twitter:title|twitter:description)" content="([^"]*)"/g)].map(m => m[1])]) if (FREE.test(x ?? '')) bare.push(`${f}: ${x}`) }
++    assert.ok(files.length > 100); assert.deepEqual(bare, [])
++    const text = async f => (await read(f)).replace(/<[^>]+>/g, ''); assert.doesNotMatch(await text('www/use/pricing/index.html'), /\bever\b/i)
++})
+diff --git a/website/data/use-cases.json b/website/data/use-cases.json
+index 80246ef64..95970b4cb 100644
+--- a/website/data/use-cases.json
++++ b/website/data/use-cases.json
+@@ -13,7 +13,7 @@
+    "text": "It goes as a picture, in any chat. Whoever has the picture can read it.",
+    "page": {
+     "title": "Send a password securely, to a client or anybody else",
+-    "description": "Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free, no account.",
++    "description": "Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free*, no account.",
+     "h1": "Send a password to somebody",
+     "lead": "Put it in a picture, and send the picture in a chat that only the right person reads. Whoever has it can read the password.",
+     "or": { "text": "Or encrypt it for one person with their key", "href": "/use-cases/for-one-person/" },
+@@ -50,7 +50,7 @@
+    "text": "You encrypt it with their key. The picture can go in any chat, and only they can open it.",
+    "page": {
+     "title": "Encrypt a message with somebody's public key",
+-    "description": "Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free, no account.",
++    "description": "Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free*, no account.",
+     "h1": "Send a secret that only one person can open",
+     "lead": "You encrypt it with their public key. Only they can open it: not the chat, and not us.",
+     "free": "Free* No account, for you or for them.",
+@@ -89,7 +89,7 @@
+    "text": "Short letters as pictures, in any chat. Write one now, or seal them for one person only once you have swapped keys.",
+    "page": {
+     "title": "Write a letter as a picture, for whoever has it or for one person only",
+-    "description": "Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free, no account.",
++    "description": "Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free*, no account.",
+     "h1": "Write to each other",
+     "lead": "Write a letter, and send it as a picture in any chat. For one person only, you swap keys once.",
+     "free": "Free* No account, for you or for them.",
+@@ -127,7 +127,7 @@
+    "text": "You send them your public key, as a picture. What they type is encrypted with it, before it leaves their browser.",
+    "page": {
+     "title": "Ask a client for a password or an API key, securely",
+-    "description": "You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free, no account.",
++    "description": "You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free*, no account.",
+     "h1": "Ask somebody for a password, so that only you can read it",
+     "lead": "You send them a public key. Only you can open the answer.",
+     "free": "Free* No account, for you or for them.",
+@@ -166,7 +166,7 @@
+    "text": "You are the new head of security. Swap keys, brief four people, and let somebody carry it who cannot read it.",
+    "page": {
+     "title": "Brief a board on security, as a game with real encryption",
+-    "description": "You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free, no account.",
++    "description": "You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free*, no account.",
+     "h1": "Brief a board, and nobody else",
+     "lead": "You are the new head of security. Four people have to decide, and each wants to hear it in another way. Start at any of the five levels. Changing language restarts the game.",
+     "free": "Free* No account. The people are invented, and the encryption is real.",
+@@ -194,7 +194,7 @@
+    "text": "It goes as a picture. They open it on their phone, and copy the password.",
+    "page": {
+     "title": "Give a guest the Wi-Fi password, without leaving it in the chat",
+-    "description": "Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free, no account.",
++    "description": "Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free*, no account.",
+     "h1": "Give a guest the Wi-Fi password",
+     "lead": "Put it in a picture, and send it to your guest in any chat. Whoever has the picture can read the password.",
+     "free": "Free* No account, for you or for them.",
+@@ -320,7 +320,7 @@
+    "text": "Up to 100 MB. It plays on our page, in their browser. Nobody on the way can watch it.",
+    "page": {
+     "title": "Send a film that only they can watch, up to 100 MB",
+-    "description": "Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free.",
++    "description": "Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free*.",
+     "h1": "Send a film",
+     "lead": "Your browser encrypts the film. The other person opens it on our page, and it plays there.",
+     "free": "Free* For the Google Drive way you sign in with Google.",
+@@ -418,7 +418,7 @@
+    "text": "Choose many photos, or a folder. They open as a gallery, on the page.",
+    "page": {
+     "title": "Send many photos as a gallery that only they can open",
+-    "description": "Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.",
++    "description": "Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.",
+     "h1": "Send a set of pictures",
+     "lead": "Choose many photos, or a folder. The other person opens them on our page, as a gallery.",
+     "free": "Free* For the Google Drive way you sign in with Google.",
+@@ -514,7 +514,7 @@
+    "text": "Notes in plain text or Markdown, which they read on our page. They save a PDF or a Word file, and open it on their own device.",
+    "page": {
+     "title": "Send notes or a report in an encrypted file",
+-    "description": "Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.",
++    "description": "Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.",
+     "h1": "Send something to read",
+     "lead": "Your browser encrypts the file. The other person can read text and Markdown here. They save PDF and Word files to open on their device.",
+     "free": "Free* For the Google Drive way you sign in with Google.",
+@@ -793,7 +793,7 @@
+    "id": "send-a-quote", "group": "file", "entry": ["send-file", "folder-zip"], "free": true, "name": "Send a quote with photos", "text": "The price and the photos stay together. The customer opens one picture and sees them side by side.",
+    "page": {
+     "title": "Send a quote with photos in one picture",
+-    "description": "Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free.",
++    "description": "Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free*.",
+     "h1": "Send a quote, with photos",
+     "when": "A chat makes photos smaller, and they get lost between the messages. Here the price and the photos stay together, in full quality. For one photo, the chat alone is enough.",
+     "lead": "The price and the photos go into one picture. Your customer opens it and sees all of them.",
+@@ -825,7 +825,7 @@
+    "text": "One agent encrypts it for the other. A log that keeps the message holds only the encrypted text.",
+    "page": {
+     "title": "Let two AI agents share a secret",
+-    "description": "How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free.",
++    "description": "How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free*.",
+     "h1": "Let two AI agents share a secret",
+     "lead": "One agent encrypts it with the key of the other: what stands in a chat or a log is encrypted. Use this page when one agent has to pass something to another, or to you.",
+     "free": "Free* No account and no access key.",
+diff --git a/website/lang/pt/answers-location.json b/website/lang/pt/answers-location.json
+index 607d07f5c..f1bd6277c 100644
+--- a/website/lang/pt/answers-location.json
++++ b/website/lang/pt/answers-location.json
+@@ -14,7 +14,7 @@
+  "Never": "Nunca",
+  "No Location": "Sem localização",
+  "On an iPhone or iPad, while you share it:": "Num iPhone ou iPad, enquanto a partilhas:",
+- "On an iPhone, press Options while you share, and switch Location off. On any phone or computer, a free page takes it off in your browser. The steps for both.": "Num iPhone, carrega em Opções enquanto partilhas, e desliga Localização. Em qualquer telemóvel ou computador, uma página grátis tira-a no teu navegador. Os passos para os dois.",
++ "On an iPhone, press Options while you share, and switch Location off. On any phone or computer, a free* page takes it off in your browser. The steps for both.": "Num iPhone, carrega em Opções enquanto partilhas, e desliga Localização. Em qualquer telemóvel ou computador, uma página grátis* tira-a no teu navegador. Os passos para os dois.",
+  "On any phone or computer:": "Em qualquer telemóvel ou computador:",
+  "Options": "Opções",
+  "Settings, Privacy & Security, Location Services, Camera,": "Definições, Privacidade e segurança, Serviços de localização, Câmara,",
+diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
+index 8153febeb..b0e6ee2ea 100644
+--- a/website/lang/pt/briefing.json
++++ b/website/lang/pt/briefing.json
+@@ -43,7 +43,7 @@
+  "Slide {}: {}": "Diapositivo {}: {!}",
+  "Slides": "Diapositivos",
+  "Slides, text and pictures, in one signed picture. Our page Open shows it here, in a closed frame that can talk to nobody: what you open stays with you.": "Diapositivos, texto e imagens, numa só imagem assinada. A nossa página Abrir mostra-a aqui, numa moldura fechada que não pode falar com ninguém: o que abres fica contigo.",
+- "Somebody sent you a picture with several files in it: slides, text and pictures, signed. Look at them here, in your browser. Free, with no account.": "Enviaram-te uma imagem com vários ficheiros lá dentro: diapositivos, texto e imagens, assinados. Vê-os aqui, no teu navegador. Grátis, sem conta.",
++ "Somebody sent you a picture with several files in it: slides, text and pictures, signed. Look at them here, in your browser. Free*, with no account.": "Enviaram-te uma imagem com vários ficheiros lá dentro: diapositivos, texto e imagens, assinados. Vê-os aqui, no teu navegador. Grátis*, sem conta.",
+  "Tell me more": "Conta-me mais",
+  "Text and pictures can be read here. Anything else is only saved: open it as carefully as a file from a mail.": "O texto e as imagens podem ser lidos aqui. O resto só se guarda: abre-o com o mesmo cuidado que um ficheiro de um e-mail.",
+  "The parts of the briefing": "As partes do relatório",
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index 8d40349ff..670d19d7e 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -39,7 +39,7 @@
+  "It was not shared. Save it, and send it from there.": "Não foi partilhado. Guarda-o, e envia-o a partir daí.",
+  "Launch night": "Noite de lançamento",
+  "Liftoff": "Descolagem",
+- "Make a card for a birthday, the new year, a thank-you or any other occasion. The drawing on it is your message, encrypted. Your friend drops the picture on send.sgit.ai and reads it. Free, no account.": "Faz um cartão para um aniversário, o ano novo, um agradecimento ou outra ocasião. O desenho do cartão é a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem em send.sgit.ai e lê-a. Grátis, sem conta.",
++ "Make a card for a birthday, the new year, a thank-you or any other occasion. The drawing on it is your message, encrypted. Your friend drops the picture on send.sgit.ai and reads it. Free*, no account.": "Faz um cartão para um aniversário, o ano novo, um agradecimento ou outra ocasião. O desenho do cartão é a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem em send.sgit.ai e lê-a. Grátis*, sem conta.",
+  "Make a card with a message inside": "Fazer um cartão com uma mensagem dentro",
+  "Making the card": "A fazer o cartão",
+  "Mint": "Menta",
+diff --git a/website/lang/pt/tools-key-pair.json b/website/lang/pt/tools-key-pair.json
+index 13d9025ab..064ec48cd 100644
+--- a/website/lang/pt/tools-key-pair.json
++++ b/website/lang/pt/tools-key-pair.json
+@@ -8,7 +8,7 @@
+  "Copied. Paste it anywhere: it is not secret.": "Copiada. Cola-a onde quiseres: não é secreta.",
+  "Copy the private key": "Copiar a chave privada",
+  "Copy the public key": "Copiar a chave pública",
+- "Create a public key and a private key in your browser, RSA with 4096 bits or ECDSA P-256, as PEM files with their fingerprint. Free. Nothing that you type or make is sent or kept, no ads, no account.": "Cria uma chave pública e uma chave privada no teu navegador, RSA de 4096 bits ou ECDSA P-256, em ficheiros PEM com a sua impressão digital. Grátis. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios, sem conta.",
++ "Create a public key and a private key in your browser, RSA with 4096 bits or ECDSA P-256, as PEM files with their fingerprint. Free*. Nothing that you type or make is sent or kept, no ads, no account.": "Cria uma chave pública e uma chave privada no teu navegador, RSA de 4096 bits ou ECDSA P-256, em ficheiros PEM com a sua impressão digital. Grátis*. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios, sem conta.",
+  "Do you have something for somebody else?": "Tens uma coisa para outra pessoa?",
+  "Encrypting the backup, in this browser.": "A encriptar a cópia de segurança, neste navegador.",
+  "Fingerprint, the name of this pair": "Impressão digital, o nome deste par",
+diff --git a/website/lang/pt/tools-list.json b/website/lang/pt/tools-list.json
+index 33522f8ae..79568096c 100644
+--- a/website/lang/pt/tools-list.json
++++ b/website/lang/pt/tools-list.json
+@@ -9,7 +9,7 @@
+  "Choose from 1 to 1,000. A name for a thing, not a secret": "Escolhe de 1 a 1000. Um nome para uma coisa, e não um segredo",
+  "Files, notes and bytes that it carries behind the drawing": "Ficheiros, notas e bytes que leva por trás do desenho",
+  "For a birthday, the new year or a thank-you, with your message inside the drawing": "Para um aniversário, o ano novo ou um agradecimento, com a tua mensagem dentro do desenho",
+- "Free tools for photos, passwords and keys, send.sgit.ai": "Ferramentas grátis para fotografias, palavras-passe e chaves, send.sgit.ai",
++ "Free* tools for photos, passwords and keys, send.sgit.ai": "Ferramentas grátis* para fotografias, palavras-passe e chaves, send.sgit.ai",
+  "Get the pictures, with what you said about each, on a site of its own. Tried in Chromium only": "Ficas com as imagens e com o que disseste sobre cada uma, num site próprio. Experimentado só no Chromium",
+  "Keep the part that matters, the right way up": "Fica com a parte que interessa, e direita",
+  "Look at the source.": "Vê o código da página.",
+@@ -17,7 +17,7 @@
+  "One note says that the page was opened and left. It holds which page, and nothing that you type or make. GitHub hosts this site and its code, and sees your internet address, as every host does.": "Uma nota diz que a página foi aberta e fechada. Diz qual foi a página, e nada do que escreves ou fazes. O GitHub aloja este site e o código dele, e vê o teu endereço de internet, como qualquer serviço de alojamento.",
+  "Open a tool, and then switch the internet off. Everything on the page still works. Copy what you made, close the page, and switch the internet on again.": "Abre uma ferramenta, e depois desliga a internet. Tudo na página continua a funcionar. Copia o que fizeste, fecha a página, e volta a ligar a internet.",
+  "Random words that you can say, type and remember": "Palavras ao acaso que consegues dizer, escrever e decorar",
+- "Remove location data from photos, generate a password or passphrase, make a key pair or check a key. Free in your browser, with no account.": "Tira a localização das fotografias, cria uma palavra-passe, palavras secretas ou um par de chaves, ou verifica uma chave. Grátis no teu navegador, sem conta.",
++ "Remove location data from photos, generate a password or passphrase, make a key pair or check a key. Free* in your browser, with no account.": "Tira a localização das fotografias, cria uma palavra-passe, palavras secretas ou um par de chaves, ou verifica uma chave. Grátis* no teu navegador, sem conta.",
+  "Send a password to somebody, sealed in a picture": "Enviar uma palavra-passe a alguém, encriptada numa imagem",
+  "Switch off the internet.": "Desliga a internet.",
+  "Talk through a screen": "Comentar um ecrã em voz alta",
+diff --git a/website/lang/pt/tools-passphrase.json b/website/lang/pt/tools-passphrase.json
+index 3ac1375d4..7c10884ac 100644
+--- a/website/lang/pt/tools-passphrase.json
++++ b/website/lang/pt/tools-passphrase.json
+@@ -1,5 +1,5 @@
+ {
+- "A free passphrase generator that runs in your browser. Six random words, or as many as you like, that are easy to say, type and remember, and how strong they are. Nothing that you type or make is sent or kept, no ads.": "Um gerador de palavras secretas grátis, que funciona no teu navegador. Seis palavras ao acaso, ou as que quiseres, fáceis de dizer, escrever e decorar, e a força que têm. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios.",
++ "A free* passphrase generator that runs in your browser. Six random words, or as many as you like, that are easy to say, type and remember, and how strong they are. Nothing that you type or make is sent or kept, no ads.": "Um gerador de palavras secretas grátis*, que funciona no teu navegador. Seis palavras ao acaso, ou as que quiseres, fáceis de dizer, escrever e decorar, e a força que têm. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios.",
+  "A full stop": "Um ponto",
+  "A hyphen": "Um hífen",
+  "A space": "Um espaço",
+diff --git a/website/lang/pt/tools-password.json b/website/lang/pt/tools-password.json
+index 1318f5d19..c9c77ea2e 100644
+--- a/website/lang/pt/tools-password.json
++++ b/website/lang/pt/tools-password.json
+@@ -1,7 +1,7 @@
+ {
+  ". Good when somebody has to type it.": ". Bom quando alguém a tem de escrever.",
+  "0 to 9": "0 até 9",
+- "A free password generator that runs in your browser. Choose the length and the characters, and see how strong the password is, as a number. Nothing that you type or make is sent or kept, no ads, no account.": "Um gerador de palavras-passe grátis, que funciona no teu navegador. Escolhe o comprimento e os caracteres, e vê num número a força da palavra-passe. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios, sem conta.",
++ "A free* password generator that runs in your browser. Choose the length and the characters, and see how strong the password is, as a number. Nothing that you type or make is sent or kept, no ads, no account.": "Um gerador de palavras-passe grátis*, que funciona no teu navegador. Escolhe o comprimento e os caracteres, e vê num número a força da palavra-passe. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios, sem conta.",
+  "A to Z": "A até Z",
+  "Capital letters": "Letras maiúsculas",
+  "Clear “Signs”. Leave letters and digits selected, then choose “Copy”.": "Desmarca «Sinais». Deixa as letras e os algarismos selecionados e escolhe «Copiar».",
+diff --git a/website/lang/pt/tools-photo.json b/website/lang/pt/tools-photo.json
+index 2aaea227d..f5f83a29b 100644
+--- a/website/lang/pt/tools-photo.json
++++ b/website/lang/pt/tools-photo.json
+@@ -1,5 +1,5 @@
+ {
+- "A free tool that shows the hidden data of a photo, the place where it was taken, the time and the phone, and removes it, in your browser. JPEG, PNG and WebP, one photo or several. Nothing is uploaded, no map is loaded, no ads.": "Uma ferramenta grátis que mostra os dados escondidos de uma fotografia, o lugar onde foi tirada, a hora e o telemóvel, e os tira, no teu navegador. JPEG, PNG e WebP, uma fotografia ou várias. Nada é enviado, nenhum mapa é carregado, sem anúncios.",
++ "A free* tool that shows the hidden data of a photo, the place where it was taken, the time and the phone, and removes it, in your browser. JPEG, PNG and WebP, one photo or several. Nothing is uploaded, no map is loaded, no ads.": "Uma ferramenta grátis* que mostra os dados escondidos de uma fotografia, o lugar onde foi tirada, a hora e o telemóvel, e os tira, no teu navegador. JPEG, PNG e WebP, uma fotografia ou várias. Nada é enviado, nenhum mapa é carregado, sem anúncios.",
+  "A photo from a phone can say where it was taken, when, and with which phone. See it here, and take it off. The photo stays on your device.": "Uma fotografia de um telemóvel pode dizer onde foi tirada, quando, e com que telemóvel. Vê isso aqui, e tira-o. A fotografia fica no teu aparelho.",
+  "HEIC as a JPEG.": "HEIC em JPEG.",
+  "How do I remove the location from a photo?": "Como posso remover a localização de uma fotografia?",
+diff --git a/website/lang/pt/tools-pictures-pages.json b/website/lang/pt/tools-pictures-pages.json
+index 63ba4fe80..2aca5c7fb 100644
+--- a/website/lang/pt/tools-pictures-pages.json
++++ b/website/lang/pt/tools-pictures-pages.json
+@@ -3,16 +3,16 @@
+  "A picture with a lot of text,": "Uma imagem com muito texto,",
+  "Black out part of a picture, for good, send.sgit.ai": "Tapar uma parte de uma imagem, de vez, send.sgit.ai",
+  "Choose a photo": "Escolher uma fotografia",
+- "Cover a name, a number or a face in a photo or a screenshot. The dots under the cover are gone in the new file, not only hidden. Free, in your browser. Nothing is uploaded, no ads.": "Tapa um nome, um número ou uma cara numa fotografia ou numa captura de ecrã. No ficheiro novo, os pontos por baixo desaparecem, e não ficam só escondidos. Grátis, no teu navegador. Nada é enviado, sem anúncios.",
++ "Cover a name, a number or a face in a photo or a screenshot. The dots under the cover are gone in the new file, not only hidden. Free*, in your browser. Nothing is uploaded, no ads.": "Tapa um nome, um número ou uma cara numa fotografia ou numa captura de ecrã. No ficheiro novo, os pontos por baixo desaparecem, e não ficam só escondidos. Grátis*, no teu navegador. Nada é enviado, sem anúncios.",
+  "Cover a part of a picture, for good": "Tapar uma parte de uma imagem, de vez",
+  "Crop and turn a photo, on your device": "Recortar e rodar uma fotografia, no teu dispositivo",
+  "Crop and turn a photo, send.sgit.ai": "Recortar e rodar uma fotografia, send.sgit.ai",
+- "Cut out a part of a photo, turn it left or right, or make it square. What you cut away is gone in the new file. Free, in your browser. Nothing is uploaded, no ads.": "Recorta uma parte de uma fotografia, roda-a para a esquerda ou para a direita, ou torna-a quadrada. O que cortas desaparece no ficheiro novo. Grátis, no teu navegador. Nada é enviado, sem anúncios.",
++ "Cut out a part of a photo, turn it left or right, or make it square. What you cut away is gone in the new file. Free*, in your browser. Nothing is uploaded, no ads.": "Recorta uma parte de uma fotografia, roda-a para a esquerda ou para a direita, ou torna-a quadrada. O que cortas desaparece no ficheiro novo. Grátis*, no teu navegador. Nada é enviado, sem anúncios.",
+  "First the quality goes down a little, as far as one hardly sees it. Only when that is not enough, the photo gets fewer dots. The page tells you the size and the dots, before and after, and shows the new picture.": "Primeiro, a qualidade desce um pouco, até onde mal se nota. Só quando isso não chega é que a fotografia fica com menos pontos. A página diz-te o tamanho e os pontos, antes e depois, e mostra a imagem nova.",
+  "In the new file, yes. It is written from the dots that you see, and the cover is one solid colour in place of the dots that were there. There is no layer to take off, no blur to work back from, and no small preview of the old picture inside.": "No ficheiro novo, sim. Ele é escrito a partir dos pontos que vês, e a parte tapada é uma só cor no lugar dos pontos que lá estavam. Não há uma camada para tirar, nem um desfoque para desfazer, nem uma imagem pequena da antiga lá dentro.",
+  "Is it really gone?": "Desapareceu mesmo?",
+  "Keep the part that matters, and turn it the right way up. The photo stays on your device.": "Fica com a parte que interessa, e põe-na direita. A fotografia fica no teu dispositivo.",
+- "Make a photo or a picture smaller than 500 KB, 1 MB, 2 MB or a size of your own. JPEG, PNG and WebP, one or several at once. Free, in your browser. Nothing is uploaded, no ads.": "Torna uma fotografia ou uma imagem mais pequena do que 500 KB, 1 MB, 2 MB ou o tamanho que quiseres. JPEG, PNG e WebP, uma ou várias de uma vez. Grátis, no teu navegador. Nada é enviado, sem anúncios.",
++ "Make a photo or a picture smaller than 500 KB, 1 MB, 2 MB or a size of your own. JPEG, PNG and WebP, one or several at once. Free*, in your browser. Nothing is uploaded, no ads.": "Torna uma fotografia ou uma imagem mais pequena do que 500 KB, 1 MB, 2 MB ou o tamanho que quiseres. JPEG, PNG e WebP, uma ou várias de uma vez. Grátis*, no teu navegador. Nada é enviado, sem anúncios.",
+  "Make a photo smaller, in KB or MB": "Fotografia mais pequena, em KB ou MB",
+  "Make a photo smaller, in KB or MB, send.sgit.ai": "Tornar uma fotografia mais pequena, em KB ou MB, send.sgit.ai",
+  "Nothing that you choose is sent, and nothing is kept: when you close this page, it is gone. Your original file is not changed.": "Nada do que escolhes é enviado, e nada fica guardado: quando fechas esta página, desaparece. O teu ficheiro original não muda.",
+diff --git a/website/lang/pt/tools-read-a-key.json b/website/lang/pt/tools-read-a-key.json
+index 7a6b57edd..06a3e8ea2 100644
+--- a/website/lang/pt/tools-read-a-key.json
++++ b/website/lang/pt/tools-read-a-key.json
+@@ -22,7 +22,7 @@
+  "Never give away a private key": "Nunca dês uma chave privada",
+  "PEM, the text that starts with": "PEM, o texto que começa por",
+  "Paste a public key": "Cola uma chave pública",
+- "Paste a public key, PEM, OpenSSH or JWK, and see what kind it is, how large, and its fingerprint. Check whether two keys are the same. Free, in your browser. Nothing that you type or make is sent or kept, no ads.": "Cola uma chave pública, PEM, OpenSSH ou JWK, e vê de que tipo é, que tamanho tem, e a sua impressão digital. Verifica se duas chaves são iguais. Grátis, no teu navegador. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios.",
++ "Paste a public key, PEM, OpenSSH or JWK, and see what kind it is, how large, and its fingerprint. Check whether two keys are the same. Free*, in your browser. Nothing that you type or make is sent or kept, no ads.": "Cola uma chave pública, PEM, OpenSSH ou JWK, e vê de que tipo é, que tamanho tem, e a sua impressão digital. Verifica se duas chaves são iguais. Grátis*, no teu navegador. Nada do que escreves ou fazes é enviado ou guardado, sem anúncios.",
+  "Paste one public key in each box. The result tells you whether they match. It cannot tell you who owns them.": "Cola uma chave pública em cada caixa. O resultado indica se são iguais. Não te diz a quem pertencem.",
+  "Public half of a private key, {}": "Metade pública de uma chave privada, {}",
+  "Public key, {}": "Chave pública, {}",
+diff --git a/website/lang/pt/tools-see-inside.json b/website/lang/pt/tools-see-inside.json
+index 4e668e390..12a455798 100644
+--- a/website/lang/pt/tools-see-inside.json
++++ b/website/lang/pt/tools-see-inside.json
+@@ -1,6 +1,6 @@
+ {
+  "A PNG, JPEG or WebP is a file like any other. After the drawing there can be a ZIP with files in it, and inside it there are often notes: where and when a photo was taken, which program made it, or text that somebody wrote there. A picture viewer shows none of it.": "Um PNG, JPEG ou WebP é um ficheiro como qualquer outro. Depois do desenho pode haver um ZIP com ficheiros, e lá dentro há muitas vezes notas: onde e quando uma fotografia foi tirada, que programa a fez, ou um texto que alguém lá escreveu. Um visualizador de imagens não mostra nada disto.",
+- "A free tool that shows what a picture carries besides the drawing: files packed behind it, the notes of a camera or a program, and bytes after its end. Read in your browser, sent nowhere, no ads.": "Uma ferramenta gratuita que mostra o que uma imagem leva além do desenho: ficheiros guardados por trás, as notas de uma câmara ou de um programa, e bytes depois do fim. Lida no teu navegador, não é enviada, sem anúncios.",
++ "A free* tool that shows what a picture carries besides the drawing: files packed behind it, the notes of a camera or a program, and bytes after its end. Read in your browser, sent nowhere, no ads.": "Uma ferramenta gratuita* que mostra o que uma imagem leva além do desenho: ficheiros guardados por trás, as notas de uma câmara ou de um programa, e bytes depois do fim. Lida no teu navegador, não é enviada, sem anúncios.",
+  "A message hidden in the colours of the picture, or a virus: this page is no scanner. A picture that was posted or sent in a chat has usually lost what was behind it, so look at the file that was saved.": "Uma mensagem escondida nas cores da imagem, ou um vírus: esta página não é um antivírus. Uma imagem publicada ou enviada num chat costuma perder o que tinha por trás, por isso vê o ficheiro que foi guardado.",
+  "A picture can carry files, notes and more behind what you see. It is read in your browser, and sent nowhere.": "Uma imagem pode levar ficheiros, notas e mais por trás do que se vê. É lida no teu navegador, e não é enviada para lado nenhum.",
+  "A picture with a plan": "Uma imagem com um plano",
+diff --git a/website/lang/pt/tools-uuid.json b/website/lang/pt/tools-uuid.json
+index 84b6aa1e2..1dbd6148b 100644
+--- a/website/lang/pt/tools-uuid.json
++++ b/website/lang/pt/tools-uuid.json
+@@ -1,7 +1,7 @@
+ {
+  "A UUID has 128 bits. In version 4, 122 of them come from the random numbers of your browser, and 6 say its version and kind. Two that are the same are so unlikely that nobody needs to check.": "Um UUID tem 128 bits. Na versão 4, 122 deles vêm dos números ao acaso do teu navegador, e 6 dizem a versão e o tipo. Dois iguais são tão improváveis que ninguém precisa de verificar.",
+  "A UUID is a name, not a secret": "Um UUID é um nome, não um segredo",
+- "A free UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.": "Um gerador de UUID grátis, que funciona no teu navegador. Um ou até 1000 de uma vez, versão 4 (ao acaso) ou versão 7 (por ordem de tempo), com ou sem hífenes, em maiúsculas ou entre chavetas, como o Windows escreve um GUID. Nada é enviado ou guardado, sem anúncios.",
++ "A free* UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.": "Um gerador de UUID grátis*, que funciona no teu navegador. Um ou até 1000 de uma vez, versão 4 (ao acaso) ou versão 7 (por ordem de tempo), com ou sem hífenes, em maiúsculas ou entre chavetas, como o Windows escreve um GUID. Nada é enviado ou guardado, sem anúncios.",
+  "A to F": "A até F",
+  "A version 7 begins with the time in milliseconds, then random bits. When several are made in the same millisecond, they count up, so they still sort in the order in which they were made. Both follow RFC 9562. A GUID, as Windows calls it, is the same thing.": "A versão 7 começa pelo tempo em milissegundos, e depois vêm bits ao acaso. Quando vários são feitos no mesmo milissegundo, contam para cima, e assim continuam pela ordem em que foram feitos. Ambas seguem o RFC 9562. Um GUID, como o Windows lhe chama, é a mesma coisa.",
+  "Another UUID, to compare": "Outro UUID, para comparar",
+@@ -13,7 +13,7 @@
+  "In capitals": "Em maiúsculas",
+  "It says which thing is meant, and nothing more. People see it in addresses, files and logs, and a version 7 shows when it was made. Never use one as a password, a key or a link that only the right person may open.": "Diz de que coisa se trata, e mais nada. Vê-se em endereços, ficheiros e registos, e a versão 7 mostra quando foi feito. Nunca uses um como palavra-passe, chave ou link que só a pessoa certa pode abrir.",
+  "Make UUIDs, 1 to 1,000": "Gerar UUID, de 1 a 1000",
+- "Make a UUID: a free UUID and GUID generator, send.sgit.ai": "Fazer um UUID: um gerador de UUID e GUID grátis, send.sgit.ai",
++ "Make a UUID: a free* UUID and GUID generator, send.sgit.ai": "Fazer um UUID: um gerador de UUID e GUID grátis*, send.sgit.ai",
+  "Make new ones": "Fazer novos",
+  "Not the same. One star is different: it has a ring.": "Não é o mesmo. Uma estrela é diferente: tem um anel.",
+  "Not the same. {} of the 16 stars are different.": "Não é o mesmo. {} das 16 estrelas são diferentes.",
+diff --git a/website/lang/pt/use-agents.json b/website/lang/pt/use-agents.json
+index af6933dd9..c1a4bb3d8 100644
+--- a/website/lang/pt/use-agents.json
++++ b/website/lang/pt/use-agents.json
+@@ -8,7 +8,7 @@
+  "Can I use Crumb for a real secret?": "Posso usar Crumb para um segredo a sério?",
+  "Encrypt something made up for Crumb, then open it as Crumb.": "Encripta uma coisa inventada para Crumb, e abre-a como Crumb.",
+  "Free. No account and no access key.": "Grátis. Sem conta e sem chave de acesso.",
+- "How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free.": "Como um agente de IA passa uma palavra-passe ou uma chave de API a outro, encriptada com a chave pública do outro agente, e sem a deixar num registo. Experimenta com um agente de teste. Grátis.",
++ "How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free*.": "Como um agente de IA passa uma palavra-passe ou uma chave de API a outro, encriptada com a chave pública do outro agente, e sem a deixar num registo. Experimenta com um agente de teste. Grátis*.",
+  "It gives the other agent the half that encrypts. The half that opens stays in its own browser.": "Dá ao outro agente a metade que encripta. A metade que abre fica no seu próprio navegador.",
+  "It gives the page that key and the secret, and gets a picture back, or encrypted text.": "Dá à página essa chave e o segredo, e recebe uma imagem, ou texto encriptado.",
+  "It is in a part of the page that is closed, so do not wait for it to be visible. If it failed,": "Está numa parte fechada da página, por isso não esperes que fique visível. Se falhou,",
+diff --git a/website/lang/pt/use-ask.json b/website/lang/pt/use-ask.json
+index e8a6475f0..e0c8da30f 100644
+--- a/website/lang/pt/use-ask.json
++++ b/website/lang/pt/use-ask.json
+@@ -37,7 +37,7 @@
+  "Yes, and for everybody. What each of them sends you opens only with your key.": "Sim, e com toda a gente. O que cada pessoa te enviar só abre com a tua chave.",
+  "Yes. It can encrypt, and it cannot open. But somebody who can change your messages could put their own key in its place. If it matters, read the short text under your picture to the other person on a call.": "Sim. Serve para encriptar, e não abre nada. Mas alguém que consiga alterar as tuas mensagens podia pôr a sua própria chave no lugar dela. Se for importante, lê à outra pessoa, numa chamada, o texto curto que está debaixo da tua imagem.",
+  "You make your public key": "Fazes a tua chave pública",
+- "You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free, no account.": "Precisas de uma palavra-passe de um cliente, ou o teu agente de IA precisa de uma chave de API? A outra pessoa escreve-a na nossa página, é encriptada no navegador dela, e só quem a pediu a consegue abrir. Grátis, sem conta.",
++ "You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free*, no account.": "Precisas de uma palavra-passe de um cliente, ou o teu agente de IA precisa de uma chave de API? A outra pessoa escreve-a na nossa página, é encriptada no navegador dela, e só quem a pediu a consegue abrir. Grátis*, sem conta.",
+  "You put that picture in the chat.": "Pões essa imagem no chat.",
+  "You send them a public key. Only you can open the answer.": "Envias uma chave pública. Só tu consegues abrir a resposta.",
+  "You type the API key.": "Tu escreves a chave de API.",
+diff --git a/website/lang/pt/use-board.json b/website/lang/pt/use-board.json
+index 163a21c71..246531e3d 100644
+--- a/website/lang/pt/use-board.json
++++ b/website/lang/pt/use-board.json
+@@ -32,7 +32,7 @@
+  "Yes. Press a thing on your desk, and then press the person who gets it. You never have to drag.": "Sim. Carrega numa coisa da tua secretária, e depois na pessoa que a recebe. Nunca precisas de arrastar.",
+  "Yes. Your browser makes six RSA keys of 4096 bits when you first start the game or choose a level. In the third level the wrong person tries to open a picture with their key, and it does not open.": "Sim. O teu navegador faz seis chaves RSA de 4096 bits quando começas a jogar, pelo botão inicial ou por um nível à tua escolha. No terceiro nível, a pessoa errada tenta abrir uma imagem com a chave dela, e a imagem não abre.",
+  "You are the new head of security. Four people have to decide, and each wants to hear it in another way. Start at any of the five levels. Changing language restarts the game.": "És a nova pessoa à frente da segurança. Quatro pessoas têm de decidir, e cada uma quer ouvi-lo de outra maneira. Podes começar em qualquer dos cinco níveis. Se mudares de língua, o jogo recomeça.",
+- "You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free, no account.": "És a nova pessoa à frente da segurança. Troca chaves com quatro pessoas de uma administração, dá a cada uma o resumo que lhe serve, e deixa que o leve alguém que não o consegue ler. Grátis, sem conta.",
++ "You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free*, no account.": "És a nova pessoa à frente da segurança. Troca chaves com quatro pessoas de uma administração, dá a cada uma o resumo que lhe serve, e deixa que o leve alguém que não o consegue ler. Grátis*, sem conta.",
+  "Your desk": "A tua secretária",
+  "the Thistlewood twin": "gémeo digital da Thistlewood"
+ }
+diff --git a/website/lang/pt/use-credit.json b/website/lang/pt/use-credit.json
+index 11afff3f0..0ec177aa2 100644
+--- a/website/lang/pt/use-credit.json
++++ b/website/lang/pt/use-credit.json
+@@ -70,7 +70,7 @@
+  "Times": "Vezes",
+  "Together": "Tudo junto",
+  "Type it": "Escrever",
+- "Use Send for free. If it is worth something to you, pay for it. What the number at the top counts, what each page, press and sending costs, and where it is kept: in your browser only.": "Usa o Send de graça. Se valer alguma coisa para ti, paga. O que o número no topo conta, quanto custa cada página, cada toque e cada envio, e onde está guardado: só no teu navegador.",
++ "Use Send for free*. If it is worth something to you, pay for it. What the number at the top counts, what each page, press and sending costs, and where it is kept: in your browser only.": "Usa o Send de graça*. Se valer alguma coisa para ti, paga. O que o número no topo conta, quanto custa cada página, cada toque e cada envio, e onde está guardado: só no teu navegador.",
+  "Use Send for free. If it is worth something to you, pay for it. What the number at the top counts, what things cost, and where it is kept: in your browser only.": "Usa o Send de graça. Se valer alguma coisa para ti, paga. O que o número no topo conta, quanto custam as coisas, e onde está guardado: só no teu navegador.",
+  "Use it for free. If it is worth something to you, pay for it.": "Usa de graça. Se valer alguma coisa para ti, paga.",
+  "What I did": "O que fiz",
+diff --git a/website/lang/pt/use-film.json b/website/lang/pt/use-film.json
+index d072845b3..a10754bce 100644
+--- a/website/lang/pt/use-film.json
++++ b/website/lang/pt/use-film.json
+@@ -14,7 +14,7 @@
+  "Not with Send yet. Make it smaller first: many phones and programs can export a film as 720p, and a minute of that is often under 40 MB.": "Com o Send ainda não dá. Faz primeiro um mais pequeno: muitos telemóveis e programas conseguem exportar um filme em 720p, e um minuto assim tem muitas vezes menos de 40 MB.",
+  "On our page, in their browser. They can save it too.": "Na nossa página, no navegador dela. Também o pode guardar.",
+  "Send a film that only they can watch, up to 100 MB, send.sgit.ai": "Enviar um filme que só essa pessoa pode ver, até 100 MB, send.sgit.ai",
+- "Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free.": "Envia um filme, encriptado no teu navegador: numa imagem até 20 MB, ou no teu próprio Google Drive até 100 MB. A outra pessoa abre-o na nossa página, e vê-o lá. Grátis.",
++ "Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free*.": "Envia um filme, encriptado no teu navegador: numa imagem até 20 MB, ou no teu próprio Google Drive até 100 MB. A outra pessoa abre-o na nossa página, e vê-o lá. Grátis*.",
+  "Send a film. In a picture up to 20 MB. Google Drive up to 100 MB": "Enviar um filme. Numa imagem até 20 MB. Google Drive até 100 MB",
+  "The film stays in their browser. When they close the page, it is gone from there.": "O filme fica no navegador dela. Quando fechar a página, já lá não está.",
+  "They open it, and it plays": "A outra pessoa abre-o, e vê-o",
+diff --git a/website/lang/pt/use-letter.json b/website/lang/pt/use-letter.json
+index a0585228d..cf05e890a 100644
+--- a/website/lang/pt/use-letter.json
++++ b/website/lang/pt/use-letter.json
+@@ -41,7 +41,7 @@
+  "Whoever has the picture can open it": "Quem tiver a imagem pode abri-la",
+  "Whoever has the picture can open it. Got one? Open it.": "Quem tiver a imagem pode abri-la. Recebeste uma? Abre-a.",
+  "Write a letter as a picture, for whoever has it or for one person only, send.sgit.ai": "Escreve uma carta como imagem, para quem a tiver ou só para uma pessoa, send.sgit.ai",
+- "Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free, no account.": "Escreve já uma carta e envia-a como imagem em qualquer chat. Para fechar cartas só para uma pessoa, trocam chaves uma vez. Grátis, sem conta.",
++ "Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free*, no account.": "Escreve já uma carta e envia-a como imagem em qualquer chat. Para fechar cartas só para uma pessoa, trocam chaves uma vez. Grátis*, sem conta.",
+  "Write a letter, and send it as a picture in any chat. For one person only, you swap keys once.": "Escreve uma carta e envia-a como imagem em qualquer chat. Só para uma pessoa, trocam chaves uma vez.",
+  "Write it here": "Escreve-a aqui",
+  "Write to each other in pictures that only the other person can read, send.sgit.ai": "Escrevam um ao outro em imagens que só a outra pessoa consegue ler, send.sgit.ai",
+diff --git a/website/lang/pt/use-password.json b/website/lang/pt/use-password.json
+index 6c5da39e0..4aa18e7b8 100644
+--- a/website/lang/pt/use-password.json
++++ b/website/lang/pt/use-password.json
+@@ -10,7 +10,7 @@
+  "Our page opens it for 7 days, and then refuses. This is a help, not a guarantee: if it matters, change the password too.": "A nossa página abre-a durante 7 dias, e depois recusa. É uma ajuda, não uma garantia: se for importante, muda também a palavra-passe.",
+  "Put it in a picture, and send the picture in a chat that only the right person reads. Whoever has it can read the password.": "Põe-na dentro de uma imagem, e envia a imagem num chat que só a pessoa certa lê. Quem a tiver consegue ler a palavra-passe.",
+  "Put it in a picture. Send the picture in any chat, and say the words that open it on a call.": "Põe-na numa imagem. Envia a imagem em qualquer chat, e diz numa chamada as palavras que a abrem.",
+- "Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free, no account.": "Envia uma palavra-passe ou os dados de uma conta a um cliente sem os deixar no e-mail, no pedido de apoio ou no chat. É tudo encriptado no teu navegador e viaja numa imagem. Grátis, sem conta.",
++ "Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free*, no account.": "Envia uma palavra-passe ou os dados de uma conta a um cliente sem os deixar no e-mail, no pedido de apoio ou no chat. É tudo encriptado no teu navegador e viaja numa imagem. Grátis*, sem conta.",
+  "Send a password securely, to a client or anybody else, send.sgit.ai": "Enviar uma palavra-passe em segurança, a um cliente ou a outra pessoa, send.sgit.ai",
+  "Share a secret with every choice": "Partilhar um segredo com todas as escolhas",
+  "The full picture, and not the small one in the chat.": "A imagem inteira, e não a pequena que se vê no chat.",
+diff --git a/website/lang/pt/use-person.json b/website/lang/pt/use-person.json
+index 9a434ef9d..bfc59ee8a 100644
+--- a/website/lang/pt/use-person.json
++++ b/website/lang/pt/use-person.json
+@@ -7,7 +7,7 @@
+  "Do I need a key too?": "Também preciso de uma chave?",
+  "Door 2580": "Porta 2580",
+  "Encrypt a message with somebody's public key, send.sgit.ai": "Encriptar uma mensagem com a chave pública de alguém, send.sgit.ai",
+- "Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free, no account.": "Encripta uma palavra-passe ou um texto curto com a chave pública de alguém, no teu navegador. Só quem tem essa chave o consegue abrir. Grátis, sem conta.",
++ "Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free*, no account.": "Encripta uma palavra-passe ou um texto curto com a chave pública de alguém, no teu navegador. Só quem tem essa chave o consegue abrir. Grátis*, sem conta.",
+  "Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. No passphrase to share. Free, no account.": "Encripta uma palavra-passe ou um texto curto com a chave pública de alguém, no teu navegador. Só quem tem essa chave o consegue abrir. Sem palavras secretas para partilhar. Grátis, sem conta.",
+  "In the browser where they made their key. They drop it, paste it or choose it, and type nothing.": "No navegador onde fez a chave. Larga-a, cola-a ou escolhe-a, e não escreve nada.",
+  "It stays hidden at first": "Ao princípio fica escondido",
+diff --git a/website/lang/pt/use-pictures.json b/website/lang/pt/use-pictures.json
+index f882717ab..54507194a 100644
+--- a/website/lang/pt/use-pictures.json
++++ b/website/lang/pt/use-pictures.json
+@@ -2,7 +2,7 @@
+  "A drawing: a screen with a gallery of photos.": "Um desenho: um ecrã com uma galeria de fotografias.",
+  "A drawing: many photos, one over the other.": "Um desenho: muitas fotografias, umas por cima das outras.",
+  "A drawing: photos, encrypted.": "Um desenho: fotografias, encriptadas.",
+- "Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.": "Escolhe muitas fotografias ou uma pasta. O teu navegador encripta-as todas juntas, e a outra pessoa vê-as numa galeria na nossa página. Até 20 MB numa imagem, ou 100 MB no teu próprio Google Drive. Grátis.",
++ "Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.": "Escolhe muitas fotografias ou uma pasta. O teu navegador encripta-as todas juntas, e a outra pessoa vê-as numa galeria na nossa página. Até 20 MB numa imagem, ou 100 MB no teu próprio Google Drive. Grátis*.",
+  "Choose many photos, or a folder. The other person opens them on our page, as a gallery.": "Escolhe muitas fotografias, ou uma pasta. A outra pessoa abre-as na nossa página, numa galeria.",
+  "Choose the photos": "Escolhe as fotografias",
+  "Do the photos keep their quality?": "As fotografias ficam com a mesma qualidade?",
+diff --git a/website/lang/pt/use-pricing.json b/website/lang/pt/use-pricing.json
+index b1d3f14ed..01045145d 100644
+--- a/website/lang/pt/use-pricing.json
++++ b/website/lang/pt/use-pricing.json
+@@ -4,6 +4,7 @@
+  ". You need no access key.": ". Não precisas de chave de acesso.",
+  "/ Prices": "/ Preços",
+  ": that is free* in the same way.": ": é grátis* da mesma maneira.",
++ "A page takes 1p off the number at the top, and nobody has to pay it.": "Uma página tira 1p ao número no topo, e ninguém tem de o pagar.",
+  "A reading meter for shared content": "Um contador de leitura para conteúdo partilhado",
+  "An access key has a use limit and can be revoked. It belongs to one server. Your browser keeps it, and sends it only to that server, in a request header.": "Uma chave de acesso tem um limite de uso e pode ser anulada. Pertence a um só servidor. O teu navegador guarda-a, e só a envia a esse servidor, num cabeçalho do pedido.",
+  "Buy the Starter Pack, £5": "Compra o Starter Pack, £5",
+@@ -11,7 +12,7 @@
+  "How to get an access key": "Como arranjar uma chave de acesso",
+  "Idea": "Ideia",
+  "Ideas for later": "Ideias para mais tarde",
+- "Opening a link, ever. The recipient did not choose this site.": "Abrir um link, seja quando for. Quem o recebe não escolheu este site.",
++ "Opening a link. The recipient did not choose this site.": "Abrir um link. Quem o recebe não escolheu este site.",
+  "Opening is": "Abrir é",
+  "Opening is free, and so is a secret as a picture. A file goes inside a picture or through your own Google Drive for free, or through our server with an access key. This page says how to get one. What we plan is further down.": "Abrir é grátis, e um segredo numa imagem também. Um ficheiro vai grátis dentro de uma imagem ou pelo teu próprio Google Drive, ou pelo nosso servidor com uma chave de acesso. Esta página diz como arranjar uma. O que estamos a pensar fazer está mais abaixo.",
+  "Opening is free.": "Abrir é grátis.",
+@@ -27,7 +28,7 @@
+  "Sending a file under 4 MB through our server needs an access key.": "Enviar um ficheiro com menos de 4 MB pelo nosso servidor precisa de uma chave de acesso.",
+  "Sending a secret is": "Enviar um segredo é",
+  "The code in your own site:": "O código no teu próprio site:",
+- "The code: api.send.sgit.ai is open source and stays so.": "O código: api.send.sgit.ai é de código aberto, e continua a ser.",
++ "The code: api.send.sgit.ai is open source.": "O código: api.send.sgit.ai é de código aberto.",
+  "These are ideas from": "Estas são ideias do",
+  "Usage meter on the page": "Contador de uso na página",
+  "Use it for free. If it is worth something to you, pay for it. The number at the top starts at five pounds, and each thing that you do here takes a little off: a page, a press, and more for something that you send. It is kept in your browser, and nothing stops below zero:": "Usa de graça. Se valer alguma coisa para ti, paga. O número no topo começa em cinco libras, e cada coisa que fazes aqui tira um pouco: uma página, um toque, e mais por algo que envias. Fica guardado no teu navegador, e nada para abaixo de zero:",
+@@ -35,7 +36,7 @@
+  "Vault hosting": "Alojar cofres",
+  "We make each access key by hand, so it does not come at once. Do not tell us what is in your file. When you have your access key, put it in": "Fazemos cada chave de acesso à mão, por isso não chega logo. Não nos digas o que está no teu ficheiro. Quando tiveres a chave de acesso, põe-na em",
+  "What it would be": "O que seria",
+- "What nobody ever has to pay for": "O que ninguém tem de pagar, nunca",
++ "What nobody has to pay for": "O que ninguém tem de pagar",
+  "What you do here takes a little off the number at the top, and nobody has to pay. A file goes inside a picture or through your own Google Drive, or through our server with an access key. This page says how to get one. What we plan is further down.": "O que fazes aqui tira um pouco ao número no topo, e ninguém tem de pagar. Um ficheiro vai dentro de uma imagem ou pelo teu próprio Google Drive, ou pelo nosso servidor com uma chave de acesso. Esta página diz como arranjar uma. O que estamos a pensar fazer está mais abaixo.",
+  "Whatever the number at the top says, also below zero:": "Diga o que disser o número no topo, também abaixo de zero:",
+  "Without us": "Sem nós",
+diff --git a/website/lang/pt/use-quote.json b/website/lang/pt/use-quote.json
+index 33386bf99..fa8beb000 100644
+--- a/website/lang/pt/use-quote.json
++++ b/website/lang/pt/use-quote.json
+@@ -8,7 +8,7 @@
+  "As always. Send has no button for a yes, and this is not a signature.": "Como sempre. O Send não tem um botão para dizer que sim, e isto não é uma assinatura.",
+  "Can I put the price first?": "Posso pôr o preço em primeiro lugar?",
+  "Can the price be a PDF or a Word file?": "O preço pode ser um PDF ou um ficheiro Word?",
+- "Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free.": "Escolhe o preço e as fotografias em conjunto. O teu cliente abre uma só imagem e vê-os lado a lado, sem conta. Até 20 MB, grátis.",
++ "Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free*.": "Escolhe o preço e as fotografias em conjunto. O teu cliente abre uma só imagem e vê-os lado a lado, sem conta. Até 20 MB, grátis*.",
+  "Choose the price and the photos, all at once": "Escolhe o preço e as fotografias, tudo de uma vez",
+  "Does a photo say where I took it?": "Uma fotografia diz onde a tirei?",
+  "Four small pictures side by side: a list of prices with 7,200 at the end, and a drawing of the same kitchen in green, in blue and in orange.": "Quatro imagens pequenas lado a lado: uma lista de preços com 7200 no fim, e um desenho da mesma cozinha em verde, em azul e em cor de laranja.",
+diff --git a/website/lang/pt/use-read.json b/website/lang/pt/use-read.json
+index 42d31ef9a..a8f4564b4 100644
+--- a/website/lang/pt/use-read.json
++++ b/website/lang/pt/use-read.json
+@@ -13,7 +13,7 @@
+  "Notes, a table and a folder, each inside a picture, as your friend would get them.": "Notas, uma tabela e uma pasta, cada uma dentro de uma imagem, como o teu amigo as receberia.",
+  "Only to save:": "Só para guardar:",
+  "Plain text with a few signs: # before a heading, a hyphen before a line of a list. Many programs for notes can save it, and so can an AI that writes a report for you.": "Texto simples com alguns sinais: # antes de um título, um hífen antes de uma linha de uma lista. Muitos programas de notas conseguem guardá-lo assim, e também uma IA que te escreva um relatório.",
+- "Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.": "Envia um ficheiro Markdown ou de texto, encriptado no teu navegador. A outra pessoa lê-o como uma página em send.sgit.ai, sem conta e sem aplicação. Até 20 MB numa imagem, ou 100 MB no teu próprio Google Drive. Grátis.",
++ "Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.": "Envia um ficheiro Markdown ou de texto, encriptado no teu navegador. A outra pessoa lê-o como uma página em send.sgit.ai, sem conta e sem aplicação. Até 20 MB numa imagem, ou 100 MB no teu próprio Google Drive. Grátis*.",
+  "Send notes or a report in an encrypted file, send.sgit.ai": "Enviar notas ou um relatório num ficheiro encriptado, send.sgit.ai",
+  "The text stays in their browser. When they close the page, it is gone from there.": "O texto fica no navegador dela. Quando fechar a página, já lá não está.",
+  "They can preview text and Markdown. For a PDF or Word document, they choose “Save the file”.": "Pode pré-visualizar texto e Markdown. Para um PDF ou documento Word, escolhe «Guardar o ficheiro».",
+diff --git a/website/lang/pt/use-wifi.json b/website/lang/pt/use-wifi.json
+index acc227131..3c0bd20be 100644
+--- a/website/lang/pt/use-wifi.json
++++ b/website/lang/pt/use-wifi.json
+@@ -15,7 +15,7 @@
+  "Put it in a picture, and send it in any chat. Tell your guest the words that open it, on a call or at the door.": "Põe-na numa imagem, e envia-a em qualquer chat. Diz à tua visita as palavras que a abrem, numa chamada ou à porta.",
+  "Put it in a picture, and send it to your guest in any chat. Whoever has the picture can read the password.": "Põe-na dentro de uma imagem, e envia-a ao teu convidado em qualquer chat. Quem tiver a imagem consegue ler a palavra-passe.",
+  "Send a guest your Wi-Fi password as a picture. They open it on their phone with words that you tell them, and copy the password. It is encrypted in your browser. Free, no account.": "Envia a uma visita a palavra-passe do teu Wi-Fi numa imagem. A visita abre-a no telemóvel com as palavras que lhe dizes, e copia a palavra-passe. É encriptada no teu navegador. Grátis, sem conta.",
+- "Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free, no account.": "Envia a um convidado a tua palavra-passe do Wi-Fi numa imagem. Ele abre-a no telemóvel, e copia a palavra-passe. É encriptada no teu navegador. Grátis, sem conta.",
++ "Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free*, no account.": "Envia a um convidado a tua palavra-passe do Wi-Fi numa imagem. Ele abre-a no telemóvel, e copia a palavra-passe. É encriptada no teu navegador. Grátis*, sem conta.",
+  "The Wi-Fi password": "A palavra-passe do Wi-Fi",
+  "The password is there, with a button to copy it. They paste it where the phone asks for the Wi-Fi password.": "A palavra-passe está lá, com um botão para a copiar. A visita cola-a onde o telemóvel pede a palavra-passe do Wi-Fi.",
+  "The picture goes in the chat that you already use. The words go another way: on a call, or when they arrive.": "A imagem vai no chat que já usas. As palavras vão por outro caminho: numa chamada, ou quando a visita chegar.",
+diff --git a/website/pages/answers/photo-location/index.md b/website/pages/answers/photo-location/index.md
+index 74b47d76c..2f31bd3df 100644
+--- a/website/pages/answers/photo-location/index.md
++++ b/website/pages/answers/photo-location/index.md
+@@ -1,6 +1,6 @@
+ ---
+ title: How to take the location out of a photo before you send it
+-description: On an iPhone, press Options while you share, and switch Location off. On any phone or computer, a free page takes it off in your browser. The steps for both.
++description: On an iPhone, press Options while you share, and switch Location off. On any phone or computer, a free* page takes it off in your browser. The steps for both.
+ ---
+ 
+ # How do I take the location out of a photo?
+diff --git a/website/pages/briefing/index.html b/website/pages/briefing/index.html
+index 312ea0386..d92c1af1e 100644
+--- a/website/pages/briefing/index.html
++++ b/website/pages/briefing/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: A picture with a briefing inside
+-description: Somebody sent you a picture with several files in it: slides, text and pictures, signed. Look at them here, in your browser. Free, with no account.
++description: Somebody sent you a picture with several files in it: slides, text and pictures, signed. Look at them here, in your browser. Free*, with no account.
+ look: product
+ strict: yes
+ pictures: own
+diff --git a/website/pages/open/index.html b/website/pages/open/index.html
+index 5385de010..a7e5ebfb3 100644
+--- a/website/pages/open/index.html
++++ b/website/pages/open/index.html
+@@ -1,7 +1,7 @@
+ ---
+ boot: yes
+ title: Open what you got
+-description: Somebody sent you a file or a message inside a picture, or a link. Open it here, in your browser. Free, with no account.
++description: Somebody sent you a file or a message inside a picture, or a link. Open it here, in your browser. Free*, with no account.
+ policy: [server, vault-files, drive]
+ frames: secret
+ pictures: blob
+diff --git a/website/pages/secret/index.html b/website/pages/secret/index.html
+index 518b681b6..84dda4026 100644
+--- a/website/pages/secret/index.html
++++ b/website/pages/secret/index.html
+@@ -1,7 +1,7 @@
+ ---
+ boot: yes
+ title: Open the picture you got
+-description: Somebody sent you a message inside a picture. Save the picture, choose it here, and read it. Free, with no account.
++description: Somebody sent you a message inside a picture. Save the picture, choose it here, and read it. Free*, with no account.
+ look: product
+ strict: yes
+ pictures: own
+diff --git a/website/pages/tools/cards/index.html b/website/pages/tools/cards/index.html
+index 4d2d238df..1216580f3 100644
+--- a/website/pages/tools/cards/index.html
++++ b/website/pages/tools/cards/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Card creator: a card with your message inside
+-description: Make a card for a birthday, the new year, a thank-you or any other occasion. The drawing on it is your message, encrypted. Your friend drops the picture on send.sgit.ai and reads it. Free, no account.
++description: Make a card for a birthday, the new year, a thank-you or any other occasion. The drawing on it is your message, encrypted. Your friend drops the picture on send.sgit.ai and reads it. Free*, no account.
+ look: product
+ strict: yes
+ pictures: own
+diff --git a/website/pages/tools/cover-part-of-a-picture/index.html b/website/pages/tools/cover-part-of-a-picture/index.html
+index 2c67d8190..d9da3f2b0 100644
+--- a/website/pages/tools/cover-part-of-a-picture/index.html
++++ b/website/pages/tools/cover-part-of-a-picture/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Black out part of a picture, for good
+-description: Cover a name, a number or a face in a photo or a screenshot. The dots under the cover are gone in the new file, not only hidden. Free, in your browser. Nothing is uploaded, no ads.
++description: Cover a name, a number or a face in a photo or a screenshot. The dots under the cover are gone in the new file, not only hidden. Free*, in your browser. Nothing is uploaded, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/crop-a-photo/index.html b/website/pages/tools/crop-a-photo/index.html
+index f921f651b..3e6539a8b 100644
+--- a/website/pages/tools/crop-a-photo/index.html
++++ b/website/pages/tools/crop-a-photo/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Crop and turn a photo
+-description: Cut out a part of a photo, turn it left or right, or make it square. What you cut away is gone in the new file. Free, in your browser. Nothing is uploaded, no ads.
++description: Cut out a part of a photo, turn it left or right, or make it square. What you cut away is gone in the new file. Free*, in your browser. Nothing is uploaded, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/index.html b/website/pages/tools/index.html
+index 0e35924f2..7f7b2e013 100644
+--- a/website/pages/tools/index.html
++++ b/website/pages/tools/index.html
+@@ -1,6 +1,6 @@
+ ---
+-title: Free tools for photos, passwords and keys
+-description: Remove location data from photos, generate a password or passphrase, make a key pair or check a key. Free in your browser, with no account.
++title: Free* tools for photos, passwords and keys
++description: Remove location data from photos, generate a password or passphrase, make a key pair or check a key. Free* in your browser, with no account.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/key-pair/index.html b/website/pages/tools/key-pair/index.html
+index 217f6b22d..e718f57f2 100644
+--- a/website/pages/tools/key-pair/index.html
++++ b/website/pages/tools/key-pair/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Make a key pair: a public key and a private key
+-description: Create a public key and a private key in your browser, RSA with 4096 bits or ECDSA P-256, as PEM files with their fingerprint. Free. Nothing that you type or make is sent or kept, no ads, no account.
++description: Create a public key and a private key in your browser, RSA with 4096 bits or ECDSA P-256, as PEM files with their fingerprint. Free*. Nothing that you type or make is sent or kept, no ads, no account.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/passphrase/index.html b/website/pages/tools/passphrase/index.html
+index 7e4404a38..d7e48405d 100644
+--- a/website/pages/tools/passphrase/index.html
++++ b/website/pages/tools/passphrase/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Make a passphrase: random words that you can remember
+-description: A free passphrase generator that runs in your browser. Six random words, or as many as you like, that are easy to say, type and remember, and how strong they are. Nothing that you type or make is sent or kept, no ads.
++description: A free* passphrase generator that runs in your browser. Six random words, or as many as you like, that are easy to say, type and remember, and how strong they are. Nothing that you type or make is sent or kept, no ads.
+ look: product
+ strict: yes
+ pictures: own
+diff --git a/website/pages/tools/password/index.html b/website/pages/tools/password/index.html
+index 007fa0e38..e3e8a6a31 100644
+--- a/website/pages/tools/password/index.html
++++ b/website/pages/tools/password/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Make a password: a strong, random password generator
+-description: A free password generator that runs in your browser. Choose the length and the characters, and see how strong the password is, as a number. Nothing that you type or make is sent or kept, no ads, no account.
++description: A free* password generator that runs in your browser. Choose the length and the characters, and see how strong the password is, as a number. Nothing that you type or make is sent or kept, no ads, no account.
+ look: product
+ strict: yes
+ pictures: own
+diff --git a/website/pages/tools/photo-data/index.html b/website/pages/tools/photo-data/index.html
+index 7f2ad92a4..801ec4cf9 100644
+--- a/website/pages/tools/photo-data/index.html
++++ b/website/pages/tools/photo-data/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: See and remove what a photo says: an EXIF viewer and remover
+-description: A free tool that shows the hidden data of a photo, the place where it was taken, the time and the phone, and removes it, in your browser. JPEG, PNG and WebP, one photo or several. Nothing is uploaded, no map is loaded, no ads.
++description: A free* tool that shows the hidden data of a photo, the place where it was taken, the time and the phone, and removes it, in your browser. JPEG, PNG and WebP, one photo or several. Nothing is uploaded, no map is loaded, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/read-a-key/index.html b/website/pages/tools/read-a-key/index.html
+index 01ec723d4..909369214 100644
+--- a/website/pages/tools/read-a-key/index.html
++++ b/website/pages/tools/read-a-key/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Read a key: its kind, its size and its fingerprint
+-description: Paste a public key, PEM, OpenSSH or JWK, and see what kind it is, how large, and its fingerprint. Check whether two keys are the same. Free, in your browser. Nothing that you type or make is sent or kept, no ads.
++description: Paste a public key, PEM, OpenSSH or JWK, and see what kind it is, how large, and its fingerprint. Check whether two keys are the same. Free*, in your browser. Nothing that you type or make is sent or kept, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/see-inside/index.html b/website/pages/tools/see-inside/index.html
+index 51f9ebe99..a7dd0effc 100644
+--- a/website/pages/tools/see-inside/index.html
++++ b/website/pages/tools/see-inside/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: See what is inside a picture: files, notes and hidden data
+-description: A free tool that shows what a picture carries besides the drawing: files packed behind it, the notes of a camera or a program, and bytes after its end. Read in your browser, sent nowhere, no ads.
++description: A free* tool that shows what a picture carries besides the drawing: files packed behind it, the notes of a camera or a program, and bytes after its end. Read in your browser, sent nowhere, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/smaller-photo/index.html b/website/pages/tools/smaller-photo/index.html
+index 5f61cbee3..0a56f37c8 100644
+--- a/website/pages/tools/smaller-photo/index.html
++++ b/website/pages/tools/smaller-photo/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Make a photo smaller, in KB or MB
+-description: Make a photo or a picture smaller than 500 KB, 1 MB, 2 MB or a size of your own. JPEG, PNG and WebP, one or several at once. Free, in your browser. Nothing is uploaded, no ads.
++description: Make a photo or a picture smaller than 500 KB, 1 MB, 2 MB or a size of your own. JPEG, PNG and WebP, one or several at once. Free*, in your browser. Nothing is uploaded, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/tools/uuid/index.html b/website/pages/tools/uuid/index.html
+index 552146b4d..9a9b7c8c7 100644
+--- a/website/pages/tools/uuid/index.html
++++ b/website/pages/tools/uuid/index.html
+@@ -1,6 +1,6 @@
+ ---
+-title: Make a UUID: a free UUID and GUID generator
+-description: A free UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.
++title: Make a UUID: a free* UUID and GUID generator
++description: A free* UUID generator that runs in your browser. One or up to 1,000 at once, version 4 (random) or version 7 (sorted by time), with or without dashes, in capitals or in braces as Windows writes a GUID. Nothing is sent or kept, no ads.
+ look: product
+ strict: yes
+ api: yes
+diff --git a/website/pages/use-cases/ask-for-a-secret/index.html b/website/pages/use-cases/ask-for-a-secret/index.html
+index 1fc90b9a8..db081b8a9 100644
+--- a/website/pages/use-cases/ask-for-a-secret/index.html
++++ b/website/pages/use-cases/ask-for-a-secret/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Ask a client for a password or an API key, securely
+-description: You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free, no account.
++description: You need a password from a client, or your AI agent needs an API key? They type it on our page, it is encrypted in their browser, and only the one who asked can open it. Free*, no account.
+ look: product
+ policy: []
+ api: yes
+diff --git a/website/pages/use-cases/between-agents/index.html b/website/pages/use-cases/between-agents/index.html
+index 8004caa4b..e31803f75 100644
+--- a/website/pages/use-cases/between-agents/index.html
++++ b/website/pages/use-cases/between-agents/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Let two AI agents share a secret
+-description: How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free.
++description: How one AI agent passes a password or an API key to another, encrypted with the other agent's public key, and without leaving it in a log. Try it with a test agent. Free*.
+ look: product
+ policy: []
+ api: yes
+diff --git a/website/pages/use-cases/brief-a-board/index.html b/website/pages/use-cases/brief-a-board/index.html
+index 9eb1fa50f..856183066 100644
+--- a/website/pages/use-cases/brief-a-board/index.html
++++ b/website/pages/use-cases/brief-a-board/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Brief a board on security, as a game with real encryption
+-description: You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free, no account.
++description: You are the new head of security. Swap keys with four people on a board, give each one the briefing that fits, and let somebody carry it who cannot read it. Free*, no account.
+ look: product
+ policy: []
+ api: yes
+diff --git a/website/pages/use-cases/for-one-person/index.html b/website/pages/use-cases/for-one-person/index.html
+index 5cbb03768..eda635811 100644
+--- a/website/pages/use-cases/for-one-person/index.html
++++ b/website/pages/use-cases/for-one-person/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Encrypt a message with somebody's public key
+-description: Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free, no account.
++description: Encrypt a password or a short text with somebody's public key, in your browser. Only the owner of that key can open it. Free*, no account.
+ look: product
+ policy: []
+ api: yes
+diff --git a/website/pages/use-cases/send-a-film/index.html b/website/pages/use-cases/send-a-film/index.html
+index 26fabed03..0902ef75a 100644
+--- a/website/pages/use-cases/send-a-film/index.html
++++ b/website/pages/use-cases/send-a-film/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Send a film that only they can watch, up to 100 MB
+-description: Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free.
++description: Send a film, encrypted in your browser: in a picture up to 20 MB, or in your own Google Drive up to 100 MB. The other person opens it on our page, and it plays there. Free*.
+ look: product
+ policy: [server, vault-files, drive, drive-sign-out, drive-photo]
+ pictures: blob
+diff --git a/website/pages/use-cases/send-a-password/index.html b/website/pages/use-cases/send-a-password/index.html
+index 801888998..c43dea05b 100644
+--- a/website/pages/use-cases/send-a-password/index.html
++++ b/website/pages/use-cases/send-a-password/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Send a password securely, to a client or anybody else
+-description: Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free, no account.
++description: Send a password or a login to a client without leaving it in the e-mail, the ticket or the chat. It is encrypted in your browser and travels as a picture. Free*, no account.
+ look: product
+ boot: yes
+ strict: yes
+diff --git a/website/pages/use-cases/send-a-quote/index.html b/website/pages/use-cases/send-a-quote/index.html
+index 19d35d56f..a8926f4e9 100644
+--- a/website/pages/use-cases/send-a-quote/index.html
++++ b/website/pages/use-cases/send-a-quote/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Send a quote with photos in one picture
+-description: Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free.
++description: Choose the price and the photos together. Your customer opens one picture and sees them side by side, with no account. Up to 20 MB, free*.
+ look: product
+ policy: [server, vault-files, drive, drive-sign-out, drive-photo]
+ pictures: blob
+diff --git a/website/pages/use-cases/send-pictures/index.html b/website/pages/use-cases/send-pictures/index.html
+index 5208b0748..e3f73e52b 100644
+--- a/website/pages/use-cases/send-pictures/index.html
++++ b/website/pages/use-cases/send-pictures/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Send many photos as a gallery that only they can open
+-description: Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.
++description: Choose many photos or a folder. Your browser encrypts them together, and the other person sees them as a gallery on our page. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.
+ look: product
+ policy: [server, vault-files, drive, drive-sign-out, drive-photo]
+ pictures: blob
+diff --git a/website/pages/use-cases/send-something-to-read/index.html b/website/pages/use-cases/send-something-to-read/index.html
+index e8c93bf36..a34e0d106 100644
+--- a/website/pages/use-cases/send-something-to-read/index.html
++++ b/website/pages/use-cases/send-something-to-read/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Send notes or a report in an encrypted file
+-description: Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free.
++description: Send a Markdown or text file, encrypted in your browser. The other person reads it as a page on send.sgit.ai, with no account and no app. Up to 20 MB in a picture, or 100 MB in your own Google Drive. Free*.
+ look: product
+ policy: [server, vault-files, drive, drive-sign-out, drive-photo]
+ pictures: blob
+diff --git a/website/pages/use-cases/wifi-for-a-guest/index.html b/website/pages/use-cases/wifi-for-a-guest/index.html
+index c916e689f..e0182f34a 100644
+--- a/website/pages/use-cases/wifi-for-a-guest/index.html
++++ b/website/pages/use-cases/wifi-for-a-guest/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Give a guest the Wi-Fi password, without leaving it in the chat
+-description: Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free, no account.
++description: Send a guest your Wi-Fi password as a picture. They open it on their phone, and copy the password. It is encrypted in your browser. Free*, no account.
+ look: product
+ boot: yes
+ strict: yes
+diff --git a/website/pages/use-cases/write-to-each-other/index.html b/website/pages/use-cases/write-to-each-other/index.html
+index 27c9d288b..57fd81902 100644
+--- a/website/pages/use-cases/write-to-each-other/index.html
++++ b/website/pages/use-cases/write-to-each-other/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: Write a letter as a picture, for whoever has it or for one person only
+-description: Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free, no account.
++description: Write a letter now and send it as a picture in any chat. To seal letters for one person only, swap keys with them once. Free*, no account.
+ look: product
+ policy: []
+ api: yes
+diff --git a/website/pages/use/credit/index.html b/website/pages/use/credit/index.html
+index 4feb4a257..f80fc9893 100644
+--- a/website/pages/use/credit/index.html
++++ b/website/pages/use/credit/index.html
+@@ -1,6 +1,6 @@
+ ---
+ title: The number at the top
+-description: Use Send for free. If it is worth something to you, pay for it. What the number at the top counts, what each page, press and sending costs, and where it is kept: in your browser only.
++description: Use Send for free*. If it is worth something to you, pay for it. What the number at the top counts, what each page, press and sending costs, and where it is kept: in your browser only.
+ look: product
+ head: <link rel="stylesheet" href="/assets/credit.css">
+ ---
+diff --git a/website/pages/use/pricing/index.md b/website/pages/use/pricing/index.md
+index 9b51a312b..c58971f10 100644
+--- a/website/pages/use/pricing/index.md
++++ b/website/pages/use/pricing/index.md
+@@ -6,6 +6,7 @@ description: What you do here takes a little off the number at the top, and nobo
+ # Prices
+ 
+ - **Opening is [free*](/use/credit/).** You need no account and no access key.
++- A page takes 1p off the number at the top, and nobody has to pay it.
+ - **Sending a secret is [free*](/use/credit/),** in [a drawing](/secret/share/), or [for one person](/use-cases/for-one-person/).
+ {{free:- **Sending one small file is free,** under {size} and for {life}, while there are free ones left. You need no access key. [Send a file](/send/).
+ - **For more you need an access key:** a longer life, several files together, and vaults.||- **Sending a file inside a picture is [free*](/use/credit/),** up to 20 MB: no account, no server.
+@@ -33,14 +34,14 @@ Use it for free. If it is worth something to you, pay for it. The number at the
+ - **Your own server:** run the server and these pages yourself, at your own address. No access key from us, no bill from us. [Run your own Send](/use/your-own/).
+ - **The code in your own site:** embedding api.send.sgit.ai is free, under Apache-2.0.
+ 
+-## What nobody ever has to pay for {#never}
++## What nobody has to pay for {#never}
+ 
+ Whatever the number at the top says, also below zero:
+ 
+-- Opening a link, ever. The recipient did not choose this site.
++- Opening a link. The recipient did not choose this site.
+ - Reading a vault with its read key, or cloning it with sgit.
+ - Exporting your keys, or leaving: there is no account to close and nothing of yours on this site.
+-- The code: api.send.sgit.ai is open source and stays so.
++- The code: api.send.sgit.ai is open source.
+ 
+ ## Ideas for later {#proposed}
+ 
