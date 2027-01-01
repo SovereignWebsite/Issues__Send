@@ -50,6 +50,20 @@ export async function walk({ id, title, needs, limits, also = [], google, state 
         })
         const page = await c.newPage(); page.setDefaultTimeout(WAIT); page.on('pageerror', e => faults.push(`${name}: ${e.message}`)); people.push(c); return { name, page }
     }
+    /** A screen. Whoever saves one of our pictures from a screen could open it, on the live site too: so a solid block lies over its code, and the title and the last line stay (cl-2.security). Every canvas and image with the shape of our pictures is covered, read or not. check-screens.mjs looks whether one still opens. */
+    const shoot = async (page, name) => {
+        const covered = await page.evaluate(() => {
+            const bar = document.querySelector('header'), fixed = bar && /sticky|fixed/.test(getComputedStyle(bar).position) ? bar.getBoundingClientRect().bottom : 0, out = []
+            for (const e of document.querySelectorAll('canvas, img')) {
+                const b = e.getBoundingClientRect(), k = (e.naturalWidth ?? e.width) / (e.naturalHeight ?? e.height); if (b.width < 40 || !(k > .7 && k < .92) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
+                const top = Math.max(b.top + b.height * .15, fixed), bottom = Math.min(b.top + b.height * .86, innerHeight); if (bottom <= top) continue
+                const d = document.createElement('div'); d.className = 'walk-cover'; d.style.cssText = `position:fixed;z-index:2147483647;left:${b.left}px;top:${top}px;width:${b.width}px;height:${bottom - top}px;background:#134454;color:#F6F1E8;display:grid;place-items:center;text-align:center;font:600 ${Math.min(14, b.width / 10)}px/1.3 sans-serif;padding:0 6px;box-sizing:border-box;overflow:hidden`
+                d.textContent = bottom - top > 40 ? (document.documentElement.lang.startsWith('pt') ? 'Tapado neste ecrã' : 'Covered on this screen') : ''; document.documentElement.append(d); out.push({ x: Math.round(b.left), y: Math.round(top), width: Math.round(b.width), height: Math.round(bottom - top) })
+            }
+            return out
+        })
+        const shot = await page.screenshot({ path: path.join(SCREENS, name) }); await page.evaluate(() => document.querySelectorAll('.walk-cover').forEach(e => e.remove())); return { shot, covered }
+    }
     const words = page => page.evaluate(() => document.body.innerText).then(flat)
     const visible = (page, t) => page.waitForFunction(t => document.body.innerText.replace(/\s+/g, ' ').includes(t), t).then(() => true, () => false)
     /** One step. see: words that have to be on the page. press: [role, name] of what one presses, as it is read out. before: what one does first, such as typing. then: what the press does, when it is more than a press. */
@@ -66,10 +80,10 @@ export async function walk({ id, title, needs, limits, also = [], google, state 
             const b = await target.boundingBox(); box = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) }
         }
         // show: words that the page has, and that one does not see without going down: a first screen as it is, and one with the words in sight
-        let first = null; if (show && !await inSight(page, show)) { first = `${id}-${String(no).padStart(2, '0')}-${sid}-as-it-is.png`; await page.screenshot({ path: path.join(SCREENS, first) }); const from = await page.evaluate(() => scrollY); await page.getByText(show).locator('visible=true').first().evaluate(e => scrollTo({ top: e.getBoundingClientRect().bottom + scrollY - innerHeight * .9, behavior: 'instant' })); await page.waitForTimeout(500); scrolled = Math.round(await page.evaluate(() => scrollY) - from) }
+        let first = null; if (show && !await inSight(page, show)) { first = `${id}-${String(no).padStart(2, '0')}-${sid}-as-it-is.png`; await shoot(page, first); const from = await page.evaluate(() => scrollY); await page.getByText(show).locator('visible=true').first().evaluate(e => scrollTo({ top: e.getBoundingClientRect().bottom + scrollY - innerHeight * .9, behavior: 'instant' })); await page.waitForTimeout(500); scrolled = Math.round(await page.evaluate(() => scrollY) - from) }
         const corner = await page.evaluate(() => { const bar = document.querySelector('header'); return bar ? bar.innerText.split('\n').map(x => x.trim()).filter(x => x && !/^(Menu|EN|PT|SGit|Send|beta|☰|send\.sgit\.ai|v[\d.]+.*)$/.test(x)).join(' ') : '' })
-        const name = `${id}-${String(no).padStart(2, '0')}-${sid}.png`, shot = await page.screenshot({ path: path.join(SCREENS, name) }); texts[sid] = await words(page)
-        steps.push({ no, id: sid, ...part ? { part } : {}, who: who.name, title, text, page: page.url().replace(BASE, '').split('#')[0], screen: { file: name, width: 390, height: page.viewportSize().height, scale: 3, sha256: createHash('sha256').update(shot).digest('hex'), ...first ? { asItIs: first, scrolled } : {} }, corner, ...press || at ? { press: { words: press?.[1] ?? await target.innerText().then(flat), box, scrolled } } : {}, see })
+        const name = `${id}-${String(no).padStart(2, '0')}-${sid}.png`, { shot, covered } = await shoot(page, name); texts[sid] = await words(page)
+        steps.push({ no, id: sid, ...part ? { part } : {}, who: who.name, title, text, page: page.url().replace(BASE, '').split('#')[0], screen: { file: name, width: 390, height: page.viewportSize().height, scale: 3, sha256: createHash('sha256').update(shot).digest('hex'), ...covered.length ? { covered } : {}, ...first ? { asItIs: first, scrolled } : {} }, corner, ...press || at ? { press: { words: press?.[1] ?? await target.innerText().then(flat), box, scrolled } } : {}, see })
         console.log(`  ${no}. ${who.name}: ${title}${scrolled ? `  (scrolled ${scrolled})` : ''}`)
         if (then) return then(page, target).catch(e => stop(`The press did not do what it should: ${flat(e.message).slice(0, 200)}.`)); if (press) await target.click()
     }
