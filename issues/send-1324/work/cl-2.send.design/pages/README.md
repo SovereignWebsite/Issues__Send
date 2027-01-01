@@ -4,10 +4,12 @@ By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1324](
 
 ## How they look
 - **The first page asks "How do I…?"** On top: "Did somebody send you something?", because that reader knows Send least. Then the other ten, by what one wants to do
-- **Each has a sign:** works, on trial, not yet. A fourth one, "Page to come", is for a workflow that nobody has walked: there we claim nothing. Today three work and eight are to come
+- **Each has a sign:** works, on trial, not yet. A fourth one, "Page to come", is for a workflow that nobody has walked: there we claim nothing. Ten of the eleven are drawn. **The vault has no page yet:** its screens show made-up keys, and security reads them first (`hold` in `workflows.json`)
 - **One step, one screen, one ring** around what one presses. On a phone only that part of the screen shows, so that the words can be read, and "Show the whole screen" gives the rest. On a wide screen it is whole
 - **Two people:** "What you do" and "What your friend does", in two colours, counted through
 - **Several ways** ("Open what you got"): first "What did you get?", and each way counts from 1. What to do when it does not open has no numbers, because nothing is pressed
+- **A step that is not on a page of Send** (the window of Google, the chat with an agent) has no picture, and says so
+- **Google and the agent were pretended in the walk.** Their pages say that at the top, beside "Works"
 - No script on the page, and no request to anybody but for the screens
 
 ## Make them
@@ -16,7 +18,7 @@ python3 make.py <walks/data of 1325> <folder with the screens> <folder outside G
 ```
 First run the walks, as 1325 says. With `SCREENS_AT=<address>` the pages take the screens from there: that is for the vault. The program stops when a screen is missing or is not the one of the data, and when the folder is inside a Git repository. It needs Python 3 and Pillow.
 
-A new walk shows by itself: put its JSON beside the others. Its `id` has to stand in `workflows.json`, which also has the line under each title.
+A new walk shows by itself: put its JSON beside the others. A walk that broke stops the program. Its `id` has to stand in `workflows.json`, which also has the line under each title.
 
 ## Tried
 In Chromium at 390, 320 and 1280 wide: nothing runs over the edge, and what one presses is 44 high or more. **Not tried:** a real phone, Safari, Firefox, a screen reader, a vault. Portuguese waits for the words of the walks.
