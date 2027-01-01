@@ -21,4 +21,5 @@ On a phone, 1305 puts the line after the box on /secret/. "Send a secret" on tha
 - On tree e21bea4a, with `both-lengths.patch` of 1302 and `friend.patch` beneath it. The gate passes
 - One new test in English and Portuguese: red without the patch, good with it
 - The tests of usage were good with the change, before the new test was added; the new one and its neighbours after that
+- The tests of secret: each was good at least once, and not all in one run. In the first run ten failed on a busy machine, and it was stopped at 15 minutes, before its end. Those ten were good when they ran with fewer, and so were the ones that it had not reached. The accessibility check (axe) was not switched on
 - Not tried: `cancel-1284.patch` and `files-line.patch` with it, the whole run, Safari, Firefox, a real phone
