@@ -1,0 +1,359 @@
+diff --git a/tests/test_next.mjs b/tests/test_next.mjs
+index 3dd5195..0a14e4f 100644
+--- a/tests/test_next.mjs
++++ b/tests/test_next.mjs
+@@ -30,12 +30,13 @@ for (const [lang, options] of [['English', {}], ['Portuguese', PT]]) for (const
+     assert.equal(await next.innerText(), lang === 'English' ? WORDS[kind] : pt(WORDS[kind])); assert.equal(await next.getAttribute('href'), kind === 'card' ? (lang === 'English' ? '/tools/cards/' : '/pt/tools/cards/') : '/secret/share/')          // the page in the language of this one (#291)
+     if (kind === 'card') assert.equal((await page.request.get(new URL(await next.getAttribute('href'), page.url()).href)).status(), 200, 'and it is there')
+     // its words stand in the middle of it, and it is no further from the two buttons above than they are high (issue 606)
+-    const at = await page.evaluate(() => { const a = document.querySelector('#read-next-link'), r = document.createRange(); r.selectNodeContents(a); const w = r.getBoundingClientRect(), b = a.getBoundingClientRect(), up = document.querySelector('#copy-secret').getBoundingClientRect(); return { above: w.top - b.top, below: b.bottom - w.bottom, left: w.left - b.left, right: b.right - w.right, gap: b.top - up.bottom } })
++    const at = await page.evaluate(() => { const a = document.querySelector('#read-next-link'), r = document.createRange(); r.selectNodeContents(a); const w = r.getBoundingClientRect(), b = a.getBoundingClientRect(), up = document.querySelector('#copy-secret').getBoundingClientRect(), card = up.top > b.top; return { card, second: a.classList.contains('second'), above: w.top - b.top, below: b.bottom - w.bottom, left: w.left - b.left, right: b.right - w.right, gap: card ? up.top - b.bottom : b.top - up.bottom } })
++    assert.equal(at.card, kind === 'card', 'under a card it comes before Copy (#1103)'); assert.equal(at.second, kind !== 'card', 'and is the one large button')
+     assert.ok(Math.abs(at.above - at.below) <= 2 && Math.abs(at.left - at.right) <= 2, JSON.stringify(at)); assert.ok(at.gap >= 8 && at.gap <= 24, `the gap above it: ${at.gap}`)
+     assert.ok(b.y + b.height <= 844, `in the first screen: ${Math.round(b.y + b.height)}`); assert.ok(b.y >= text.y + text.height, 'under what was opened, not over it')
+     // what Copy says stands right under Copy, and the next step after it
+     await page.evaluate(() => { navigator.clipboard.writeText = navigator.clipboard.write = async () => { throw new Error('no') } }); await page.click('#copy-secret'); await page.waitForFunction(() => document.querySelector('#read-status').textContent)
+-    const [copy, says, then] = await Promise.all(['#copy-secret', '#read-status', '#read-next-link'].map(s => page.locator(s).boundingBox())); assert.ok(says.y - copy.y - copy.height < 20, `beside Copy: ${says.y - copy.y - copy.height}`); assert.ok(then.y - says.y - says.height >= 8, `the next step after it: ${then.y - says.y - says.height}`)
++    const [copy, says, then] = await Promise.all(['#copy-secret', '#read-status', '#read-next-link'].map(s => page.locator(s).boundingBox())); assert.ok(says.y - copy.y - copy.height < 20, `beside Copy: ${says.y - copy.y - copy.height}`); if (kind !== 'card') assert.ok(then.y - says.y - says.height >= 8, `the next step after it: ${then.y - says.y - says.height}`)
+     assert.ok(await page.locator('#read-steps').isHidden(), 'no second next step'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
+ 
+@@ -96,3 +97,29 @@ test('the home page and /skills/: one next step where the reading ends, in both
+         await a.click(); await page.waitForURL(u => new URL(u).pathname === (lang + to), { timeout: WAIT }); assert.deepEqual(v.faults, []); await v.context.close()
+     }
+ })
++
++/** From an opened card to the three finished ones (#1103), with a menu of the phone that answers when the test says so. */
++async function oneBack(options = {}) {
++    const v = await visitor({ viewport: { width: 390, height: 664 }, ...options }), { page } = v
++    await page.addInitScript(() => { navigator.canShare = () => true; window.menus = []; navigator.share = what => new Promise((ok, no) => { window.menus.push({ ok, no, what }) }) })
++    await go(page, await link({ template: 'card', words: false })); await on(page, 'read-next'); await page.click('#read-next-link'); await page.waitForURL(/\/tools\/cards\/$/, { timeout: WAIT }); await ready(page); return v
++}
++const ready = page => page.waitForFunction(() => document.querySelector('#save') && !document.querySelector('#save').disabled, null, { timeout: WAIT })
++const shown = (page, hidden) => page.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, hidden)
++for (const [lang, options] of [['English', {}], ['Portuguese', PT]]) test(`${lang}: "Make one back" begins with three finished cards, each ready to send; nothing of the opened card comes along; it stays so after a reload, and a new visit has every occasion (#1103)`, async () => {
++    const v = await oneBack(options), { page } = v, at = lang === 'English' ? t => t : pt
++    assert.equal(await page.innerText('h1'), at('One back')); assert.equal(await page.locator('#events input').count(), 3); const seen = new Set()
++    for (let i = 0; i < 3; i++) { await page.locator('#events input').nth(i).check(); await ready(page); const t = await page.inputValue('#text'); assert.ok(t.length > 10); assert.doesNotMatch(t, /made-up note/); seen.add(t + await page.inputValue('#title')); if (lang !== 'English') assert.doesNotMatch(t, /\b(you|your|the)\b/i) }
++    assert.equal(seen.size, 3); assert.doesNotMatch(await page.content(), /A made-up note/); assert.deepEqual(await page.evaluate(() => [Object.keys(sessionStorage), location.search + location.hash, document.documentElement.scrollWidth - innerWidth]), [[], '', 0])
++    await page.reload(); await ready(page); assert.equal(await page.locator('#events input').count(), 3, 'after a reload')
++    await page.click('#all-cards'); await page.waitForFunction(() => document.querySelectorAll('#events input').length === 6, null, { timeout: WAIT }); assert.equal(await page.locator('#did-it-go').count(), 0); assert.deepEqual(v.faults, []); await v.context.close()
++})
++test('"Did it go?" comes only when the page was left while the menu was open; the card is still there, and a second menu opens only when asked for (#1103)', async () => {
++    const v = await oneBack(), { page } = v, text = () => page.innerText('#did-it-go'), menus = () => page.evaluate(() => window.menus.length)
++    await page.click('#share'); await page.evaluate(() => window.menus[0].no(new DOMException('closed', 'AbortError'))); await page.waitForTimeout(300); assert.ok(await page.isHidden('#did-it-go'), 'the menu was only closed')
++    await page.click('#share'); await shown(page, true); await shown(page, false); await page.waitForSelector('#it-went', { timeout: WAIT }); assert.match(await text(), /^Did it go\?/); assert.ok(await page.isVisible('#card')); assert.ok(await page.isHidden('#share')); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Did it go?')
++    assert.equal(await menus(), 2); await page.click('#it-did-not'); await page.waitForFunction(() => window.menus.length === 3, null, { timeout: WAIT }); assert.ok(await page.isHidden('#did-it-go')); assert.equal(await page.evaluate(() => window.menus[2].what.files.length), 1)
++    await shown(page, true); await page.evaluate(() => window.menus[2].no(new DOMException('closed', 'AbortError'))); await page.waitForSelector('#it-went', { timeout: WAIT }); await shown(page, false); await page.click('#it-went'); assert.match(await text(), /^It is on its way\n+We do not see it, and we do not know when it is opened\./)
++    await page.click('#go-again'); assert.ok(await page.isVisible('#share')); assert.equal(await menus(), 3, 'no menu by itself')
++    await page.click('#share'); await shown(page, true); await page.evaluate(() => window.menus[3].ok()); await shown(page, false); await page.waitForFunction(() => /^Shared\. We do not see it/.test(document.querySelector('#says').textContent), null, { timeout: WAIT }); await page.waitForTimeout(1200); assert.ok(await page.isHidden('#did-it-go'), 'the menu said that it went'); assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/website/assets/app/kept-names.mjs b/website/assets/app/kept-names.mjs
+index 0cfb2e2..d91109b 100644
+--- a/website/assets/app/kept-names.mjs
++++ b/website/assets/app/kept-names.mjs
+@@ -17,7 +17,7 @@ const L = {
+         'send.sgit.ai.feedback-kept': 'Your messages, encrypted, from an older version', 'send.sgit.ai.feedback-kept.2': 'Your messages, encrypted', 'send.sgit.ai.feedback-kept.2.before': 'Older messages that wait for their key', 'send.sgit.ai.feedback-kept.2.before.2': 'Older messages that wait for their key',
+         'send.sgit.ai.messages-look': 'Messages beside the page: open or closed, and its width', 'send.sgit.ai.answered': 'Questions in Admin that were answered from here' },
+     way: { 'send.sgit.ai.pass-on': 'Note for the next page', 'send.sgit.ai.vault-to-open': 'Vault on its way to the page Vaults', 'send.sgit.ai.contact': 'Contact chosen for the next send', 'send.sgit.ai.for': 'Public key chosen for the next send', 'send.sgit.ai.letter-draft': 'A letter that you are writing',
+-        'send.sgit.ai.letter-back': 'The way back to your letter', 'send.sgit.ai.ask-last': 'Your last question to Ask Send', 'send.secret.done': 'Step to count after making or opening a secret', 'send.sgit.ai.check.again': 'Check this site again after the repair', 'send.sgit.ai.lang-pressed': 'Language that you just pressed, for the next page' },
++        'send.sgit.ai.letter-back': 'The way back to your letter', 'send.sgit.ai.card-back': 'You pressed Make one back, for the next page', 'send.sgit.ai.ask-last': 'Your last question to Ask Send', 'send.secret.done': 'Step to count after making or opening a secret', 'send.sgit.ai.check.again': 'Check this site again after the repair', 'send.sgit.ai.lang-pressed': 'Language that you just pressed, for the next page' },
+     did: { 'send.sgit.ai.badges': 'Progress towards badges', 'send.sgit.ai.credit': 'Number at the top, and what was used', 'send.sgit.ai.used-on': 'Whether what you do here is written down', 'send.sgit.ai.used.days': 'What you did here, older days as totals', 'send.sgit.ai.used.worth': 'What you changed on the bill',
+         'send.sgit.ai.recorder': 'The timeline in Admin records', 'send.sgit.ai.issues-looked': 'Which issues you saw last in Admin', 'send.sgit.ai.review': 'Where you are in a review', 'send.sgit.ai.review-tab': 'This tab is the one of the review' },
+     count: { 'sg.obs.off': 'Pause for counting visits', 'sg.obs.vid': 'Browser number for counting visits', 'sg.obs.who': 'Choice about counting signed-in visits' },
+diff --git a/website/assets/secret/secret.css b/website/assets/secret/secret.css
+index 09f0965..6b7f271 100644
+--- a/website/assets/secret/secret.css
++++ b/website/assets/secret/secret.css
+@@ -32,6 +32,7 @@
+ .sealed .panel:has(> #read-next) > #read-status { margin: 0 0 12px; min-height: 0; }          /* what Copy says stands beside Copy, before the next step, and takes no room until it speaks */
+ .sealed .panel:has(> #read-next) > #read-status:empty { margin: 0; }
+ .sealed .panel > #read-next { margin: 0; }
++.sealed .panel > #read-next:first-child { margin: 0 0 12px; }          /* under an opened card it comes first (#1103) */
+ .sealed .btn:hover { background: var(--sg-accent-hover); }
+ .sealed .btn:disabled { cursor: progress; }
+ .sealed .btn.second { background: none; color: var(--sg-accent); }
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 48088af..e6517e7 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -523,8 +523,10 @@ function drawSecret({ template: id, endsAt }, locked, noun) {
+         return li
+     }))
+     show($('read-steps'), t.steps.length > 0); const pair = noun === 'pair'
+-    const back = $('read-next-link'), letter = t === OPEN_LETTER; back.href = t === CARD ? '/tools/cards/' : letter ? '/use-cases/write-to-each-other/' : '/secret/share/'; back.textContent = t === CARD ? 'Make one back' : letter ? 'Write one back' : 'Send them something back'; show($('read-next'), true)          // one next step, only once it is open (#606); a letter is answered with a letter (#1127)
+-    back.onclick = () => { if (letter) try { sessionStorage.setItem('send.sgit.ai.letter-back', '1') } catch { /* the page opens on its button */ } if ((t === CARD || letter) && /^pt/.test(document.documentElement.lang) && !back.getAttribute('href').startsWith('/pt/')) back.href = `/pt${back.getAttribute('href')}` }          // read in Portuguese: the card maker has a page of its own in it; /secret/share/ has none yet
++    const back = $('read-next-link'), letter = t === OPEN_LETTER; back.href = t === CARD ? '/tools/cards/' : letter ? '/use-cases/write-to-each-other/' : '/secret/share/'; back.textContent = t === CARD ? 'Make one back' : letter ? 'Write one back' : 'Send them something back'; show($('read-next'), true)
++    { const pair = $('copy-secret').parentElement; back.classList.toggle('second', t !== CARD); $('copy-secret').classList.toggle('second', t === CARD); t === CARD ? pair.before($('read-next')) : $('read-status').after($('read-next')) }          // under a card it is the one large button (#1103)
++    // one next step, only once it is open (#606); a letter is answered with a letter (#1127)
++    back.onclick = () => { if (letter || t === CARD) try { sessionStorage.setItem(`send.sgit.ai.${letter ? 'letter' : 'card'}-back`, letter ? '1' : Date.now()) } catch { /* the page opens on its button */ } if ((t === CARD || letter) && /^pt/.test(document.documentElement.lang) && !back.getAttribute('href').startsWith('/pt/')) back.href = `/pt${back.getAttribute('href')}` }          // read in Portuguese: the card maker has a page of its own in it; /secret/share/ has none yet
+     say('read-open', locked ? '' : pair ? 'Anyone else who has both pictures can read it too.' : `Anyone else who has this ${noun} can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.`)
+     say('read-until', `${t.keep ?? 'Save it where you keep passwords. '}Our page opens ${pair ? 'these two pictures' : `this ${noun}`}${endsAt ? ` until ${untilWords(endsAt, when)},` : ''} for anyone who ${locked ? 'also has the passphrase' : pair ? 'has both' : 'has it'}.`)
+ }
+diff --git a/website/assets/tools/card-back.mjs b/website/assets/tools/card-back.mjs
+new file mode 100644
+index 0000000..06a6731
+--- /dev/null
++++ b/website/assets/tools/card-back.mjs
+@@ -0,0 +1,59 @@
++/* card-back.mjs: "One back" (Issues__Send #1103). After "Make one back" under an opened card, the card creator begins with three finished cards, each ready to send as it is.
++ * Nothing of the card that was opened comes along: the page that opened it leaves only the time of the press, in the storage of the tab. It loads only then. */
++import { $, h, say } from './common.mjs'
++
++const NOTE = 'send.sgit.ai.card-back', HERE = /^(\/\w\w)?\/tools\/cards\/$/
++/** Was "Make one back" pressed just now? Then this page stays so when it is loaded again, and a new visit to it does not. */
++export function asked() {
++    if (!HERE.test(location.pathname)) return false
++    let at = null; try { at = sessionStorage.getItem(NOTE); sessionStorage.removeItem(NOTE) } catch { /* no storage: the usual page */ }
++    const age = Date.now() - Number(at); if (at && age >= 0 && age <= 60000) history.replaceState({ ...history.state, cardBack: true }, '')
++    return !!history.state?.cardBack
++}
++/** The three, as EVENTS in cards.mjs. In another language: "back" in website/lang/<language>/card.json, in the same order. */
++export const BACK = [
++    ['Thank you', 'Thank you!', 'blossom', 0, 'Thank you for your card. It made my day.', 'THANKS'],
++    ['The same to you', 'The same to you!', 'liftoff', 0, 'Thank you, and the same to you!', 'YOU TOO'],
++    ['Thinking of you', 'Thinking of you', 'alpine', 0, 'I got your card. I am thinking of you, and we talk soon.', 'FOR YOU'],
++]
++
++const press = (id, text, second) => h('button', { type: 'button', id, class: `btn${second ? ' secondary' : ''}` }, text)
++/** Sets the page up, and gives what cards.mjs calls around the menu of the phone. */
++export function around(share) {
++    const make = document.querySelector('.c-make'), title = document.querySelector('.t-top h1'), lead = document.querySelector('.t-top .h-lead')
++    title.textContent = 'One back'; lead.textContent = 'Pick one. It is ready to send as it is.'
++    make.classList.add('c-back'); $('events').querySelector('legend').textContent = 'Three cards to choose from'
++    const all = h('a', { href: location.pathname, id: 'all-cards' }, 'See all the kinds of card')          // the same page, with all of it
++    all.addEventListener('click', () => history.replaceState({ ...history.state, cardBack: false }, ''))          // a browser takes a link to the same address as loading it again, and would keep this
++    $('card-options').after(h('p', { class: 't-note' }, all))
++    const box = h('section', { id: 'did-it-go', class: 't-card', hidden: '' }), head = text => h('h2', { tabindex: '-1' }, text)
++    $('card').closest('.c-card').before(box)
++    const close = () => { box.hidden = true; delete make.dataset.asks }
++    const show = (...parts) => { box.replaceChildren(...parts); box.hidden = false; make.dataset.asks = 'true'; box.querySelector('h2').focus({ preventScroll: true }); box.scrollIntoView({ block: 'center' }) }
++    function sent() {
++        const again = press('go-again', 'Back to the card', true); again.addEventListener('click', () => { close(); $('share').focus() })
++        show(head('It is on its way'), h('p', {}, 'We do not see it, and we do not know when it is opened.'), h('div', { class: 'h-btns' }, again))
++    }
++    function ask() {
++        const yes = press('it-went', 'It is in the chat'), no = press('it-did-not', 'It is not there. Send it', true)
++        yes.addEventListener('click', sent); no.addEventListener('click', () => { close(); share() })
++        show(head('Did it go?'), h('p', {}, 'This card may already be in the chat. Look there before you send it again. Your card is still here.'), h('div', { class: 'h-btns' }, yes, no))
++    }
++    /** The page went out of sight while the menu was open: a call, or another app. Then nobody here knows if the card went. */
++    let open = false, left = false
++    document.addEventListener('visibilitychange', () => {
++        if (!open) return
++        if (document.hidden) left = true
++        else setTimeout(() => { if (open && left) { open = left = false; ask() } }, 1000)          // some browsers never answer after that
++    })
++    return {
++        going() { open = true; left = false },
++        /** how: true: the menu says that it was handed on. false: it was closed, or it failed. */
++        came(how) {
++            if (!open) return
++            const away = left; open = left = false
++            if (how) say($('says'), 'Shared. We do not see it, and we do not know when it is opened.')
++            else if (away) ask()
++        },
++    }
++}
+diff --git a/website/assets/tools/card-lang.mjs b/website/assets/tools/card-lang.mjs
+index c5693bc..6d12e1b 100644
+--- a/website/assets/tools/card-lang.mjs
++++ b/website/assets/tools/card-lang.mjs
+@@ -3,12 +3,12 @@
+ import { drawing } from '../secret/drawn/engine.mjs'
+ import { DRAWINGS } from '../secret/drawn/index.mjs'
+ 
+-/** english: the occasions of the card creator, for the drawing and the colours of each. */
+-export async function cardsIn(code, english) {
++/** english: the occasions of the card creator, for the drawing and the colours of each. back: the three of "Make one back" (#1103). */
++export async function cardsIn(code, english, back = false) {
+     const { default: card } = await import(`/assets/lang/${code}/card.mjs`), { words, says } = card
+     const art = what => { const at = what.artwork?.drawing ?? 0, d = DRAWINGS[at] ?? at; return { ...d, says: says[d.id] ?? d.says } }          // a drawing that is not there keeps its own words
+     return {
+-        TITLE: card.title, EVENTS: card.occasions.map((o, i) => [o.name, o.title, english[i][2], english[i][3], o.text, o.word]), HOW: [card.under, card.alone], line: title => card.line.replace('{}', () => title),
++        TITLE: card.title, EVENTS: card[back ? 'back' : 'occasions'].map((o, i) => [o.name, o.title, english[i][2], english[i][3], o.text, o.word]), HOW: [card.under, card.alone], line: title => card.line.replace('{}', () => title),
+         /** What live.mjs needs to make this card. took: gets the sealed message, for "Try it". */
+         card: (title, took) => ({
+             id: `${code} ${title}`, name: card.file, until: words.until, mark: sealed => { took(sealed); return sealed },
+diff --git a/website/assets/tools/cards.css b/website/assets/tools/cards.css
+index 47feeba..bf93d14 100644
+--- a/website/assets/tools/cards.css
++++ b/website/assets/tools/cards.css
+@@ -66,3 +66,13 @@
+ #invitation-options summary { color: var(--sg-accent); cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; }
+ #invitation-options summary:focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 2px; }
+ #invitation-options > :is(fieldset, #word-box) { margin-top: 16px; }
++/* "One back" (#1103): three finished cards, side by side, with the picture of their own drawing. */
++.c-make.c-back .c-events .c-chips { display: grid; gap: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
++.c-make.c-back .c-events label { --n: 2; flex-direction: column; padding: 4px 4px 6px; text-align: center; }
++.c-make.c-back .c-events label:nth-child(2) { --n: 0; }
++.c-make.c-back .c-events label:nth-child(3) { --n: 4; }
++.c-make.c-back .c-events label::before { aspect-ratio: 5 / 3; width: 100%; }
++.c-make[data-asks] > :not(#did-it-go, .c-card) { display: none; }
++#did-it-go h2 { margin: 0 0 8px; outline: none; }
++#did-it-go p { margin: 0 0 14px; }
++.t:has([data-asks]) .h-lead { visibility: hidden; }
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index c770d69..972a9df 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -10,6 +10,7 @@ import { messageDrawing, cardAlt } from '../secret/message-card.mjs'
+ import { toText } from '../secret/api.mjs'
+ import { CARDS } from '../lang/cards.mjs'
+ import { leaveNote, dropNote, small } from '../secret/pass-on.mjs'
++import { asked, around, BACK } from './card-back.mjs'
+ 
+ /** To add an occasion, add a line: its name, the large words, the drawing, its colours, a message to begin with, and the word for a card with a word. {year} is the year that comes, or this one until the summer. */
+ export const EVENTS = [
+@@ -21,8 +22,10 @@ export const EVENTS = [
+     ['My own words', CARD.title, 'saturn', 0, '', 'HELLO'],
+ ]
+ const line = title => `${title.replace(/[^.!?]$/, '$&.')} There is a message inside this picture. Save it, and open it here: https://send.sgit.ai/open/`
++/** The occasions of this page: three finished cards after "Make one back" (#1103), or all of them. */
++const back = asked(), HERE = back ? BACK : EVENTS
+ /** The languages that a card can have (#554). Each one but English comes when it is chosen: its occasions, its line, and the words on the picture (website/lang/<language>/card.json). */
+-const LANGUAGES = [['English', async () => ({ EVENTS, TITLE: CARD.title, line })], ...CARDS.map(([code, name]) => [name, async () => (await import('./card-lang.mjs')).cardsIn(code, EVENTS)])]
++const LANGUAGES = [['English', async () => ({ EVENTS: HERE, TITLE: CARD.title, line })], ...CARDS.map(([code, name]) => [name, async () => (await import('./card-lang.mjs')).cardsIn(code, HERE, back)])]
+ const PATIENCE = 4000          // some browsers on a phone never answer when a page asks them to copy a picture
+ const canCopy = !!(window.ClipboardItem && navigator.clipboard?.write)
+ const MOST = 1400, NAME = 'a-card-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
+@@ -48,7 +51,7 @@ async function showSeen(card) {
+         picture.close()
+     } catch { seenCard.hidden = true }          // a browser that cannot do this shows the words alone
+ }
+-let told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS, TITLE: CARD.title, line }, sealed = null
++let told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS: HERE, TITLE: CARD.title, line }, sealed = null
+ 
+ function choices(box, name, rows, on = 0) {
+     $(box).lastElementChild.replaceChildren(...rows.map(([value, text], i) => {
+@@ -145,7 +148,7 @@ async function language(i) {
+ }
+ function begin() {
+     const mine = Math.max(0, 1 + CARDS.findIndex(([code]) => code === (/^(?!en)\w\w/.exec(document.documentElement.lang)?.[0] ?? navigator.language.slice(0, 2))))          // a page in another language makes its cards in that one
+-    given = { title: '', text: '', line: '', word: '' }; words = { EVENTS, TITLE: CARD.title, line }; for (const id of ['title', 'text', 'line', 'word']) $(id).value = ''; choices('modes', 'mode', MODES.map((name, i) => [i, name])); $('word-box').hidden = true; $('drawings').hidden = false; where(0)
++    given = { title: '', text: '', line: '', word: '' }; words = { EVENTS: HERE, TITLE: CARD.title, line }; for (const id of ['title', 'text', 'line', 'word']) $(id).value = ''; choices('modes', 'mode', MODES.map((name, i) => [i, name])); $('word-box').hidden = true; $('drawings').hidden = false; where(0)
+     choices('languages', 'language', LANGUAGES.map(([name], i) => [i, name]), mine)
+     events($('invitation-example') ? EVENTS.findIndex(e => e[0] === 'My own words') : 0)
+     occasion()
+@@ -201,7 +204,8 @@ $('copy').addEventListener('click', async () => {
+         word('Copied', true); step('hand-over'); say($('says'), 'Copied. Paste it in the chat.')
+     } catch { word('Not copied', true); say($('says'), $('share').hidden ? 'Your browser did not copy it. Save it, and send it from there.' : 'Your browser did not copy it. Press "Share the card": you can send or copy it there.') } finally { clearTimeout(timer) }
+ })
+-const share = async () => { try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over') } catch (e) { if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
++const share = async () => { menu?.going(); try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over'); menu?.came(true) } catch (e) { menu?.came(false); if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
++const menu = back ? around(share) : null
+ $('share').addEventListener('click', share)
+ // #1165. Remember only that the drag started on a finished card. Escape and
+ // rejected drops end with "none". The destination and contents are never read.
+diff --git a/website/lang/pt/card.json b/website/lang/pt/card.json
+index 393983a..9b54a7c 100644
+--- a/website/lang/pt/card.json
++++ b/website/lang/pt/card.json
+@@ -46,6 +46,26 @@
+    "word": "OLÁ"
+   }
+  ],
++ "back": [
++  {
++   "name": "Agradecer",
++   "title": "Um grande obrigado!",
++   "text": "Um grande obrigado pelo teu cartão. Alegrou-me o dia.",
++   "word": "OBRIGADO"
++  },
++  {
++   "name": "Igualmente",
++   "title": "Igualmente!",
++   "text": "Um grande obrigado, e igualmente!",
++   "word": "IGUALMENTE"
++  },
++  {
++   "name": "A pensar em ti",
++   "title": "A pensar em ti",
++   "text": "Recebi o teu cartão. Estou a pensar em ti, e falamos em breve.",
++   "word": "PARA TI"
++  }
++ ],
+  "says": {
+   "saturn": [
+    "O anel é a mensagem. Começa atrás do planeta,",
+diff --git a/website/lang/pt/shared.json b/website/lang/pt/shared.json
+index a2c460a..0f4f8e1 100644
+--- a/website/lang/pt/shared.json
++++ b/website/lang/pt/shared.json
+@@ -5,8 +5,9 @@
+  "30 days": "30 dias",
+  "A file with no name": "Um ficheiro sem nome",
+  "Add a QR code with the address where it opens": "Juntar um código QR com o endereço onde abre",
++ "Anyone else who has this link can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha este link também o consegue ler. O serviço de chat ou de e-mail que o levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+  "Anyone else who has this picture can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Quem mais tiver esta imagem também consegue lê-la. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+- "Anyone else who has this text can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha este texto também o consegue ler. O serviço de chat ou de e-mail que a levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
++ "Anyone else who has this text can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.": "Qualquer outra pessoa que tenha este texto também o consegue ler. O serviço de chat ou de e-mail que o levou também, a não ser que o chat seja encriptado de ponta a ponta, e quem tiver as cópias de segurança dele também.",
+  "Anyone who has the picture can read this.": "Quem tiver a imagem consegue ler isto.",
+  "Back to the picture": "Voltar à imagem",
+  "Choose it here": "Escolhe-a aqui",
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index 8d40349..7a9141d 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -4,6 +4,7 @@
+  "At most 12 letters in a line, please.": "No máximo 12 letras por linha, por favor.",
+  "At most 12 letters: a name, a year, a greeting. Everybody who sees the picture can read it.": "No máximo 12 letras: um nome, um ano, uma saudação. Quem vir a imagem consegue lê-la.",
+  "Aurora": "Aurora",
++ "Back to the card": "Voltar ao cartão",
+  "Birthday": "Aniversário",
+  "Card creator: a card with your message inside, send.sgit.ai": "Fazer um cartão com a tua mensagem dentro, send.sgit.ai",
+  "Change how it looks": "Mudar o aspeto",
+@@ -16,6 +17,7 @@
+  "Dawn": "Amanhecer",
+  "Daylight": "Luz do dia",
+  "Deep sea": "Mar fundo",
++ "Did it go?": "Já foi?",
+  "Double helix": "Dupla hélice",
+  "Dusk": "Anoitecer",
+  "Edit words": "Editar palavras",
+@@ -35,6 +37,9 @@
+  "In “The words that carry your message”, use one line of up to 12 letters.": "Em «As palavras que levam a tua mensagem», usa uma linha com até 12 letras.",
+  "In “The words that carry your message”, use up to three lines with at most 12 letters each.": "Em «As palavras que levam a tua mensagem», usa até três linhas com um máximo de 12 letras por linha.",
+  "Ion": "Ião",
++ "It is in the chat": "Está no chat",
++ "It is not there. Send it": "Não está. Enviar",
++ "It is on its way": "Vai a caminho",
+  "It opens in a new tab. Your card stays here.": "Abre num separador novo. O teu cartão fica aqui.",
+  "It was not shared. Save it, and send it from there.": "Não foi partilhado. Guarda-o, e envia-o a partir daí.",
+  "Launch night": "Noite de lançamento",
+@@ -49,9 +54,13 @@
+  "Neon": "Néon",
+  "New Year": "Ano Novo",
+  "Not copied": "Não copiado",
++ "One back": "Um de volta",
+  "Open it as your friend will": "Abri-lo como a outra pessoa o vai abrir",
++ "Pick one. It is ready to send as it is.": "Escolhe um. Pode ir tal como está.",
+  "Portuguese": "português",
+  "Saved. Send it in any chat, with the line below.": "Guardado. Envia-o em qualquer chat, com a linha abaixo.",
++ "See all the kinds of card": "Ver todos os tipos de cartão",
++ "Shared. We do not see it, and we do not know when it is opened.": "Partilhado. Nós não o vemos, e não sabemos quando é aberto.",
+  "Spring": "Primavera",
+  "Thank you": "Agradecer",
+  "That language did not load. Load the page again.": "Essa língua não carregou. Carrega a página de novo.",
+@@ -64,16 +73,21 @@
+  "The line is copied.": "A linha está copiada.",
+  "The part of this page that draws words did not load. Load the page again.": "A parte desta página que desenha palavras não carregou. Carrega a página de novo.",
+  "The picture to send: a card with a drawing, {}. It says, in {}: {}": "A imagem para enviar: um cartão com um desenho, {}. Na imagem está escrito, em {}: {!}",
++ "The same to you": "Igualmente",
+  "The words that carry your message": "As palavras que levam a tua mensagem",
+  "These letters are too small to hold a message. Take fewer of them.": "Estas letras são demasiado pequenas para levar uma mensagem. Usa menos.",
+  "They save the picture from the chat, and drop it on": "Guarda a imagem do chat, e larga-a em",
++ "Thinking of you": "A pensar em ti",
++ "This card may already be in the chat. Look there before you send it again. Your card is still here.": "Este cartão pode já estar no chat. Vê lá antes de o enviares outra vez. O teu cartão continua aqui.",
+  "This message is about {} letters too long for this card. Make it shorter, or take a shorter word.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a, ou usa uma palavra mais curta.",
+  "This message is about {} letters too long for this card. Make it shorter.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a.",
+  "This message is too long for a card. Make it shorter.": "Esta mensagem é demasiado comprida para um cartão. Encurta-a.",
+  "This page needs JavaScript, because it makes the card in your browser. Switch it on and load the page again.": "Esta página precisa de JavaScript, porque faz o cartão no teu navegador. Liga-o e carrega a página de novo.",
+  "This word has too many small details for a card. Take fewer letters, or another drawing.": "Esta palavra tem demasiados pormenores para um cartão. Usa menos letras, ou outro desenho.",
++ "Three cards to choose from": "Três cartões à escolha",
+  "Try it before you send it": "Experimenta antes de enviares",
+  "Up to three short lines, of at most 12 letters each. Everybody who sees the picture can read them.": "Até três linhas curtas, de 12 letras no máximo cada uma. Quem vir a imagem consegue lê-las.",
++ "We do not see it, and we do not know when it is opened.": "Nós não o vemos, e não sabemos quando é aberto.",
+  "Where is the message?": "Onde está a mensagem?",
+  "Whoever has the picture can open it: the key is in it too. So write a greeting, and not a password. For a password,": "Quem tiver a imagem consegue abri-la: a chave também lá está. Por isso escreve uma saudação, e não uma palavra-passe. Para uma palavra-passe,",
+  "Write a message, and the card is made.": "Escreve uma mensagem, e o cartão faz-se.",
