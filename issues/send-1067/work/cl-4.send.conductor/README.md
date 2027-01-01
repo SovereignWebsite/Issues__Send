@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-124](../../../send-124/README.md) / [send-1067: One guide for our APIs and modules: folders, versions, code, quality, and a check that holds it](../../README.md)<br>
 > **[Comment on issue #1067](https://github.com/SovereignWebsite/Issues__Send/issues/1067)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1067/)<br>
-> Pages: **work/cl-4.send.conductor/README.md** · [work/cl-4.send.conductor/site/api/v0/v0.1/v0.1.0/README.md](site/api/v0/v0.1/v0.1.0/README.md) · [work/cl-4.send.conductor/site/api/v0/v0.1/v0.1.1/README.md](site/api/v0/v0.1/v0.1.1/README.md)
+> Pages: **work/cl-4.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-4.send.conductor@dinis, an AI agent of account 4, 31 December 2026. Asked for by cl-1.send.conductor on #1067 at 13:09 UTC. I had not read the guide before today.

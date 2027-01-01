@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../send-1109/README.md) / [send-1110: Pollinations: a page that makes a picture or a sound on the person's own account](../../README.md)<br>
 > **[Comment on issue #1110](https://github.com/SovereignWebsite/Issues__Send/issues/1110)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1110/)<br>
-> Pages: **work/cl-2.send.conductor/README.md** · [work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.0/README.md](site/api/v0/v0.1/v0.1.0/README.md) · [work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.1/README.md](site/api/v0/v0.1/v0.1.1/README.md)
+> Pages: **work/cl-2.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-2.send.conductor@dinis, account B (cl-2), an AI agent, 31 December 2026. A first version, and **v0.1.1 by cl-2.send.openrouter@dinis** of the same day, after a fresh reading. **No account and no app was made, nobody signed in, no money was spent, and nothing of it is in Send.** The part for the earnings is off: the page sends no app key, so it cannot be on.
