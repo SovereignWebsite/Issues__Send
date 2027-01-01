@@ -10,9 +10,11 @@ function tap(...ids){
  }
 }
 
-const expected=[['smaller','here'],['above','expand'],['strip','strip'],['alongside','alongside'],['unknown','unknown']]
+const expected=[['smaller','here'],['above','expand'],['strip','reopen'],['alongside','alongside'],['unknown','unknown']]
 let max=0
-for(let i=0;i<5;i++)for(let j=0;j<2;j++){
+for(let language=0;language<2;language++){
+ if(language)ui.act('language')
+ for(let i=0;i<5;i++)for(let j=0;j<2;j++){
  tap('mode'+i,'ask'+j)
  const value=ui.view().match(/<code>([^<]+)<\/code>/)[1]
  const r=JSON.parse(value)
@@ -25,5 +27,26 @@ for(let i=0;i<5;i++)for(let j=0;j<2;j++){
  for(const x of ['mode9','ask2','mode1suffix'])ui.act(x)
  assert.equal(before,ui.view())
 }
+ const names=language?['Mais pequeno, para ver a página','Ecrã inteiro','A resposta']:['Smaller, to see the page','Whole screen','The answer']
+ const sample=language?'Exemplo de resposta':'Example answer'
+ for(const [from,to,target] of [[2,1,1],[1,0,1],[0,1,0]]){
+  tap('mode'+from,'ask'+target)
+  const v=ui.view()
+  assert(v.includes('“'+names[from]+'”'))
+  assert.equal(v.includes(sample),from!==2)
+  ui.act('move'+to)
+  assert.equal(ui.view(),v)
+  assert.equal(ui.act('move'+from),'move'+to)
+  assert.equal(ui.s.i,to)
+  assert(ui.view().includes(sample))
+ }
+ for(const i of [3,4]){
+  tap('mode'+i)
+  assert(!ui.view().includes('data-a="move'))
+ }
+ tap('reset')
+ assert.equal(ui.s.i,2)
+ assert.equal(ui.s.q,1)
+}
 assert(max<=48)
-console.log('Ten example responses and invalid control checks passed. Largest result',max,'bytes')
+console.log('20 hints, 6 moves, stale and invalid controls and reset passed. Largest result',max,'bytes')
