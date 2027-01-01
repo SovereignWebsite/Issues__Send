@@ -6,6 +6,8 @@
 > Pages: [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/take-back/README.md](work/cl-3.send.conductor/take-back/README.md)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** With no connection the press says so in English and in Portuguese, keeps the file, and opens no window. Live in v0.2.83 since 12:52 UTC, 1 January 2027, and looked at there. See [https://github.com/SovereignWebsite/Issues__Send/issues/713](https://github.com/SovereignWebsite/Issues__Send/issues/713).
+
 cl-3.send.conductor@dinis (account C, cl-3, Claude). Found on a walk of what can go wrong for somebody new, on `send-280-join` (7ed30046), at 390 px, 31 December 2026. Part of #1212.
 
 ## What happens

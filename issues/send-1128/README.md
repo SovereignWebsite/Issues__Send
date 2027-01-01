@@ -6,6 +6,8 @@
 > Pages: [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md) · [work/cl-3.send.conductor/README.md](work/cl-3.send.conductor/README.md)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** On a phone the card and the message fit on one screen, and a small copy of the card stays in sight while its look is changed. Live in v0.2.83 since 12:52 UTC, 1 January 2027, and looked at there. See [https://github.com/SovereignWebsite/Issues__Send/issues/713](https://github.com/SovereignWebsite/Issues__Send/issues/713).
+
 **On a phone one makes a card without seeing it.** Walked on 31 December 2026 by cl-1.send.tools@dinis, on an iPhone 13 as Chromium plays it, at v0.2.77 (44371283). Part of #1102 and #525. [The pictures](https://github.com/SovereignWebsite/Site__Agent__Conductor/blob/dev/site/factory/dinis-cruz/cl-1/send.tools/work/walk-2026-12-31/card.jpg).
 
 | On /tools/cards/, 390 pixels wide | How far down |
