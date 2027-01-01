@@ -1,16 +1,15 @@
 diff --git a/tests/test_briefing_page.mjs b/tests/test_briefing_page.mjs
-index fc0133004f..68fb75ec24 100644
+index fc0133004f..091713d673 100644
 --- a/tests/test_briefing_page.mjs
 +++ b/tests/test_briefing_page.mjs
-@@ -31,6 +31,28 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
+@@ -31,6 +31,27 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
          assert.equal(await f.evaluate(() => globalThis.EVIL), undefined); assert.equal(await f.evaluate(() => fetch('https://example.com/').then(() => 'out', () => 'shut')), 'shut')
          assert.deepEqual(await f.evaluate(() => { const no = g => { try { g(); return 'open' } catch { return 'shut' } }; return [self.origin, no(() => localStorage.length), no(() => indexedDB.open('x')), no(() => parent.document.body), no(() => document.cookie)] }), ['null', 'shut', 'shut', 'shut', 'shut']); await v.context.close()
      })
-+    test('what is left of #857 (#1323): debrief.json stands last and says that it is for programs; a key that we do not know says what to ask; a CSV file is cells of text, never a formula and never HTML, with a word when it is cut', async () => {
++    test('what is left of #857 (#1323): debrief.json stands last and says that it is for programs; a CSV file is cells of text, never a formula and never HTML, with a word when it is cut', async () => {
 +        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await go(page, '/open/'); await page.waitForLoadState('networkidle')
 +        const rows = ['name,sum,note', '"Ana, the first",=1+1,<b>bold</b>', '+2,@SUM(A1),=HYPERLINK("https://example.com/")', ...Array.from({ length: 250 }, (_, i) => `row ${i},${i},x`)].join('\r\n')
 +        await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ ...D, slides: [] }), 'read.md': '# Hello', 'sums.csv': rows })))); const f = await inside(page)
-+        assert.match(await f.innerText('#b-who'), /Ask the person that you think sent it for the number of their key: if it is this one, it is from them\.$/)
 +        await f.evaluate(() => { document.querySelector('#b-files').open = true }); const names = await f.locator('.b-files .b-name').allInnerTexts(); assert.equal(names.at(-1), 'debrief.json', 'what is for a person first'); assert.ok(names.length > 1)
 +        assert.equal(await f.locator('.b-files li', { hasText: 'debrief.json' }).locator('.b-for').innerText(), 'For programs: this briefing, as data')
 +        await f.click('[aria-label="Look at sums.csv"]'); const cells = f.locator('.b-csv')
@@ -46,18 +45,9 @@ index 01898507d6..34167b6497 100644
 +.b-csv th { position: sticky; top: 0; background: var(--sg-panel, #f4f4f6); }
 +.b-for { font-style: italic; }
 diff --git a/website/assets/briefing/view.mjs b/website/assets/briefing/view.mjs
-index 7afdf02674..cb4e7bb687 100644
+index 7afdf02674..fb12264aef 100644
 --- a/website/assets/briefing/view.mjs
 +++ b/website/assets/briefing/view.mjs
-@@ -38,7 +38,7 @@ export async function show(place, { says, cover, files }, { name, number, give =
-         lies && h('p', { class: 'b-false', id: 'b-false' }, lies.maker ? `It says that it is from a name like one of ours (${lies.is}). It is not signed with their key. Do not rely on it.` : 'It uses the name of one of ours, and is not signed with their key.'),
-         h('p', { class: 'b-claims muted' }, !lies?.maker && !(name && from === name) && h('span', {}, `It says that it is from ${from || '?'}.`), ' ', str(D?.number, 6) && h('span', {}, str(D.version, 10) ? `Number ${str(D.number, 6)}, version ${str(D.version, 10)}.` : `Number ${str(D.number, 6)}.`), ' ', !Number.isNaN(+when) && h('span', {}, `Made on ${when.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`)),
-         h('h1', { tabindex: '-1' }, title ? own(title) : 'Files in a picture'),
--        h('p', { class: 'b-check', 'data-s': name ? 'live' : 'waits', id: 'b-who' }, name ? `Signed by ${name}: the key is in our own list. Nothing was changed.` : `Signed with a key that we do not know: ${number}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.`),
-+        h('p', { class: 'b-check', 'data-s': name ? 'live' : 'waits', id: 'b-who' }, name ? `Signed by ${name}: the key is in our own list. Nothing was changed.` : `Signed with a key that we do not know: ${number}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it for the number of their key: if it is this one, it is from them.`),
-         // where the slides stand above it, the question is below the first screen of a phone
-         stage && asks.length > 0 && h('p', { class: 'b-asks-you', 'data-under': asks[0] !== needs ? 'yes' : false }, h('button', { type: 'button', class: 'btn secondary', onclick: toAsk }, count === 1 ? '1 question for you' : `${count} questions for you`)),
-         D && (D.status_says || D.class_says) && h('p', { class: 'muted', translate: 'no' }, [str(D.status_says, 90), str(D.class_says, 90)].filter(Boolean).join(' ')))),
 @@ -101,14 +101,39 @@ function all(files) {
      const here = h('div', {}), TEXT = /\.(txt|md|json|csv)$/i
      const see = (name, bytes) => {
@@ -102,7 +92,7 @@ index 7afdf02674..cb4e7bb687 100644
 +        cut.cell && h('p', { class: 'muted' }, 'Some cells are long: only their first 500 letters are shown, ending in …. Save it to see the rest.'))
 +}
 diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
-index 0328c12afe..26cdb1cf7e 100644
+index 0328c12afe..fa14d73c1c 100644
 --- a/website/lang/pt/briefing.json
 +++ b/website/lang/pt/briefing.json
 @@ -14,8 +14,10 @@
@@ -124,13 +114,7 @@ index 0328c12afe..26cdb1cf7e 100644
   "Paste it where you got the picture.": "Cola-o onde recebeste a imagem.",
   "Put them into Messages": "Pôr nas Mensagens",
   "Save it: {}": "Guardar: {!}",
-@@ -47,11 +50,12 @@
-  "Send my answers": "Enviar as minhas respostas",
-  "Signed by {}: the key is in our own list. Nothing was changed.": "Assinada por {!}: a chave está na nossa própria lista. Nada foi alterado.",
-  "Signed by:": "Assinada por:",
-- "Signed with a key that we do not know: {}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.": "Assinada com uma chave que não conhecemos: {!}. Nada foi alterado desde então, mas não podemos dizer de quem é. Pergunta à pessoa que achas que a enviou.",
-+ "Signed with a key that we do not know: {}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it for the number of their key: if it is this one, it is from them.": "Assinada com uma chave que não conhecemos: {!}. Nada foi alterado desde então, mas não podemos dizer de quem é. Pergunta à pessoa que achas que a enviou qual é o número da chave dela: se for este, é dela.",
-  "Slide before": "Diapositivo anterior",
+@@ -52,6 +55,7 @@
   "Slide {}: {}": "Diapositivo {}: {!}",
   "Slides": "Diapositivos",
   "Slides, text and pictures, in one signed picture. Our page Open shows it here, in a closed frame that can talk to nobody: what you open stays with you.": "Diapositivos, texto e imagens, numa só imagem assinada. A nossa página Abrir mostra-a aqui, numa moldura fechada que não pode falar com ninguém: o que abres fica contigo.",
