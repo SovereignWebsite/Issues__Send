@@ -6,8 +6,8 @@ import sys
 from html.parser import HTMLParser
 
 root = Path(sys.argv[1]) / 'website'
-en = 'Is it in a chat? Save the picture there first, then choose it here.'
-pt = 'Está num chat? Guarda primeiro a imagem e depois escolhe-a aqui.'
+en = 'Save it from the chat first. Then choose it here.'
+pt = 'Guarda-a primeiro a partir do chat. Depois escolhe-a aqui.'
 
 
 class Chooser(HTMLParser):
@@ -42,13 +42,17 @@ def check(html, text):
     page.close()
     assert page.order.count('save-from-chat') == 1
     assert page.elements['save-from-chat'][0] == 'p'
+    assert html.count(text) == 1
     assert page.hint.strip() == text
+    assert set(page.elements['save-from-chat'][1]['class'].split()) == {'on-phone', 'o-save'}
+    assert page.order.count('open-picture') == 1
     tag, attrs = page.elements['open-picture']
     assert tag == 'input' and attrs['type'] == 'file'
     assert 'save-from-chat' in attrs['aria-describedby'].split()
     assert page.elements['choose-picture'][1]['for'] == 'open-picture'
     assert page.elements['paste-picture'][0] == 'button'
-    assert page.order.index('paste-picture') < page.order.index('save-from-chat') < page.order.index('paste-how')
+    controls = ['save-from-chat', 'open-picture', 'choose-picture', 'paste-picture', 'paste-how']
+    assert sorted(controls, key=page.order.index) == controls
 
 
 source = (root / 'pages/open/index.html').read_text(encoding='utf-8')
