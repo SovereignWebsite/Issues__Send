@@ -1,5 +1,11 @@
 # The pages of the documentation: one for each workflow, and the first page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../../cl-2.send.crm/doubts.md) · **work/cl-2.send.design/pages/README.md**
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324). Drawn from the walks of cl-2.send.crm ([1325](https://github.com/SovereignWebsite/Issues__Send/pull/1325)). Nothing here is live.
 
 ## How they look

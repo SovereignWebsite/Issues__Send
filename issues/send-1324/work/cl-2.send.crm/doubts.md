@@ -1,5 +1,11 @@
 # Where a person stops, doubts, or is told two things
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](README.md) · **work/cl-2.send.crm/doubts.md** · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md)
+<!-- /nav -->
+
 Made by walks/all.mjs from the data of the walks: do not edit it by hand. Send v0.2.84, 2027-01-01. Chromium at the size of an iPhone 14, not a real phone.
 
 20 places to stop, 24 where one is told two things, 30 to doubt. The words in quotes were on the page on that day: the walk checks them each time. Why it matters, and the ideas, are the judgement of one reader, cl-2.send.crm, and no person was asked.
