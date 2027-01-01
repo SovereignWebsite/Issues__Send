@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>SGit Send · A or B</title>
+<style>
+:root{font:100%/1.45 system-ui,sans-serif;color-scheme:light dark;--bg:#ecefe9;--paper:#fff;--ink:#152e3a;--quiet:#425b64;--line:#c4d2d1;--teal:#006457;--mist:#e4f4ef;--warm:#fff1ce;--ring:#b73900}
+@media(prefers-color-scheme:dark){:root{--bg:#101e25;--paper:#182d37;--ink:#eff8fb;--quiet:#bfd5de;--line:#496770;--teal:#90e7ce;--mist:#21433f;--warm:#49391c;--ring:#ffb888}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink)}
+main{max-width:43rem;margin:clamp(.65rem,4vw,3rem) auto;padding-inline:.8rem}
+.frame{background:var(--paper);border:1px solid var(--line);border-radius:1.1rem;box-shadow:0 .45rem 1.2rem #1537340a;overflow:hidden}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem}
+.split{justify-content:space-between}
+button,summary{cursor:pointer;font:inherit;font-weight:650;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.65rem;min-height:44px;padding:.55rem .8rem;overflow-wrap:anywhere}
+button:hover,summary:hover{background:var(--mist)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
+button[aria-pressed=true],.main{background:var(--teal);color:var(--paper);border-color:var(--teal)}
+.link{background:none;border:0;padding:.28rem .4rem;text-decoration:underline;text-underline-offset:3px;color:var(--teal)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.22rem,3vw,1.55rem);line-height:1.25;letter-spacing:-.02em;padding-bottom:1rem}
+h2{font-size:1.16rem}
+.brand{font-size:1.08rem;display:inline-flex;align-items:center;gap:.4rem}
+svg{width:1.65rem;height:1.65rem;color:var(--teal)}
+.top{padding:.55rem .85rem}
+.note{background:var(--mist);font-size:.9rem;padding:.72rem 1rem}
+.note .link{padding:.1rem;min-height:2rem}
+.pad{padding:1rem}
+.pad .row{margin-top:.7rem}
+.menu{border-top:1px solid var(--line);padding:.55rem .8rem}
+small,.quiet{font-size:.88rem;color:var(--quiet)}
+.answer{border-left:5px solid var(--teal);padding:1rem;background:var(--mist)}
+.answer.again{border-color:var(--ring);background:var(--warm)}
+.answer p,.answer button,details p{margin-top:.6rem}
+code{overflow-wrap:anywhere}
+details{margin-top:1rem}
+summary{background:transparent}
+fieldset{padding:0;border:0;min-width:0;margin:1rem 0}
+legend{font-weight:750;margin-bottom:.4rem}
+@media(max-width:24rem){.pad,.note{padding:.75rem}.top{padding:.5rem .7rem}.pad button:not(.link){width:100%}.brand{font-size:1rem}}
+/* Keep both layouts in the same order and leave the fourth cell empty in A. */
+@media(max-width:30rem){
+ main{margin:.25rem auto;padding-inline:.5rem}
+ main>.row:first-child{gap:.25rem}
+ main>.row:first-child small{font-size:.8rem}
+ h1{font-size:1.125rem;line-height:1.2;padding-bottom:.45rem}
+ .top,.top .row{gap:.25rem}
+ .top{padding:.25rem .5rem}
+ .top button{padding:.25rem .4rem}
+ .brand{font-size:1rem}
+ .brand svg,.study-brand{display:none}
+ .note{padding:.5rem;line-height:1.32}
+ .note .row{gap:1rem}
+ .frame .pad{padding:.5rem}
+ .frame .pad h2{font-size:1.05rem}
+ .frame .pad .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.375rem;margin-top:.35rem;align-items:stretch}
+ .frame .pad button{font-size:.9375rem;line-height:1.25;padding:.4rem .25rem}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+'use strict'
+const cfg=new URLSearchParams(location.search)
+let pt=cfg.get('lang')==='pt',variant=cfg.get('layout')==='B'?'B':'A',task=cfg.get('job')==='cost'?'cost':'sent'
+let menu=false,notice=true,path=[],result=null
+const t=(a,b)=>pt?b:a
+const noticeWords=()=>t('This browser keeps a list of what you do here, and what it costs: 1p a page, 0.1p a press. Only this browser has it. You start with £5.00, and nobody has to pay.','Este navegador guarda uma lista do que fazes aqui, e quanto custa: 1p por página, 0.1p por toque. Só este navegador a tem. Começas com £5.00, e ninguém tem de pagar.')
+const labels=()=>({
+ area:t('User area','Persona'),amount:'£5.00',usage:t('See the list','Ver a lista'),hide:t('Close','Fechar'),
+ sent:t('What you sent','O que enviaste'),file:t('Choose a file','Escolher um ficheiro'),pass:t('A password','Uma palavra-passe'),open:t('Open what I got','Abrir o que recebi'),settings:t('Settings','Definições'),contacts:t('Your contacts','Os teus contactos')
+})
+const goal=()=>task==='sent'?t('Yesterday you shared the rehearsal sheet from this browser. Where would you find it again?','Ontem partilhaste a folha do ensaio neste navegador. Onde a procurarias agora?'):t('You visited several pages yesterday. Where would you check how much those visits cost?','Ontem visitaste várias páginas. Onde verias quanto custaram essas visitas?')
+const route=k=>({amount:'cost',usage:'cost',quick:'sent',sent:'sent',file:'file',open:'open',pass:'pass',contacts:'contacts',settings:'settings'})[k]
+const button=(key,word,cls='',extra='')=>`<button type="button" data-do="${key}" class="${cls}" ${extra}>${word}</button>`
+const opt=(key,word,on)=>button(key,word,'','aria-pressed="'+on+'"')
+function choose(key){
+ if(key==='lang'){pt=!pt;return 'lang'}
+ if(['A','B','job-sent','job-cost','reset'].includes(key)){
+  if(key==='A'||key==='B')variant=key
+  if(key.startsWith('job-'))task=key.slice(4)
+  menu=false;notice=true;path=[];result=null
+  return 'title'
+ }
+ if(key==='back'){result=null;return 'title'}
+ if(result)return
+ if(key==='area'){menu=!menu;path.push(key);return 'area'}
+ if(key==='hide'){notice=false;path.push(key);return 'file'}
+ if(route(key)){path.push(key);result=route(key);return 'result'}
+}
+function landing(){
+ const l=labels(),b=(k,c='')=>button(k,l[k],c)
+ return `<section class="frame"><div class="row split top">
+ <strong class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 13 29 3 19 29 13 18Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 18 29 3" stroke="currentColor" stroke-width="2.4"/></svg>SGit Send</strong>
+ <div class="row">${button('amount',l.amount,'link','aria-label="'+t('The number of what you used: £5.00','O número do que usaste: £5.00')+'"')}${button('area',l.area,'','aria-expanded="'+menu+'" aria-controls="userlinks"')}</div></div>
+ <div id="userlinks" ${menu?'':'hidden'}><div class="row menu">${b('contacts','link')}${b('sent','link')}${b('settings','link')}</div></div>
+ ${notice?`<div class="note">${noticeWords()}<div class="row">${b('usage','link')}${b('hide','link')}</div></div>`:''}
+ <div class="pad"><h2>${t('I already have something','Já tenho uma coisa')}</h2>
+ <div class="row">${b('file','main')}${b('pass')}${b('open')}${variant==='B'?button('quick',l.sent):''}</div></div></section>`
+}
+function feedback(){
+ const l=labels(),ok=task===result
+ const step=k=>{
+  if(k==='quick')return l.sent+t(' (shortcut)',' (atalho)')
+  if(k==='sent')return l.sent+' (menu)'
+  return l[k]
+ }
+ const dest={cost:t('Usage and costs','Utilização e custos'),sent:l.sent,open:l.open,file:l.file,pass:l.pass,contacts:l.contacts,settings:l.settings}[result]
+ const url=result==='cost'?'/use/credit/':result==='sent'?'/sent/':''
+ return `<section class="frame answer ${ok?'':'again'}"><h2 id="result" tabindex="-1">${dest}</h2>
+ ${url?`<p><code>${pt?'/pt':''}${url}</code></p>`:''}
+ <p>${ok?t('You reached your destination.','Chegaste ao destino.'):t('That opens a different place. Go back and try again.','Isso abre outra página. Volta e tenta de novo.')}</p>
+ <p>${t('Choices','Escolhas')} · ${path.map(step).join(' → ')}</p>
+ ${ok?button('reset',t('Start over','Recomeçar'),'main'):button('back',t('Go back','Voltar'),'main')}</section>`
+}
+function view(){
+ return `<div class="row split"><small>AI · <span class="study-brand">SGit Send · </span> ${variant} · ${t('Offline study','Estudo local')}</small>${button('lang',pt?'English':'Português','link')}</div>
+ <h1 id="title" tabindex="-1">${goal()}</h1>
+ ${result?feedback():landing()}
+ <details><summary>${t('Study controls','Controlos do estudo')}</summary>
+ <fieldset><legend>${t('Layout','Disposição')}</legend><div class="row">${opt('A','A',variant==='A')}${opt('B','B',variant==='B')}</div></fieldset>
+ <fieldset><legend>${t('Task','Tarefa')}</legend><div class="row">${opt('job-sent',t('Rehearsal','Ensaio'),task==='sent')}${opt('job-cost',t('Visits','Visitas'),task==='cost')}</div></fieldset>
+ <p>${t('A keeps the sent list in the menu. B adds a shortcut. Both are simplified. Use one example per fictional visitor. A retry is not a fresh first choice.','A mantém a lista de envios no menu. B acrescenta um atalho. Ambas são versões simplificadas. Usa um exemplo por visitante fictício. Uma nova tentativa não é uma primeira escolha.')}</p>
+ <p>${button('reset',t('Start over','Recomeçar'))}</p></details>
+ <p class="quiet pad">${t('Fictional choices only. Nothing is sent, saved or charged.','Só escolhas fictícias. Nada é enviado, guardado ou cobrado.')}</p>`
+}
+const app=document.getElementById('app')
+function paint(focus){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ app.innerHTML=view()
+ if(focus)(document.getElementById(focus)||app.querySelector('[data-do="'+focus+'"]'))?.focus()
+}
+app.onclick=e=>{
+ const key=e.target.closest('button')?.dataset.do
+ if(!key)return
+ paint(choose(key))
+}
+paint()
+</script>
+</body>
+</html>
