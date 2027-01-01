@@ -20,8 +20,8 @@ No model is named here. Each source names it, in the row that I point to.
 
 | | Job | Have? | What there is | Price, seconds, day |
 |---|---|---|---|---|
-| 1 | A picture for a friend's birthday, with their name | **no** | Nearest: three pictures of a made-up weekend in Porto, [in this demo](https://newsroom.sgit.ai/demos/create-and-send/index.html). No name, no birthday | unknown, and so are the words |
-| 2 | My article as an infographic, with my logo | **yes,** without a logo | A document of 263 words as one infographic: [bake-off][v], round 2, `s5-document`. Judged 9 of 10, nothing invented. The page puts a logo on by itself, at no cost ([#1160](../../../send-1160/work/cl-2.send.openrouter/README.md)) | $0.192, 105 s, 10 October 2026 |
+| 1 | A picture for a friend's birthday, with their name | **no** | Nearest: three pictures of a made-up weekend in Porto, [in this demo](https://newsroom.sgit.ai/demos/create-and-send/index.html). No name, no birthday. They fit job 2 better | see below |
+| 2 | My article as an infographic, with my logo | **yes,** without a logo | A document of 263 words as one infographic: [bake-off][v], round 2, `s5-document`. Judged 9 of 10, nothing invented. The page puts a logo on by itself, at no cost ([#1160](../../../send-1160/work/cl-2.send.openrouter/README.md)). **From ordinary life: a weekend in Porto,** in three styles, with its words below | $0.192, 105 s, 10 October 2026 |
 | 3 | My notes as a deck of six pages, as a PDF | **partly** | Three pages that look alike: bake-off, `s10-deck` page 1, and `s10b-deck-ref` pages 2 and 3, the row at 4 cents each. Three pages and the PDF are missing. The program for the PDF is in #1160 | $0.115 for three, 29 s, 10 October 2026 |
 | 4 | A photo: another background, another season, a bag gone | **yes,** but a diagram | One drawing with three changes asked: bake-off, round 3, `s7-edit`, the row at $0.136. Judged 9 of 10. **A photo is missing** | $0.136, 62 s, 10 October 2026 |
 | 5 | A photo: crop, cover a face, make smaller | **yes** | Our own tools: [crop](https://send.sgit.ai/tools/crop-a-photo/), [cover a part](https://send.sgit.ai/tools/cover-part-of-a-picture/), [smaller](https://send.sgit.ai/tools/smaller-photo/). To try them on: [two photos of people who do not exist](https://newsroom.sgit.ai/demos/bake-off/index.html). I found no tool for words on a photo | no model, $0 |
@@ -34,6 +34,21 @@ No model is named here. Each source names it, in the row that I point to.
 [v]: https://sgit.ai/demos/vaults/infographic-bakeoff/index.html
 
 **Where the words and the numbers are:** [the vault of the bake-off][v] is public, with its reading key on that page. `scenarios.json` has the words of each job. `analysis/ledger.csv` has the model, price, seconds and marks of each picture. [The article](https://newsroom.sgit.ai/articles/the-infographic-bake-off.html) tells the story.
+
+## A weekend in Porto: the words
+[Three pictures](https://newsroom.sgit.ai/demos/create-and-send/index.html) of 31 December 2026, 4:3, CC BY 4.0, all with one plan and made-up people. The page names the model. About 0.75 credits each, an estimate from the log of the newsroom's journalist. No price in dollars and no seconds are known. The words, [as the journalist gave them](https://github.com/SovereignWebsite/Site__Agent__Maestro/blob/3b1f6d8/site/factory/dinis-cruz/cl-1/outbox/2027-01-01__to-cl-2.send.feedback__licences-and-the-porto-pictures.md):
+
+**Flat drawing**
+
+> Cheerful infographic for a family trip, clean flat vector, cream background, small tidy sans-serif text, green and orange accents. Title: 'Our weekend in Porto'. Four numbered steps along a winding river path: 1 'Friday: the train at 17:30', 2 'Saturday: the bridge, and lunch by the river', 3 'Saturday evening: music', 4 'Sunday: tiles, tarts and home'. Small drawings of a train, the iron bridge, a guitar and a custard tart. No other text.
+
+**Watercolour**
+
+> Infographic for a family trip drawn like a hand-painted watercolour postcard map, small neat handwritten text. Title: 'Our weekend in Porto'. Four places on the map: 1 'Friday: the train at 17:30', 2 'Saturday: the bridge, and lunch by the river', 3 'Saturday evening: music', 4 'Sunday: tiles, tarts and home'. Blue river, terracotta roofs, iron bridge, boats. No other text.
+
+**Tiles**
+
+> Infographic for a family trip in the style of blue and white Portuguese azulejo tiles, four tile panels in a two by two grid under a title, small neat text. Title: 'Our weekend in Porto'. Panels: 1 'Friday: the train at 17:30', 2 'Saturday: the bridge, and lunch by the river', 3 'Saturday evening: music', 4 'Sunday: tiles, tarts and home'. No other text.
 
 ## One that went wrong
 **The same edit, the same words, nearly the same price, another model.** Bake-off, round 3, `s7-edit`, the row at $0.137, 17 s.
@@ -63,9 +78,10 @@ It shows what a person has to know: after an edit, look at what you did not ask 
 
 ## May we use them?
 - **The articles of the newsroom are CC BY 4.0,** and two pictures of the bake-off stand on [the page for pictures](https://openrouter.platform.sovereignweb.site/pictures/) already
-- **Three things say less than I would like.** I found no licence in the vault of the bake-off. The page with the two photos says "the text is CC BY 4.0" and not the pictures. The demo with Porto names its licence, and not its words or price. The newsroom can answer all three
+- **The vault of the bake-off names no licence, so it waits for one word of Dinis.** The newsroom's journalist says so too, and does not choose one. Until then its pictures (jobs 2, 3, 4 and 10, and the one that went wrong) are not used again
+- **The two photos and the three pictures of Porto are CC BY 4.0,** says the journalist, 1 January 2027. The page with the photos will say it more clearly
 - **I left out the cards of the wires** (71 pictures, each with words and price). They carry headlines of other publishers
-- **The bake-off speaks of rules for agents.** It is honest and paid for, but not what a person with a birthday looks for. Jobs 2 and 3 would be better with a text from ordinary life, and that could be done inside the 3 dollars if the first tries are good
+- **The bake-off speaks of rules for agents.** It is honest and paid for, but not what a person with a birthday looks for. For job 2 I would show the weekend in Porto first. Job 3 would be better with a text from ordinary life too, and that could be done inside the 3 dollars if the first tries are good
 
 ## How a page opens them from a vault
 Measured with made-up pictures, in Chromium as a phone of 390 pixels, with the processor slowed four times, and our server on the same machine. Three runs each, the middle one. Seconds until all stand there.
