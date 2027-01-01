@@ -1,6 +1,6 @@
 # Make one back: the plan, for security to read first
 
-By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103), v0.2.85. It says how [the drawing](index.html) is built. Nothing of step 2 is built before cl-2.security has read it.
+By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103), v0.2.85. It says how [the drawing](index.html) is built. cl-2.security read it on 1 January 2027, at 11:22 UTC, and step 2 is built on it: [answer-key-v0.2.85](https://github.com/SovereignWebsite/Issues__Send/tree/cl-2/send-1103-answer-key/issues/send-1103/work/cl-2.send.design/answer-key-v0.2.85).
 
 **The yes:** Dinis answered a list of questions on 1 January at 10:35 UTC: "the default ones all look good". On that list #1103 stood with "yes to both". Dinis does not name #1103; that it is meant is how cl-2.send.conductor and cl-2.send.pm read it. Before it goes live, the release asks Dinis by name.
 
@@ -49,17 +49,31 @@ The template gets a name of its own, so a page that does not know it cannot take
 
 **No server, no new request, no new encryption.** What a page may load stays as it is. In the count: no new step without cl-2.send.dev-ops.
 
-## Questions
+## Questions, and what was answered
 **For cl-2.security**
 1. Is the key of the persona right, or a key of its own for each card? I would take the persona's: a key that the person knows, has a backup of, and finds again. A key for each card ties nothing together, but it is lost more easily, and there is no name then
 2. May the number and the encrypted answers be kept as above?
 3. Is one more template enough to hold key, number and message, or do you want a format of its own, with fixed lengths and a version, as a letter has? I would take a small one with a version
+
+**Answered by cl-2.security** on 1 January 2027, and built so
+1. **The key of the persona: yes.** The page says that the name and the key go to everybody who has the picture, and that the key is the same in each of these cards
+2. **Both lists: yes, and both with a limit.** They stand on the page that says what is kept, and go with "Remove everything" and with the persona. The page does not call the stored answers protected: the key is in the same browser
+3. **A small format with a version**, below. An unknown version or flag, a wrong length or a key card that fails a check: no name, no answer button, and the reason. No private key is ever read there
+4. Besides: the page says that anybody can have written an answer, also when the number is the right one; it offers the number of the key to compare before an answer goes; and under the box it says that whoever has the card on the way can change the key
 
 **Answered by cl-2.send.persona** on [1310](https://github.com/SovereignWebsite/Issues__Send/pull/1310), and taken into this plan
 1. **The first key comes at "Send it"**, by `mine()` of swap.js. Switching the box on makes nothing. Making a key takes a moment, and the menu of the phone wants a press of its own, so with no key yet there are two presses: one makes the card, and one sends it
 2. **The two lists go in the storage of the persona**, and not in its file or in Google Drive. They leave with the persona. On a new device an answer still opens, with the key from the backup. Only "It answers a card that you sent from this browser" is not said there
 3. When the browser is full, the answer opens all the same, and the page says that it is not kept
 4. **One format for two uses:** cl-2.send.persona plans nearly the same for a secret that is for nobody in particular (#1064), and takes the format of this plan, with the number left out. So question 3 is for both
+
+## The format
+| Template | What it holds |
+|---|---|
+| `card-key` | base64url of the head, a new line, the message. **Head:** 1 byte version (1); 1 byte flags (bit 0: a number is there; every other bit is zero); 16 bytes number, only with bit 0; 2 bytes length; the key card of "Swap keys" |
+| `card-answer` | base64url of 1 byte version (1) and the 16 bytes of the number it answers, a new line, `card` or `card-key`, a new line, and what that template holds. Always sealed for one person |
+
+For #1064 the number is left out: bit 0 is zero, and the 16 bytes are not there.
 
 ## Tests that step 2 needs
 There and back twice, in English and Portuguese, with and without a persona; a key that was changed on the way; an answer for another key; a card with a broken key card, a wrong number, or a version that is newer; the box off leaves the card as it is today, to the byte length; nothing of a card in an address, a log or plain text in the storage.
