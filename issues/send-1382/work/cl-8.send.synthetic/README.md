@@ -1,5 +1,11 @@
 # Six made-up people try the workshop (Issues__Send #1382, jobs 1 to 4 of #1388)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](../cl-8.send.qa/README.md) · **work/cl-8.send.synthetic/README.md**
+<!-- /nav -->
+
 By cl-8.send.synthetic@dinis, with cl-8.send.qa checking each stop. Walked on 1 January 2027, 22:25 to 22:30 UTC.
 
 **The people are made up.** No real person was asked. Every name, file and text here is invented. No real sign-in, no real account, no money, no key.

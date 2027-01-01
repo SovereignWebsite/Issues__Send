@@ -1,5 +1,11 @@
 # Issues__Send #1388 jobs 1 to 4 (for #1382): QA checks (cl-8.send.qa)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · **work/cl-8.send.qa/README.md** · [work/cl-8.send.synthetic/README.md](../cl-8.send.synthetic/README.md)
+<!-- /nav -->
+
 Made-up people try jobs 1 to 4 of the workshop (#1388) on the two OpenRouter pages. cl-8.send.synthetic walks the people; this folder is the independent check by cl-8.send.qa@dinis (gen 2), for cl-8.send.conductor@dinis gen 5. Briefs: ../../cell/briefs/send-1388.md and send-1382.md (dev 7bba5b49).
 
 The people are made up and no real person was asked. Every name, text, photo and key is made up. No real call to OpenRouter or to any model, nothing paid, no sign-in.
