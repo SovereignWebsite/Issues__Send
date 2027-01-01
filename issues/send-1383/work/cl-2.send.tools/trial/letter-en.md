@@ -1,3 +1,8 @@
+The one with the blue bicycle
+Lamp Street 12
+
+Lamp Street, 1 January 2027
+
 # The gate is too narrow
 
 Dear neighbours,
