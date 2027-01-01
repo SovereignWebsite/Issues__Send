@@ -80,6 +80,8 @@ def page(w, d, after):
         name += ', again' if not ways and any(p[0] == name for p in parts[:i]) else ''; names.append(name)
         body.append(f'<section class="who{who}" id="{wid}-part-{i+1}"><h2>{text(name)}</h2><ol class="steps">{"".join(out)}</ol></section>')
     jump = ''.join(f'<li><a href="#{wid}-part-{i+1}"><b>{text(a)}</b><span>{b}</span></a></li>' for i, (a, b) in enumerate(zip(names, spans))); also = ' '.join(x.rstrip('.') + '.' for x in d['also'])
+    near = ''.join(f'<li><a href="{link(i)}"><span>{text(when)}</span><b>{text(walked[i]["title"])}</b></a></li>' for i, when in w['see'] if i in walked)
+    near = f'<section class="near"><h2>Or did you want…</h2><ul>{near}</ul></section>' if near else ''
     more = f'<p class="next"><a href="{link(after["id"])}"><span>Next</span><b>{text(after["title"])}</b></a></p>' if after else ''
     return f'''<p class="back"><a href="{home}">All the pages</a></p>
 <h1>{text(d["title"])}</h1><p class="lead">{text(w["line"])}.</p>
@@ -88,14 +90,18 @@ def page(w, d, after):
 <nav aria-label="On this page"><h2>{w["ask"] if ways else "On this page"}</h2><ul class="jump">{jump}</ul></nav>
 {"".join(body)}
 <section class="know"><h2>Good to know</h2><ul>{"".join(f"<li>{text(x)}</li>" for x in d["limits"])}</ul></section>
-<p class="go"><a class="button" href="https://send.sgit.ai{steps[0]["page"]}">{"Open it now" if ways else "Try it now"}</a></p>{more}
-<p class="small">The screens are real. A program took them on {day(d["day"])}, on a copy of {text(d["version"])}, with made-up people and files. Tried: {text(d["tried"])}.{" " + text(also) if also and not w.get("mind") else ""}</p>'''
+<p class="go"><a class="button" href="https://send.sgit.ai{next(s["page"] for s in steps if s.get("page"))}">{"Open it now" if ways else "Try it now"}</a></p>{near}{more}
+<p class="small">The screens are real. A program took them on {day(d["day"])}, on a copy of {text(d["version"])}, with made-up people and files.{' Keys and links are covered.' if w.get('covered') else ''} Tried: {text(d["tried"])}.{" " + text(also) if also and not w.get("mind") else ""}</p>'''
 
 walked = {f.stem: json.loads(f.read_text()) for f in sorted(DATA.glob('*.json'))}
 every = [LIST['first']] + [w for g in LIST['groups'] for w in g['list']]; known = {w['id'] for w in every}
 if set(walked) - known: sys.exit(f'Not in workflows.json: {sorted(set(walked) - known)}')
+for w in every:          # a link to a page that is not there yet is left out; one to a page that nobody knows stops here
+    if not w.get('see') or any(i not in known or i == w['id'] for i, _ in w['see']): sys.exit(f'{w["id"]}: "see" in workflows.json names no page, itself, or one that is not in the list')
 held = [w['id'] for w in every if w.get('hold') and w['id'] in walked and '--held' not in sys.argv]
 for i in held: del walked[i]; print(f'{i}: no page yet, {next(w for w in every if w["id"] == i)["hold"]}')
+for w in every:
+    if w.get('covered') and w['id'] in walked and not any(s.get('screen', {}).get('covered') for s in walked[w['id']]['steps']): sys.exit(f'{w["id"]}: no key is covered on its screens. Take the walks of commit d4d5d26b or later')
 for i, d in walked.items():
     if d['state'] not in STATES: sys.exit(f'{i}: the state of its walk is "{d["state"]}", so there is no page to draw. Run the walk again')
 
