@@ -67,4 +67,5 @@ for (const f of found) { const k = key(...f), e = expected.get(k); if (e?.length
 const missing = [...expected].flatMap(([k, from]) => from.map(n => `${line(JSON.parse(k))} (${n})`))
 const part = (title, list) => { show(`\n## ${title}: ${list.length}`); for (const l of list) show(`- ${l}`) }
 part('On the short list and broken', broken); part('There and not expected', surprise); part('Expected and missing', missing); part('Expected and there', there); part('To look at by hand', hand)
+show('\nThis says what is different ON THE WAY OF THE WALKS. Zero lines do not say that nothing changed: pages.mjs names the pages and programs that can be different, and a person looks at those.')
 process.exitCode = broken.length ? 1 : surprise.length || missing.length || hand.length ? 3 : 0
