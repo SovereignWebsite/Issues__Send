@@ -18,7 +18,7 @@ function tap(a){
  assert(focus)
  assert(!/undefined|NaN/.test(app.innerHTML))
 }
-let count=0,returns=0
+let count=0,returns=0,resumed=0
 for(let pt=0;pt<2;pt++){
  for(let dark=0;dark<2;dark++){
   for(let colour=0;colour<7;colour++){
@@ -39,6 +39,18 @@ for(let pt=0;pt<2;pt++){
      assert.equal(focus,'h1')
      if(a==='you')assert(app.innerHTML.includes('Persona FB27'))
      if(a==='history')assert(app.innerHTML.includes('Bay.png'))
+     if(a!=='you'){
+      const original=app.innerHTML
+      for(const leave of ['you','close','Escape']){
+       tap('you')
+       assert(app.innerHTML.includes('Persona FB27'))
+       if(leave==='Escape')listeners.keydown({key:'Escape'})
+       else tap(leave)
+       assert.equal(focus,'[data-a="you"]')
+       assert.equal(app.innerHTML,original)
+       resumed++
+      }
+     }
      if(page==='home')tap('close')
      else listeners.keydown({key:'Escape'})
      assert.equal(focus,'[data-a="'+a+'"]')
@@ -59,4 +71,18 @@ for(let pt=0;pt<2;pt++){
  }
  tap('pt')
 }
+for(const route of ['home','send','day1','day2','day3']){
+ tap('day3');tap('send');tap('preview');tap('you')
+ tap(route)
+ assert(!has('close'))
+ const chosen=app.innerHTML
+ tap('you');tap('close')
+ assert.equal(app.innerHTML,chosen)
+}
+tap('day1');tap('send');tap('preview');tap('you')
+tap('pt');tap('dark');tap('tone');tap('close')
+assert(app.innerHTML.includes('Quem tiver esta imagem'))
+tap('close')
+assert.equal(focus,'[data-a="preview"]')
+console.log('passed',resumed,'interruptions and five navigation resets')
 console.log('passed',count,'view combinations and',returns,'panel returns with a stub document')
