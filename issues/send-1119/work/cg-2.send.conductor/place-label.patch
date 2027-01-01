@@ -1,0 +1,55 @@
+diff --git a/tests/test_files_page.mjs b/tests/test_files_page.mjs
+index db09d5b..8419a2f 100644
+--- a/tests/test_files_page.mjs
++++ b/tests/test_files_page.mjs
+@@ -33,6 +33,19 @@ describe('files: one list of your files', { concurrency: 3, skip: parts('all').s
+         assert.deepEqual(after.map(short).slice(1, 4), ['Works until you take it back', 'Should work until 4 February 2028', 'Not known here']); assert.equal(short(lines([onServer(1, 'a', { ends: 0 })])[0]), 'Should work, no end date'); assert.equal(short(lines([onServer(1, 'a', { ends: undefined })])[0]), 'Not checked')
+         assert.deepEqual(matching(after, { text: 'LEASE' }).map(l => l.id), ['e2']); assert.deepEqual(matching(after, { place: 'drive' }).map(l => l.id), ['e2', 'g.' + id(4)]); assert.deepEqual(matching(after, { text: 'made-up' }).map(l => l.id), ['s3'])
+     })
++    test('a row without a server name leaves its neighbours and Find usable', async () => {
++        const entries = [onServer(1, 'club.pdf'), onServer(2, 'note.txt', { endpoint: undefined }),
++            onServer(3, 'map.png', { endpoint: 'unknown' }), onServer(4, 'plan.pdf', { endpoint: 'https://files.example.invalid:8443' })]
++        const { v, page } = await visit({ entries })
++        try {
++            assert.deepEqual(await names(page), ['club.pdf', 'note.txt', 'map.png', 'plan.pdf'])
++            assert.deepEqual(await page.locator('.fs-state small').allTextContents(), ['Our server', 'On a server', 'On a server', 'files.example.invalid:8443'])
++            if (await page.isVisible('#fs-find')) await page.click('#fs-find')
++            await page.fill('#fs-words', 'plan')
++            assert.deepEqual(await names(page), ['plan.pdf'])
++            assert.deepEqual(v.faults, [])
++        } finally { await v.context.close() }
++    })
+     test('nobody is asked before a press; then the file that this persona does not know comes in, and a name is only text', async () => {
+         const { g, v, page } = await visit(); assert.deepEqual(await names(page), ['harbour.jpg', 'lease.pdf', '<img src=x>.txt', 'old song.m4a', 'plan.png']); assert.equal(g.log.length, 0); assert.equal(await page.locator('#fs-list img').count(), 0)
+         await signIn(page); await says(page, /has one file more\./); assert.deepEqual(await names(page), ['harbour.jpg', 'lease.pdf', '<img src=x>.txt', 'A file from 27 December 2026', 'old song.m4a', 'plan.png']); assert.ok(g.log.every(r => ['GET', 'OPTIONS'].includes(r.method)), 'it only reads')
+diff --git a/website/assets/app/files-page.js b/website/assets/app/files-page.js
+index 51d5cb4..1cc2990 100644
+--- a/website/assets/app/files-page.js
++++ b/website/assets/app/files-page.js
+@@ -12,17 +12,23 @@ const MOST = 50, send = await loadApi(), cfg = settings(send), entries = () => c
+ const el = Object.fromEntries(['find', 'google', 'door', 'panel', 'words', 'places', 'says', 'count', 'list', 'end'].map(id => [id, $('#fs-' + id)]))
+ let drive = null, waiting = null, names = new Map(), open = null, place = 'all', most = MOST, turn = 0, G = null          // waiting: the files that Google gave, and that stand in no line yet
+
+-const ours = e => { try { return /(^|\.)sgit\.ai$/.test(new URL(e.endpoint).hostname) } catch { return false } }
++const serverOf = e => { try { return new URL(e.endpoint) } catch { return null } }
++const ours = server => /(^|\.)sgit\.ai$/.test(server?.hostname ?? '')
+ const people = e => { const k = forKey(e); return k ? [names.get(k) ?? '', k].filter(Boolean) : [] }, all = (files = drive) => lines(entries(), { drive: files, people })
+ const day = t => new Date(t).toLocaleDateString('en-GB', { dateStyle: 'long' }), nameOf = l => l.name ?? `A file from ${day(l.when)}`
+-const where = l => l.place === 'drive' ? 'Google Drive' : ours(l.entry) ? 'Our server' : h('span', { translate: 'no' }, new URL(l.entry.endpoint).host)
++function where(l) {
++    if (l.place === 'drive') return 'Google Drive'
++    const server = serverOf(l.entry)
++    if (!server?.host) return 'On a server'
++    return ours(server) ? 'Our server' : h('span', { translate: 'no' }, server.host)
++}
+
+ function draw(keep = null, focused = null) {
+     const every = all(), found = matching(every, { text: el.words.value, place }), n = every.length, in_ = p => every.filter(l => l.place === p).length
+     // A late reply can push the expanded file past the last row of this batch.
+     for (const id of [keep, focused]) if (id !== null) most = Math.max(most, found.findIndex(l => l.id === id) + 1)
+     el.find.hidden = n < 2; el.panel.classList.toggle('fs-none', n < 2)
+-    el.places.replaceChildren(...[['all', 'Everywhere', n], ['server', every.every(l => l.place === 'drive' || ours(l.entry)) ? 'Our server' : 'On a server', in_('server')], ['drive', drive ? 'Google Drive' : 'Google Drive, so far', in_('drive')]].map(([k, words, many]) =>
++    el.places.replaceChildren(...[['all', 'Everywhere', n], ['server', every.every(l => l.place === 'drive' || ours(serverOf(l.entry))) ? 'Our server' : 'On a server', in_('server')], ['drive', drive ? 'Google Drive' : 'Google Drive, so far', in_('drive')]].map(([k, words, many]) =>
+         h('button', { type: 'button', 'data-place': k, 'aria-pressed': String(k === place), onclick: () => { place = k; most = MOST; draw(); el.places.querySelector(`[data-place=${k}]`).focus() } }, h('span', {}, words), ' ', h('small', {}, String(many)))))
+     el.count.textContent = !n ? '' : found.length < n ? `${found.length} of ${n} files` : n === 1 ? 'One file' : `${n} files, the newest first`
+     el.list.replaceChildren(...found.slice(0, most).map(one)); el.end.replaceChildren(...!n ? nothing() : !found.length ? none() : found.length > most ? [button('Show 50 more', () => { const at = most; most += MOST; draw(); el.list.querySelectorAll('.fs-row')[at]?.focus() }, 'secondary', { id: 'fs-more' })] : [])
