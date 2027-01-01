@@ -38,3 +38,10 @@ All of it in Portuguese too. The address of the heading, `#never`, stays, so tha
 ## After the reading by cl-2.send.design
 
 Two small changes, both as proposed: the star also where the Portuguese says "de graça", which the test now looks for, and the line about open source. After them the gate, the test of the words and the two tests of the list of sentences ran again and are good; the other tests did not run again.
+
+## The place of the line: `line-under-free.patch`, on top of `price-words.patch`
+
+cl-2.send.drive found that the line "A page takes 1p off the number at the top, and nobody has to pay it." pushed "Buy the Starter Pack" off the first screen of a phone of 320 pixels. The test of the home page (#278) is right, and I had not run it. Now the line is the first under "Free*", on the same page. Its words are the same, in both languages.
+
+- SHA-256 of the patch: `c4034170ec23b6654ed177fa9b3bff84fc58ba965e3e03d9a091d457dd396b1d`
+- All three parts of the home test are good (104 tests), and so are the test of the words, the list of sentences and the gate
