@@ -40,55 +40,87 @@ body{max-width:55rem}
 main{gap:.8rem}
 .mock{border-radius:1rem;padding:1rem;background:var(--tint);display:grid;gap:.55rem;align-items:center}
 .mock.beside{grid-template-columns:1fr 1fr}
-.mock span,.mock b{border-radius:.6rem;padding:.75rem;text-align:center}
+.mock > span,.mock b{border-radius:.6rem;padding:.75rem;text-align:center}
 .mock b{background:var(--brand);color:var(--on)}
 .mock.line b{padding:.25rem}
 code{overflow-wrap:anywhere;display:block}
 </style>
-<nav><b>SGit Send</b><span class="k">AI simulation</span><button id="mode">Dark</button></nav>
-<main id="app"></main>
+<nav><b>SGit Send</b><span id="sim" class="k"></span><button id="lang"></button><button id="mode"></button></nav>
+<main id="app"></main><div role="status" id="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
 <noscript>Offline study. This page needs JavaScript.</noscript>
-<footer><p>Fictional examples · No model call or navigation</p><button data-a="reset">Start over</button></footer>
+<footer><p id="note"></p><button id="again" data-a="reset"></button></footer>
 <script>
-// A set of fixed examples for review. No page inspection or tool connection.
-const examples=[
- ['whole','Full screen','smaller','Tap the down arrow beside Ask Send to see the page above your answer.','here','The answer is here in Ask Send. Scroll within this panel.'],
- ['half','Half screen','above','The page is above the drawer. Scroll the page there.','expand','Use the up arrow beside Ask Send to give the answer more room.'],
- ['line','Short strip','strip','Look at the page above the short strip.','strip','Look for the answer in the strip at the bottom.'],
- ['beside','Side by side','alongside','Look beside Ask Send for the page.','alongside','The answer is beside the page.'],
- ['unknown','Unknown','unknown','I cannot tell where the page is.','unknown','I cannot tell where the answer is.']
+const states=['whole','half','line','beside','unknown']
+const cues=[['smaller','here'],['above','expand'],['strip','reopen'],['alongside','alongside'],['unknown','unknown']]
+const words=[
+ {title:'Find your place again',sim:'AI simulation',theme:['Dark','Light'],reset:'Start over',
+ note:'Fictional example · No model call or navigation',guide:'Guide',ask:'Ask Send',
+ labels:['Full screen','Half screen','Short strip','Side by side','Unknown'],
+ questions:['Where is the guide I was reading?','Where can I see my answer?'],
+ moves:['Smaller, to see the page','Whole screen','The answer'],
+ hints:[
+ ['Choose “Smaller, to see the page” beside Ask Send.','The answer is here. Scroll within Ask Send.'],
+ ['Scroll the guide above Ask Send.','Choose “Whole screen” beside Ask Send for more room.'],
+ ['Keep reading the guide above the strip.','Choose “The answer” in the strip below the guide.'],
+ ['Look beside Ask Send for the guide.','Look beside the guide for the answer.'],
+ ['I cannot tell where the guide is.','I cannot tell where the answer is.']
+ ],unknown:'Layout unavailable',local:'Local example only',answer:'Example answer · Choose a file to begin.'},
+ {title:'Volta ao ponto onde estavas',sim:'Simulação com IA',theme:['Escuro','Claro'],reset:'Recomeçar',
+ note:'Exemplo fictício · Sem chamadas a modelos nem navegação',guide:'Guia',ask:'Pergunta ao Send',
+ labels:['Ecrã inteiro','Meio ecrã','Barra curta','Lado a lado','Desconhecido'],
+ questions:['Onde está o guia que estava a ler?','Onde posso ver a resposta?'],
+ moves:['Mais pequeno, para ver a página','Ecrã inteiro','A resposta'],
+ hints:[
+ ['Escolhe “Mais pequeno, para ver a página” junto a Pergunta ao Send.','A resposta está aqui. Desloca o conteúdo de Pergunta ao Send.'],
+ ['Desloca o guia acima de Pergunta ao Send.','Escolhe “Ecrã inteiro” junto a Pergunta ao Send para teres mais espaço.'],
+ ['Continua a ler o guia acima da barra.','Escolhe “A resposta” na barra por baixo do guia.'],
+ ['O guia está ao lado de Pergunta ao Send.','A resposta está ao lado do guia.'],
+ ['Não sei onde está o guia.','Não sei onde está a resposta.']
+ ],unknown:'Disposição indisponível',local:'Apenas um exemplo local',answer:'Exemplo de resposta · Escolhe um ficheiro para começar.'}
 ]
-const questions=['Where is the guide I was reading?','Where can I see my answer?']
-const fresh=()=>({i:0,q:0})
-let s=fresh()
+const fresh=()=>({i:2,q:1})
+let s=fresh(),lang=0,dark=false
 function act(a){
  if(a==='reset'){s=fresh();return}
+ if(a==='language')lang=1-lang
  if(/^mode[0-4]$/.test(a))s.i=+a[4]
  if(/^ask[01]$/.test(a))s.q=+a[3]
+ if(a==='move'+s.i && s.i<3){s.i=[1,0,1][s.i];return 'move'+s.i}
  return a
 }
-function result(){
- const row=examples[s.i]
- return {layout:row[0],cue:row[2+2*s.q]}
-}
+function result(){return {layout:states[s.i],cue:cues[s.i][s.q]}}
 function buttons(list,prefix,index){
  return `<div class="choices">${list.map((name,i)=>`<button data-a="${prefix}${i}" aria-pressed="${index===i}">${name}</button>`).join('')}</div>`
 }
 function view(){
- const row=examples[s.i]
- return `<p class="k">Ask Send / Local help</p><h1 tabindex="-1">Find your place again</h1>
- ${buttons(examples.map(x=>x[1]),'mode',s.i)}
- <div class="mock ${row[0]}" aria-hidden="true">${s.i===4?'<span>Layout unavailable</span>':(s.i===0?'':'<span>Guide</span>')+'<b>Ask Send</b>'}</div>
- ${buttons(questions,'ask',s.q)}
- <section class="panel" aria-live="polite"><h2>${row[3+2*s.q]}</h2><p class="m">Example result shown only in this browser</p>
+ const w=words[lang],i=s.i
+ const move=i<3?`<button data-a="move${i}">${['⌄ ','⌃ ',''][i] && '<span aria-hidden="true">'+['⌄','⌃'][i]+'</span> '}${w.moves[i]}</button>`:''
+ const panel=i===2?move:`<div class="stack"><div class="row"><b>${w.ask}</b>${move}</div><p>${w.answer}</p></div>`
+ return `<p class="k">${w.ask}</p><h1 tabindex="-1">${w.title}</h1>
+ ${buttons(w.labels,'mode',i)}
+ <div class="mock ${states[i]}">${i===4?w.unknown:(i===0?'':'<span>'+w.guide+'</span>')+panel}</div>
+ ${buttons(w.questions,'ask',s.q)}
+ <section class="panel"><h2>${w.hints[i][s.q]}</h2><p class="m">${w.local}</p>
  <code>${JSON.stringify(result())}</code></section>`
 }
 const app=document.getElementById('app')
+const by=id=>document.getElementById(id)
 function render(focus){
+ const w=words[lang]
+ document.documentElement.lang=lang?'pt-PT':'en-GB'
+ document.title='SGit Send · '+w.title
+ by('lang').textContent=lang?'English':'Português'
+ by('lang').lang=lang?'en-GB':'pt-PT'
+ by('mode').textContent=w.theme[+dark]
+ by('sim').textContent=w.sim
+ by('note').textContent=w.note
+ by('again').textContent=w.reset
  app.innerHTML=view()
- if(focus) (app.querySelector('[data-a="'+focus+'"]')||app.querySelector('h1')).focus()
+ if(focus)(app.querySelector('[data-a="'+focus+'"]')||app.querySelector('h1')).focus()
+ by('status').textContent=w.labels[s.i]+'. '+w.hints[s.i][s.q]
 }
-document.getElementById('mode').onclick=e=>{e.target.textContent=document.documentElement.classList.toggle('dark')?'Light':'Dark'}
+by('mode').onclick=()=>{dark=document.documentElement.classList.toggle('dark');by('mode').textContent=words[lang].theme[+dark]}
+by('lang').onclick=()=>{act('language');render()}
 document.addEventListener('click',e=>{
  const a=e.target.closest('button[data-a]')?.dataset.a
  if(a){const next=act(a);render(next||'title')}
