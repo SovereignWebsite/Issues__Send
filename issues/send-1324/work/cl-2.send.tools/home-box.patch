@@ -1,0 +1,270 @@
+diff --git a/tests/test_home.mjs b/tests/test_home.mjs
+index 3e33c80850..8e198ce81c 100644
+--- a/tests/test_home.mjs
++++ b/tests/test_home.mjs
+@@ -94,13 +94,13 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         await typed(); await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }))); assert.deepEqual(await page.evaluate(() => [document.querySelectorAll('.live-cover').length, document.querySelector('#live-card').getAttribute('src'), document.querySelector('#secret-text').value]), [0, null, ''], 'kept for Back: nothing of it stands there'); await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }))); await state('example')
+         await typed(); await page.click('#start-again'); assert.equal(await covers(), 0, 'a new start'); await v.context.close()
+     })
+-    test('while somebody types a secret the picture is the message: it comes with the first key and not before, on a computer beside the box and on a phone between the field and the button; Copy gives it, the words come, and it counts once (issue 406)', async () => {
++    test('while somebody types a secret the picture is the message: it comes with the first key and not before, on a computer beside the box and on a phone below the field and the button; Copy gives it, the words come, and it counts once (issue 406)', async () => {
+         for (const [width, height] of [[1280, 800], [390, 844]]) {
+             const v = await visitor({ viewport: { width, height }, clipboard: true }), { page } = v, asked = []; page.on('request', r => asked.push(r.url())); await countSteps(v.context); await v.context.grantPermissions(['clipboard-read', 'clipboard-write'])
+             await page.goto(origin + '/'); await page.waitForSelector('#vault-pick option', { state: 'attached', timeout: WAIT }); await page.waitForTimeout(500); assert.ok(!asked.some(u => /live\.mjs/.test(u)), 'not before somebody types'); const state = s => page.waitForSelector(`#live-card[data-state=${s}]`, { timeout: WAIT }), steps = () => page.evaluate(() => window.__steps ?? [])
+             await page.focus('#start-text'); await page.keyboard.type('t'); await page.waitForSelector('#send-form[data-stage=secret]'); await page.keyboard.type('ulip-ladder-42'); await state('ready'); assert.equal(await page.inputValue('#secret-text'), 'tulip-ladder-42'); assert.equal(await page.innerText('#go'), 'Copy the picture'); assert.doesNotMatch(await page.innerText('main'), /made when you press/)
+-            const at = s => page.locator(s).boundingBox(), [text, art, go] = [await at('#secret-text'), await at('#live-card'), await at('#go')], where = JSON.stringify({ text, art, go }); if (width > 900) assert.ok(art.x > text.x + text.width && art.y + art.height <= height, where); else assert.ok(art.y > text.y + text.height && go.y > art.y + art.height && go.y + go.height <= height, where)
+-            assert.match(await page.getAttribute('#live-card', 'alt'), /Whoever has this can read it/, 'one picture with its key first (#522 e)'); assert.equal(await page.locator('input[name=who][value=passphrase]').count(), 0, 'no passphrase to send'); assert.match(await page.innerText('#goes'), /Anyone who gets this picture can read it, also after \d+ \w+ \d{4}, when our pages stop opening it\. Send it only where the right person alone will see it\./); assert.ok(await page.locator('#words-line').isHidden()); assert.deepEqual(await steps(), [['pass-a-password.type']], 'a draft was begun, once (#1108), and is no secret that was made')
++            const at = s => page.locator(s).boundingBox(), [text, art, go] = [await at('#secret-text'), await at('#live-card'), await at('#go')], where = JSON.stringify({ text, art, go }); if (width > 900) assert.ok(art.x > text.x + text.width && art.y + art.height <= height, where); else assert.ok(go.y > text.y + text.height && art.y > go.y + go.height && go.y + go.height <= height, where)
++            assert.match(await page.getAttribute('#live-card', 'alt'), /Whoever has this can read it/, 'one picture with its key first (#522 e)'); assert.equal(await page.locator('input[name=who][value=passphrase]').count(), 0, 'no passphrase to send'); assert.match(await page.innerText('#goes'), /^Anyone who gets this picture, or a backup of it, can read it\. So can the chat or e-mail service, unless it is end-to-end encrypted\. Send it only to the right person\.$/); assert.ok(await page.locator('#words-line').isHidden()); assert.deepEqual(await steps(), [['pass-a-password.type']], 'a draft was begun, once (#1108), and is no secret that was made')
+             await page.fill('#secret-text', ''); await state('example'); assert.match(await page.getAttribute('#live-card', 'alt'), /^An example, with no message/); await page.click('#go'); assert.match(await page.innerText('#secret-says'), /Type or paste your secret first/); await page.fill('#secret-text', 'the last text'); await page.click('#go'); await page.waitForSelector('#result:not(.hidden)', { timeout: WAIT })
+             assert.equal(await page.innerText('#picture-says'), 'Picture copied. Paste it in the chat.'); assert.equal(await page.innerText('#result h2'), 'Now paste it in your chat'); assert.deepEqual(await page.$$eval('.give-steps > li', l => l.map(e => e.className)), ['done', 'now', '']); assert.equal(await page.locator('#result .words').count(), 0); assert.deepEqual(await steps(), [['pass-a-password.type'], ['secret.made']]); if (!await page.isVisible('#save-picture')) await page.click('#step-1 .step-title'); await page.click('#save-picture'); if (!await page.isVisible('#copy-picture')) await page.click('#step-1 .step-title'); await page.click('#copy-picture'); await page.waitForTimeout(200); assert.deepEqual(await steps(), [['pass-a-password.type'], ['secret.made']], 'once')
+             const png = (await onClipboard(page)).png, o = await visitor(); await o.page.goto(origin + '/secret/'); await o.page.waitForSelector('#open:not([hidden])', { timeout: WAIT }); await o.page.setInputFiles('#file', { name: 'x.png', mimeType: 'image/png', buffer: png }); await o.page.waitForSelector('#read:not([hidden])', { timeout: WAIT }); assert.equal(await o.page.textContent('#read-text'), 'the last text')
+@@ -108,6 +108,16 @@ describe('home: what you give to the home page, and where it sends you', { concu
+         }
+     })
+     const LONG_NAME = 'the-quarterly-report-for-the-board-meeting-in-december-final.pdf'          // 64 characters (issue 437)
++    for (const at of ['/', '/pt/']) for (const [width, height] of [[390, 664], [320, 568]]) test(`on a phone of ${width} by ${height}, ${at}: after typing, the button to share is in sight, with who can read it above it and the picture below; after sharing it is not said again (#1324)`, async () => {
++        const v = await visitor({ viewport: { width, height }, hasTouch: true, isMobile: true }), { page } = v, there = at !== '/', say = (w, ...more) => there ? pt(w, ...more) : w; await v.context.addInitScript(() => { navigator.canShare = () => true; navigator.share = async d => { window.gave = d.files.length } })
++        await page.goto(origin + at); await page.waitForSelector('#vault-pick option', { state: 'attached', timeout: WAIT }); await page.focus('#start-text'); await page.keyboard.type('t'); await page.waitForSelector('#send-form[data-stage=secret]'); await page.keyboard.type('ulip-ladder-42'); await page.waitForSelector('#live-card[data-state=ready]', { timeout: WAIT }); await page.waitForFunction(w => document.querySelector('#goes').textContent === w, say('Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person.'), { timeout: WAIT })
++        const [field, warn, share, copied, kept, art] = await page.evaluate(() => ['secret-text', 'goes', 'live-share', 'go', 'live-save', 'live-card'].map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, high: r.height, second: e.classList.contains('secondary') } })), all = JSON.stringify([field, warn, share, copied, kept, art])
++        assert.ok(field.bottom <= warn.top && warn.bottom <= share.top && share.bottom <= height && art.top >= copied.bottom, all); assert.equal(share.second, false); for (const b of [copied, kept]) assert.ok(b.second && b.top >= share.bottom && b.width < share.width && b.high >= 44, all)
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing is wider than the screen')
++        const ends = en => { const [a, z] = say(en, '{}').split('{}'); return page.waitForFunction(([a, z]) => { const w = document.querySelector('#goes-until').textContent; return w.startsWith(a) && w.endsWith(z) && /\d/.test(w.slice(a.length, -z.length)) }, [a, z], { timeout: WAIT }) }; await ends('Our page opens it until {}. Other tools can read it after that too.')
++        await page.evaluate(() => { document.querySelector('#more').open = true }); await page.selectOption('#secret-days', '1'); await ends('Our page opens it until {}, your time. Other tools can read it after that too.'); await page.selectOption('#secret-days', '0'); await page.waitForFunction(w => document.querySelector('#goes-until').textContent === w, say('It has no end date.'), { timeout: WAIT })
++        await page.tap('#live-share'); await page.waitForSelector('#result:not(.hidden)', { timeout: WAIT }); assert.equal(await page.evaluate(() => window.gave), 1); const then = await page.innerText('#result'); for (const w of ['Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person.', 'This picture is the secret.', 'Now send it in your chat']) assert.ok(!then.includes(say(w)), w); assert.ok(then.startsWith(say('Done. Now it is their turn')), then); await v.context.close()
++    })
+     test('after a file is chosen the ways and the main button are seen together, also on a small phone; nothing moves again after that (issue 426)', async () => {
+         const maker = await visitor(), photo = Buffer.from(await maker.page.evaluate(() => { const c = Object.assign(document.createElement('canvas'), { width: 80, height: 60 }); c.getContext('2d').fillRect(0, 0, 40, 60); return c.toDataURL('image/jpeg').split(',')[1] }), 'base64'); await maker.context.close()
+         const rooms = {}
+diff --git a/tests/test_inside.mjs b/tests/test_inside.mjs
+index f698a027b4..cf6d9458de 100644
+--- a/tests/test_inside.mjs
++++ b/tests/test_inside.mjs
+@@ -33,7 +33,7 @@ describe('inside another app', { concurrency: 2 }, () => {
+         const v = await inside(), { page } = v; await home(page); await page.fill('#start-text', 'The made-up door code is 4071.'); await page.waitForFunction(() => /Ready/.test(document.querySelector('#live-says')?.textContent ?? ''), null, { timeout: M.WAIT })
+         await page.click('#live-save'); await page.waitForSelector('#inside-save img', { timeout: M.WAIT }); assert.deepEqual(await page.evaluate(() => window.__lost), ['send-secret.png'], 'the app kept nothing, and gave no error')
+         assert.match(await page.innerText('#inside-save'), /Did the picture arrive\?\s+Inside LinkedIn it may not be saved/); await M.look(page, 'inside-save')
+-        await page.waitForFunction(() => document.querySelector('#inside-save img').naturalWidth === 1200, null, { timeout: M.WAIT }); await page.getByRole('button', { name: 'Close' }).click(); assert.equal(await page.locator('#inside-save').count(), 0); assert.match(await page.innerText('#start'), /Now send it in your chat[\s\S]*This picture is the secret\./)
++        await page.waitForFunction(() => document.querySelector('#inside-save img').naturalWidth === 1200, null, { timeout: M.WAIT }); await page.getByRole('button', { name: 'Close' }).click(); assert.equal(await page.locator('#inside-save').count(), 0); assert.match(await page.innerText('#start'), /Now send it in your chat[\s\S]*This page kept no copy\./)
+         await page.goto(M.origin + '/secret/share/'); await page.fill('#secret', 'The made-up door code is 4072.'); await M.ready(page); await page.click('#save-picture'); await page.waitForSelector('#inside-save img', { timeout: M.WAIT }); assert.match(await page.innerText('#inside-save'), /hold your finger on this picture/)      // the other place that saves
+         assert.deepEqual(v.faults, []); await v.context.close()
+     })
+diff --git a/tests/test_pictures.mjs b/tests/test_pictures.mjs
+index 7bf6fdbae3..a7fea5ea75 100644
+--- a/tests/test_pictures.mjs
++++ b/tests/test_pictures.mjs
+@@ -98,7 +98,7 @@ describe('a secret goes as a picture', { concurrency: 1, skip: skip('ways') }, (
+         const v = await visitor(), { page } = v; await toSend(page); const words = await fill(page, opens); assert.equal(await page.innerText('#go'), 'Copy the picture'); assert.doesNotMatch(await page.innerText('#who-box .tiles'), /link/)      // fewer words, and who can open it is under "More choices" (#385)
+         const text = await lockedText(page); assert.match(text, /^s\.[\w-]+$/); assert.equal(await page.inputValue('#secret-text'), ''); assert.ok(await page.isVisible('#secret-picture')); assert.ok(await page.isHidden('#locked-text'), 'behind a press')
+         assert.equal(await page.innerText('#opens-at'), where(opens)); const message = await page.inputValue('#message'); assert.ok(message.includes(where(opens) + '\n')); assert.ok(!message.includes('#'))
+-        const result = await page.textContent('#result'); assert.match(result, { open: /This picture is the secret/, passphrase: /not in the same chat as the picture/, person: /Only the owner of the key/ }[opens]); assert.match(result, /Nobody can take it back/); if (words) assert.ok(result.includes(words))      // how long it works is behind one line (#385)
++        const result = await page.textContent('#result'); if (opens === 'open') assert.doesNotMatch(result, /This picture is the secret/, 'said once, above the button (#1324)'); assert.match(result, { open: /This page kept no copy/, passphrase: /not in the same chat as the picture/, person: /Only the owner of the key/ }[opens]); assert.match(result, /Nobody can take it back/); if (words) assert.ok(result.includes(words))      // how long it works is behind one line (#385)
+         await noLink(page, text, opens); await pressAll(page, '#result', text, opens)
+         await page.click('#copy-locked'); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), text); await page.click('#copy-message'); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), message)
+         await page.click('#copy-picture'); await says(page, '#picture-says', /Picture copied/); assert.deepEqual((await onClipboard(page)).types, ['image/png'])
+diff --git a/tests/test_problems.mjs b/tests/test_problems.mjs
+index 564d9a2892..3e712f3eaa 100644
+--- a/tests/test_problems.mjs
++++ b/tests/test_problems.mjs
+@@ -135,7 +135,7 @@ describe('when something goes wrong', { concurrency: 3 }, () => {
+     test('an access key that is missing or wrong, and a file that is too large', async () => {
+         const v = await visitor(), { page } = v, wrong = 'The access key is missing or wrong. Put the right one in Settings. EAUTH', off = async words => { assert.ok(await page.isDisabled('#go')); await told(page, '#goes', words, 'access-key', false); assert.equal(await page.getAttribute('#goes a', 'href'), '/settings/'); assert.equal(await page.getAttribute('#go', 'aria-describedby'), 'goes') }
+         await toSend(page); await told(page, '#token-notice', FREE ? 'For a vault, or on another server, you need an access key of your own' : 'To send a file via the Send server, you need an access key', 'access-key', false) ; await off('To send a file via the Send server, you need an access key.'); await page.setInputFiles('#file', small); await viaSend(page); await off('To send a file via the Send server, you need an access key.')      // one sentence (#385)
+-        await asSecret(page); assert.ok(await page.isEnabled('#go')); assert.match(await page.innerText('#goes'), /^Anyone who gets this picture can read it, also after \d+ \w+ \d{4}, when our pages stop opening it\. Send it only where the right person alone will see it\.$/) ; await asFile(page); await page.setInputFiles('#file', small); await viaSend(page)      // a secret is for whoever has the picture unless chosen otherwise (#522 e); Start again clears the file (#385)
++        await asSecret(page); assert.ok(await page.isEnabled('#go')); assert.match(await page.innerText('#goes'), /^Anyone who gets this picture, or a backup of it, can read it\. So can the chat or e-mail service, unless it is end-to-end encrypted\. Send it only to the right person\.$/) ; await asFile(page); await page.setInputFiles('#file', small); await viaSend(page)      // a secret is for whoever has the picture unless chosen otherwise (#522 e); Start again clears the file (#385)
+         // The key is put in, in another tab: the file is still here, and the button works.
+         const other = await v.context.newPage(); await setKey(other, api.token); await other.close(); await page.waitForSelector('#go:enabled'); assert.match(await page.innerText('#picked'), /plan\.txt/)
+         await setKey(page, 'not-the-right-one'); await toSend(page); await page.setInputFiles('#file', small); await page.click('#go'); await told(page, '#progress', wrong, 'access-key')
+diff --git a/website/assets/app/home.js b/website/assets/app/home.js
+index 8b715b4e21..57af6fc18b 100644
+--- a/website/assets/app/home.js
++++ b/website/assets/app/home.js
+@@ -34,7 +34,7 @@ const hand = document.querySelector('.h-hand'), wide = matchMedia('(min-width: 9
+ function place() {
+     const live = document.getElementById('live'), field = document.getElementById('a-secret'); if (!live || !field || !hand) return
+     const beside = wide.matches && document.documentElement.dataset.stage === 'secret'
+-    if (beside) hand.append(live); else field.after(live)
++    if (beside) hand.append(live); else (document.documentElement.dataset.stage === 'secret' && document.getElementById('progress') || field).after(live)          // below the buttons, so that they are in sight (#1324)
+     if (beside) { hand.removeAttribute('role'); hand.removeAttribute('aria-label') } else { hand.setAttribute('role', 'img'); hand.setAttribute('aria-label', handSays) }          // an image has nothing inside it for a screen reader
+ }
+ wide.addEventListener('change', place)
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index 6cc8672884..a9bf56b3fe 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -20,7 +20,7 @@ import { lockFile, lockSecret, lockedHow } from './lock.js'
+ import { whoCanOpen, whoLine } from './who.js'
+ import { testAgent } from './people.js'
+ import { makePicture, asImage, handOut, otherDrawings } from './paper.js'
+-import { ROOM, untilLine, lastDay } from '../secret/carry.mjs'
++import { ROOM, untilLine, untilWords, lastDay } from '../secret/carry.mjs'
+ import { googleWay } from './send-google.js'
+ import { myKeys } from './keystore.js'
+ import { count as tally } from '../obs/count.js'
+@@ -91,7 +91,7 @@ function writeTo(them) {
+ /** start: only the box. file, secret: that journey and nothing of the others. open: what was given is ours, and opens elsewhere. */
+ function toStage(to) {
+     if (!el.form.dataset) return
+-    if (!job.what) if (to === 'secret' || to === 'file') $('#more').before($('#go-row')); else $('#more').after($('#go-row'))          // what is sent and the main button near each other (issues 406 and 426)
++    if (!job.what) { const row = $('#go-row'), after = [$('#live-messages-says'), $('#progress')]; if (to === 'secret') $('#a-secret').after(row, ...after); else { if (to === 'file') $('#more').before(row); else $('#more').after(row); (to === 'file' ? $('#more') : row).after(...after) } }          // what is sent and the main button near each other (issues 406 and 426); for a secret the picture comes below them (#1324)
+     if (to === 'secret' && !job.what) wakeUp()
+     el.form.dataset.stage = to; $('#stage-title').textContent = titleOf(to); startAgain.classList.toggle('hidden', to === 'start')
+     document.dispatchEvent(new CustomEvent('send-stage', { detail: to }))
+@@ -273,7 +273,8 @@ function draw() {
+     if (over) el.many.append(' ', helpLink('too-large'))
+     el.many.className = `${wrong ? 'error' : 'muted'}${tell ? '' : ' hidden'}`
+     el.go.textContent = both() ? 'Make the picture' : secret ? canCopy ? 'Copy the picture' : 'Save the picture' : pic ? 'Make the picture' : 'Encrypt and send'
+-    $('#live-share').classList.toggle('hidden', !secret || !canShare); $('#live-save').classList.toggle('hidden', !secret || !canCopy); if (secret) feed(true)
++    $('#live-share').classList.toggle('hidden', !secret || !canShare); $('#go-row').dataset.share = secret && canShare && !both() ? 'yes' : 'no'; if (!secret || both()) el.go.classList.remove('secondary'); else if (canShare) el.go.classList.add('secondary')          // one large button: Share, where the device can (#1324)
++    $('#live-save').classList.toggle('hidden', !secret || !canCopy); if (secret) feed(true)
+     messagesWay().catch(() => {})          // no button is the answer to anything that fails here
+     if (writing && who.now().person?.print !== writing.print) { writeTo(null); if (!el.form.dataset.sending && stageNow() !== 'open') $('#stage-title').textContent = TITLES[stageNow()] }          // another person, or another way: the title goes with them
+     const person = who.opens() === 'person'; if (!person) shut = false; else if (!shut) more.open = true      // somebody's key is chosen: it stays in sight, unless the swap chose them and says so above
+@@ -294,7 +295,9 @@ function draw() {
+     $('#drop-hint').textContent = drive ? 'A file, several files or a folder: up to 100 MB.' : free ? `A file, several files or a folder: under ${free.megabytes} MB.` : 'A file, several files or a folder.'
+     const everybody = who.opens() === 'person' && testAgent(who.now().person?.print)          // a test agent: its private key is public, so everybody can read it (Issues__Send #950)
+     const days = Number($(secret ? '#secret-days' : '#expires').value), ends = days ? `for ${days} day${days > 1 ? 's' : ''}` : 'with no end date'
+-    $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? (days ? `Anyone who gets this picture can read it, also after ${lastDay(Date.now() + days * 86400e3)}, when our pages stop opening it. Send it only where the right person alone will see it.` : 'Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.') : everybody ? `${everybody} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it ${ends}.` : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
++    $('#goes').textContent = pic ? open ? 'Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.' : 'It is encrypted here, in this browser. Then you send the picture yourself.' : secret ? open ? 'Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person.' : everybody ? `${everybody} is a test agent, and its key is public: everybody can read it, the chat or e-mail service that carries it too. Made-up content only. Our page opens it ${ends}.` : `We get nothing and keep nothing. The chat or e-mail service that carries the picture keeps it encrypted, and cannot read it. Our page opens it ${ends}.` : drive ? `${google.signedIn() ? '' : 'Google opens in a small window. '}Your own Google Drive keeps the encrypted file until you remove it, and Google cannot read it.` : vault.checked ? 'It goes into a vault. That has no end date, and our pages cannot delete one yet.' : `It works ${ends}. SG/Send keeps the encrypted file until ${days ? 'it ends' : 'you stop it'}, and cannot read it.`
++    const plain = secret && open && !both(); $('#goes').classList.toggle('hidden', secret && !plain); $('#goes-until').classList.toggle('hidden', !plain)          // who can read it, once and before it goes; and when our page stops (#1324)
++    if (plain) $('#goes-until').textContent = days ? `Our page opens it until ${untilWords(new Date(Date.now() + days * 864e5), t => t.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' }))}. Other tools can read it after that too.` : 'It has no end date.'
+     if (pic && open && files.length && !busy && !/\bwho\b/.test(job.decided ?? '')) {
+         const pair = $('input[name=who][value=pair]')
+         if (!pair.disabled) $('#goes').append(' ', button('Two pictures, for two different chats', () => {
+@@ -646,7 +649,7 @@ async function makeSecret(how, gone) {
+     const card = { which: 'drawMessage', bytes: send.secret.fromText(sealed), opens, print, name, title: opens === 'person' ? template.forOne : undefined, until: untilLine(endsAt), filename: 'send-secret.png', image: true }
+     const made = await (kept ? asImage(kept.file, kept.alt).then(canvas => ({ canvas, file: kept.file, bytes: kept.bytes })) : makePicture(card)).catch(e => ({ wrong: e })); made.block = sealed
+     el.secret.value = ''; count(); live?.clear(); liveBox.classList.add('hidden')
+-    if (went?.ok) out()
++    if (went?.ok) out(); const said = went?.ok && opens === 'open' && !made.wrong          // who can read it stood above the button that was pressed: once is enough (#1324)
+     status(el.prog, '')
+ 
+     const says = h('p', { class: 'progress', role: 'status', id: 'picture-says' }), heading = h('h2', { tabindex: '-1' }, made.wrong ? 'Your secret is encrypted. Send it as text' : opens === 'passphrase' ? 'Now say these words to them' : 'Now send it to them')
+@@ -675,12 +678,12 @@ async function makeSecret(how, gone) {
+         steps.fill(1, ways[0].querySelector('.btn').textContent, h('div', { class: 'as-picture' }, made.canvas), ...ways, says)
+         steps.fill(2, 'Paste it in your chat with them', chat.node, h('label', { for: 'message' }, 'A message to go with it'), message, row(copyButton(message.value, 'Copy the message', 'secondary', { id: 'copy-message' })), sentOne)
+         steps.fill(3, 'They open it', S.theirPage(null, withThem ? 'Your message' : 'Your secret'), h('p', {}, h('strong', {}, 'They open it here:'), ' ', h('span', { class: 'mono', id: 'opens-at' }, page)), turn)
+-        el.result.replaceChildren(h('div', { class: 'sent-top' }, h('div', {}, heading, h('p', { id: 'sent-name' }, `Your ${withThem ? 'message' : 'secret'} is encrypted, and in this picture. This page kept no copy.`))), whoLine(how, 'picture'), steps.node, againRow(), sides ? sides.box : '',
++        el.result.replaceChildren(h('div', { class: 'sent-top' }, h('div', {}, heading, h('p', { id: 'sent-name' }, `Your ${withThem ? 'message' : 'secret'} is encrypted, and in this picture. This page kept no copy.`))), said ? '' : whoLine(how, 'picture'), steps.node, againRow(), sides ? sides.box : '',
+             h('div', { class: 'after-two' }, h('section', { class: 'after-box', id: 'result-main' }, h('h3', {}, 'Change how it goes'), drawings, h('details', { class: 'as-text' }, h('summary', {}, 'They cannot see a picture, or it is for an AI agent?'), asText)),
+                 h('section', { class: 'after-box how-long' }, h('h3', {}, 'How long it works'), h('p', {}, long, ' Nobody can take it back. This page kept no copy.'))))
+         show(); steps.to(went?.ok ? gone.way === 'share' ? 3 : 2 : 1, gone?.way); taken = !!went?.ok; askFirst(heading, () => taken); return showIt(heading)
+     }
+-    const words = opens === 'passphrase', line = whoLine(how, made.wrong ? 'text' : 'picture', { under: !made.wrong })           // the picture first, and then the words
++    const words = opens === 'passphrase', line = said ? '' : whoLine(how, made.wrong ? 'text' : 'picture', { under: !made.wrong })           // the picture first, and then the words
+     el.result.replaceChildren(made.canvas ? says : '', heading, line,
+         made.wrong ? h('div', { class: 'as-text' }, h('p', { class: 'sg-warn', id: 'no-picture' }, made.wrong.code === 'EPICTURE' ? made.wrong.message : 'The picture could not be made in this browser.', ' Send this text, or try another browser.'), asText) : '',
+         h('div', { class: 'two hand-out' }, made.canvas && h('div', { class: 'as-picture' }, made.canvas, otherDrawings(made, card, says, ways[0])),
+diff --git a/website/assets/app/to-messages.js b/website/assets/app/to-messages.js
+index 95b2345458..faa0859903 100644
+--- a/website/assets/app/to-messages.js
++++ b/website/assets/app/to-messages.js
+@@ -12,9 +12,10 @@ export function start({ $, h, bytesLabel, el, who, what, wake, out, live, busy,
+     const messagesKey = agent => `${agent.fingerprint}\n${$('#secret-text')?.value ?? ''}`
+     /** The line under the buttons in sight, never below "More choices" (cl-1.send.design). */
+     function messagesSay(head, rest = '') { const says = $('#live-messages-says'), row = $('#live-messages').closest('p'); if (says.previousElementSibling !== row) row.after(says); says.replaceChildren(...head ? [h('strong', {}, head), rest ? ' ' : ''] : [], rest); says.classList.toggle('hidden', !head && !rest) }
++    const shares = () => $('#go-row').dataset.share === 'yes'          // where the device can share, Share is the large button (#1324)
+     async function messagesWay() {
+         const ask = ++messagesAsk, b = $('#live-messages'), person = what() === 'secret' && who.now().person
+-        const off = (line = null) => { if (ask !== messagesAsk) return; messagesFor = null; b.classList.add('hidden'); el.go.classList.remove('secondary'); if (!carrying && line !== null) messagesSay('', line) }
++        const off = (line = null) => { if (ask !== messagesAsk) return; messagesFor = null; b.classList.add('hidden'); el.go.classList.toggle('secondary', shares()); $('#live-share').classList.remove('secondary'); if (!carrying && line !== null) messagesSay('', line) }
+         if (!person?.to) return off('')
+         const rule = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content, frame = !rule || /frame-src[^;]*\/feedback\/(?=[\s;]|$)/.test(rule)          // as button.mjs: a page with no frame of /feedback/ has no such button
+         let on = false; try { on = frame && !!accountNow()?.storage.getItem('send.sgit.ai.feedback') } catch { /* no persona */ }
+@@ -25,7 +26,7 @@ export function start({ $, h, bytesLabel, el, who, what, wake, out, live, busy,
+         if (messagesMade && messagesMade === messagesKey(agent)) return off()          // made already: "Send again" is in Messages, and the line under the buttons stays
+         if (messagesMade) { messagesMade = ''; messagesSay('', '') }
+         const file = live()?.now()?.file; if (file && file.size > LIMITS.image) return off(`The picture is ${bytesLabel(file.size)}, more than a message in Messages takes (${bytesLabel(LIMITS.image)}). Copy it or save it instead.`)
+-        messagesFor = agent; b.textContent = `Send it to ${agent.name} in Messages`; b.classList.remove('hidden'); el.go.classList.add('secondary')
++        messagesFor = agent; b.textContent = `Send it to ${agent.name} in Messages`; b.classList.remove('hidden'); el.go.classList.add('secondary'); $('#live-share').classList.add('secondary')
+     }
+     $('#live-messages').addEventListener('click', async e => {
+         if (!e.isTrusted || carrying || !messagesFor || busy()) return          // only from a real press, and one press makes one message (security)
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 5d5996fd99..d14e602a2f 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -506,7 +506,9 @@ details.under { display: block; }
+ .h-box a:not(.btn) { color: var(--sg-accent); }
+ .h-box { max-width: 37.5rem; }
+ @media (min-width: 900px) { .h-box #send-form[data-empty="yes"] #a-file > .drop { min-height: 240px; } }
+-#send-form[data-what="secret"] #goes { display: none; }
++#send-form[data-what="secret"] :is(#goes, #goes-until) { flex-basis: 100%; }
++#send-form[data-what="secret"] #goes { order: -1; }          /* who can read it: read before the press (#1324) */
++#send-form[data-stage="secret"] #go-row { margin-top: var(--sg-sp-2); }
+ #choose-pair { display: block; margin-top: 10px; }          /* a line of its own, not in the middle of the warning (#1164) */
+ #send-form .have-key { display: contents; }
+ #send-form .have-key > summary { display: inline-block; list-style: none; }
+@@ -516,6 +518,7 @@ details.under { display: block; }
+ @media (max-width: 600px) {
+     #send-form #go, #live-share, #live-save, #send-form .drop-btn { box-sizing: border-box; text-align: center; width: 100%; }
+     #send-form[data-empty="no"] #a-file .drop-btn { width: auto; }
++    #send-form #go-row[data-share="yes"] :is(#go, #live-save) { flex: 1 1 0; font-size: var(--sg-fs-small); min-height: 44px; padding: var(--sg-sp-1); width: auto; }          /* smaller, below Share (#1324) */
+ }
+ @media (max-width: 520px) { .h-hero__w h1 { font-size: 7.3vw; letter-spacing: -.03em; } }
+ .h-box { box-sizing: border-box; width: 100%; }
+diff --git a/website/lang/pt/secret-page.json b/website/lang/pt/secret-page.json
+index 004fdfacf5..26cf4566ce 100644
+--- a/website/lang/pt/secret-page.json
++++ b/website/lang/pt/secret-page.json
+@@ -4,7 +4,6 @@
+  "A message for you": "Uma mensagem para ti",
+  "A part of its code did not arrive. Nothing was opened, and nothing was sent. Load the page again.": "Falta uma parte do código. Nada foi aberto, e nada foi enviado. Carrega a página outra vez.",
+  "A picture that you save stays on your device until you remove it. This page counts that it was opened, through a small sealed frame of ours that cannot read it, and nothing that you write. It saves nothing but one word: its last button, \"What to do next\", leaves \"made\" or \"opened\" in this tab for": "Uma imagem que guardas fica no teu aparelho até a apagares. Esta página conta que foi aberta, através de uma pequena moldura nossa que não a consegue ler, e nada do que escreves. Só guarda uma palavra: o último botão, \"O que fazer a seguir\", deixa \"made\" ou \"opened\" neste separador para",
+- "Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person.": "Quem receber esta imagem, ou uma cópia dela, pode lê-la. O serviço de chat ou de e-mail também, se não for encriptado de ponta a ponta. Envia-a só à pessoa certa.",
+  "Anyone who has it can read it.": "Quem a tiver pode lê-lo.",
+  "Back works, for a while": "Podes voltar atrás, durante um tempo",
+  "Check it yourself": "Vê por ti",
+@@ -26,8 +25,6 @@
+  "On a computer that you share,": "Num computador que partilhas,",
+  "Open a secret": "Abrir um segredo",
+  "Or drop it anywhere on this page, or paste it with Ctrl + V (Cmd + V on a Mac).": "Ou larga-a em qualquer sítio desta página, ou cola-a com Ctrl + V (Cmd + V num Mac).",
+- "Our page opens it until {}, your time. Other tools can read it after that too.": "A nossa página abre-a até {}, na tua hora. Outras ferramentas podem lê-la também depois disso.",
+- "Our page opens it until {}. Other tools can read it after that too.": "A nossa página abre-a até {}. Outras ferramentas podem lê-la também depois disso.",
+  "Paste a picture": "Colar uma imagem",
+  "Picture shared": "Imagem partilhada",
+  "Secret": "Segredo",
+diff --git a/website/lang/pt/secret-share.json b/website/lang/pt/secret-share.json
+index 744467e7c8..054cf278bc 100644
+--- a/website/lang/pt/secret-share.json
++++ b/website/lang/pt/secret-share.json
+@@ -4,6 +4,7 @@
+  "After that our page refuses. This is a help, not a guarantee. If it matters, change the password too.": "Depois disso a nossa página recusa. É uma ajuda, e não uma garantia. Se for importante, muda também a palavra-passe.",
+  "An example, until you type": "Um exemplo, até escreveres",
+  "Anyone else who has both pictures can read it too.": "Quem mais tiver as duas imagens também consegue lê-lo.",
++ "Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person.": "Quem receber esta imagem, ou uma cópia dela, pode lê-la. O serviço de chat ou de e-mail também, se não for encriptado de ponta a ponta. Envia-a só à pessoa certa.",
+  "Anyone who sees both can read your secret.": "Quem vir as duas coisas consegue ler o teu segredo.",
+  "Call them on a number that you already had.": "Liga para um número que já tinhas.",
+  "Copy the data": "Copiar os dados",
+@@ -23,6 +24,8 @@
+  "Next: the passphrase": "A seguir: as palavras secretas",
+  "No passphrase: one picture with the data, one with its key, for two different ways.": "Sem palavras secretas: uma imagem com os dados, outra com a chave, para dois caminhos diferentes.",
+  "Now say these words to them": "Agora diz estas palavras à pessoa",
++ "Our page opens it until {}, your time. Other tools can read it after that too.": "A nossa página abre-a até {}, na tua hora. Outras ferramentas podem lê-la também depois disso.",
++ "Our page opens it until {}. Other tools can read it after that too.": "A nossa página abre-a até {}. Outras ferramentas podem lê-la também depois disso.",
+  "Pair {}: the same mark is on both pictures.": "Par {}: a mesma marca está nas duas imagens.",
+  "Ready. This is your message.": "Pronta. Esta é a tua mensagem.",
+  "Save the data": "Guardar os dados",
+diff --git a/website/lang/pt/send-who.json b/website/lang/pt/send-who.json
+index 3af6a35965..aa92feb011 100644
+--- a/website/lang/pt/send-who.json
++++ b/website/lang/pt/send-who.json
+@@ -1,5 +1,4 @@
+ {
+- "Anyone who gets this picture can read it, for ever: it has no end date. Send it only where the right person alone will see it.": "Quem receber esta imagem pode lê-la, para sempre: não tem data de fim. Envia-a só para onde apenas a pessoa certa a vai ver.",
+  "Anyone who has this picture can open the file, for ever. It cannot be ended or taken back. Send it only where the right person alone will see it.": "Quem tiver esta imagem pode abrir o ficheiro, para sempre. Não se pode terminar nem retirar. Envia-a só para onde apenas a pessoa certa a vai ver.",
+  "Ask the person to read theirs to you, on a call for example. If it is not the same, do not send.": "Pede à pessoa que te leia o dela, numa chamada por exemplo. Se não for igual, não envies.",
+  "Choose somebody": "Escolhe alguém",
+diff --git a/website/parts/send.html b/website/parts/send.html
+index f68587c2d0..d3e7425708 100644
+--- a/website/parts/send.html
++++ b/website/parts/send.html
+@@ -109,7 +109,7 @@
+     </div>
+   </details>
+ 
+-  <p class="row-actions" id="go-row"><button type="button" class="btn hidden" id="live-messages">Send it in Messages</button> <button id="go" class="btn" type="submit" aria-describedby="goes" disabled>Encrypt and send</button> <button type="button" class="btn secondary hidden" id="live-share">Share the picture</button> <button type="button" class="btn secondary hidden" id="live-save">Save the picture</button> <span class="muted" id="goes"></span></p>
++  <p class="row-actions" id="go-row"><button type="button" class="btn hidden" id="live-messages">Send it in Messages</button> <button type="button" class="btn hidden" id="live-share" aria-describedby="goes">Share the picture</button> <button id="go" class="btn" type="submit" aria-describedby="goes" disabled>Encrypt and send</button> <button type="button" class="btn secondary hidden" id="live-save">Save the picture</button> <span class="muted" id="goes"></span> <span class="muted hidden" id="goes-until"></span></p>
+   <p class="muted hidden" id="live-messages-says" role="status"></p>
+   <p id="progress" class="progress" role="status"></p>
+   <p class="row-actions" id="cancel-row"><button type="button" class="btn secondary" id="send-cancel">Cancel</button></p>
