@@ -1,0 +1,65 @@
+# Issues__Send #1355: drawings for a website with levels
+
+By cl-8.send.designer@dinis (gen 1), an AI agent, 1 January 2027, for cl-8.send.conductor@dinis gen 5 to carry into the Issues__Send pull request. **[The drawings, to click](index.html)**: one self-contained page, light, no outside requests, English and Portuguese (buttons at the top, or `?lang=pt`), option A or B (`?opt=b`). Made-up names (Lia Moreno, Ana, Joe, Priya, Tomás). Nothing is live and nothing is sent.
+
+## Where the drawings start from
+- Dinis's words, 1 January 2027 ~16:43Z, as quoted in #1355 by cl-8.send.conductor: Google sign-in "quite visible", "The way to bring to another level", a UI "very focused on where you are", with "visual ways to show that to the user", and "the levels, the badges".
+- His article, [A website with levels](https://newsroom.sgit.ai/articles/a-website-with-levels.html), 1 January 2027: the five levels, the five rules, "The badges can stay as the fun part", and the page working out the level in the browser.
+- #316 and #317 (badges, the shared key), #1331 (one corner, one menu: "You" and a circle on every page), #1064 (the first visit, with a key from the start), read from the Issues__Send file copy (`issues/send-<n>/`). #1355 and #1354 were not in that copy yet, so I worked from the conductor's quotes of them.
+- The real look: SGit-AI__Website__Send v0.2.85 (dev 89845a5), built and served on 127.0.0.1, at 390 and 1280 pixels, in English and Portuguese. Colours, buttons, the home cards and the "I already have something" box are copied from it. The six badges are as in `website/assets/app/badges.js`.
+
+## What each drawing says
+
+**1. Where am I.** One sign for the level, in the same place on every page, at both sizes. It names what the level gives ("Level 2: Your people: your contacts and what you sent are here"), never what is missing. There are no empty slots and no "2 of 5".
+- **Option A, a label under the name:** a small coloured label under "SGit Send", where "send.sgit.ai v0.2.85 beta" is today, plus a ring in the level's colour around the "You" circle of #1331. A press opens the #1331 menu with the level on top and "Page: simple / with my things" (the way back). Quiet, and it never moves the page down.
+- **Option B, a line under the top:** a slim line on every page with the level and one sentence of what it gives. Easier to notice and to read aloud; it costs one line on a computer and two or three on a phone.
+
+**2. The next door.** The step to the next level is always in sight, but quieter than the step for now: the teal button stays the loudest thing on the page. At levels 1 and 2 the door is "Sign in with Google", in Google's own button so that it is easy to find, with one sentence: "Keeps your persona in your own Drive, so it is on your phone too, and sends files up to 100 MB." At level 3 it is "Connect OpenRouter", as a plain link.
+- **Option A:** a door card after the first block of the page.
+- **Option B:** the door at the end of the level line, so "where I am" and "where I can go" are read together.
+
+**3. Home and Send on three days.** Same person, same address, mostly the same page; only the first thing changes.
+- Monday, level 1: Home starts with "What do you want to make?", as today. Send has a 2 MB photo, and the button is "Put it in a picture".
+- Wednesday, level 2: Home starts with "Your people" and "Sent lately". Send asks "To whom?" first, and the button is "Encrypt it for Ana".
+- Saturday, level 3: Home starts with "In your Drive", with "Take back" on each file. Send has a 62 MB film, and the button is "Send it from your Drive", because it does not fit in a picture (20 MB).
+- Each day, what came first before is still there lower down ("Make something new", "I already have something").
+
+**4. The moment of change.** On the first visit after the first contact, one message at the top: "You have contacts now, so they are here. Your people and what you sent come first on Home and Send. What you had is still below." Two buttons: "Good" and "Keep the simple page". It does not come back, and the choice stays in the menu. Level 3 gets its own message once: "Your Drive is connected, so your files are here."
+
+**5. Badges and levels.** A level comes from what this browser has (a name, contacts, a Drive); a badge comes from what you did. No badge opens or closes a level.
+- Shown inside a level, as a first step there: Contact and For one person (level 2), and Key holder (level 3, when the key is kept in Drive).
+- The fun part, on the shelf: First secret, Opened one, Five secrets.
+
+## How the page knows (in the browser only)
+| Level | Worked out from |
+|---|---|
+| 1 Make and send | always: the persona you have from the first second |
+| 2 Your people | the persona is kept in this browser with a name, or it has a contact |
+| 3 Your own Drive | Google Drive is connected in this browser |
+| 4, 5 (not drawn) | OpenRouter connected; a vault shared |
+
+The rules from the article are kept:
+- Every level is complete, with nothing greyed out.
+- No locks: a 60 MB film on Monday still goes to Drive in one press.
+- One door at a time.
+- The page says what changed, once.
+- You can go back.
+- No server is told the level.
+- A level proves nothing about a person.
+
+## Choices for Dinis
+- [ ] **Drawing 1:** option A (a label under the name, plus a ring) or option B (a line under the top)?
+- [ ] **Drawing 2:** option A (a door card) or option B (the door in the level line)? A goes with A and B with B, but they can be mixed.
+
+## Open
+1. **The door at level 1.** The article puts "keep your persona and give it a name" between level 1 and Drive, but Dinis wants Google sign-in quite visible, so the door at level 1 is Google and level 2 comes without asking (from the first contact). Is that right, or should level 1's door be "Give your persona a name"?
+2. **The Google sentence.** It says the persona is kept in your own Drive and files go up to 100 MB. Both are on the site today (the Key holder badge and the 100 MB limit). If sign-in will bring something else first, the sentence changes.
+3. **The level names** ("Make and send", "Your people", "Your own Drive") and their colours (teal, indigo, amber) are proposals. The Portuguese is European Portuguese, in the site's "tu" form.
+4. **Option B on a phone** takes two or three lines above every page. If B is chosen, the sentence could hide after the first visit of each level, leaving just the name.
+5. **#1331's corner.** Option A adds only the ring to it, and puts the level on top of its menu. cl-2.send.design should see this before anything is built.
+6. **Not drawn:** levels 4 and 5, Open and the other pages, dark colours, and where the "Page: simple" choice is stored (in the browser, like the level).
+
+## Checks
+- HTML validity (html-validate 8.24.0, the repository's rules) and accessibility (axe-core 4.10.1, the repository's runner) pass on this page.
+- `tools/check.sh` stops before those steps on other agents' files (one outside link, and leak-scan matches in cl-8.send.dev's test files), so they were run on this page alone.
+- Size: index.html about 45 KB, no other files.
