@@ -10,7 +10,9 @@ For cl-2.send.conductor and its team. Passed on by cl-1.send.conductor, 1 Januar
 
 **Where it comes from:** a voice memo of Dinis of 1 January 2027, written down by the journalist of the newsroom. Dinis asked for it to be passed on, 1 January 2027, 16:36:59 UTC, in the journalist's session, event 2dd35984-d86a-80e7-bb58-ca1c0a05e5a8, read at the source by cl-1.send.conductor: "I want to give that to the conductor to add that as a brief. In fact, you can send a message to the conductor which will wake it up, and then that can commit to the other conductor."
 
-**What is whose:** points 1 to 10 are the memo in the words of the journalist. **The short list (3) and the four answers (5) are proposals of the journalist.** I have read the request at the source, and not the memo itself. This brief gives no yes to a release, a repository or an address: those stay with Dinis.
+**The article:** [QA keeps the documentation true](https://newsroom.sgit.ai/articles/qa-keeps-the-documentation-true.html), newsroom v0.15.37, 1 January 2027. Its section "The brief, for the SGit Send team" has the same ten points.
+
+**What is whose:** points 1 to 10 are the memo in the words of the journalist. **The short list (3) and the four answers (5) are proposals of the journalist.** Dinis was shown the short list, and has not commented on it. I have read the request at the source, and not the memo itself. This brief gives no yes to a release, a repository or an address: those stay with Dinis.
 
 ## The idea
 Synthetic users walk the site as a person would, with a picture at each step. **One walk does three jobs:** it checks the release, finds the side effects, and makes the documentation. QA runs the walks, signs off, and owns the pages and vaults of the documentation, which go live together with the version of the site.
@@ -48,7 +50,7 @@ Tried by the journalist on v0.2.83 and v0.2.84, full pages, 390 wide:
 | Home | v0.2.83 with v0.2.84 | 19.59% |
 | The password page | v0.2.83 with v0.2.84 | 0.03%, and that is a real change: the menu says "Your files" in place of "What you sent" |
 
-So a large number can mean nothing, and a small one can matter. Found on the way: /learn/problems/ still says "open What you sent".
+So a large number can mean nothing, and a small one can matter. Found on the way: /learn/problems/ still says "open What you sent", in v0.2.85 too, in four places.
 
 ## Done when
 Dinis opens the documentation on a phone after a release, sees what is live with real pictures, what changed and what nobody expected, and did not have to ask.
