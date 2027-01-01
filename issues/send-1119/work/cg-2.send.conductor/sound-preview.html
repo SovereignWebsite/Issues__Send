@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SGit Send · Your files</title>
+<style>
+:root{color-scheme:light dark;--ink:#123342;--sub:#425f6b;--sea:#07645c;--page:#f2f4ef;--paper:#fff;--line:#bfd0cd;--washed:#e3f2ed;--warn:#faeed6;--ring:#ae3908;font:100%/1.4 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--ink:#ebf9f7;--sub:#bccfda;--sea:#84e1cb;--page:#11212a;--paper:#192f39;--line:#526d75;--washed:#204642;--warn:#453617;--ring:#ffaf81}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--ink);margin:0;overflow-wrap:anywhere}
+main{max-width:57rem;margin:auto;padding:.65rem clamp(.6rem,3vw,1.7rem) 2rem}
+nav,.actions,.file{display:flex;gap:.45rem;align-items:center}
+nav{justify-content:space-between;border-bottom:1px solid var(--line);color:var(--sea)}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(1.8rem,5vw,2.55rem)/1.1 Georgia,serif;margin:.9rem 0 .35rem}
+h2{font-size:1.05rem}
+small,figcaption,footer{color:var(--sub);font-size:.91rem}
+button{cursor:pointer;border:1px solid var(--line);border-radius:.7rem;min-height:46px;font:inherit;font-weight:650;background:var(--paper);color:var(--ink);padding:.6rem .8rem;overflow-wrap:anywhere}
+button:hover{background:var(--washed)}
+button:focus-visible,h2:focus{outline:3px solid var(--ring);outline-offset:2px}
+nav button{background:none;border:none;text-decoration:underline}
+.files{display:grid;gap:.58rem;margin:1rem 0}
+.file{width:100%;text-align:left}
+.file[aria-expanded=true]{background:var(--washed);border-color:var(--sea)}
+.file span:last-child{margin-left:auto;font-size:1.4rem;color:var(--sea)}
+.file small{display:block;font-weight:450}
+.type{font-size:.74rem;color:var(--sea);border:1px solid var(--line);border-radius:.35rem;padding:.45rem .26rem;margin-right:.18rem}
+section{border:1px solid var(--line);border-radius:.95rem;background:var(--paper);padding:.85rem;display:grid;gap:.7rem;align-self:start}
+nav,.actions{flex-wrap:wrap}
+.actions button{flex:1 1 auto}
+button.primary{color:var(--paper);background:var(--sea)}
+#bars{display:flex;align-items:center;gap:2px;height:5rem;background:var(--washed);padding:.5rem;border-radius:.5rem}
+#bars i{background:var(--sea);flex:1;border-radius:4px}
+input{width:100%;accent-color:var(--sea);min-height:44px;margin:0}
+input:focus-visible{outline:3px solid var(--ring);outline-offset:1px}
+#time{font-variant-numeric:tabular-nums;float:right}
+#state{font-weight:650;color:var(--sea)}
+footer{border-top:1px solid var(--line);padding-top:.65rem}
+@media(min-width:48rem){
+.files{grid-template-columns:minmax(16rem,2fr) 3fr;align-items:start;grid-template-rows:auto auto 1fr;column-gap:1.2rem}
+.file{grid-column:1}
+section{grid-column:2;grid-row:1/4}
+}
+</style>
+<main id="app"></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const app=$('app')
+const rate=16000,seconds=6
+let pt=new URLSearchParams(location.search).get('lang')==='pt'
+const t=(en,portuguese)=>pt?portuguese:en
+const cue=i=>i===0?t('Two knocks at 1 and 4 seconds.','Duas batidas ao primeiro e ao quarto segundo.'):t('Rain throughout, louder in the middle.','Chuva contínua, mais forte a meio.')
+const date=i=>i===0?t('2 January','2 de janeiro'):t('1 January','1 de janeiro')
+const info=i=>date(i)+' · 0:06 · 192 KB'
+function sound(i){
+ const count=rate*seconds
+ const data=new ArrayBuffer(44+count*2),v=new DataView(data)
+ function tag(start,s){for(let j=0;j<s.length;j++)v.setUint8(start+j,s.charCodeAt(j))}
+ tag(0,'RIFF');v.setUint32(4,data.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ')
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true)
+ tag(36,'data');v.setUint32(40,count*2,true)
+ const peaks=Array(48).fill(0)
+ let seed=94,low=0
+ for(let n=0;n<count;n++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  const noise=seed/2147483648-1
+  low+=.22*(noise-low)
+  const time=n/rate,d=time>=4?time-4:time-1
+  let value=0
+  if(i===0&&d>=0&&d<.35)value=(.22*Math.sin(2*Math.PI*158*d)+.16*low)*Math.exp(-22*d)*Math.min(1,d*450)
+  if(i===1)value=(.075*noise+.12*low)*(.32+.68*Math.sin(Math.PI*time/seconds)**2)*Math.min(1,time*20,(seconds-time)*20)
+  const k=Math.floor(n*peaks.length/count)
+  peaks[k]=Math.max(peaks[k],Math.abs(value))
+  v.setInt16(44+2*n,Math.round(32767*value),true)
+ }
+ return {data,peaks}
+}
+let current=-1,player=null,url=null,serial=0
+const clock=x=>'0:0'+Math.min(seconds,Math.floor(x))
+function stop(){
+ serial++
+ if(!player)return
+ const old=player;player=null
+ old.pause();old.removeAttribute('src');old.load()
+ URL.revokeObjectURL(url);url=null
+}
+function status(state){
+ $('state').textContent=state
+ $('play').textContent=player.paused?(player.ended?t('Replay','Repetir'):t('Play','Ouvir')):t('Pause','Pausa')
+}
+function progress(){
+ $('seek').value=player.currentTime
+ $('time').textContent=clock(player.currentTime)+' / 0:06'
+ $('seek').setAttribute('aria-valuetext',$('time').textContent)
+}
+function pause(){
+ if(!player)return
+ serial++;player.pause()
+ status(t('Paused','Em pausa'))
+}
+async function toggle(){
+ const audio=player
+ if(!audio)return
+ if(!audio.paused){pause();return}
+ if(audio.ended||audio.currentTime>=seconds)audio.currentTime=0
+ const mine=++serial
+ try{
+  const pending=audio.play()
+  status(t('Starting…','A iniciar…'))
+  await pending
+  if(mine===serial&&audio===player&&!audio.paused)status(t('Playing','A reproduzir'))
+ }catch{
+  if(mine===serial&&audio===player)status(t('Cannot play here. Read the description below.','Não é possível ouvir aqui. Lê a descrição abaixo.'))
+ }
+}
+function row(i){
+ return '<button class="file" id="file'+i+'" aria-expanded="'+(current===i)+'"><span class="type">WAV</span><span>sound.wav<small>'+info(i)+'</small></span><span aria-hidden="true">'+(current===i?'−':'+')+'</span></button>'
+}
+function preview(i){
+ return '<section id="panel" aria-labelledby="heading"><h2 id="heading" tabindex="-1" aria-describedby="details cue">sound.wav</h2><small id="details">'+info(i)+'</small>'+
+ '<div class="actions"><button id="play" class="primary">'+t('Play','Ouvir')+'</button><button id="close">'+t('Back to files','Voltar aos ficheiros')+'</button></div>'+
+ '<p id="state" role="status">'+t('Ready','Pronto')+'</p><p id="cue">'+cue(i)+'</p><div aria-hidden="true" id="bars"></div>'+
+ '<label for="seek">'+t('Position','Posição')+'<span id="time" aria-hidden="true"></span></label><input id="seek" type="range" min="0" max="6" step="0.01" value="0"></section>'
+}
+function paint(focus){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ document.title=t('Your files','Os teus ficheiros')+' · SGit Send'
+ app.innerHTML='<nav><b>SGit Send</b><button id="lang">'+t('Português','English')+'</button></nav><h1>'+t('Your files','Os teus ficheiros')+'</h1>'+
+ '<p>'+t('Which recording has two knocks?','Qual das gravações tem duas batidas?')+'</p>'+
+ '<div class="files">'+[0,1].map(i=>row(i)+(current===i?preview(i):'')).join('')+'</div>'+
+ '<footer>'+t('AI simulation · Both sounds are made here. No recording or upload.','Simulação com IA · Ambos os sons são gerados aqui. Sem gravação nem envio.')+'</footer>'
+ if(current>=0){
+  const {data,peaks}=sound(current)
+  $('bars').innerHTML=peaks.map(v=>'<i style="height:'+Math.max(3,Math.round(v*300))+'%"></i>').join('')
+  url=URL.createObjectURL(new Blob([data],{type:'audio/wav'}))
+  const audio=player=new Audio(url)
+  audio.ontimeupdate=()=>{if(audio===player)progress()}
+  audio.onended=()=>{if(audio===player){serial++;progress();status(t('Finished','Fim'))}}
+  audio.onerror=()=>{if(audio===player)status(t('Audio unavailable. Read the description below.','Áudio indisponível. Lê a descrição abaixo.'))}
+  progress()
+ }
+ if(focus)$(focus).focus({preventScroll:true})
+ if(focus==='heading')$('panel').scrollIntoView({block:$('panel').offsetHeight>window.innerHeight?'start':'nearest'})
+ else if(focus)$(focus).scrollIntoView({block:'nearest'})
+}
+function closeFile(){
+ const row='file'+current
+ stop();current=-1;paint(row)
+}
+app.onclick=e=>{
+ const id=e.target.closest('button')?.id
+ if(id==='lang'){stop();pt=!pt;paint('lang')}
+ else if(id==='play')toggle()
+ else if(id==='close'||id==='file'+current)closeFile()
+ else if(id==='file0'||id==='file1'){stop();current=Number(id.slice(-1));paint('heading')}
+}
+app.oninput=e=>{
+ if(e.target.id==='seek'&&player){
+  player.currentTime=Number(e.target.value);progress()
+  if(player.paused)status(t('Paused','Em pausa'))
+ }
+}
+app.onkeydown=e=>{if(e.key==='Escape'&&current>=0){e.preventDefault();closeFile()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&player&&!player.paused)pause()})
+window.addEventListener('pagehide',()=>{if(player)closeFile()})
+paint()
+</script>
+</html>
