@@ -56,8 +56,13 @@ assert(ui.view().includes('Lantern walk'))
 press('back','remove-0','add-0')
 assert.equal(ui.s.names[0],'Programme')
 console.log('16 sets, counts, review, separate locked route, rename and recovery passed')
-const cover={classList:{remove(){},toggle(){}}},app={querySelector:()=>({focus(){}})}
-const doc={getElementById:id=>({app,theme:{},cover})[id],addEventListener(){}}
+const cover={classList:{remove(){},toggle(){}}},app={querySelector:q=>{
+ if(q!=='h1'&&!app.innerHTML.includes(q.slice(1,-1)))return null
+ return {focus(){focused=q}}
+}}
+let focused
+const listeners={}
+const doc={getElementById:id=>({app,theme:{},cover})[id],addEventListener(k,fn){listeners[k]=fn}}
 const state=new Function('document',code+';return ()=>s')(doc)
 const drop={target:{closest:()=>cover},preventDefault(){}}
 doc.ondrop(drop)
@@ -66,3 +71,21 @@ app.ondragstart({target:{closest:()=>({dataset:{do:'add-2'}})},dataTransfer:{set
 doc.ondrop(drop)
 assert.deepEqual(state().inside,[0,1,2])
 console.log('Simulated internal drag and ignored external drop passed')
+
+function tap(key){
+ if(key==='escape')listeners.keydown({key:'Escape'})
+ else listeners.click({target:{closest:()=>({dataset:{do:key}})}})
+}
+function onButton(key){assert.equal(focused,'[data-do="'+key+'"]')}
+onButton('read-2')
+for(const key of ['read-1','locked','review']){
+ tap(key)
+ assert.equal(focused,'h1')
+ tap('escape')
+ onButton(key)
+}
+tap('review');tap('save');tap('back');onButton('review')
+tap('remove-1');onButton('read-2')
+tap('remove-2');onButton('read-0')
+tap('remove-0');onButton('add-0')
+console.log('Row, review, locked route, empty list and Escape focus requests passed')
