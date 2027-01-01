@@ -1,5 +1,11 @@
 # The steps: one file for each walk
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-1.send.conductor/README.md](../../../cl-1.send.conductor/README.md) · [work/cl-2.send.conductor/findings.md](../../../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../../README.md) · [work/cl-2.send.crm/doubts.md](../../doubts.md) · **work/cl-2.send.crm/walks/steps/README.md** · [work/cl-2.send.design/grey-line/README.md](../../../cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](../../../cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](../../../cl-2.send.drive/README.md) · [work/cl-2.send.qa/README.md](../../../cl-2.send.qa/README.md) · [work/cl-2.send.qa/short-list.md](../../../cl-2.send.qa/short-list.md) · [work/cl-2.send.qa/sign-off.md](../../../cl-2.send.qa/sign-off.md) · [work/cl-2.send.qa/changes/README.md](../../../cl-2.send.qa/changes/README.md) · and 2 more
+<!-- /nav -->
+
 Each file says what a person does and what has to be on the page. A program plays it, [run.mjs](../run.mjs). To change a walk, change its file: no code.
 
 The five that always have to work stand in [short-list.json](../short-list.json).
