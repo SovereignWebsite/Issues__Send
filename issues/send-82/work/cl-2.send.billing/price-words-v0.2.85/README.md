@@ -25,4 +25,5 @@ All of it in Portuguese too. The address of the heading, `#never`, stays, so tha
 - New in the test of 1216: no title or description says "free" without its star, and Prices has no "ever". Red when one star is taken away
 - It goes on after 1302, 1305 and 1306, and its own test is good there. It also applies to `dev` (v0.2.81) and to `cl-2/send-1119-v0.2.84`
 - Prices looked at in Chromium as a phone of 390 pixels, in both languages
-- The long test of Portuguese was still running when this was handed in. Not tried: the whole run, a real phone, and how a chat shows the star
+- The long test of Portuguese (lang): every part good, in three runs and not in one. The accessibility check (axe) was not switched on
+- Not tried: the whole run, a real phone, and how a chat shows the star
