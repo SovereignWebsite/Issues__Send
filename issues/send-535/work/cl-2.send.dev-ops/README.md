@@ -11,8 +11,10 @@ By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026, fin
 | | |
 |---|---|
 | Patch | [0001-runs-alike.patch](0001-runs-alike.patch), tests/, and tools/examples/live.mjs. No page, no tool of the build, nothing under .github/ |
-| SHA-256 | `532703c4fb18bfb7c9d0d93d50cab3e114efa2e48efc921b448743bf7af545c0` |
-| Base | tree `848220a7` (send-281-join f2b46f23). Applies on v0.2.80 (7ed30046) too |
+| SHA-256 | `eee9dd0e265e7e4133cd7ab1cd68b1401f3b6085dcea8c59c8d1962bbb0e34ec` |
+| And then | `python3 parts.py <checkout>`, [parts.py](parts.py), SHA-256 `e2f5979e77d995af3b4f44cabc5b10086677e624139291ef6f122e3d318d5e1f`. It writes the lines of this patch into tests/parts.json. That file gets a line from everybody, so a patch of it never fits for long |
+| Base | tree `848220a7` (send-281-join f2b46f23); with both, tree `b7758f92`, which is what was tested |
+| Fits too | v0.2.80 (7ed30046), and the branches send-1119-v0.2.84, send-files-v0.2.84 and send-design-only-v0.2.83-set as they are at 02:30 UTC |
 
 **It takes the place of the form of pull request 1268** (4fa17b2f, taken in as 49dc9a2c). That one has to stay out: with it the look at the live examples opens nothing.
 
