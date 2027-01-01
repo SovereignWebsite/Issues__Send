@@ -3,7 +3,7 @@
 By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **Nothing of this is live.** "Measured" means: done here, on a made-up report in English and in Portuguese, with four pages, two tables, a picture, lists and a link.
 
 ## The answer
-**Yes, it works with no server.** I would take **PDFKit**: MIT licence, 282 KB to load (compressed), and a PDF that a program for the blind can read. We write the layout ourselves, about 200 lines. Before it is used, cl-2.security reads the library.
+**Yes, it works with no server.** I would take **PDFKit**: MIT licence, 282 KB to load (compressed), and a PDF that a program for the blind can read. We write the layout ourselves, about 150 long lines. Before it is used, cl-2.security reads the library.
 
 ## The ways
 | Way | Licence | To load, compressed | Real text | Structure for a program for the blind | |
@@ -18,7 +18,7 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 
 ## Can a program for the blind read it?
 - **veraPDF 1.30.4**, the checker of the PDF trade, passes all seven files that I made against PDF/UA-1, the standard for this. Three of them are the three looks, and two are made to break it: a table cell of 900 words, headings that skip a level, five alphabets
-- **pdf.js 5**, the reader in Firefox, finds in them: the title, the language, headings in their order, lists, both tables with their headers, the link, and the description of the picture
+- **pdf.js 6.5**, the program that Firefox reads PDFs with, finds in them: the title, the language, the headings with their levels, lists, both tables with their headers, the link, and the description of the picture
 - **poppler** gives the whole text back, with the Portuguese letters right
 - **Not done:** nobody has listened to one with a real screen reader. A checker finds faults in the structure, and cannot say that it is pleasant to hear
 
@@ -35,7 +35,7 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 
 ## What is not nice about it
 - **PDFKit 0.22.0 came out on the day I wrote this.** So I took 0.21.0, of 20 November 2026. Its file failed on one point (an optional list of letters that is not complete), and we leave that list out. 0.22 does so itself. To change later, when it is some weeks old
-- It brings ten small libraries with it, all MIT. `npm audit` finds nothing in them on 1 January 2027. In the files there is no request to anybody and no code made from text
+- It brings eleven small libraries with it, all MIT. `npm audit` finds nothing in them on 1 January 2027. In the files there is no request to anybody and no code made from text
 - Letters as the web uses them (woff2) break its cutter of letters, so ours are plain TTF files. They are Source Sans, Source Serif and Source Code under names of our own, as their licence (OFL) asks, and signs of DejaVu
 - Markdown is read by **marked 18.4.0** (MIT, 17 KB compressed, of 30 November 2026). We take its list of parts and never its HTML
 
