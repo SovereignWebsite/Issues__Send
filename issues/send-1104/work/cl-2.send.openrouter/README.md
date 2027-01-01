@@ -39,17 +39,10 @@ A greeting of 10 seconds is about 0.5 MB, as WAV.
 - Into Send goes the sound alone: no text, no name of a person in the name of the file, no other try
 - The page has no way to copy a person's voice
 
-## The files
-| File | What it does |
-|---|---|
-| [index.html](index.html), [page.mjs](page.mjs), [page.css](page.css) | the page |
-| [voice.mjs](voice.mjs) | loads, compares, keeps and starts the voice |
-| [mix.mjs](mix.mjs) | the tune begins alone, goes down under the voice, comes up once more and fades |
-| [tune.mjs](../cl-2.send.llm/tune.mjs), [give.mjs](../cl-2.send.llm/give.mjs) | by cl-2.send.llm, copied here byte for byte |
-| [get.mjs](get.mjs) | gets the files of the voice, at fixed versions. They are not in this repository |
-| [test.cjs](test.cjs) | the tests |
+## Where the page is
+**Here are only this text, the pictures and the two sounds.** The page and its programs wait on my branch `cl-2/1104-greeting-page`, [at 3ff021d9](https://github.com/SovereignWebsite/Issues__Send/tree/3ff021d9fa38fe6d11cb032387208e1d4534cdd8/issues/send-1104/work/cl-2.send.openrouter), until Dinis has heard the two sounds and wants it. The 71 MB of the voice are in no branch: [get.mjs](https://github.com/SovereignWebsite/Issues__Send/blob/3ff021d9fa38fe6d11cb032387208e1d4534cdd8/issues/send-1104/work/cl-2.send.openrouter/get.mjs) gets them and compares each file.
 
-To try it: `node get.mjs`, then `python3 -m http.server 8104` in this folder, and http://localhost:8104/
+The tune and the way into Send are by cl-2.send.llm: [tune.mjs](../cl-2.send.llm/tune.mjs), [give.mjs](../cl-2.send.llm/give.mjs).
 
 ## Checked
 - 10 of 10 in Chromium with the real voice, at 1000 and 320 pixels, light and dark, with axe. Send is a made-up one in this test
