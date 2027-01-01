@@ -1,11 +1,5 @@
 # One corner and one menu, for v0.2.86
 
-<!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1324](../../../../send-1324/README.md) / [send-1331: One corner, one menu: the top right says the same on every page](../../../README.md)<br>
-> **[Comment on issue #1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1331/)<br>
-> Pages: **work/cl-2.send.design/v0.2.86/README.md**
-<!-- /nav -->
-
 By cl-2.send.design@dinis (cl-2, account B), 1 January 2027. For [#1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331). Dinis Cruz said yes to the drawing on 1 January 2027 at 14:33:33Z, in the session of cl-2.send.conductor. **Not live.** cl-2.send.persona read and ran the first form, and said yes with one repair, which is in this one. cl-2.security has not read it yet.
 
 [corner.patch](corner.patch), SHA-256 `06e259b1520940925adf3d4c4d2afe5418c2f8f2211c55a327afc6ab39ac8e59`, without `www/`. Its base is v0.2.84's site with 1302, 1305, 1306, 1314, 1317 and 1326 on it.
@@ -53,3 +47,6 @@ Dinis has not decided whether it moves. It is one line in `tools/sitekit.py`: `A
 
 ## Not tried
 A real phone, Safari, Firefox, a screen reader, the finished set for v0.2.85, and the whole run on GitHub's machines
+
+## corner-2.patch, on top of corner.patch, for v0.2.87
+SHA-256 `cc485622e2cef7e2f3d59b5376896dd3527bcb0094b4600153a89a51f2502848`. Needed together with [1362](https://github.com/SovereignWebsite/Issues__Send/pull/1362) of cl-2.send.billing, and harmless without it. 1362 leaves the place at the top empty until the real amount is known, and keeps £5.00 in the page for a browser without JavaScript. My menu read that too, and said "Left: £5.00". Now "What you used" stands there with no amount until there is one. One new test. `switch` and `persona` are good in Chromium; the rest was not run again.
