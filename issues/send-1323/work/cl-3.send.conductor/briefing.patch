@@ -1,8 +1,8 @@
 diff --git a/tests/test_briefing_page.mjs b/tests/test_briefing_page.mjs
-index fc0133004f..b6e2e2d7be 100644
+index fc0133004f..68fb75ec24 100644
 --- a/tests/test_briefing_page.mjs
 +++ b/tests/test_briefing_page.mjs
-@@ -31,6 +31,19 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
+@@ -31,6 +31,28 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
          assert.equal(await f.evaluate(() => globalThis.EVIL), undefined); assert.equal(await f.evaluate(() => fetch('https://example.com/').then(() => 'out', () => 'shut')), 'shut')
          assert.deepEqual(await f.evaluate(() => { const no = g => { try { g(); return 'open' } catch { return 'shut' } }; return [self.origin, no(() => localStorage.length), no(() => indexedDB.open('x')), no(() => parent.document.body), no(() => document.cookie)] }), ['null', 'shut', 'shut', 'shut', 'shut']); await v.context.close()
      })
@@ -18,6 +18,15 @@ index fc0133004f..b6e2e2d7be 100644
 +        assert.deepEqual(await cells.locator('tbody tr').nth(1).locator('td').allInnerTexts(), ['+2', '@SUM(A1)', '=HYPERLINK("https://example.com/")']); assert.equal(await cells.locator('b, a').count(), 0, 'no HTML, no link')
 +        assert.equal(await cells.locator('tbody tr').count(), 199, 'a header and 199 rows'); assert.match(await f.innerText('#b-files'), /These are the first 200 rows\. Save it to see the rest\./)
 +        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(v.faults, []); await v.context.close()
++    })
++    test('a CSV cell of more than 500 letters ends in … and is said under the table; a file longer than what is read leaves its half last row out (#1323)', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await go(page, '/open/'); await page.waitForLoadState('networkidle')
++        const long = 'a'.repeat(600), wide = Array(20).fill('x'.repeat(400)).join(','), big = ['k,v', `one,${long}`, ...Array.from({ length: 26 }, (_, i) => `r${i},${wide},END`)].join('\n')          // about 210 KB: past the 200 KB that is read; each whole row ends in END
++        await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ ...D, slides: [] }), 'long.csv': big })))); const f = await inside(page)
++        await f.evaluate(() => { document.querySelector('#b-files').open = true }); await f.click('[aria-label="Look at long.csv"]'); const first = await f.locator('.b-csv tbody tr').first().locator('td').nth(1).innerText()
++        assert.equal(first, 'a'.repeat(500) + '…'); assert.match(await f.innerText('#b-files'), /Some cells are long: only their first 500 letters are shown, ending in …\. Save it to see the rest\./)
++        const last = await f.locator('.b-csv tbody tr').last().locator('td').allInnerTexts(); assert.match(last[0], /^r\d+$/); assert.equal(last.at(-1), 'END', 'the last row shown is a whole row'); assert.equal(last.length, 22)
++        assert.match(await f.innerText('#b-files'), /These are the first \d+ rows\. Save it to see the rest\./); assert.deepEqual(v.faults, []); await v.context.close()
 +    })
      test('three documents and no question: the files stand open, and no version is named that is not there; with slides they are there at once and the files are folded away, and a question stands beside them', async () => {
          const v = await visitor(), { page } = v, first = async form => { await go(page, '/open/'); const p = await slide(page); await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ format: 'debrief/1', from: 'Tomás', number: 7, at: D.at, headline: 'A trip', ...form }), 'plan.md': '# Plan', 'list.csv': 'a;b', 's/1.png': p })))); const f = await inside(page); return [await f.evaluate(() => [...document.querySelectorAll('#b-needs, #b-slides, #b-files[open]')].filter(e => e.checkVisibility()).map(e => e.id).join(' ')), await f.innerText('.b-claims')] }
@@ -37,7 +46,7 @@ index 01898507d6..34167b6497 100644
 +.b-csv th { position: sticky; top: 0; background: var(--sg-panel, #f4f4f6); }
 +.b-for { font-style: italic; }
 diff --git a/website/assets/briefing/view.mjs b/website/assets/briefing/view.mjs
-index 7afdf02674..7155b21d60 100644
+index 7afdf02674..cb4e7bb687 100644
 --- a/website/assets/briefing/view.mjs
 +++ b/website/assets/briefing/view.mjs
 @@ -38,7 +38,7 @@ export async function show(place, { says, cover, files }, { name, number, give =
@@ -49,7 +58,7 @@ index 7afdf02674..7155b21d60 100644
          // where the slides stand above it, the question is below the first screen of a phone
          stage && asks.length > 0 && h('p', { class: 'b-asks-you', 'data-under': asks[0] !== needs ? 'yes' : false }, h('button', { type: 'button', class: 'btn secondary', onclick: toAsk }, count === 1 ? '1 question for you' : `${count} questions for you`)),
          D && (D.status_says || D.class_says) && h('p', { class: 'muted', translate: 'no' }, [str(D.status_says, 90), str(D.class_says, 90)].filter(Boolean).join(' ')))),
-@@ -101,14 +101,38 @@ function all(files) {
+@@ -101,14 +101,39 @@ function all(files) {
      const here = h('div', {}), TEXT = /\.(txt|md|json|csv)$/i
      const see = (name, bytes) => {
          const type = pictureType(bytes), title = h('h3', { tabindex: '-1', translate: 'no' }, str(name, 200)), whole = type ? '' : new TextDecoder().decode(bytes.subarray(0, SHOW))
@@ -73,8 +82,8 @@ index 7afdf02674..7155b21d60 100644
 +const ROWS = 200, COLS = 30
 +function cells(text, more) {
 +    const first = text.split(/\r?\n/, 1)[0], by = (first.match(/;/g) ?? []).length > (first.match(/,/g) ?? []).length ? ';' : ','          // the separator of its first line
-+    const rows = [], cut = { rows: false, cols: false }; let row = [], cell = '', quoted = false
-+    const end = () => { if (row.length < COLS) row.push(str(cell.replace(/[\p{Cf}]/gu, ''), 500)); else cut.cols = true; cell = '' }
++    const rows = [], cut = { rows: false, cols: false, cell: false }; let row = [], cell = '', quoted = false
++    const end = () => { const v = str(cell.replace(/[\p{Cf}]/gu, ''), SHOW); if (row.length < COLS) row.push(v.length > 500 ? (cut.cell = true, `${v.slice(0, 500)}…`) : v); else cut.cols = true; cell = '' }          // a long cell ends in … and is said under the table
 +    for (let i = 0; i < text.length; i++) {
 +        const c = text[i]
 +        if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ } else if (c === '"') quoted = false; else cell += c; continue }
@@ -83,16 +92,17 @@ index 7afdf02674..7155b21d60 100644
 +        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; end(); rows.push(row); row = []; if (rows.length >= ROWS) { cut.rows = i < text.length - 1; break } }
 +        else cell += c
 +    }
-+    if (rows.length < ROWS && (cell || row.length)) { end(); rows.push(row) }
++    if (rows.length < ROWS && (cell || row.length) && !more) { end(); rows.push(row) }          // when the file goes on past what was read, its last row here may be half a row: it is left out
 +    const [head = [], ...body] = rows
 +    return h('div', { class: 'b-csv-box' },
 +        h('div', { class: 'b-csv-scroll', tabindex: '0', role: 'region', 'aria-label': 'The table' }, h('table', { class: 'b-csv' }, h('thead', {}, h('tr', {}, head.map(c => h('th', { scope: 'col' }, c)))), h('tbody', {}, body.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))),
 +        h('p', { class: 'muted' }, 'Each cell is shown as text: nothing in it is worked out.'),
 +        (cut.rows || more) && h('p', { class: 'muted' }, `These are the first ${rows.length} rows. Save it to see the rest.`),
-+        cut.cols && h('p', { class: 'muted' }, `Only the first ${COLS} columns are shown. Save it to see the rest.`))
++        cut.cols && h('p', { class: 'muted' }, `Only the first ${COLS} columns are shown. Save it to see the rest.`),
++        cut.cell && h('p', { class: 'muted' }, 'Some cells are long: only their first 500 letters are shown, ending in …. Save it to see the rest.'))
 +}
 diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
-index 0328c12afe..bc41819f1f 100644
+index 0328c12afe..26cdb1cf7e 100644
 --- a/website/lang/pt/briefing.json
 +++ b/website/lang/pt/briefing.json
 @@ -14,8 +14,10 @@
@@ -114,7 +124,7 @@ index 0328c12afe..bc41819f1f 100644
   "Paste it where you got the picture.": "Cola-o onde recebeste a imagem.",
   "Put them into Messages": "Pôr nas Mensagens",
   "Save it: {}": "Guardar: {!}",
-@@ -47,7 +50,7 @@
+@@ -47,11 +50,12 @@
   "Send my answers": "Enviar as minhas respostas",
   "Signed by {}: the key is in our own list. Nothing was changed.": "Assinada por {!}: a chave está na nossa própria lista. Nada foi alterado.",
   "Signed by:": "Assinada por:",
@@ -123,7 +133,12 @@ index 0328c12afe..bc41819f1f 100644
   "Slide before": "Diapositivo anterior",
   "Slide {}: {}": "Diapositivo {}: {!}",
   "Slides": "Diapositivos",
-@@ -60,6 +63,8 @@
+  "Slides, text and pictures, in one signed picture. Our page Open shows it here, in a closed frame that can talk to nobody: what you open stays with you.": "Diapositivos, texto e imagens, numa só imagem assinada. A nossa página Abrir mostra-a aqui, numa moldura fechada que não pode falar com ninguém: o que abres fica contigo.",
++ "Some cells are long: only their first 500 letters are shown, ending in …. Save it to see the rest.": "Algumas células são longas: só aparecem as primeiras 500 letras, a acabar em …. Guarda-o para ver o resto.",
+  "Somebody sent you a picture with several files in it: slides, text and pictures, signed. Look at them here, in your browser. Free, with no account.": "Enviaram-te uma imagem com vários ficheiros lá dentro: diapositivos, texto e imagens, assinados. Vê-os aqui, no teu navegador. Grátis, sem conta.",
+  "Tell me more": "Conta-me mais",
+  "Text and pictures can be read here. Anything else is only saved: open it as carefully as a file from a mail.": "O texto e as imagens podem ser lidos aqui. O resto só se guarda: abre-o com o mesmo cuidado que um ficheiro de um e-mail.",
+@@ -60,6 +64,8 @@
   "The reason:": "A razão:",
   "The slides": "Os diapositivos",
   "The slides. The arrow keys go on and back": "Os diapositivos. As teclas das setas andam para a frente e para trás",

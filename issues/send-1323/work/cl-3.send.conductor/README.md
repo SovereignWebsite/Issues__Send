@@ -9,7 +9,7 @@ Patch: `briefing.patch`, against the live version, **dev of the Send site, v0.2.
 - `website/assets/briefing/view.mjs`: the three points below
 - `website/assets/briefing/briefing.css`: the look of the table
 - `website/lang/pt/briefing.json`: the Portuguese
-- `tests/test_briefing_page.mjs`: one new test
+- `tests/test_briefing_page.mjs`: two new tests
 
 **Nothing changes in what the frame of a briefing may do:** no new address, no new kind of content, no script, no storage. The frame's policy is untouched.
 
@@ -25,6 +25,8 @@ Patch: `briefing.patch`, against the live version, **dev of the Send site, v0.2.
    - Zero-width and other format characters are taken out, as for text.
    - **The separator** is a comma, or a semicolon when the first line has more of those. Quotes work as in a CSV ("Ana, the first" is one cell).
    - **Limits:** 200 rows (the first is the heading), 30 columns, 500 characters a cell, and the first 200 KB as for text. When rows or columns are cut, a line says so and "Save it to see the rest".
+   - **A cell of more than 500 characters** shows its first 500 and ends in "…". A line under the table says: "Some cells are long: only their first 500 letters are shown, ending in …. Save it to see the rest." So a cut number or half a sentence is not taken as whole.
+   - **A file longer than what is read** (more than 200 KB): its last row, which may be half a row, is left out.
    - The line "Each cell is shown as text: nothing in it is worked out." stands under it.
    - The table scrolls inside its own box, so nothing goes sideways on a phone.
    - **"Save it" still saves the file as it came, unchanged.** That is as today: a spreadsheet that opens it later works out what it likes.
@@ -40,6 +42,8 @@ A new test in `tests/test_briefing_page.mjs`, at 390 px, with a made-up picture 
 - nothing wider than the screen, and no fault.
 
 **It fails without the change (0 of 1) and passes with it (1 of 1).**
+
+A second test, on cl-3.maestro's reading, uses a CSV of about 210 KB, one cell of 600 letters, and rows that end in `END`. It checks that the long cell ends in "…" with the line under the table, and that the last row shown is whole (it ends in `END`). It fails on the first version of this patch and passes now.
 
 ## Checks, on dev (v0.2.84) with the patch
 
