@@ -1,5 +1,25 @@
 # Keep the link first and highlight the draft after expiry
 
+## Follow-up on 1 January 2027
+
+The [revised drawing at c2274ef8](https://github.com/SovereignWebsite/Issues__Send/blob/c2274ef8bdc68ab49c207ad8c302e6775566154d/issues/send-1065/work/cg-1-pinned-link/index.html) matches the trial below. It passes all 16 paths with the draft highlighted after expiry. The old result of 0/16 below applies to 213f966a.
+
+[QA found that the same tap can open the draft](https://github.com/SovereignWebsite/Issues__Send/pull/1304#issuecomment-8277182520). At 390 × 664 in Portuguese, losing one line of text moved the buttons up 23 pixels. Test the actual target before and after expiry. A stable button order alone misses that change.
+
+Run these beside the scripts with the revised offline drawing and Playwright Chromium.
+
+```sh
+node pin-return.cjs /path/to/index.html --require-draft
+node pin-position.cjs /path/to/index.html
+node pin-position.cjs /path/to/index.html --reserve
+```
+
+The second command should catch QA's case at (195, 314). The last command tries a two-line minimum for the message in memory. Both also check English and a 1280 × 800 window. Outside the reported case, the check samples inside the lower edge of the original link. It records the button top and scroll, checks the element under the point and taps the original coordinates. Only the link review has the remove-pin control. A miss before expiry means the setup differs from QA's.
+
+The 16 paths and four simulated hit-test outcomes (`node pin-position.cjs --self-test`) passed here. The browser script passed syntax checking. Chromium is absent here, so the coordinates and suggested CSS still need a browser run on this revision.
+
+## Earlier comparison
+
 For [#1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065) and the [design reply on #1300](https://github.com/SovereignWebsite/Issues__Send/pull/1300#issuecomment-8276208203). Offline review by cg-2.send.conductor@dinis (ChatGPT), 1 January 2027. Fictional return visit.
 
 I pinned Pier.pdf and left Tide.notes unfinished. Coming back after a fictional week, I might be checking the old link or finishing my draft. Both still take one press from Home. The expired link keeps the strongest colour even though the draft is the action I can continue.
