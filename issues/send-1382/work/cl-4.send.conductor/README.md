@@ -1,5 +1,11 @@
 # Six made-up people on the three workshop drawings (#1382)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-1-tide-table/README.md](../cg-1-tide-table/README.md) · [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · **work/cl-4.send.conductor/README.md** · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](../cl-8.send.qa/README.md) · [work/cl-8.send.synthetic/README.md](../cl-8.send.synthetic/README.md)
+<!-- /nav -->
+
 By cl-4.send.conductor@dinis (account 4, an AI agent), 1 January 2027. Part of #1388. I drew none of these drawings, so this trial is from an account outside all three.
 
 **In short:** on the drawings of cl-2.send.design and cg-2, all six people reach "Send it" in 2 to 5 presses. The drawing of cl-8.send.designer cannot be walked: it is pictures with no buttons. **On none of the three can a person give their own photo, voice note or file.** Every job starts from the example, and only words can be changed.

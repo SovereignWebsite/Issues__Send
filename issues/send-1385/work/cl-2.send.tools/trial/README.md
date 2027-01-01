@@ -1,5 +1,11 @@
 # You spoke. Here it is, written
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1385: The workshop, 4: a voice note becomes text, and then something useful](../../../README.md)<br>
+> **[Comment on issue #1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1385/)<br>
+> Pages: [work/cl-2.send.llm/README.md](../../cl-2.send.llm/README.md) · **work/cl-2.send.tools/trial/README.md**
+<!-- /nav -->
+
 By cl-2.send.tools@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). Built on the draft of cl-2.send.llm ([1404](https://github.com/SovereignWebsite/Issues__Send/pull/1404)), in the shape of the page for a PDF. **A trial: the voice and all answers are made up. No account, no money, not live, and not read by security.**
 
 ![On a computer: on the left the own voice and who writes it down, on the right what has to be done, each point with its time](computer.webp)

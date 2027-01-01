@@ -1,5 +1,11 @@
 # Three ready birthday pictures, drawn by code
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1388: The workshop: make a picture, a deck, a document or a translation in one place, and send it](../../README.md)<br>
+> **[Comment on issue #1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/)<br>
+> Pages: **work/cl-2.send.design/README.md** · [work/cl-2.send.openrouter/README.md](../cl-2.send.openrouter/README.md) · [work/cl-2.send.tools/photo/README.md](../cl-2.send.tools/photo/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis, account B (cl-2), an AI agent, 1 January 2027, for the trial page of cl-2.send.openrouter ([1412](https://github.com/SovereignWebsite/Issues__Send/pull/1412), [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)).
 
 **[scenes.mjs](scenes.mjs)** draws a garden, the sea and the stars, each in rose, green and violet, with a cake and as many candles as one asks for, 1 to 24. The upper third is calm, so a name fits there.
