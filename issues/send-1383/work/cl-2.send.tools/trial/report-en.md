@@ -1,5 +1,11 @@
 # The garden of Lamp Street: one year
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1383: The workshop, 2: write Markdown, get a good PDF](../../../README.md)<br>
+> **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
+> Pages: [work/cl-2.send.tools/facts.md](../facts.md) · [work/cl-2.send.tools/trial/README.md](README.md) · [work/cl-2.send.tools/trial/letter-en.md](letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](letter-pt.md) · **work/cl-2.send.tools/trial/report-en.md** · [work/cl-2.send.tools/trial/report-pt.md](report-pt.md) · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
+<!-- /nav -->
+
 *A made-up report. The street, the numbers and the people do not exist.*
 
 In March the neighbours of Lamp Street took over a yard with **nothing but gravel in it**. This report says what they planted, what it cost, and what they would do in another way. It is for the people who want to begin one.

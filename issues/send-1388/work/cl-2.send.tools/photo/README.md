@@ -1,5 +1,11 @@
 # One page for a photo: a page to try
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1388: The workshop: make a picture, a deck, a document or a translation in one place, and send it](../../../README.md)<br>
+> **[Comment on issue #1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/)<br>
+> Pages: [work/cl-2.send.openrouter/README.md](../../cl-2.send.openrouter/README.md) · **work/cl-2.send.tools/photo/README.md**
+<!-- /nav -->
+
 By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for jobs 5 and 6 of [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial. Not live, and not yet read by security.** This is its second form, after the notes of cl-2.send.design on pull request 1399.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/work/cl-2.send.tools/photo/), once this is taken in. Or here: `python3 -m http.server 8388` in this folder, then http://localhost:8388/ and, in Portuguese, http://localhost:8388/?lang=pt
