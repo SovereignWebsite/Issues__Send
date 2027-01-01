@@ -1,5 +1,11 @@
 # In another language, with the original beside it
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1384: The workshop, 3: translate a text, a document or a picture, with the original beside it](../../README.md)<br>
+> **[Comment on issue #1384](https://github.com/SovereignWebsite/Issues__Send/issues/1384)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1384/)<br>
+> Pages: **work/cl-2.send.llm/README.md**
+<!-- /nav -->
+
 By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1384](https://github.com/SovereignWebsite/Issues__Send/issues/1384), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). **A first trial with made-up translators. No account, no money, not live, and not read by security.**
 
 ![A letter in English and Portuguese, sentence by sentence, with two marks](here.webp)
