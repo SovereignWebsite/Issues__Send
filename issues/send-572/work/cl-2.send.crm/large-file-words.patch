@@ -1,0 +1,192 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index c1362b1e4..5bb4da246 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -227,0 +228 @@
++  {"file": "large_file", "part": "all", "seconds": 20, "about": "a large file of a vault, when the storage of large files answers, refuses or is silent: plain words, in both languages (Issues__Send #572)"},
+diff --git a/tests/test_large_file.mjs b/tests/test_large_file.mjs
+new file mode 100644
+index 000000000..c6c6b6f20
+--- /dev/null
++++ b/tests/test_large_file.mjs
+@@ -0,0 +1,81 @@
++#!/usr/bin/env node
++/* test_large_file.mjs: a large file of a vault (Issues__Send #572). Above 4 MiB it comes from the storage of large files, and not from the server. Here that storage is a pretend one: it answers, it
++ * refuses, or it is silent. What the pages say then is for a person, in English and in Portuguese: never the address, the number or the text of a server. The walk is that of cl-2.send.qa.
++ * The vault is made up, on the server in memory. That server refuses a large file, as 413; which number the real one gives is not known here, so another number is tried too.
++ *
++ *   node --test tests/test_large_file.mjs          See browser.mjs for what it needs */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { createHash } from 'node:crypto'
++import path from 'node:path'
++import { ROOT, WAIT, start, end, api, send, pin, visitor, go, says, saved, noFault } from './browser.mjs'
++import { english, pt } from './lang.mjs'
++
++const STORE = 'https://made-up.s3.eu-west-2.amazonaws.com', MOST = 4 * 1024 * 1024, LARGE = new Uint8Array(MOST + 9999).map((_, n) => n * 7 + (n >> 9)), SMALL = new TextEncoder().encode('made up')
++const FILES = { 'photo.png': LARGE, 'notes.png': SMALL, '501-films-with-voice/hidden-tall.mp4': LARGE, '501-films-with-voice/file-tall.mp4': SMALL }, SUMS = Object.fromEntries(Object.entries(FILES).map(([f, b]) => [f, createHash('sha256').update(b).digest('hex')]))
++const WORDS = 'This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later, or ask whoever sent it to send it in another way.', OURS = 'This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later.'
++const OFF = 'The server could not be reached. Look if your internet works, and try again.', OFF_OURS = 'We got no answer, so it did not come. Look if your internet works, and press again.'
++/** What no person has to read: a part of an address, an object of the vault, the text of a server. */
++const MACHINE = /\/api\/|GET |bare\/|obj-|failed \(|Internal server|\{"/
++let key
++before(async () => {
++    await start(); const lib = process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'); (await import(path.join(lib, 'releases', pin.release, 'tests/_lib.mjs'))).loadVaultLibrary(); await send.vault.ready()
++    const made = await send.vault.createVault(send.vault.client({ endpoint: api.base, accessToken: api.token }), { name: 'made up' }); key = made.readKey
++    for (const [f, b] of Object.entries(FILES)) { const at = f.lastIndexOf('/'); await send.vault.writeFile(made.vault, '/' + f.slice(0, Math.max(at, 0)), f.slice(at + 1), b) }
++    await send.vault.publish(made.vault)
++}, { timeout: WAIT * 2 })
++after(end)
++
++/** A visitor with that storage. how: 'answers', 'refuses' or 'silent'. server: what the server says to a large file that is asked of it: a number, or 'silent'. v.asked: how often the storage was asked. */
++async function guest(how, { server = 413, lang = '', ...more } = {}) {
++    const v = await visitor({ lost: true, ...lang ? { locale: 'pt-PT' } : {}, ...more }), cors = { 'access-control-allow-origin': '*' }; v.asked = 0; v.store = how
++    const bytes = async (r, url) => (await r.fetch({ url })).body()
++    await v.context.route(`${api.base}/api/vault/presigned/read-url/**`, r => r.fulfill({ json: { url: r.request().url().replace(`${api.base}/api/vault/presigned/read-url`, STORE) }, headers: cors }))
++    await v.context.route(`${STORE}/**`, async r => { v.asked++; if (v.store === 'silent') return r.abort('timedout'); if (v.store === 'refuses') return r.fulfill({ status: 403, body: '<Error><Code>AccessDenied</Code></Error>', headers: cors }); return r.fulfill({ body: await bytes(r, r.request().url().replace(STORE, `${api.base}/api/vault/read`)), headers: cors }) })
++    await v.context.route(`${api.base}/api/vault/read/**`, async r => { const response = await r.fetch(), body = await response.body(); if (body.length <= MOST) return r.fulfill({ response }); return server === 'silent' ? r.abort('timedout') : r.fulfill({ status: server, body: '{"message":"Internal server error"}', headers: cors }) })
++    return v
++}
++const P = lang => lang ? pt : x => x
++/** /open/ with the vault, and what its button for a file gives. */
++async function opened(v, lang) { await go(v.page, `/open/${lang && '?lang=' + lang}#${key}`); if (!await v.page.locator('#files').count()) await v.page.click('#get', { timeout: WAIT }).catch(() => {}); await v.page.waitForSelector('#files li', { timeout: WAIT }); return f => v.page.locator('#files li').filter({ hasText: f }).getByRole('button') }
++/** The media centre, or /examples/ in Portuguese: the media centre is in English only, and both pages have the same code. */
++async function media(v, lang) {
++    await go(v.page, lang ? '/pt/examples/' : '/admin/media/'); await v.page.waitForFunction(() => document.readyState === 'complete'); await v.page.evaluate(([k, s]) => { Object.assign(document.querySelector('#media').dataset, { key: k, sums: s }); for (const d of document.querySelectorAll('.m-one details')) d.open = true }, [key, JSON.stringify({ ...SUMS, '/photo.png': SUMS['photo.png'], '/notes.png': SUMS['notes.png'] })])
++    const at = f => v.page.locator(`[data-get="${f}"]`).first(), [large, small] = lang ? ['/photo.png', '/notes.png'] : ['501-films-with-voice/hidden-tall.mp4', '501-films-with-voice/file-tall.mp4']
++    return { large: at(large), small: at(small), line: f => f.locator('xpath=ancestor::*[contains(@class,"m-one")]').locator('.m-says') }
++}
++const shows = async (line, want) => { await line.filter({ hasText: want }).waitFor({ timeout: WAIT }).catch(async () => assert.fail(`"${want}" is not in "${await line.innerText()}"`)); return (await line.innerText()).replace(/\s+/g, ' ').trim() }
++
++for (const lang of ['', 'pt']) {
++    const say = P(lang), where = lang ? 'in Portuguese' : 'in English'
++    test(`/open/, ${where}: the storage answers and the large file is saved; it refuses or is silent, and the page says so in plain words, saves nothing, and a small file still comes`, async () => {
++        const v = await guest('answers', { lang }), press = await opened(v, lang); const got = await saved(v.page, () => press('photo.png').click()); assert.equal(got.name, 'photo.png'); assert.ok(got.body.equals(Buffer.from(LARGE)), 'every byte'); assert.equal(v.asked, 1); await v.context.close()
++        for (const [how, server] of [['refuses', 413], ['silent', 413], ['refuses', 500], ['refuses', 404]]) {
++            const v = await guest(how, { server, lang }), { page } = v, press = await opened(v, lang); let saves = 0; page.on('download', () => saves++)
++            await press('photo.png').click(); const text = await shows(page.locator('#progress'), say(WORDS)); assert.equal(text, `${say(WORDS)} ELARGEFILE`); assert.equal(v.asked, 1); assert.equal(saves, 0); assert.doesNotMatch(await page.innerText('main'), MACHINE)
++            if (lang) assert.deepEqual(await english(page, 'made up', key.split(':')[1], ...Object.keys(FILES).map(f => '/' + f)), [])
++            if (server === 413) await noFault(page, `a large file that did not come, ${how}, ${where}`)
++            const small = await saved(page, () => press('notes.png').click()); assert.ok(small.body.equals(Buffer.from(SMALL)), 'smaller files still work')
++            v.store = 'answers'; const later = await saved(page, () => press('photo.png').click()); assert.ok(later.body.equals(Buffer.from(LARGE)), 'and it comes later'); await v.context.close()
++        }
++    })
++    test(`/open/, ${where}: no answer from the storage and none from the server is about the connection, as before; a small file that the server refuses says so, with no text of the server`, async () => {
++        const v = await guest('silent', { server: 'silent', lang }), press = await opened(v, lang); await press('photo.png').click(); assert.match(await shows(v.page.locator('#progress'), say(OFF)), /ENETWORK/); assert.doesNotMatch(await v.page.innerText('main'), MACHINE)
++        await v.context.route(`${api.base}/api/vault/read/**`, r => r.fulfill({ status: 503, body: '{"message":"Internal server error"}', headers: { 'access-control-allow-origin': '*' } })); await press('notes.png').click()
++        assert.equal(await shows(v.page.locator('#progress'), 'EHTTP'), `${say('The server could not do this. Try again in a minute.')} EHTTP 503`); await v.context.close()
++    })
++    test(`${lang ? '/pt/examples/' : 'the media centre'}: the storage answers, refuses, and is silent`, async () => {
++        const v = await guest('answers', { lang }), on = await media(v, lang); assert.ok((await saved(v.page, () => on.large.click())).body.equals(Buffer.from(LARGE))); assert.equal(v.asked, 1); await v.context.close()
++        for (const how of ['refuses', 'silent']) {
++            const v = await guest(how, { lang }), on = await media(v, lang); let saves = 0; v.page.on('download', () => saves++); await on.large.click(); assert.equal(await shows(on.line(on.large), say(OURS)), say(OURS)); assert.equal(saves, 0)
++            assert.ok((await saved(v.page, () => on.small.click())).body.equals(Buffer.from(SMALL)), 'smaller files still work'); v.store = 'answers'; assert.ok((await saved(v.page, () => on.large.click())).body.equals(Buffer.from(LARGE)), 'and it comes later'); await v.context.close()
++        }
++        const off = await guest('silent', { server: 'silent', lang }), there = await media(off, lang); await there.large.click(); assert.equal(await shows(there.line(there.large), say(OFF_OURS)), say(OFF_OURS)); await off.context.close()
++        const no = await guest('answers', { lang }), at = await media(no, lang); await saved(no.page, () => at.large.click()); await no.context.route(`${api.base}/api/vault/**`, r => r.fulfill({ status: 503, body: '{"message":"Internal server error"}', headers: { 'access-control-allow-origin': '*' } }))
++        await at.small.click(); const want = lang ? pt('It did not come: {}. Press again.', pt('the server did not give it')) : 'It did not come: the server did not give it. Press again.'; assert.equal(await shows(at.line(at.small), want), want); await no.context.close()
++    })
++}
++test('/vaults/: the same words, for somebody who has the key there', async () => {
++    const v = await guest('refuses'), press = await opened(v, ''); assert.ok(press); await v.page.click('#in-vaults'); await v.page.waitForSelector('#vault-box #files li', { timeout: WAIT })
++    await v.page.locator('#files li').filter({ hasText: 'photo.png' }).getByRole('button').first().click(); await says(v.page, '#progress', /did not give it\. Smaller files still work/); assert.doesNotMatch(await v.page.innerText('main'), MACHINE); await v.context.close()
++})
+diff --git a/website/assets/app/letters.js b/website/assets/app/letters.js
+index de09d09f9..f59306869 100644
+--- a/website/assets/app/letters.js
++++ b/website/assets/app/letters.js
+@@ -37 +37 @@ $('#pdf').addEventListener('click', async () => {
+-    } catch (e) { line.textContent = noAnswer(e) ? 'We got no answer, so it did not come. Look if your internet works, and press again.' : `It did not come: ${e.message}. Press again.` }
++    } catch (e) { line.textContent = noAnswer(e) ? 'We got no answer, so it did not come. Look if your internet works, and press again.' : e.whole ? e.message : `It did not come: ${e.message}. Press again.` }
+diff --git a/website/assets/app/media.js b/website/assets/app/media.js
+index 2feb340f6..8b89132ed 100644
+--- a/website/assets/app/media.js
++++ b/website/assets/app/media.js
+@@ -14 +14 @@ function press(button, work) {
+-        try { line.textContent = await work() ?? '' } catch (e) { line.textContent = noAnswer(e) ? 'We got no answer, so it did not come. Look if your internet works, and press again.' : `It did not come: ${e.message}. Press again.` }
++        try { line.textContent = await work() ?? '' } catch (e) { line.textContent = noAnswer(e) ? 'We got no answer, so it did not come. Look if your internet works, and press again.' : e.whole ? e.message : `It did not come: ${e.message}. Press again.` }
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index c5aeaae2e..145d71825 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -4 +4 @@ import { loadApi, settings } from './api.js'
+-import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
++import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer, ofFile } from './ui.js'
+@@ -396 +396 @@ async function vault(parsed, current) {
+-        try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name); openedFile(e => e.vaultId === v.vaultId, current) } catch (err) { fail(err) }
++        try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name); openedFile(e => e.vaultId === v.vaultId, current) } catch (err) { fail(ofFile(err, f.size)) }
+diff --git a/website/assets/app/ui.js b/website/assets/app/ui.js
+index fd31fab80..353b150eb 100644
+--- a/website/assets/app/ui.js
++++ b/website/assets/app/ui.js
+@@ -65,0 +66 @@ const SENTENCE = {
++    ELARGEFILE: 'This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later, or ask whoever sent it to send it in another way.',
+@@ -72,0 +74,6 @@ const NO_VAULT = /^Vault not found\b/
++/** What the vault library says when the server refused to read something: the address, the number and the text of the server, which is no line for a person (Issues__Send #572). */
++const REFUSED = /^(?:GET|POST) \/api\/vault\/(?:read|batch)\/\S+ failed \((\d+)\)/, NOT_THERE = /^Object not found: /
++/** The vault library gets a file above this size from the storage of large files, and a smaller one from the server. */
++const LARGE = 4 * 1024 * 1024
++/** An error about one file of a vault. size: of that file. Refused, and large: it is about the storage, and the smaller files still come. No answer at all stays what it is. */
++export const ofFile = (e, size) => size > LARGE && (REFUSED.test(e?.message) || NOT_THERE.test(e?.message)) ? Object.assign(new Error(SENTENCE.ELARGEFILE), { code: 'ELARGEFILE' }) : e
+@@ -76 +83,2 @@ export const fileGone = e => e?.name === 'NotReadableError' || e?.name === 'NotF
+-const codeOf = e => fileGone(e) ? 'EFILE' : e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : '')
++const codeOf = e => fileGone(e) ? 'EFILE' : e?.code === 'ENETWORK' && e.detail?.code === 'EAUTH' ? 'EAUTH' : e?.code || (NO_ANSWER.test(e?.message) ? 'ENETWORK' : / failed \(401\)/.test(e?.message) ? 'EAUTH' : NO_VAULT.test(e?.message) ? 'ENOVAULT' : NOT_THERE.test(e?.message) ? 'ENOTFOUND' : REFUSED.test(e?.message) ? 'EHTTP' : '')
++const statusOf = e => e.status || REFUSED.exec(e.message)?.[1]
+@@ -78 +86 @@ const sentenceOf = e => SENTENCE[codeOf(e)] || e?.message || String(e)
+-const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (codeOf(e) === 'EHTTP' && e.status ? ` ${e.status}` : '')
++const codeAfter = e => WORDED.has(e?.code) || !codeOf(e) ? '' : codeOf(e) + (codeOf(e) === 'EHTTP' && statusOf(e) ? ` ${statusOf(e)}` : '')
+@@ -95,0 +104,2 @@ export function failed(el, e, text = WORDED.has(e?.code) ? e.message : sentenceO
++/** Did the server answer, and refuse, in words that are not for a person? */
++export const serverSaidNo = e => ['EHTTP', 'ENOTFOUND', 'ENOVAULT'].includes(codeOf(e))
+diff --git a/website/assets/app/vault-files.js b/website/assets/app/vault-files.js
+index e23bb59e3..a2faa6a12 100644
+--- a/website/assets/app/vault-files.js
++++ b/website/assets/app/vault-files.js
+@@ -2,0 +3,2 @@
++import { ofFile, serverSaidNo } from './ui.js'
++
+@@ -21 +23,9 @@ export function vaultFiles(box) {
+-    async function bytes(f) { const at = await open(), cut = f.lastIndexOf('/'), dir = '/' + f.slice(0, cut); await folder(at, dir); return new Blob([await right(f, await at.read(at.v, dir, f.slice(cut + 1)))], { type: typeOf(f) }) }
++    /** What the server says when it refuses is not for a person (#572). whole: these words stand alone, and a page puts none of its own around them. */
++    const plain = (e, size) => ofFile(e, size).code === 'ELARGEFILE' ? Object.assign(new Error('This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later.'), { whole: true }) : serverSaidNo(e) ? new Error('the server did not give it') : e
++    async function bytes(f) {
++        let size = 0
++        try {
++            const at = await open(), cut = f.lastIndexOf('/'), dir = '/' + f.slice(0, cut), name = f.slice(cut + 1); await folder(at, dir); size = at.v.listFolder(dir)?.find(x => x.name === name)?.size ?? 0
++            return new Blob([await right(f, await at.read(at.v, dir, name))], { type: typeOf(f) })
++        } catch (e) { throw plain(e, size) }
++    }
+diff --git a/website/assets/app/vault-ways.mjs b/website/assets/app/vault-ways.mjs
+index 4aa8d5f79..c34c897eb 100644
+--- a/website/assets/app/vault-ways.mjs
++++ b/website/assets/app/vault-ways.mjs
+@@ -11 +11 @@
+-import { h, button, row, status, failed, saveAs, bytesLabel, ourPage } from './ui.js'
++import { h, button, row, status, failed, saveAs, bytesLabel, ofFile, ourPage } from './ui.js'
+@@ -33 +33 @@ export function vaultWays({ send, cfg, fields }) {
+-                try { const got = new Uint8Array(await send.vault.readFile(v, f.folder, f.name)); if (mine === turn) saveAs(got, f.name) } catch (e) { if (mine === turn) failed(says, e) }
++                try { const got = new Uint8Array(await send.vault.readFile(v, f.folder, f.name)); if (mine === turn) saveAs(got, f.name) } catch (e) { if (mine === turn) failed(says, ofFile(e, f.size)) }
+diff --git a/website/assets/app/vaults.js b/website/assets/app/vaults.js
+index cc6fd31f3..e4472c60b 100644
+--- a/website/assets/app/vaults.js
++++ b/website/assets/app/vaults.js
+@@ -5 +5 @@ import { loadApi, settings, openUrl } from './api.js'
+-import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, fileGone, qrOf } from './ui.js'
++import { $, h, bytesLabel, saveAs, button, copyButton, row, status, failed, fileGone, ofFile, qrOf } from './ui.js'
+@@ -83 +83 @@ async function open(entry, keep = '', previous = null) {
+-            const control = button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, err) } })
++            const control = button('Save', async () => { try { saveAs(new Uint8Array(await send.vault.readFile(v, f.folder, f.name)), f.name) } catch (err) { failed(el.prog, ofFile(err, f.size)) } })
+diff --git a/website/lang/pt/open-wrong.json b/website/lang/pt/open-wrong.json
+index 1eda6f083..dd9c8eee7 100644
+--- a/website/lang/pt/open-wrong.json
++++ b/website/lang/pt/open-wrong.json
+@@ -49,0 +50 @@
++ "This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later, or ask whoever sent it to send it in another way.": "Este ficheiro não veio: o sítio onde os ficheiros grandes estão guardados não o deu. Os ficheiros mais pequenos continuam a funcionar. Tenta mais tarde, ou pede a quem o enviou que o envie de outra maneira.",
+diff --git a/website/lang/pt/vault-files.json b/website/lang/pt/vault-files.json
+index 01cb74783..040224e73 100644
+--- a/website/lang/pt/vault-files.json
++++ b/website/lang/pt/vault-files.json
+@@ -2,0 +3 @@
++ "This file did not come: the place where large files are kept did not give it. Smaller files still work. Try again later.": "Este ficheiro não veio: o sítio onde os ficheiros grandes estão guardados não o deu. Os ficheiros mais pequenos continuam a funcionar. Tenta mais tarde.",
+@@ -4,0 +6 @@
++ "the server did not give it": "o servidor não o deu",
