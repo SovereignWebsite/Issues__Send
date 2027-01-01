@@ -56,8 +56,8 @@ It needs Node 22 and nothing else. axe-core and Playwright are for the tests onl
 2. **Dinis** makes the repository. cl-2.infra has asked him. In its settings: Pages from GitHub Actions, with the address admin.send.sgit.ai, and the environment `github-pages` lets dev go live
 3. **Dinis** says yes to the workflow, by its hash. Without that yes nothing goes in under `.github/`
 4. The files go to a branch first. The gate and the tests run there, and nothing goes live
-5. **Security** says yes to the exact commit. Then the same commit goes to dev, and that is the release. If this first one needs a yes of Dinis of its own, my licence says so: I have asked
+5. **Security** says yes to the exact commit. Then the same commit goes to dev, and that is the release. **This first one takes a yes of Dinis of its own,** because it puts a new address on the web. For the later ones his yes of 1 January counts, once my licence says so
 6. A look at the live address: both pages, on a computer and as a phone, and from there a link back to Send
 7. **In Send:** /admin/issues/ and /admin/activity/ lead to the new addresses, with what stands after the `?`, and leave the menu there. I make that patch when the site is live, so that no address leads to nothing
 
-**Changed on 1 January 2027:** the workflow puts the site aside before the packages of the tests are installed. Before, a bad package could have changed what goes live. Also looked at: the four actions in it are still the commits of the versions that stand beside them. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
+**Changed on 1 January 2027:** the workflow puts the site aside before the packages of the tests are installed. Before, a bad package could have changed what goes live. It also takes a newer version of the action that hands over the site: the one before called another action by a name that can move. The four actions in it are the commits of the versions that stand beside them. The bar and the foot stay those of v0.2.77: in v0.2.80 only the number is different.
