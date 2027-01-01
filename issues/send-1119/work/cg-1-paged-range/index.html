@@ -62,6 +62,21 @@ function finish(note=''){
  s.mode='list'
  s.note=note
 }
+function restored(){
+ const sorted=ids.filter(i=>s.chosen.includes(i))
+ if(!sorted.length)return 'Undo complete. No files selected.'
+ if(sorted.length===1)return 'Undo complete. Only '+name(sorted[0])+' is selected, on page '+page(sorted[0])+'.'
+ const pages=[...new Set(sorted.map(page))]
+ return 'Undo complete. '+sorted.length+' selected on '+(pages.length===1?'page ':'pages ')+pages.join(', ')+'.'
+}
+function selectionDetails(){
+ if(s.chosen.length<2)return ''
+ const groups=[1,2,3,4].map(p=>{
+  const rows=ids.filter(i=>page(i)===p&&s.chosen.includes(i))
+  return rows.length?'<b>Page '+p+'</b><ul>'+rows.map(i=>'<li>'+name(i)+'</li>').join('')+'</ul>':''
+ })
+ return '<details><summary>See selected files by page</summary>'+groups.join('')+'</details>'
+}
 function act(k){
  const i=Number(k.slice(1))
  if(k==='reset'){s=fresh();return}
@@ -76,11 +91,11 @@ function act(k){
   }
   return
  }
- if(/^p[1-4]$/.test(k)){s.p=i;return}
+ if(/^p[1-4]$/.test(k)){s.p=i;s.note='';return}
  if(s.mode==='list'){
   if(k==='begin'){s.mode='start';s.note='';return}
   if(k==='undo'&&s.undo){
-   s.chosen=s.undo;s.undo=null;finish('Previous selection restored on every page.');return
+   s.chosen=s.undo;s.undo=null;finish(restored());return
   }
  }
  if(!/^f\d+$/.test(k)||!ids.includes(i)||page(i)!==s.p)return
@@ -98,7 +113,7 @@ const primary='class="primary"'
 function view(){
  const has=i=>s.chosen.includes(i)
  const selected=s.chosen.length
- const title=t=>'<h1 tabindex="-1">'+t+'</h1>'
+ const title=t=>'<h1 tabindex="-1"'+(s.note?' aria-describedby="feedback"':'')+'>'+t+'</h1>'
  const top='<p class="k">Your files · Harbour</p>'
  if(s.mode==='review'){
   const group=[1,2,3,4].map(p=>{
@@ -125,8 +140,9 @@ function view(){
  }).join('')
  return '<section class="panel">'+top+title(list?'Select files':starting?'Choose the first file':'Choose the other end')+
   '<p>'+(list?'Choose one file at a time or make a range across pages.':starting?'Choose a file on any page. Nothing changes until you confirm.':'Start: '+name(s.a)+' on page '+page(s.a)+'. Choose another file on any page to review.')+'</p>'+
-  '<b role="status">'+selected+' of 20 selected · '+s.chosen.filter(i=>page(i)!==s.p).length+' on other pages</b>'+
-  (s.note?'<p class="slip">'+s.note+'</p>':'')+
+  '<b'+(s.note?'':' role="status"')+'>'+selected+' of 20 selected · '+s.chosen.filter(i=>page(i)!==s.p).length+' on other pages</b>'+
+  (s.note?'<p class="slip" id="feedback">'+s.note+'</p>':'')+
+  (list?selectionDetails():'')+
   '<div class="row">'+(list?button('begin','Select a range',primary)+(s.undo?button('undo','Undo last selection'):''):button('cancel','Cancel range'))+'</div></section>'+
   '<div class="pages" aria-label="Pages" role="group">'+pages+'</div><section class="files"><h2>Page '+s.p+'</h2>'+rows+'</section>'+button('reset','Reset example')
 }
