@@ -34,6 +34,10 @@ SCREENS=<a folder outside Git> node walks/all.mjs
 
 It takes about two minutes, and needs Node 22 and Playwright with Chromium (`PLAYWRIGHT` names the folder that has it). One walk alone: `node walks/send-a-password.mjs`.
 
+**What is covered on the screens:** one of our pictures on a screen can be saved and opened, on the live site too. So a solid block lies over the code of each, and the title and the last lines stay. `covered` in the data has its place. `SEND=… SCREENS=… node walks/check-screens.mjs` gives each screen to Send's own reader, and looks for anything in the files beside the picture. On 1 January 2027: 99 screens, none opens. Before the block, 16 did.
+
+The links, the vault keys and the square code on the screens are not covered. They were made in the closed copy, and what they open was in its memory only.
+
 **On another build, as a test of a repair:** give its folder in `SEND` (with `www/` built), and a folder of your own in `DATA`, so that the data here stays that of the release. A doubt that is repaired is printed as `CHANGED`, and is no longer in your `doubts.md`. Words of a step that changed stop the walk: change them in the walk too.
 
  **No screen goes into Git:** the program refuses a folder inside a repository.
