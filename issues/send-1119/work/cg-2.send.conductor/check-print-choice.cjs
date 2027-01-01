@@ -27,24 +27,43 @@ for(const lang of ['en','pt']){
   assert.equal(app.innerHTML.match(/class="file"/g).length,3)
   assert.equal((app.innerHTML.match(/aria-expanded="true"/g)||[]).length,next==='heading'||next==='lang'?1:0)
  }
+ function description(){
+  const markup=app.innerHTML
+  const ids=markup.match(/<h2[^>]*aria-describedby="([^"]+)"/)?.[1]
+  assert.ok(ids,'the focused heading needs a description')
+  const parts=ids.split(' ').map(id=>{
+   const tag='id="'+id+'"'
+   assert.equal(markup.split(tag).length,2,'one target for '+id)
+   return markup.split(tag)[1].split('>')[1].split('<')[0]
+  })
+  return parts.join(' ')
+ }
  const start=app.innerHTML
  assert.doesNotMatch(start,/<svg|id="preview"/)
  click('recent','heading')
+ const first=description()
+ assert.equal(first,pt?'31 dez · 2.4 MB Uma vela amarela ao pôr do sol':'31 Dec · 2.4 MB A yellow sail at sunset')
  assert.match(app.innerHTML,pt?/amarela/:/yellow/)
  click('earlier','heading')
+ const second=description()
+ assert.equal(second,pt?'30 dez · 1.8 MB Uma vela vermelha à luz do dia':'30 Dec · 1.8 MB A red sail in daylight')
+ assert.notEqual(first,second)
  assert.match(app.innerHTML,pt?/vermelha à luz/:/red sail in daylight/)
  assert.doesNotMatch(app.innerHTML,/amarela|yellow/)
  click('check','heading')
+ assert.equal(description(),'harbour.jpg · '+second)
  assert.match(app.innerHTML,pt?/harbour.jpg · 30 dez · 1.8 MB/:/harbour.jpg · 30 Dec · 1.8 MB/)
  assert.doesNotMatch(app.innerHTML,/data-act="check"/)
  click('lang','lang')
  assert.equal(document.documentElement.lang,pt?'en-GB':'pt-PT')
+ assert.match(description(),pt?/30 Dec · 1.8 MB A red sail/:/30 dez · 1.8 MB Uma vela vermelha/)
  assert.match(app.innerHTML,pt?/No link was made/:/Não foi criado nenhum link/)
  click('lang','lang')
  click('back','earlier')
  assert.equal(app.innerHTML,start)
  click('ended','heading')
  assert.doesNotMatch(app.innerHTML,/<svg|data-act="check"/)
+ assert.match(description(),pt?/29 dez · 1.6 MB Este link expirou/:/29 Dec · 1.6 MB This link has expired/)
  assert.match(app.innerHTML,pt?/indisponível/:/unavailable/)
  vm.runInContext("act('check');paint()",ctx)
  assert.doesNotMatch(app.innerHTML,/Picture chosen|Imagem escolhida/)
@@ -59,5 +78,5 @@ for(const lang of ['en','pt']){
  assert.match(app.innerHTML,/data-act="check"/)
  click('earlier','earlier')
  assert.equal(app.innerHTML,start)
- console.log(lang,'passed: swap, choice, translation, back, expired, Escape, replace and collapse')
+ console.log(lang,'passed: distinct descriptions, swap, choice, translation, back, expired, Escape, replace and collapse')
 }
