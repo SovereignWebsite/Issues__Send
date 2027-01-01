@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SGit Send · Review names</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#f4f3ed;--panel:#fffefa;--ink:#102c35;--dim:#45616b;--line:#c8d3cd;--brand:#08665f;--on:#fff;--tint:#dff1e8;--warm:#f9e8cb;color-scheme:light}
+:root.dark{--bg:#0a1821;--panel:#122832;--ink:#f9f8ef;--dim:#bdced4;--line:#3e5662;--brand:#86ead5;--on:#0b262c;--tint:#183d3c;--warm:#50391f;color-scheme:dark}
+body{margin:auto;max-width:73rem;padding:0 clamp(.8rem,3vw,2.4rem) 2rem;background:var(--bg);color:var(--ink);font:1rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+nav,.row,footer{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+nav{padding:1rem 0;border-bottom:1px solid var(--line)}
+nav b{margin-right:auto;font-size:1.2rem;letter-spacing:-.04em}
+nav b:before{content:'◒';color:var(--brand);margin-right:.45rem}
+footer{padding-top:1.4rem;color:var(--dim);font-size:.9rem}
+footer p{margin-right:auto}
+h1,h2,p,figure{margin:0}h1,h2{line-height:1.1;letter-spacing:-.035em;text-wrap:balance}
+h1{font:normal clamp(2rem,4vw,3.5rem)/1.06 Georgia,serif}
+h2{font-size:1.26rem}h1:focus{outline:none}
+.k{color:var(--brand);font-size:.8rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.m,small,figcaption{color:var(--dim);font-size:.94rem}
+main,.stack,.panel,.slip,details[open]{display:grid;align-content:start;gap:1rem}
+main{padding-top:1.35rem}
+.panel,.slip{padding:clamp(.9rem,2vw,1.6rem);border-radius:1.2rem;background:var(--panel);border:1px solid var(--line)}
+.slip{border:none;background:var(--tint);gap:.45rem;border-radius:.85rem;padding:1rem}
+.warm{background:var(--warm)}
+button,select,textarea{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);padding:.7rem .9rem;border-radius:.75rem;max-width:100%;min-height:46px;white-space:normal;overflow-wrap:anywhere}
+button,summary{font-weight:650;cursor:pointer;line-height:1.35}
+button:hover,summary:hover{border-color:var(--brand);text-decoration:underline}
+button:disabled{opacity:.6;cursor:default}
+button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+summary{padding:.75rem 0;color:var(--brand)}
+@media(max-width:48rem){.grid{grid-template-columns:100%}nav{padding:.55rem 0}main{padding-top:1rem}.row button{flex:auto}}
+@media(max-width:24rem){button{padding:.6rem}.panel{padding:.75rem}.pair{gap:.45rem}}
+body{max-width:59rem}
+.primary{background:var(--brand);color:var(--on);border-color:transparent}
+ol{padding:0;list-style:none;margin:0}li{padding:.65rem 0;border-top:1px solid var(--line)}
+li span{display:block}li b{color:var(--brand)}.track{display:flex;gap:3px}.track i{flex:1;border-radius:3px;height:1rem;background:var(--brand)}.track .skip{background:repeating-linear-gradient(45deg,#bc6315 0 3px,var(--warm) 3px 6px)}
+@media(min-width:48rem){main{grid-template-columns:1fr 1fr}aside{grid-column:1;grid-row:2}details{grid-column:2;grid-row:1/3}}
+</style>
+<nav><b>SGit Send</b><span class="k">Simulation</span><button id="mode">Dark</button></nav>
+<main id="app"></main>
+<footer><p>Fictional files · No drive connected</p><button data-a="reset">Start over</button></footer>
+<script>
+const plan=Array.from({length:20},(_,i)=>{
+ const num=String(i+1).padStart(2,'0'),ext=i%2?'.jpg':'.pdf'
+ return {id:i,old:'Scan '+num+ext,next:'Pier '+num+ext}
+})
+const fresh=()=>({phase:'start',files:plan.map(p=>({id:p.id,name:p.old})),revision:0})
+let s=fresh()
+const file=p=>s.files.find(f=>f.id===p.id)
+function review(){
+ s.seen=s.revision
+ s.rows=plan.map(p=>{
+  const now=file(p).name
+  const why=now!==p.next?'Someone renamed this file.':s.files.some(f=>f.id!==p.id&&f.name===p.old)?'A new file has the old name.':''
+  return {id:p.id,now,after:why?now:p.old,why}
+ })
+ s.phase='check'
+}
+function act(a){
+ if(a==='reset'){s=fresh();return}
+ if(a==='rename'&&s.phase==='start'){
+  for(const p of plan)file(p).name=p.next
+  s.phase='moved'
+ }else if(a==='check'&&['moved','stale'].includes(s.phase))review()
+ else if(['moved','check'].includes(s.phase)){
+  if(a==='add'&&!s.add){s.add=true;s.files.push({id:20,name:plan[0].old});s.revision++}
+  if(a==='edit'&&!s.edit){s.edit=true;file(plan[1]).name='Final print.jpg';s.revision++}
+  if(s.phase==='check'&&s.seen!==s.revision&&a!=='leave'){s.phase='stale';return}
+  if(a==='leave'){s.phase='kept';return}
+  if(a==='apply'&&s.phase==='check'){
+   for(const row of s.rows)if(!row.why)file(row).name=row.after
+   s.phase='done'
+  }
+ }else if(a==='leave'&&s.phase==='stale')s.phase='kept'
+}
+const btn=(a,label,main=false)=>`<button data-a="${a}" class="${main?'primary':''}">${label}</button>`
+function view(){
+ const {phase:t,rows=[]}=s
+ const skip=rows.filter(r=>r.why),n=20-skip.length,show=t==='check'||t==='done'
+ const h={start:'Rename 20 kept files?',moved:'20 files renamed',check:'Restore '+n+' names?',stale:'The list changed',done:n+' names restored',kept:'Current names kept'}
+ const extra=s.add?'<p>Outside your selection · Scan 01.pdf arrived later and stays as it is.</p>':''
+ const list=show?rows:plan.map(p=>({now:file(p).name,after:t==='start'?p.next:file(p).name}))
+ const draw=r=>`<li><span>${r.now}</span><b>${r.now===r.after?'Keep this name':'→ '+r.after}</b>${r.why?' '+r.why:''}</li>`
+ const actions={
+  start:btn('rename','Rename 20 files',true),
+  moved:btn('check','Review undo',true)+btn('leave','Keep current names'),
+  check:btn('apply','Check and restore '+n+' names',true)+btn('leave','Keep current names'),
+  stale:btn('check','Review the new list',true)+btn('leave','Keep current names'),
+  done:'<p>Only the names shown changed. No files were removed.</p>',
+  kept:'<p>Undo cancelled. Nothing else changed.</p>'
+ }
+ return `<section class="panel"><p class="k">Your files / Harbour</p><h1 tabindex="-1">${h[t]}</h1>
+ ${t==='start'?'<p>Change Scan to Pier. Keep each number and extension. Names on previous deliveries stay the same.</p>':''}
+ ${t==='stale'?'<p class="slip warm">No names restored. Check the new list before you decide.</p>':''}
+ ${show?`<div class="track" aria-hidden="true">${rows.map(r=>'<i class="'+(r.why?'skip':'')+'"></i>').join('')}</div><p>${n} for restoration · ${skip.length} left alone</p>${skip.length?'<div class="slip warm"><h2>Left alone</h2><ol>'+skip.map(draw).join('')+'</ol></div>':''}`:''}
+ ${extra}${s.edit&&!show?'<p>File 02 now has the name Final print.jpg.</p>':''}
+ <div class="row">${actions[t]}</div></section>
+ <details ${t==='start'?'open':''}><summary>${show||t==='start'?'All 20 decisions':'20 selected files'}</summary><ol>${list.map(draw).join('')}</ol></details>
+ ${['moved','check'].includes(t)&&(!s.add||!s.edit)?`<aside class="slip"><h2>Simulate another tab</h2>${s.add?'':btn('add','Add a different Scan 01.pdf')}${s.edit?'':btn('edit','Rename Pier 02.jpg elsewhere')}</aside>`:''}`
+}
+const app=document.getElementById('app')
+function render(){
+ app.innerHTML=view()
+ app.querySelector('h1').focus()
+}
+document.getElementById('mode').onclick=e=>{e.target.textContent=document.documentElement.classList.toggle('dark')?'Light':'Dark'}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('button[data-a]')?.dataset.a
+ if(a){act(a);render()}
+})
+app.innerHTML=view()
+</script></html>
