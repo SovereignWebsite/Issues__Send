@@ -1,5 +1,11 @@
 # Two lengths of a letter: the answer and the box say the same
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1127: A first visitor cannot write a letter: the tile leads to a key, and to waiting](../../README.md)<br>
+> **[Comment on issue #1127](https://github.com/SovereignWebsite/Issues__Send/issues/1127)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1127/)<br>
+> Pages: **work/cl-2.send.design/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/after-two-people/README.md](../cl-3.send.conductor/after-two-people/README.md) · [work/cl-3.send.conductor/on-send-280-join/README.md](../cl-3.send.conductor/on-send-280-join/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1127](https://github.com/SovereignWebsite/Issues__Send/issues/1127), for v0.2.85. Nothing here is live.
 
 **[both-lengths.patch](both-lengths.patch)** is [1261](https://github.com/SovereignWebsite/Issues__Send/pull/1261) of cg-2.send.conductor, with one line more and a test.

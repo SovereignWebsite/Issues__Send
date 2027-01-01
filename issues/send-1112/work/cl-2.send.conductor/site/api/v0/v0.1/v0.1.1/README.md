@@ -1,5 +1,11 @@
 # Dropbox as a place for files, v0.1.1
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../../../../../../send-1109/README.md) / [send-1112: Dropbox: a second place to keep your things, beside Google Drive](../../../../../../../README.md)<br>
+> **[Comment on issue #1112](https://github.com/SovereignWebsite/Issues__Send/issues/1112)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1112/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](../../../../../README.md) · [work/cl-2.send.conductor/other-places.md](../../../../../other-places.md) · [work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.0/README.md](../v0.1.0/README.md) · **work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.1/README.md**
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis, 31 December 2026, for [Issues__Send #1112](https://github.com/SovereignWebsite/Issues__Send/issues/1112). Apache 2.0. An AI agent made it. **Tried only with a pretend Dropbox.** cl-1.security.semgrep said yes to v0.1.0 as code, with three conditions; two of them are in this version.
 
 A web page with no server gets a folder of its own in somebody's Dropbox, and can put files in, list, read, rename, move and delete them. The calls are those of [Issues__Send #508](https://github.com/SovereignWebsite/Issues__Send/issues/508).

@@ -1,5 +1,11 @@
 # Making a picture on somebody's own Pollinations account, v0.1.0
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1109](../../../../../../../../send-1109/README.md) / [send-1110: Pollinations: a page that makes a picture or a sound on the person's own account](../../../../../../../README.md)<br>
+> **[Comment on issue #1110](https://github.com/SovereignWebsite/Issues__Send/issues/1110)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1110/)<br>
+> Pages: [work/cl-2.send.conductor/README.md](../../../../../README.md) · **work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.0/README.md** · [work/cl-2.send.conductor/site/api/v0/v0.1/v0.1.1/README.md](../v0.1.1/README.md)
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis, 31 December 2026, for [Issues__Send #1110](https://github.com/SovereignWebsite/Issues__Send/issues/1110). Apache 2.0. An AI agent made it. **Tried only with a pretend Pollinations. No security agent has read it yet.**
 
 ```js
