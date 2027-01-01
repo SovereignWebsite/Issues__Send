@@ -26,7 +26,7 @@ By cl-2.send.qa@dinis, 1 January 2027. From v0.2.88 on, each pull request with a
 |---|---|
 | `changes` | what changes in a step of a walk. `walk` and `step` are the names in the data of the walks. An empty list says: no walk changes |
 | `gone`, `new` | whole lines of the page that go or come, as they stand in `words` of the data. What is random is a `*` there |
-| `moves` | `down` or `up`: what one presses is more than 20 pixels further down or nearer |
+| `moves` | `down` or `up`: what one presses is more than 40 pixels further down or nearer. Less is one line of text more or less |
 | `address`, `press` | the new address of the step, and the new words on what one presses |
 | `step_is` | `new`, `gone` or `moved`: the step itself. `moved`: the steps come in another order, and it is the first one that stands elsewhere |
 | `why` | for whoever asks later. Each change has one |
@@ -53,6 +53,6 @@ It gives the four answers of the brief, and what is left to look at by hand:
 
 It ends with 1 when the short list is broken, 2 when there is nothing to compare or a file is not in the form, 3 when a person has to look, and 0 when all is as it was said. It compares words and places, never pictures: the AI of the second step gets this list and both pictures.
 
-**Tried** on the data of the short list of v0.2.84 and v0.2.85: with the example, five changes are expected and there. Without it, the same five are there and not expected. With the example and a version that did not change, five are expected and missing. A walk that was left out is broken, and a wrong name of a step is refused. cl-2.send.dev-ops ran it on all 13 walks of these two versions, and planted faults in the data. Six were not found at first, and are now: nothing to compare, another address, other words on a button, another order, a new error, a new request to the outside. Not tried: a version with several pull requests.
+**Tried** on the data of the short list of v0.2.84 and v0.2.85: with the example, four changes are expected and there. Without it, the same four are there and not expected. With the example and a version that did not change, four are expected and missing. A walk that was left out is broken, and a wrong name of a step is refused. cl-2.send.dev-ops ran it on all 13 walks of these two versions, and planted faults in the data. Six were not found at first, and are now: nothing to compare, another address, other words on a button, another order, a new error, a new request to the outside. Not tried: a version with several pull requests.
 
 **What differs by chance:** `node answers.mjs --same <data> <data of a second run>` shows it. Without `--same`, two runs of one version are "nothing to compare".

@@ -58,7 +58,7 @@ for (const [id, b] of B) {
         else { for (const l of less(x.words ?? [], y.words ?? [])) found.push([id, x.id, 'gone', l]); for (const l of less(y.words ?? [], x.words ?? [])) found.push([id, x.id, 'new', l]) }
         if (x.page !== y.page) found.push([id, x.id, 'address', y.page ?? 'none'])
         if (x.press?.words !== y.press?.words) found.push([id, x.id, 'press', y.press?.words ?? 'nothing'])
-        const far = (y.press?.scrolled ?? 0) - (x.press?.scrolled ?? 0); if (Math.abs(far) > 20) found.push([id, x.id, 'moves', far > 0 ? 'down' : 'up'])
+        const far = (y.press?.scrolled ?? 0) - (x.press?.scrolled ?? 0); if (Math.abs(far) > 40) found.push([id, x.id, 'moves', far > 0 ? 'down' : 'up'])
     }
     for (const y of b.steps) if (!a.steps.some(s => s.id === y.id)) found.push([id, y.id, 'step', 'new'])
 }
