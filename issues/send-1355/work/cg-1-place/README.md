@@ -31,3 +31,7 @@ Design references checked 1 January 2027 include the [badge brief](https://githu
 ## Checks
 
 Run `node test.cjs` for six views, both languages, both themes, seven colours, panel returns, layout reversal and static sample disclosures. The test uses a stub document. At 390 and 1280 CSS pixels the intended layouts are stacked and side by side. Check those widths in a browser with enlarged text and keyboard focus, then check the Portuguese with a fluent reader. No live services or user study are involved.
+
+## Return after checking You
+
+Follow-up to [#1370](https://github.com/SovereignWebsite/Issues__Send/pull/1370), 1 January 2027. Choose Send, Preview delivery, then You. Back, Escape or pressing You again restores the preview and focuses You. A second Back or Escape returns to Preview delivery. Language, colour and theme changes survive both returns. Choosing Home, Send or a day starts a new route.
