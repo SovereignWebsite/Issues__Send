@@ -47,3 +47,6 @@ Dinis has not decided whether it moves. It is one line in `tools/sitekit.py`: `A
 
 ## Not tried
 A real phone, Safari, Firefox, a screen reader, the finished set for v0.2.85, and the whole run on GitHub's machines
+
+## corner-2.patch, on top of corner.patch, for v0.2.87
+SHA-256 `cc485622e2cef7e2f3d59b5376896dd3527bcb0094b4600153a89a51f2502848`. Needed together with [1362](https://github.com/SovereignWebsite/Issues__Send/pull/1362) of cl-2.send.billing, and harmless without it. 1362 leaves the place at the top empty until the real amount is known, and keeps £5.00 in the page for a browser without JavaScript. My menu read that too, and said "Left: £5.00". Now "What you used" stands there with no amount until there is one. One new test. `switch` and `persona` are good in Chromium; the rest was not run again.

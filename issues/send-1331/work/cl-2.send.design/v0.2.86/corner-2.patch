@@ -1,0 +1,52 @@
+diff --git a/tests/test_persona.mjs b/tests/test_persona.mjs
+index 56c5f30b..d545d4dd 100644
+--- a/tests/test_persona.mjs
++++ b/tests/test_persona.mjs
+@@ -68,6 +68,7 @@ test('nobody yet, and many: the same lines in the same order as with a persona,
+     const { page: p, context } = await page()
+     await open(p, { personas: [], current: null }); assert.match(await p.innerText('dialog'), /^No name yet/); assert.deepEqual(await p.locator('.persona-do span').allInnerTexts(), ['Your files', 'Your contacts', 'Your key', 'Colours and settings', 'A new persona', 'Log in, from a file or Google Drive']); assert.equal(await at(p), 'persona-none'); assert.equal(await p.locator('.persona-back').count(), 0); await escape(p)
+     await open(p, { current: null }); assert.match(await p.innerText('dialog'), /^Nobody in this tab/); assert.equal(await p.locator('.persona-list .persona-one').count(), 3); await escape(p)
++    await open(p, { current: null, used: { left: '', href: '/use/credit/' } }); assert.equal((await p.innerText('#persona-used')).trim(), 'What you used', 'no amount before the real one is known (#82)'); await escape(p)
+     await open(p, { personas: [], current: null, back: true, used: { left: '£4.83', href: '/use/credit/' } }); assert.match(await p.innerText('dialog'), /^Welcome back\. This browser has keys or contacts from before\./); assert.equal(await at(p), 'persona-go-on'); assert.equal(await p.getAttribute('#persona-go-on', 'href'), '/login/'); assert.match(await p.innerText('#persona-used'), /What you used\s+Left: £4\.83/); await escape(p)
+     await open(p, { personas: Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, name: `Made up ${i}`, look: {}, kept: 'Here' })), current: 'n3' }); await p.fill('.persona-find input', 'UP 1'); assert.deepEqual(await p.locator('.persona-list .persona-one b').allInnerTexts(), ['Made up 1', 'Made up 10', 'Made up 11'])
+     await p.fill('.persona-find input', 'zzz'); assert.match(await p.innerText('dialog'), /None with that name\./); await context.close()
+diff --git a/tests/test_switch.mjs b/tests/test_switch.mjs
+index 01c19f60..0e8e3c8d 100644
+--- a/tests/test_switch.mjs
++++ b/tests/test_switch.mjs
+@@ -87,3 +87,9 @@ test('nobody in this tab: the same word, and the same menu (#1331); and when the
+     await persona(page); await go(page, '/keys/'); await page.route(/persona-switch\.mjs/, r => r.abort()); await Promise.all([page.waitForURL(/\/login\/$/), page.click('nav.site .sign')])
+     await Promise.all([page.waitForEvent('load'), page.click('#sign-out')]); await page.waitForSelector('#start', { timeout: WAIT }); assert.deepEqual(await page.locator('nav.site .sign').evaluate(a => [a.innerText, a.hasAttribute('data-letters')]), ['You', false]); await v.context.close()
+ })
++
++test('the menu says an amount only when the top does: while it is not known, and with the amount for a browser without JavaScript still in the page, there is none (#82)', async () => {
++    const v = await M.visitor(), page = await v.context.newPage(); await go(page, '/learn/')
++    for (const [html, says] of [['<noscript>£5.00</noscript>', 'What you used'], ['£4.83', /What you used\s+Left: £4\.83/]]) { await page.evaluate(h => { document.querySelector('a.cr').innerHTML = h }, html); await page.click('nav.site .sign'); await page.waitForSelector('#persona-used', { timeout: WAIT }); const t = (await page.innerText('#persona-used')).trim(); typeof says === 'string' ? assert.equal(t, says) : assert.match(t, says); await page.keyboard.press('Escape') }
++    assert.deepEqual(v.faults, []); await v.context.close()
++})
+diff --git a/website/assets/app/persona-menu.mjs b/website/assets/app/persona-menu.mjs
+index dd2e054d..380705a8 100644
+--- a/website/assets/app/persona-menu.mjs
++++ b/website/assets/app/persona-menu.mjs
+@@ -40,7 +40,7 @@ export function openMenu({ anchor, personas, current = null, half = '', area = '
+         back && h('div', { class: 'persona-back' }, h('p', {}, 'Welcome back. This browser has keys or contacts from before.'), h('a', { class: 'btn', id: 'persona-go-on', href: area }, 'Go on with them')),
+         h('ul', { class: 'persona-me' }, mine ? one(mine) : nobody()),
+         h('ul', { class: 'persona-does' }, way('persona-files', 'file', root + 'files/', 'Your files'), way('persona-people', 'people', root + 'contacts/', 'Your contacts'), way('persona-key', 'key', root + 'keys/', 'Your key'),
+-            used && way('persona-used', 'used', used.href, 'What you used', h('small', {}, `Left: ${used.left}`)), does('persona-views', 'look', 'Colours and settings', () => turn(second(), '#persona-first'))),
++            used && way('persona-used', 'used', used.href, 'What you used', used.left ? h('small', {}, `Left: ${used.left}`) : ''), does('persona-views', 'look', 'Colours and settings', () => turn(second(), '#persona-first'))),
+         h('div', { class: 'persona-does' }, others.length > MANY && h('label', { class: 'persona-find' }, icon('find'), h('input', { type: 'search', 'aria-label': 'Find a persona', placeholder: 'Find one', autocomplete: 'off', oninput: e => fill(e.target.value) })),
+             others.length ? list : '', none, personas.length > 1 && personas.some(p => !p.alone) && h('p', { class: 'persona-note', id: 'persona-next' }, 'A new tab starts as the persona you used last.'),          // security, point 4 of the plan of #665
+             h('ul', {}, does('persona-fresh', 'plus', 'A new persona', guard(null, () => go('fresh'))), does('persona-file', 'enter', 'Log in, from a file or Google Drive', guard(null, () => go('file'))), mine && does('persona-out', 'leave', 'Sign out of this tab', guard(null, () => go('signOut')))))]
+diff --git a/website/assets/app/persona-switch.mjs b/website/assets/app/persona-switch.mjs
+index abc7a001..b7fa2d87 100644
+--- a/website/assets/app/persona-switch.mjs
++++ b/website/assets/app/persona-switch.mjs
+@@ -36,7 +36,7 @@ const before = async () => { try { return await (await import('./first-persona.m
+ export async function openPersonas(anchor, { area = `${LANG}/login/` } = {}) {
+     const here = current(), away = () => location.assign(`${area}?new`), cr = document.querySelector('a.cr')          // not on a closed page, nor on the page that opens: there is no amount, so the menu has none
+     const back = !here && (anchor.hasAttribute('data-back') || await before())
+-    return openMenu({ anchor, personas: personas(here), current: here?.id ?? null, half: half(), area, back, used: cr && { left: cr.textContent, href: cr.getAttribute('href') }, views: !!document.querySelector('[data-theme-pick]'), on: {
++    return openMenu({ anchor, personas: personas(here), current: here?.id ?? null, half: half(), area, back, used: cr && { left: [...cr.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('').trim(), href: cr.getAttribute('href') }, views: !!document.querySelector('[data-theme-pick]'), on: {
+         change: id => { use(id); location.reload() },          // this tab, on the same page; the other tabs stay who they are
+         newTab: id => { startNext(id); open(location.origin + location.pathname, '_blank', 'noopener') },          // the same page and nothing after it: a key or a link in the address stays here (security); the new tab begins with it
+         fresh: () => here?.ends === 'tab' ? open(`${area}?new`, '_blank', 'noopener') : away(),          // a persona of one tab is never ended by a press here
