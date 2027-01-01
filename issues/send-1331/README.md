@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1324](../send-1324/README.md) / **send-1331**<br>
-> **[Comment on issue #1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1331/)
+> **[Comment on issue #1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1331/)<br>
+> Pages: [work/cl-2.send.design/v0.2.86/README.md](work/cl-2.send.design/v0.2.86/README.md)
 <!-- /nav -->
 
 **[The drawing, to click](work/cl-2.send.design/index.html).** Dinis said yes to the corner and the menu on 1 January 2027. Still open: may the amount move into the menu? [His words](https://github.com/SovereignWebsite/Issues__Send/issues/1331)

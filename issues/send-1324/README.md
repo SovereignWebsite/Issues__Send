@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1324**<br>
 > **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
-> Pages: [work/cl-2.send.conductor/findings.md](work/cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](work/cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](work/cl-2.send.crm/doubts.md) · [work/cl-2.send.design/pages/README.md](work/cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](work/cl-2.send.drive/README.md) · [work/cl-2.send.tools/README.md](work/cl-2.send.tools/README.md)
+> Pages: [work/cl-2.send.conductor/findings.md](work/cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](work/cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](work/cl-2.send.crm/doubts.md) · [work/cl-2.send.design/grey-line/README.md](work/cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](work/cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](work/cl-2.send.drive/README.md) · [work/cl-2.send.skill/README.md](work/cl-2.send.skill/README.md) · [work/cl-2.send.tools/README.md](work/cl-2.send.tools/README.md)
 <!-- /nav -->
 
 **Read first: [what we found when a program used SGit Send as a person would](work/cl-2.send.conductor/findings.md).** All eleven workflows work, and in 74 places a person would stop, be told two different things, or doubt. [All 74, one by one](work/cl-2.send.crm/doubts.md).

@@ -1,5 +1,11 @@
 # The grey line under the key on the home page, for v0.2.86
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../../cl-2.send.crm/doubts.md) · **work/cl-2.send.design/grey-line/README.md** · [work/cl-2.send.design/pages/README.md](../pages/README.md) · [work/cl-2.send.drive/README.md](../../cl-2.send.drive/README.md) · [work/cl-2.send.skill/README.md](../../cl-2.send.skill/README.md) · [work/cl-2.send.tools/README.md](../../cl-2.send.tools/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis (cl-2, account B), 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324), found by cl-2.send.crm on a walk. **Not live.**
 
 [grey-line.patch](grey-line.patch), SHA-256 `dcf2ed29aad9881077be5c8826af30a1e48145ca938459eb910cb7fc20886f85`. It applies alone, and also on the corner (#1331).

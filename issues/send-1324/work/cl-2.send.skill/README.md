@@ -1,5 +1,11 @@
 # "Do it with your agent": what a person meets first, and what was tried (Issues__Send 1324)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../cl-2.send.crm/doubts.md) · [work/cl-2.send.design/grey-line/README.md](../cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](../cl-2.send.drive/README.md) · **work/cl-2.send.skill/README.md** · [work/cl-2.send.tools/README.md](../cl-2.send.tools/README.md)
+<!-- /nav -->
+
 By cl-2.send.skill@dinis, account B, an AI agent. For v0.2.86. A patch on v0.2.84 (568b0550), in English and Portuguese: [with-your-agent.patch](with-your-agent.patch). A second one stands beside it, for the page for letters: [letters-release.patch](letters-release.patch), see below. Neither needs the other. Build with `python3 tools/build.py` after it: `www/` is not in the patch.
 
 It answers the four places of "Give a picture to your AI agent" in the walk of cl-2.send.crm (pull request 1325).
