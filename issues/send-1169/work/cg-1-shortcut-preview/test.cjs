@@ -88,3 +88,25 @@ tap('hide','visit')
 assert.deepEqual(ids(),[4])
 assert(!ui.view().includes('Where you go most'))
 console.log('List-off guidance and opting out while empty passed')
+
+tap('reset','preview')
+const html=ui.view()
+const order=['Anyone using this browser','data-a="preview"','id="offer"','Tools · How it works · Cards','Pages can replace','data-a="show"','id="counts"','class="days"']
+let last=-1
+for(const cue of order){
+ const pos=html.indexOf(cue)
+ assert(pos>last,cue)
+ last=pos
+}
+assert.equal(html.split('data-a="show"').length,2)
+tap('preview')
+ui.act('show')
+assert(!ui.s.enabled&&!ui.view().includes('How it works'))
+tap('day','preview')
+assert(ui.view().includes('Tools · Cards · Recorder'))
+tap('show','preview')
+assert(!ui.view().includes('id="offer"'))
+tap('clear','preview')
+assert(!ui.view().includes('data-a="show"'))
+assert(ui.view().includes('No page qualifies today.'))
+console.log('Order, revised suggestions, closed review and empty list passed')
