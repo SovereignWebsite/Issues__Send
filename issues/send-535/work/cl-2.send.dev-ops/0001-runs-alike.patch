@@ -1,33 +1,42 @@
-From 1fcba0f2082bb8c31d4f259caeefa0b3f355adb6 Mon Sep 17 00:00:00 2001
+From 27e09a4e665f61f6436907b6a7ec27ae989a094c Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
 Date: Thu, 31 Dec 2026 23:16:33 +0000
-Subject: [PATCH] A run on our own machines ends as at GitHub, its last words
- are every red line, and --short takes ten minutes (#535)
+Subject: [PATCH] Runs on our own machines end as at GitHub, and nothing leaves
+ them (Issues__Send #535)
+
+Letters and zone of GitHub, a short set, every red line at the end, --late.
+No browser of a test has a network: a route does not catch what a page sends while it is closed or left.
+tools/examples/live.mjs reads through Node, by GET, from the hosts that it names.
+Two tests that were red now and then wait for what they look at: vault_key and pictures:pass.
 
 Agent: cl-2.send.dev-ops@dinis
 Co-Authored-By: Claude <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01Kw9UwFhvfe36Xzb8nmUEci
 ---
- tests/chromium.mjs      | 22 ++++++++++++++--
- tests/found.json        | 33 ++++++++++++++++++++++++
- tests/parts.json        | 37 ++++++++++++++-------------
- tests/progress.mjs      | 18 +++++++++++--
- tests/quick.mjs         | 18 +++++++++++++
- tests/run.mjs           | 47 ++++++++++++++++++++++++++--------
- tests/same.mjs          | 40 +++++++++++++++++++++++++++++
- tests/test_progress.mjs |  2 +-
- tests/test_same.mjs     | 56 +++++++++++++++++++++++++++++++++++++++++
- 9 files changed, 239 insertions(+), 34 deletions(-)
+ tests/chromium.mjs       | 35 ++++++++++++++++---
+ tests/found.json         | 33 ++++++++++++++++++
+ tests/progress.mjs       | 18 ++++++++--
+ tests/quick.mjs          | 18 ++++++++++
+ tests/run.mjs            | 47 ++++++++++++++++++++------
+ tests/same.mjs           | 40 ++++++++++++++++++++++
+ tests/test_cases.mjs     |  3 +-
+ tests/test_pictures.mjs  |  2 +-
+ tests/test_progress.mjs  |  2 +-
+ tests/test_same.mjs      | 73 ++++++++++++++++++++++++++++++++++++++++
+ tests/test_secret.mjs    |  4 +--
+ tests/test_vault_key.mjs |  3 +-
+ tools/examples/live.mjs  |  5 +--
+ 13 files changed, 257 insertions(+), 26 deletions(-)
  create mode 100644 tests/found.json
  create mode 100644 tests/quick.mjs
  create mode 100644 tests/same.mjs
  create mode 100644 tests/test_same.mjs
 
 diff --git a/tests/chromium.mjs b/tests/chromium.mjs
-index 0acad45646..fbb9df1422 100644
+index 0acad45646..e6387c4031 100644
 --- a/tests/chromium.mjs
 +++ b/tests/chromium.mjs
-@@ -3,16 +3,34 @@
+@@ -3,16 +3,41 @@
  import { execSync } from 'node:child_process'
  import { appendFileSync } from 'node:fs'
  import path from 'node:path'
@@ -37,20 +46,30 @@ index 0acad45646..fbb9df1422 100644
 +Object.assign(process.env, same().env)          // before a browser starts: the letters and the zone of GitHub, also for a test that is started alone
 +
  export const { chromium } = await import('playwright').catch(() => import(path.join(execSync('npm root -g').toString().trim(), 'playwright/index.mjs'))).catch(() => stop('playwright is not installed'))
- const begin = () => process.env.ONLY_CHROMIUM ? chromium.launch({ executablePath: process.env.ONLY_CHROMIUM }).catch(e => stop(`ONLY_CHROMIUM does not start: ${String(e.message).split('\n')[0]}`)) : chromium.launch().catch(() => chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })).catch(() => stop('chromium is not available'))
- export const launch = async () => { const b = await begin(); keepHere(b); if (process.env.TALKS && !/test_policy/.test(process.argv[1])) listen(b); return b }
+-const begin = () => process.env.ONLY_CHROMIUM ? chromium.launch({ executablePath: process.env.ONLY_CHROMIUM }).catch(e => stop(`ONLY_CHROMIUM does not start: ${String(e.message).split('\n')[0]}`)) : chromium.launch().catch(() => chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })).catch(() => stop('chromium is not available'))
+-export const launch = async () => { const b = await begin(); keepHere(b); if (process.env.TALKS && !/test_policy/.test(process.argv[1])) listen(b); return b }
++/** No browser of ours has a network: its proxy is a port of this machine where nobody listens, and only localhost goes past it. A route alone does not hold: what a page sends while it is closed or left (sendBeacon, fetch with keepalive) goes past every route.
++ *  A test that starts a browser of its own gives it these too. */
++export const NOWHERE = ['--proxy-server=http://127.0.0.1:9']
++const begin = () => process.env.ONLY_CHROMIUM ? chromium.launch({ args: NOWHERE, executablePath: process.env.ONLY_CHROMIUM }).catch(e => stop(`ONLY_CHROMIUM does not start: ${String(e.message).split('\n')[0]}`)) : chromium.launch({ args: NOWHERE }).catch(() => chromium.launch({ args: NOWHERE, executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })).catch(() => stop('chromium is not available'))
++/** reach: the hosts that a look at a live page may read from, as tools/examples/live.mjs does. Node asks them, by GET, and gives the answer to the page. A test names none. */
++export const launch = async ({ reach = [] } = {}) => { const b = await begin(); keepHere(b, reach); if (process.env.TALKS && !/test_policy/.test(process.argv[1])) listen(b); return b }
  
 -/** The server that our live pages send their notes and messages to is never asked by a browser that a test or a look starts here, also when the page is the live one: it is answered on this machine, with nothing. A test that needs an answer of its own sets its own route, and that one comes first. */
+-function keepHere(b) {
 +/** No page of a test asks another machine for anything. What a page asks of a host that is not here is answered here, with nothing, also when the page is the live one: the server that our live pages send their notes and messages to is never asked,
 + *  and a test does not end in another way because a machine cannot reach a site, or because that site says something else today (home:look asked conductor.agents.sovereignweb.site, 31 December 2026). A test that needs an answer sets its own route, and that one comes first.
 + *  LATE=<milliseconds> (run.mjs --late): the code of each page of ours comes that much later, as on a slow machine. A test that looks too early is red then every time, and not now and then at GitHub. */
 +export const here = u => !/^(https?|wss?):$/.test(u.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)
 +const LATE = Number(process.env.LATE) || 0, ANY = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }
- function keepHere(b) {
++function keepHere(b, reach) {
      const was = b.newContext.bind(b)
 -    b.newContext = async (...a) => { const c = await was(...a); await c.route('https://dev.send.sgraph.ai/**', r => r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } })); return c }
 +    b.newContext = async (...a) => {
-+        const c = await was(...a); await c.route(u => !here(u), r => r.fulfill({ status: 204, headers: ANY }))
++        const c = await was(...a); await c.route(u => !here(u), async r => {
++            if (r.request().method() !== 'GET' || !reach.includes(new URL(r.request().url()).host)) return r.fulfill({ status: 204, headers: ANY })
++            try { await r.fulfill({ response: await r.fetch({ maxRedirects: 0, maxRetries: 2 }) }) } catch { await r.abort().catch(() => {}) }          // the page may be gone by then
++        })
 +        if (LATE) {
 +            const since = new WeakMap()          // for each frame: its page, and when that asked for its first code. All of its code is held until one moment, and not file after file, which would add up to minutes
 +            await c.route(u => here(u) && /\.m?js$/.test(u.pathname), async r => {
@@ -103,133 +122,6 @@ index 0000000000..40f85d75b9
 +  {"day": "2026-12-31", "version": "v0.2.81", "run": 53035758259, "parts": ["login:all"], "kind": "early", "what": "the test read an element that was not there yet"}
 + ]
 +}
-diff --git a/tests/parts.json b/tests/parts.json
-index 04356cdd18..d4999c2e11 100644
---- a/tests/parts.json
-+++ b/tests/parts.json
-@@ -1,9 +1,9 @@
- {
-- "about": "Every part of the tests in Chromium, and the only list of them. tests/run.mjs runs it, here and at GitHub, and fails when a test file or a part that a suite declares is missing. seconds: measured at GitHub with two parts at a time, the middle of the runs 52103426064, 52104779888 and 52105593795, used only to share the parts between the machines. pip: what a part needs from Python. where: the page, when it is not the usual one.",
-+ "about": "Every part of the tests in Chromium, and the only list of them. tests/run.mjs runs it, here and at GitHub, and fails when a test file or a part that a suite declares is missing. seconds: measured at GitHub with two parts at a time, the middle of the runs 52103426064, 52104779888 and 52105593795, used only to share the parts between the machines. here: only where a part has grown to more than double since then: its seconds on a machine of ours, 31 December 2026, for the short set alone. pip: what a part needs from Python. where: the page, when it is not the usual one.",
-  "apart": {"app": "a job of its own in ci.yml", "storyboards": "the same job as app: it needs the checkout of the storyboard kit"},
-  "chromium": "153.0.8010.12",
-  "parts": [
--  {"file": "secret", "part": "drawings", "seconds": 29},
-+  {"file": "secret", "part": "drawings", "seconds": 29, "here": 61},
-   {"file": "secret", "part": "pages", "seconds": 38},
-   {"file": "secret", "part": "screens-light", "seconds": 33},
-   {"file": "secret", "part": "screens-dark", "seconds": 27},
-@@ -29,7 +29,7 @@
-   {"file": "photo", "part": "module", "seconds": 7, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "the hidden data of a photo comes off before it is encrypted, read by Pillow (Issues__Send #450)"},
-   {"file": "photo", "part": "pages", "seconds": 29, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"]},
-   {"file": "photo", "part": "tool", "seconds": 14, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/tools/photo-data/: see and remove what a photo says (Issues__Send #451)"},
--  {"file": "sent", "part": "all", "seconds": 18, "about": "/sent/, what this browser sent (Issues__Send #448)"},
-+  {"file": "sent", "part": "all", "seconds": 18, "here": 61, "about": "/sent/, what this browser sent (Issues__Send #448)"},
-   {"file": "examples", "part": "all", "seconds": 99, "about": "/examples/: files in pictures, to open here and to download (Issues__Send #493)"},
-   {"file": "lang_keys", "part": "all", "seconds": 107, "about": "/pt/send/, /pt/keys/, /pt/contacts/, /pt/sent/, /pt/settings/ and /pt/vaults/, with no English word, nor in a question of the browser (Issues__Send #581)"},
-   {"file": "lang_home", "part": "all", "seconds": 102, "pip": ["cryptography", "pillow", "pillow-heif==1.9.0"], "about": "/pt/, the home page in Portuguese: a secret, a file, a photo, a key and a swap, with no English word (Issues__Send #581)"},
-@@ -50,9 +50,9 @@
-   {"file": "files_layer", "part": "database", "seconds": 15, "about": "this browser as a place, in its database (Issues__Send #508)"},
-   {"file": "places", "part": "all", "seconds": 60, "about": "one way to talk to three places: this browser, Google Drive, a vault (Issues__Send #508)"},
-   {"file": "persona", "part": "all", "seconds": 14, "about": "the menu of the personas and their looks, with made-up ones (Issues__Send #665)"},
--  {"file": "paint", "part": "all", "seconds": 12, "about": "the colour of the persona of a tab before the first paint, and what it reads (Issues__Send #665)"},
-+  {"file": "paint", "part": "all", "seconds": 12, "here": 35, "about": "the colour of the persona of a tab before the first paint, and what it reads (Issues__Send #665)"},
-   {"file": "switch", "part": "all", "seconds": 35, "about": "changing the persona of a tab from the bar, on the real pages (Issues__Send #665)"},
--  {"file": "login", "part": "all", "seconds": 16, "about": "/login/, the first screen of Your Send (Issues__Send #507)"},
-+  {"file": "login", "part": "all", "seconds": 16, "here": 133, "about": "/login/, the first screen of Your Send (Issues__Send #507)"},
-   {"file": "accounts", "part": "all", "seconds": 1, "about": "which account a page is in, and its end (Issues__Send #507, step 2)"},
-   {"file": "lang_links", "part": "all", "seconds": 1, "about": "on a Portuguese page, a link to an English-only page of ours says so: hreflang en and (em inglês), written by tools/lang.py (Issues__Send #617)"},
-   {"file": "who_reads", "part": "all", "seconds": 1, "about": "who can read a picture: the pages say that the chat can read one picture with its key, and \"cannot read it\" stands only where everything goes to a key (Issues__Send #522, #222)"},
-@@ -60,6 +60,7 @@
-   {"file": "open_tabs", "part": "all", "seconds": 8, "about": "a page that is open keeps its code after a release: the builds of the last day go along by themselves, and without the live one nothing is published (Issues__Send #528)"},
-   {"file": "short", "part": "all", "seconds": 1, "about": "a failure about two long runs of bytes is a short line, and does not take the memory of the machine"},
-   {"file": "memory", "part": "all", "seconds": 5, "about": "a test that takes too much memory is stopped and named, before it takes the machine"},
-+  {"file": "same", "part": "all", "seconds": 5},
-   {"file": "progress", "part": "all", "seconds": 5, "about": "a part that was stopped names the test that was running, and says slow or hanging; one near its limit gives a warning"},
-   {"file": "later_run", "part": "all", "seconds": 1, "about": "the weekly run of the tests with a later date: the machines of ci.yml, every part, no right to write, and never the green run of a release (Issues__Send #535)"},
-   {"file": "missing", "part": "all", "seconds": 10, "about": "a part of our own code that does not load is counted once, with the age of the page and nothing else (Issues__Send #528)"},
-@@ -88,13 +89,13 @@
-   {"file": "viewers", "part": "markdown", "seconds": 4, "about": "a Markdown file as a page, built from elements (Issues__Send #467)"},
-   {"file": "viewers", "part": "looks", "seconds": 74},
-   {"file": "file_changed", "part": "all", "seconds": 30, "about": "A file that was saved again or moved after it was chosen: said in our words, and it can be chosen again (Issues__Send #749)"},
--  {"file": "file", "part": "look", "seconds": 20, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
-+  {"file": "file", "part": "look", "seconds": 20, "here": 72, "about": "a file is seen, sent, stopped, and handed over as a picture (Issues__Send #418)"},
-   {"file": "file", "part": "going", "seconds": 34},
-   {"file": "file", "part": "ways", "seconds": 29},
-   {"file": "file", "part": "open", "seconds": 49},
--  {"file": "file", "part": "strangers", "seconds": 20},
-+  {"file": "file", "part": "strangers", "seconds": 20, "here": 50},
-   {"file": "file", "part": "looks", "seconds": 36},
--  {"file": "speed", "part": "speed", "seconds": 62, "about": "a page works soon after it is painted"},
-+  {"file": "speed", "part": "speed", "seconds": 62, "here": 147, "about": "a page works soon after it is painted"},
-   {"file": "free", "part": "free", "seconds": 33},
-   {"file": "contacts", "part": "contacts", "seconds": 54},
-   {"file": "skills", "part": "all", "seconds": 3, "about": "the skills that agents load: each zip is its folder, and what a skill names is there (Issues__Send #824)"},
-@@ -109,8 +110,8 @@
-   {"file": "used", "part": "all", "seconds": 15, "about": "what you used, and what is left (Issues__Send #490); every name is made up"},
-   {"file": "drive_page", "part": "all", "seconds": 25, "about": "what is in your Google Drive, and the hidden folder (Issues__Send #509, #74); every name is made up"},
-   {"file": "drive_list", "part": "all", "seconds": 15, "about": "the files of one Google Drive as a list (Issues__Send #657)"},
--  {"file": "policy", "part": "policy", "seconds": 30},
--  {"file": "obs", "part": "counting", "seconds": 15, "about": "what send.sgit.ai counts (Issues__Send #206); no note leaves the runner"},
-+  {"file": "policy", "part": "policy", "seconds": 30, "here": 64},
-+  {"file": "obs", "part": "counting", "seconds": 15, "here": 34, "about": "what send.sgit.ai counts (Issues__Send #206); no note leaves the runner"},
-   {"file": "problems", "part": "problems", "seconds": 46},
-   {"file": "bounty", "part": "bounty", "seconds": 8},
-   {"file": "demo", "part": "send", "seconds": 9},
-@@ -118,7 +119,7 @@
-   {"file": "demo", "part": "keys", "seconds": 5},
-   {"file": "device", "part": "device", "seconds": 25},
-   {"file": "vault_arrives", "part": "all", "seconds": 20, "about": "A vault that somebody got opens in Vaults, and may be kept (Issues__Send #1046, 9)"},
--  {"file": "browser_notes", "part": "all", "seconds": 12, "about": "Keys shows what this browser keeps, by purpose and size, and no value (Issues__Send #509)"},
-+  {"file": "browser_notes", "part": "all", "seconds": 12, "here": 29, "about": "Keys shows what this browser keeps, by purpose and size, and no value (Issues__Send #509)"},
-   {"file": "inside", "part": "all", "seconds": 21},
-   {"file": "paste", "part": "all", "seconds": 40, "about": "\"Paste picture\" where people open one (Issues__Send #448)"},
-   {"file": "modes", "part": "data", "seconds": 1},
-@@ -180,7 +181,7 @@
-   {"file": "send_program", "part": "file", "seconds": 30, "about": "a file in a picture by the same program, and a name from a stranger that stays in its folder"},
-   {"file": "send_program", "part": "across", "seconds": 116, "about": "made by the program and opened on the page, and the other way round; and its page, /agents/send/"},
-   {"file": "nine", "part": "all", "seconds": 45, "about": "made on the page, by send.mjs or from the description alone, and opened by each of the three (Issues__Send #713)"},
--  {"file": "letters_program", "part": "all", "seconds": 15, "about": "the program for agents writes, opens and compares letters by code alone (Issues__Send #574 A5)"},
-+  {"file": "letters_program", "part": "all", "seconds": 15, "here": 33, "about": "the program for agents writes, opens and compares letters by code alone (Issues__Send #574 A5)"},
-   {"file": "letters_way", "part": "all", "seconds": 70, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
-   {"file": "open_letter", "part": "all", "seconds": 30, "about": "/use-cases/write-to-each-other/: a letter written at once, that whoever has the picture opens, the draft kept in the tab, and \"Write one back\" on /open/ (Issues__Send #1127)"},
-   {"file": "two_tabs", "part": "all", "seconds": 27, "about": "two identities of one person in two tabs of one browser: they swap keys and write to each other, both ways (the principles of Send, 1, 2, 4 and 8; Issues__Send #605)"},
-@@ -188,12 +189,12 @@
-   {"file": "files", "part": "all", "seconds": 10, "about": "/files.json and the list of each build: every file with its size and SHA-256, held by the gate (Issues__Send #528, point 4)"},
-   {"file": "identity_file", "part": "all", "seconds": 10, "about": "an identity leaves as one file and another browser takes it in; a damaged or strange file is refused whole (the principles of Send, 7; Issues__Send #605 piece F)"},
-   {"file": "backup_restore", "part": "all", "seconds": 15, "about": "a backup saved in a swap comes back on /keys/ and opens what was sent to that key (Issues__Send #574)"},
--  {"file": "feedback_page", "part": "page", "seconds": 65, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
-+  {"file": "feedback_page", "part": "page", "seconds": 65, "here": 147, "about": "feedback on a device: the picture, /feedback/, the button and a made-up lane (Issues__Send #228)"},
-   {"file": "feedback_page", "part": "tabs", "seconds": 85, "about": "Messages with two personas, in a window of its own, and in two tabs: each message goes once (Issues__Send #848)"},
--  {"file": "ask_panel", "part": "all", "seconds": 12, "about": "Ask Send in the drawer: the sandboxed frame, who gets an answer from the page, the steps, and a phone (Issues__Send #951)"},
-+  {"file": "ask_panel", "part": "all", "seconds": 12, "here": 28, "about": "Ask Send in the drawer: the sandboxed frame, who gets an answer from the page, the steps, and a phone (Issues__Send #951)"},
-   {"file": "ask_model", "part": "all", "seconds": 25, "about": "Ask Send with a model: what the page tells https://ask.send.sgit.ai, and what not (Issues__Send #933)"},
-   {"file": "ask", "part": "all", "seconds": 1, "about": "Ask Send, step 1: the ready answers against our own pages, the list of tools, and the search. No browser and no model (Issues__Send #951)"},
--  {"file": "answers_back", "part": "all", "seconds": 40, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
-+  {"file": "answers_back", "part": "all", "seconds": 40, "here": 103, "about": "the way back of Messages: a private vault, the read key as a picture for one browser, and what is not believed (Issues__Send #654)"},
-   {"file": "credit", "seconds": 40, "about": "the number at the top: what it keeps, where, and that nothing of it leaves the browser (Issues__Send #82)"},
-   {"file": "usage", "part": "all", "seconds": 60, "about": "what somebody uses: off for everybody, the list, the bill, the number that follows, and a job that is charged once (cl-1.send.billing)"},
-   {"file": "briefing", "seconds": 5, "about": "a picture with several signed files in it: read strictly, and the reply that comes out (Issues__Send #857)"},
-@@ -204,7 +205,7 @@
-   {"file": "letters_page", "part": "all", "seconds": 49, "about": "/learn/letters/: 17 pictures out of a vault, their words, the PDF in parts and a real card (Issues__Send #571)"},
-   {"file": "try_example", "part": "all", "seconds": 73, "about": "no file at hand: three made-up examples in the box that sends, sent whole and opened again (Issues__Send #605)"},
-   {"file": "own", "part": "all", "seconds": 20, "about": "tools/own.mjs: a copy of the site for an address and a server of one's own; a file goes with it, and nothing asks ours (Issues__Send #882)"},
--  {"file": "timeline", "part": "all", "seconds": 25, "about": "the recorder of /admin/timeline/: off for everybody, every request and press when on, and nothing private in it; and the menu of the persona with no request after the press (Issues__Send #655)"},
-+  {"file": "timeline", "part": "all", "seconds": 25, "here": 52, "about": "the recorder of /admin/timeline/: off for everybody, every request and press when on, and nothing private in it; and the menu of the persona with no request after the press (Issues__Send #655)"},
-   {"file": "stored", "part": "all", "seconds": 26, "about": "no stored picture and no stored text has an end that is still to come, so that no test runs out in the middle of a release (Issues__Send #534)"},
-   {"file": "files_count", "part": "all", "seconds": 1, "about": "what is counted when files are sent: four events apart, each from a fixed list, each at its own moment; never a name, an ending or a size (Issues__Send #853)"},
-   {"file": "chosen", "part": "all", "seconds": 15, "about": "a file that somebody chooses is counted once while the page is open, also when it is not sent; an example of ours and a picture that somebody sent are not (Issues__Send #1108)"},
-@@ -212,8 +213,8 @@
-   {"file": "persona_keys", "part": "all", "seconds": 3, "about": "the keys of a persona made in memory, with nothing stored and nothing sent while they are made (Issues__Send #843)"},
-   {"file": "frame", "part": "all", "seconds": 5, "about": "the bar and the foot of Send for the other sites of Send: the folder that tools/frame.py writes, and frame-put.mjs in made-up sites (Issues__Send #941)"},
-   {"file": "twins_pt", "part": "all", "seconds": 2, "about": "every page in Portuguese has its own text copy beside it, points to it, and stands in /pt/llms.txt (Issues__Send #951)"},
--  {"file": "words", "part": "all", "seconds": 15, "about": "words and files in one zip for one person: the words first, by security's rules; hostile zips give none (Issues__Send #844)"},
--  {"file": "first_persona", "part": "all", "seconds": 40, "about": "a persona with a key from the first visit, in memory and kept only at the first act; nothing stored or sent before; none for robots or things from before; one for two tabs (Issues__Send #843)"},
-+  {"file": "words", "part": "all", "seconds": 15, "here": 81, "about": "words and files in one zip for one person: the words first, by security's rules; hostile zips give none (Issues__Send #844)"},
-+  {"file": "first_persona", "part": "all", "seconds": 40, "here": 151, "about": "a persona with a key from the first visit, in memory and kept only at the first act; nothing stored or sent before; none for robots or things from before; one for two tabs (Issues__Send #843)"},
-   {"file": "person", "part": "all", "seconds": 20, "about": "the main pages on small phones in a browser that looks like a person's, on a first visit: nothing lies over the main button, and nothing goes out"},
-   {"file": "counted", "part": "all", "seconds": 1, "about": "a new feature that does not say what is counted stops the gate, and so does a step that the page about the counting does not say (Issues__Send #855)"},
-   {"file": "says", "part": "all", "seconds": 1, "about": "what is inside says what it is: the strict reader and the writer (Issues__Send #538)"},
 diff --git a/tests/progress.mjs b/tests/progress.mjs
 index 0865894641..d9857b625e 100644
 --- a/tests/progress.mjs
@@ -484,6 +376,40 @@ index 0000000000..672ae3b39a
 +    try { renameSync(made, at) } catch { if (!existsSync(list)) { rmSync(at, { recursive: true, force: true }); renameSync(made, at) } else rmSync(made, { recursive: true, force: true }) }
 +    return list
 +}
+diff --git a/tests/test_cases.mjs b/tests/test_cases.mjs
+index 2f4a70b237..eb55653170 100644
+--- a/tests/test_cases.mjs
++++ b/tests/test_cases.mjs
+@@ -12,6 +12,7 @@ import { existsSync } from 'node:fs'
+ import { mkdtemp, readFile, writeFile, readdir, rm } from 'node:fs/promises'
+ import { tmpdir } from 'node:os'
+ import path from 'node:path'
++import { NOWHERE } from './chromium.mjs'
+ import { ROOT, WWW, WAIT, start, end, visitor, says, picture, saved, lockedText, openText, toOpen, look, go, send, agents, agentFile, origin, stop, countSteps, ready, takePicture, oldLock, stepsNow, keyFromBackup } from './browser.mjs'
+ import { oldLink } from './old-link.mjs'
+ import { pt } from './lang.mjs'
+@@ -142,7 +143,7 @@ describe('each job, from its page alone', { concurrency: 3, skip: skip('jobs') }
+     })
+     test('a browser that is closed and started again on the same folder still has the key, as the steps promise', async () => {
+         const { chromium } = { chromium: (await visitor()).context.browser().browserType() }, folder = await mkdtemp(path.join(tmpdir(), 'profile-')), api = new URL('https://api.send.sgit.ai/').origin
+-        const open = async () => { const c = await chromium.launchPersistentContext(folder, { acceptDownloads: true, executablePath: existsSync(chromium.executablePath()) ? undefined : process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }); await c.route(api + '/**', async r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: await readFile(path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', new URL(r.request().url()).pathname)) })); return c }
++        const open = async () => { const c = await chromium.launchPersistentContext(folder, { args: NOWHERE, acceptDownloads: true, executablePath: existsSync(chromium.executablePath()) ? undefined : process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' }); await c.route(api + '/**', async r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: await readFile(path.join(process.env.SEND_API ? path.resolve(process.env.SEND_API) : path.join(ROOT, '..', 'SGit-AI__Website__Send__API'), 'releases', new URL(r.request().url()).pathname)) })); return c }
+         try {
+             let c = await open(), p = await c.newPage(); await p.goto(origin + at('ask-for-a-secret')); await p.click('#make-key', { timeout: WAIT }); await p.click('#file-offer summary', { timeout: WAIT }); await saved(p, () => p.click('#save-persona-file')); const link = await p.textContent('#receive-key', { timeout: WAIT }); await c.close()
+             const { publicKey: to } = await send.keys.readPublicKey(link), sealed = send.secret.toText(await send.secret.seal({ text: PASSWORD, opens: 'person', to, endsAt: null }))
+diff --git a/tests/test_pictures.mjs b/tests/test_pictures.mjs
+index da1ba291f0..7bf6fdbae3 100644
+--- a/tests/test_pictures.mjs
++++ b/tests/test_pictures.mjs
+@@ -261,7 +261,7 @@ describe('/open/ gives what needs no key to /secret/', { concurrency: 2, skip: s
+         await go(page, '/secret/'); await on(page, 'open'); assert.deepEqual(v.faults, [])
+     })
+     test('a note that /secret/ never read goes at the next visit to /open/, and a note that is not ours opens nothing', async () => {
+-        const v = await visitor(), { page } = v; await v.context.route('**/secret/', r => r.fulfill({ status: 204 })); await openText(page, await sealed('open')); await page.waitForFunction(() => sessionStorage.length === 1, null, { timeout: WAIT }); await go(page, '/404.html'); assert.equal(await page.evaluate(() => sessionStorage.length), 1, 'it was left behind')          // 204: the browser stays where it is. A refused page puts its own empty page there a little later, over the next one
++        const v = await visitor(), { page } = v; await v.context.route('**/secret/', r => r.fulfill({ status: 204 })); const left = page.waitForResponse('**/secret/', { timeout: WAIT }); await openText(page, await sealed('open')); await page.waitForFunction(() => sessionStorage.length === 1, null, { timeout: WAIT }); await left; await go(page, '/404.html'); assert.equal(await page.evaluate(() => sessionStorage.length), 1, 'it was left behind')          // 204: the browser stays where it is. A refused page puts its own empty page there a little later, over the next one. And the page has to be done with leaving before the test goes on: when the two cross, Playwright waits for ever (8 of 50, 1 January 2027)
+         await toOpen(page); assert.equal(await page.evaluate(() => sessionStorage.length), 0); await v.context.unroute('**/secret/')
+         for (const note of ['x', '{"sealed":5,"noun":"text"}', '{"sealed":"s.AAAAAAAAAAAAAAAAAAAAAAAAAAAAA","noun":"<b>"}', '{"sealed":"s.AAAAAAAAAAAAAAAAAAAAAAAAAAAAA","noun":"text"}', 'null']) { await go(page, '/404.html'); await page.evaluate(n => sessionStorage.setItem('send.sgit.ai.pass-on', n), note); await go(page, '/secret/'); await on(page, 'open'); assert.equal(await page.evaluate(() => sessionStorage.length), 0, note) }      // the fourth has no time: a note counts for a minute only (#385)
+         await go(page, '/404.html'); await page.evaluate(() => sessionStorage.setItem('send.sgit.ai.pass-on', JSON.stringify({ sealed: 's.AAAAAAAAAAAAAAAAAAAAAAAAAAAAA', noun: 'text', at: Date.now() }))); await go(page, '/secret/'); await on(page, 'paste'); assert.match(await page.innerText('#paste-damaged'), /Nothing was opened/)
 diff --git a/tests/test_progress.mjs b/tests/test_progress.mjs
 index 35a6b13341..85828b5ab8 100644
 --- a/tests/test_progress.mjs
@@ -496,20 +422,20 @@ index 35a6b13341..85828b5ab8 100644
 +test('run.mjs uses both', () => { const run = readFileSync(path.join(import.meta.dirname, 'run.mjs'), 'utf8'); assert.match(run, /over \? tooLong\(did, limit, p\.seconds\)/); assert.match(run, /r\.near && process\.env\.GITHUB_ACTIONS/) })
 diff --git a/tests/test_same.mjs b/tests/test_same.mjs
 new file mode 100644
-index 0000000000..8e4f09dd70
+index 0000000000..1adc4630b8
 --- /dev/null
 +++ b/tests/test_same.mjs
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,73 @@
 +/* test_same.mjs: a run here ends as at GitHub (same.mjs, chromium.mjs), its last words are every red line (progress.mjs), and the short set is what found most (quick.mjs, found.json). Issues__Send #535.
 + *   node --test tests/test_same.mjs */
 +import { test } from 'node:test'
 +import assert from 'node:assert/strict'
 +import { spawnSync } from 'node:child_process'
-+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
++import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 +import http from 'node:http'
 +import os from 'node:os'
 +import path from 'node:path'
-+import { launch } from './chromium.mjs'
++import { NOWHERE, chromium, launch } from './chromium.mjs'
 +import { redList, reds } from './progress.mjs'
 +import { cost, key, quick, unknown } from './quick.mjs'
 +import { FONTS, same } from './same.mjs'
@@ -535,6 +461,23 @@ index 0000000000..8e4f09dd70
 +    const go = env => new Promise(async ok => { const { spawn } = await import('node:child_process'), c = spawn(process.execPath, ['--input-type=module', '-e', ask, new URL('chromium.mjs', import.meta.url).href, at], { env: { ...clean(), ...env } }); let out = ''; c.stdout.on('data', d => { out += d }); c.stderr.on('data', d => { out += d }); c.on('close', () => ok(out)) })
 +    try { const [plain, late] = (await Promise.all([go({}), go({ LATE: '900' })])).map(t => JSON.parse(t)); assert.equal(plain.other, 204); assert.equal(plain.mine, 'mine'); assert.ok(late.came >= 900, `the code came after ${late.came} ms`) } finally { s.closeAllConnections(); s.close() }
 +})
++test('what a page sends while it is closed or left reaches nobody, with a proxy on this machine and without one', async () => {
++    const heard = [], s = http.createServer((q, r) => { heard.push(q.url); r.writeHead(204).end() }); s.on('connect', (q, k) => { heard.push(q.url); k.on('error', () => {}); k.end('HTTP/1.1 502 no\r\n\r\n') }); await new Promise(ok => s.listen(0, '127.0.0.1', ok)); const at = `127.0.0.1:${s.address().port}`
++    const html = `<script>const go = why => { for (const to of ['http://notes.example/', 'https://notes.example/']) { navigator.sendBeacon(to + 'beacon-' + why, 'x'); fetch(to + 'fetch-' + why, { method: 'POST', body: 'x', keepalive: true, mode: 'no-cors' }).catch(() => {}) } }; addEventListener('pagehide', () => go('hide')); document.addEventListener('visibilitychange', () => go('seen')); go('now')</script>`
++    const proxy = { ...process.env, http_proxy: `http://${at}`, https_proxy: `http://${at}`, HTTP_PROXY: `http://${at}`, HTTPS_PROXY: `http://${at}`, no_proxy: '', NO_PROXY: '' }, none = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/_proxy$/i.test(k)))
++    const ways = { close: p => p.close(), person: p => p.close({ runBeforeUnload: true }), left: p => p.goto('about:blank'), on: p => p.goto('http://page.example/next'), context: p => p.context().close() }
++    const out = async (env, args) => {          // what gets out, with a route that answers everything
++        heard.length = 0; const how = { env, args }, b = await chromium.launch(how).catch(() => chromium.launch({ ...how, executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })), said = {}
++        for (const [name, end] of Object.entries(ways)) { const c = await b.newContext(), p = await c.newPage(), n = heard.length; await c.route('**/*', r => r.fulfill(new URL(r.request().url()).host === 'page.example' ? { contentType: 'text/html', body: html } : { status: 204 })); await p.goto('http://page.example/'); await end(p); await new Promise(ok => setTimeout(ok, 400)); await c.close().catch(() => {}); said[name] = heard.length - n }
++        await b.close(); return said
++    }
++    const nobody = Object.fromEntries(Object.keys(ways).map(k => [k, 0])), straight = [`--host-resolver-rules=MAP notes.example ${at}`, '--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWarn,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights']          // the trap is on this machine, and Chromium keeps a page from elsewhere away from that
++    try {
++        assert.ok((await out(proxy, [])).close > 0, 'without the dead proxy a note gets out: the trap works'); assert.ok((await out(none, straight)).close > 0, 'and without a proxy too')
++        assert.deepEqual(await out(proxy, NOWHERE), nobody); assert.deepEqual(await out(none, [...straight, ...NOWHERE]), nobody)
++    } finally { s.closeAllConnections(); s.close() }
++    for (const f of readdirSync(HERE).filter(f => /\.mjs$/.test(f) && !/^(chromium|test_same)\.mjs$/.test(f))) for (const m of readFileSync(path.join(HERE, f), 'utf8').matchAll(/chromium\.launch\w*\([^)]*\)/g)) assert.ok(/args: NOWHERE|\bhow\b/.test(m[0]), `${f} starts a browser of its own, with a network: ${m[0].slice(0, 80)}`)
++})
 +test('every red line of a part is kept, with its place and what it says, and one that is only red because of another is not', () => {
 +    const dir = mkdtempSync(path.join(os.tmpdir(), 'reds-')), file = path.join(dir, 'test_made_up.mjs'), notes = path.join(dir, 'notes'), env = clean()
 +    writeFileSync(file, `import { after, describe, test } from 'node:test'\nimport assert from 'node:assert/strict'\ntest('good', () => {})\ndescribe('a suite', () => {\n  test('one', () => assert.equal(1, 2, 'one is not two'))\n  test('two', async t => { await t.test('inside', () => { throw new Error('first\\nsecond') }) })\n})\ntest('three', () => assert.ok(false, 'no'))\nafter(() => { throw new Error('the policy refused it') })`)
@@ -556,6 +499,65 @@ index 0000000000..8e4f09dd70
 +    assert.equal(cost({ seconds: 10 }), 12); assert.equal(cost({ seconds: 10, here: 40 }), 40); const made = [['a', 10], ['b', 100], ['c', 10], ['d', 10]].map(([file, seconds]) => ({ file, part: 'all', seconds })), was = [['a:all', 'c:all'], ['b:all'], ['b:all'], ['a:all'], ['c:all']].map(p => ({ parts: p })), q = quick(made, was, 40)
 +    assert.deepEqual(q.parts.map(p => p.file), ['a', 'c']); assert.equal(q.found, 3); assert.equal(q.of, 5); assert.deepEqual(unknown(made, [{ parts: ['x:all'] }]), ['x:all'])
 +})
--- 
-2.43.0
-
+diff --git a/tests/test_secret.mjs b/tests/test_secret.mjs
+index 03ed7bb61a..67ee18d4ec 100644
+--- a/tests/test_secret.mjs
++++ b/tests/test_secret.mjs
+@@ -18,7 +18,7 @@ import path from 'node:path'
+ import { DRAWINGS } from '../website/assets/secret/drawn/index.mjs'
+ import { parts } from './stop.mjs'
+ import { CODE } from './code.mjs'
+-import { chromium } from './chromium.mjs'
++import { NOWHERE, chromium } from './chromium.mjs'
+ import { start as begin, end, visitor as someone, choice, look as lookAt, pin, origin, send, ROOT, WWW, WAIT, oldLock, onClipboard } from './browser.mjs'
+ const ASSETS = path.join(CODE, 'secret')
+ const { seal, fromText, toText, checksum } = send.secret, { WORDS } = send.words, { modules } = send.qr
+@@ -769,7 +769,7 @@ describe('Back: each step is an entry, and what a sender made is still there (is
+     const TEXT = 'tulip-ladder-42', MINUTE = 60000, step = page => page.evaluate(() => document.querySelector('.sealed').dataset.step)
+     /** A browser that keeps a page for Back, as people have it: Playwright switches that off, and the small Chromium without a window cannot do it. */
+     let keeps
+-    before(async () => { const how = { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'] }; keeps = await chromium.launch(how).catch(() => chromium.launch({ ...how, channel: undefined, executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })) })
++    before(async () => { const how = { channel: 'chromium', ignoreDefaultArgs: ['--disable-back-forward-cache'], args: NOWHERE }; keeps = await chromium.launch(how).catch(() => chromium.launch({ ...how, channel: undefined, executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' })) })
+     after(() => keeps?.close())
+     const back = page => page.evaluate(() => { history.back() }), forward = page => page.evaluate(() => { history.forward() })
+     /** To another page of the site and back. ms: how long, by the clock of the page that waits. */
+diff --git a/tests/test_vault_key.mjs b/tests/test_vault_key.mjs
+index 619be22b48..46ee0d586f 100644
+--- a/tests/test_vault_key.mjs
++++ b/tests/test_vault_key.mjs
+@@ -135,7 +135,8 @@ test('no card for any other secret: a plain secret with the same text, a SAYS te
+     for (const o of others) {
+         const f = await onOpen(v, 'text', await sealed(o))
+         await f.waitForFunction(t => document.querySelector('#read-text')?.textContent === t, o.text, { timeout: WAIT })
+-        assert.equal(await f.locator('#vault-key').count(), 0, o.text); assert.ok(await inSight(f, '#read-text'), 'the text as a plain secret, in sight')
++        await f.waitForSelector('#read-text', { state: 'visible', timeout: WAIT })          // the text stands there first, and comes in sight when the page knows that it is no vault key. To look once was red 3 times in 75 (1 January 2027)
++        assert.equal(await f.locator('#vault-key').count(), 0, o.text)
+     }
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
+diff --git a/tools/examples/live.mjs b/tools/examples/live.mjs
+index eb3491c482..f3eba3061b 100644
+--- a/tools/examples/live.mjs
++++ b/tools/examples/live.mjs
+@@ -4,6 +4,7 @@
+  *
+  *   node tools/examples/live.mjs [name ...]       all of them, or only these. SITE=<another address>. AT=390 or AT=1280 for one width. AT_ONCE=4 browsers side by side
+  *
++ * The browser has no network of its own: tests/chromium.mjs reads for it, by GET, and only from the site, its code, the server that holds the examples, and the one that the drawings come from. So a look is never counted as a visit.
+  * It sends nothing, makes nothing and changes nothing. The end is 0 when all of them open, and 1 when one does not, with a line for each. */
+ import { readFile } from 'node:fs/promises'
+ import path from 'node:path'
+@@ -27,11 +28,11 @@ function why(c) { return async page => {
+     await page.waitForFunction(re => { const all = [document.querySelector('#progress')?.innerText ?? '', ...[...document.querySelectorAll('#open-box p')].map(p => p.innerText)]; return all.some(t => new RegExp(re).test(t)) }, c.why.source, { timeout: WAIT }); if (await page.locator('#secret-text, #save-file').count()) throw new Error('it opened')
+ } }
+ 
+-const browser = await launch(), jobs = widths.flatMap(width => want.map(x => ({ width, ...x }))), wrong = []
++const browser = await launch({ reach: [new URL(site).host, 'api.send.sgit.ai', 'send.sgraph.ai', 'static.sgraph.ai'] }), jobs = widths.flatMap(width => want.map(x => ({ width, ...x }))), wrong = []
+ async function one({ width, id, open }) {
+     const phone = width < 600, context = await browser.newContext({ viewport: { width, height: phone ? 844 : 900 }, isMobile: phone, hasTouch: phone, acceptDownloads: true }), page = await context.newPage(), t = Date.now()
+     try {
+-        await page.goto(site + '/examples/', { waitUntil: 'load', timeout: WAIT }); const press = page.locator(`#x-${id}`).getByRole('link', { name: /^(Open it here|Try to open it)/ }); await press.scrollIntoViewIfNeeded(); await (phone ? press.tap() : press.click())
++        await page.goto(site + '/examples/?via=synthetic-checks', { waitUntil: 'load', timeout: WAIT }); const press = page.locator(`#x-${id}`).getByRole('link', { name: /^(Open it here|Try to open it)/ }); await press.scrollIntoViewIfNeeded(); await (phone ? press.tap() : press.click())
+         await open(page); const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (wide > 1) throw new Error(`it opens, and the page is ${wide} pixels wider than the screen`)
+         console.log(`ok     ${width}  ${id}  ${((Date.now() - t) / 1000).toFixed(1)} s`)
+     } catch (e) { const says = await page.locator('#progress').innerText({ timeout: 500 }).catch(() => ''); wrong.push(id); console.log(`WRONG  ${width}  ${id}  ${String(e.message).split('\n')[0]}${says && `. The page says: ${says}`}`) }
