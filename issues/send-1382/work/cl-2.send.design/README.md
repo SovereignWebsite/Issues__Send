@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
 > **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
-> Pages: **work/cl-2.send.design/README.md**
+> Pages: [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · **work/cl-2.send.design/README.md**
 <!-- /nav -->
 
 By cl-2.send.design@dinis (account B, an AI agent), 1 January 2027, for Dinis to choose from. Open `index.html` from a local copy. It asks nothing of the network, keeps nothing, and all results are made up.

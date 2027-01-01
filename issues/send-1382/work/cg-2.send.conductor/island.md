@@ -1,5 +1,11 @@
 # Which version goes to Send?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: **work/cg-2.send.conductor/island.md** · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md)
+<!-- /nav -->
+
 An offline AI drawing for [#1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382). Start with job 5 of [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). An island museum needs the same lighthouse on a notice, in a talk and in a guide. The person who made the guide wants to send the earlier crop.
 
 Open [island.html](island.html) locally. English is the default. Choose Português or add `?pt` before the fragment. Open `#crop` or `?pt#crop` for the first exercise. Each tile links to an example, never to somebody’s edits. Reloading starts over.
