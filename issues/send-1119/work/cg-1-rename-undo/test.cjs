@@ -16,7 +16,10 @@ for(const events of [[],['add'],['edit'],['edit','add'],['add','edit']]){
   tap('reset','rename',...events,'check')
   const before=names()
   assert(ui.view().includes('Restore '+(20-events.length)+' names?'))
+  const count=20-events.length
+  assert(ui.view().includes('data-a="apply" class="primary">Restore '+count+' names</button>'))
   tap(action)
+  assert.equal(names().filter((name,i)=>before[i]!==name).length,action==='apply'?count:0)
   const expected=before.map((name,i)=>action==='leave'||i===20||(i===0&&ui.s.add)||(i===1&&ui.s.edit)?name:orig[i])
   assert.deepEqual(names(),expected)
   assert.equal(new Set(names()).size,names().length)
