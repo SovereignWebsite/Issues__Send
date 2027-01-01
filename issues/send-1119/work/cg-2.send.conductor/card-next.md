@@ -18,6 +18,8 @@ This follows the inline previews in #1285 and #1336. The next steps illustrated 
 
 Run `node check-card-next.cjs` in this folder. Node 24 passed 24 scripted paths with a simulated document. Each of the three choices in each language has four exits, including a direct switch to the other file. Checks include the result name, picture content, greeting changes, language changes during editing, focus requests and the unchanged list.
 
-The optional `node check-card-next.cjs --browser` adds Playwright checks at 320, 390 and 1280 pixels. Chromium was unavailable here. Visible focus, wrapping, announcements, translation review and unaided use still need checking.
+After the [review on #1371](https://github.com/SovereignWebsite/Issues__Send/pull/1371#issuecomment-8288033335), the focused heading uses the visible filename and explanation as its description. Both new cards share a heading. Check that Postcard.png includes the photo and Thanks.png includes only the new message. The Node check verifies the description references and their text in both languages.
+
+The optional `node check-card-next.cjs --browser` checks the focused heading in Chromium’s accessibility tree as well as focus and width at 320, 390 and 1280 pixels. Chromium was unavailable here. The reviewer tested a local trial. The revised file still needs browser, speech and unaided use checks.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 1 January 2027.
