@@ -1,0 +1,92 @@
+diff --git a/tests/test_files_page.mjs b/tests/test_files_page.mjs
+index 045eade..db09d5b 100644
+--- a/tests/test_files_page.mjs
++++ b/tests/test_files_page.mjs
+@@ -62,6 +62,33 @@ describe('files: one list of your files', { concurrency: 3, skip: parts('all').s
+             assert.deepEqual(v.faults, [])
+         } finally { await v.context.close() }
+     })
++    test('another tab adds and stops a file for the active persona while the last file is open', async () => {
++        const { v, page } = await visit({ entries: [] })
++        try {
++            const entries = Array.from({ length: 52 }, (_, i) => onServer(4 + i / 50, `sheet ${i}.pdf`, { id: 'row' + i }))
++            const key = await page.evaluate(async rows => {
++                const a = await import('/assets/app/accounts.mjs'), owner = a.start('never', { name: 'Blue' })
++                const key = a.prefix(owner.id) + a.RING
++                localStorage.setItem(key, JSON.stringify({ version: 1, entries: rows }))
++                return key
++            }, entries)
++            await page.reload()
++            const row = page.locator('[data-id=row49] .fs-row')
++            await row.click()
++            const other = await page.context().newPage()
++            await other.goto(origin + '/files/')
++            const change = rows => other.evaluate(([key, entries]) => localStorage.setItem(key, JSON.stringify({ version: 1, entries })), [key, rows])
++            const extra = onServer(1, 'later.pdf')
++            await change([extra, ...entries])
++            await page.waitForSelector('[data-id=s1] .fs-row', T)
++            assert.equal(await row.getAttribute('aria-expanded'), 'true')
++            assert.equal(await row.evaluate(b => b === document.activeElement), true)
++            assert.equal(await page.locator('.fs-row').count(), 51)
++            await change([{ ...extra, revoked: day(0) }, ...entries])
++            await page.waitForSelector('[data-id=s1][data-state=stopped]', T)
++            assert.equal(await row.evaluate(b => b === document.activeElement), true)
++        } finally { await v.context.close() }
++    })
+     test('Google does not answer: the list is there all the same, and one can try again', async () => {
+         const { g, v, page } = await visit(); await v.context.route(u => u.href.includes('/files?'), r => r.abort()); await signIn(page); await page.waitForSelector('#fs-again', T); assert.equal((await names(page)).length, 5); assert.match(await page.innerText('#fs-says'), /here all the same/)
+         await v.context.unroute(u => u.href.includes('/files?')).catch(() => {}); await v.context.unrouteAll({ behavior: 'ignoreErrors' }); assert.ok(g); await v.context.close()
+diff --git a/website/assets/app/files-page.js b/website/assets/app/files-page.js
+index 5a796fd..51d5cb4 100644
+--- a/website/assets/app/files-page.js
++++ b/website/assets/app/files-page.js
+@@ -2,7 +2,7 @@
+  * It reads and changes nothing: what one does with a file is on /sent/ and /drive/, and each line leads there. Our server is asked nothing. Google is asked only after a press, and the files that are
+  * here already do not wait for it. When its answer comes while somebody reads further down, nothing moves: the new files come in with a press (cg-2.send.conductor, #1227).
+  * Names are put in as text and never as markup. */
+-import { loadApi, settings } from './api.js'
++import { loadApi, settings, accountNow } from './api.js'
+ import { $, h, button, status } from './ui.js'
+ import { icon } from './icons.mjs'
+ import { forKey, AT } from './sent-list.mjs'
+@@ -17,10 +17,10 @@ const people = e => { const k = forKey(e); return k ? [names.get(k) ?? '', k].fi
+ const day = t => new Date(t).toLocaleDateString('en-GB', { dateStyle: 'long' }), nameOf = l => l.name ?? `A file from ${day(l.when)}`
+ const where = l => l.place === 'drive' ? 'Google Drive' : ours(l.entry) ? 'Our server' : h('span', { translate: 'no' }, new URL(l.entry.endpoint).host)
+
+-function draw(keep = null) {
++function draw(keep = null, focused = null) {
+     const every = all(), found = matching(every, { text: el.words.value, place }), n = every.length, in_ = p => every.filter(l => l.place === p).length
+     // A late reply can push the expanded file past the last row of this batch.
+-    if (keep !== null) most = Math.max(most, found.findIndex(l => l.id === keep) + 1)
++    for (const id of [keep, focused]) if (id !== null) most = Math.max(most, found.findIndex(l => l.id === id) + 1)
+     el.find.hidden = n < 2; el.panel.classList.toggle('fs-none', n < 2)
+     el.places.replaceChildren(...[['all', 'Everywhere', n], ['server', every.every(l => l.place === 'drive' || ours(l.entry)) ? 'Our server' : 'On a server', in_('server')], ['drive', drive ? 'Google Drive' : 'Google Drive, so far', in_('drive')]].map(([k, words, many]) =>
+         h('button', { type: 'button', 'data-place': k, 'aria-pressed': String(k === place), onclick: () => { place = k; most = MOST; draw(); el.places.querySelector(`[data-place=${k}]`).focus() } }, h('span', {}, words), ' ', h('small', {}, String(many)))))
+@@ -67,7 +67,26 @@ function out() { turn++; drive = waiting = null; if (open?.startsWith('g.')) ope
+
+ el.find.addEventListener('click', () => { const on = el.panel.hidden; el.panel.hidden = !on; el.find.setAttribute('aria-expanded', String(on)); el.find.textContent = on ? 'Close the search' : 'Find'; if (on) el.words.focus(); else { el.words.value = ''; place = 'all'; draw() } })
+ el.words.addEventListener('input', () => { most = MOST; draw() }); el.google.addEventListener('click', ask); el.google.hidden = false
+-addEventListener('storage', x => { if (!x.key || x.key === 'send.sgit.ai.keyring.v1') draw() })          // sent, stopped or forgotten in another tab
++// The same namespace as the ring that settings() opened for this page.
++const owner = accountNow(), ringKey = (owner ? (await import('./accounts.mjs')).prefix(owner.id) : '') + 'send.sgit.ai.keyring.v1'
++addEventListener('storage', x => {
++    if (x.key !== null && x.key !== ringKey) return
++    const active = document.activeElement, row = el.list.contains(active) ? active.closest('li') : null
++    const filter = el.places.contains(active) ? active.dataset.place : null
++    const at = row ? [...el.list.children].indexOf(row) : -1
++    const keep = el.list.querySelector('.fs-row[aria-expanded="true"]') ? open : null
++    draw(keep, row?.dataset.id)
++    if (filter) el.places.querySelector(`[data-place="${CSS.escape(filter)}"]`)?.focus()
++    if (active.id === 'fs-more' || active.id === 'fs-all') {
++        const again = el.end.querySelector('button') ?? el.list.querySelector('.fs-row')
++        if (again) again.focus(); else { el.count.tabIndex = -1; el.count.focus() }
++    }
++    if (!row) return
++    const same = el.list.querySelector(`[data-id="${CSS.escape(row.dataset.id)}"]`)
++    const next = same ?? el.list.children[Math.min(at, el.list.children.length - 1)]
++    if (next) (same && active.tagName === 'A' && same.querySelector('a') || next.querySelector('.fs-row')).focus()
++    else { el.count.tabIndex = -1; el.count.focus() }
++})
+ draw()
+ // The names of contacts, as on /sent/: only read when a file was locked for one of them.
+ if (entries().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); draw() }, () => {})
