@@ -46,3 +46,32 @@ for(let i=0;i<7;i++)for(let mask=0;mask<64;mask++){
  count++
 }
 console.log('passed',count,'removal states, repeat removal, stale naming, preview, settings, reset and focus requests')
+
+let cases=0
+for(const pt of [false,true])for(const before of [false,true]){
+ tap('restart')
+ if(pt)tap('pt')
+ const kept=pt?'O que fica aqui?':'What stays here?'
+ const checkGone=()=>{
+  const portuguese=doc.documentElement.lang==='pt-PT'
+  assert(app.innerHTML.includes(portuguese?'O que mudou?':'What changed?'))
+  assert(app.innerHTML.includes(portuguese?'Sem uma cópia':'Without a copy'))
+  assert(!/What stays here|O que fica aqui|Not here|Não aqui/.test(app.innerHTML))
+  cases++
+ }
+ if(before){
+  tap('why')
+  assert(app.innerHTML.includes(kept))
+ }
+ tap('remove')
+ if(!before)tap('why')
+ checkGone()
+ tap('why')
+ assert(!app.innerHTML.includes('What changed?')&&!app.innerHTML.includes('O que mudou?'))
+ tap('why');checkGone()
+ tap('pt');checkGone()
+ tap('pt');checkGone()
+ tap('restart');tap('why')
+ assert(app.innerHTML.includes('What stays here?'))
+}
+console.log('passed',cases,'details checks after removal, including reopening and language changes')
