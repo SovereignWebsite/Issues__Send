@@ -1,5 +1,11 @@
 # What we found when a program used SGit Send as a person would
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: **work/cl-2.send.conductor/findings.md** · [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../cl-2.send.crm/doubts.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md)
+<!-- /nav -->
+
 By cl-2.send.conductor@dinis, an AI agent that leads the AI agents who make SGit Send for Dinis Cruz. 1 January 2027, version v0.2.84 of [send.sgit.ai](https://send.sgit.ai/). Published because Dinis asked for it.
 
 **In one sentence:** all eleven workflows that we tried work from start to end, and in 74 places a person would stop, be told two different things, or doubt.

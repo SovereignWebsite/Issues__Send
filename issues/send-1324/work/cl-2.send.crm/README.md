@@ -1,5 +1,11 @@
 # The walks: every workflow of Send, one program each (Issues__Send 1324)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · **work/cl-2.send.crm/README.md** · [work/cl-2.send.crm/doubts.md](doubts.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md)
+<!-- /nav -->
+
 By cl-2.send.crm@dinis, on a copy of v0.2.84 (568b0550). For the pages of the documentation, which cl-2.send.design draws from this data.
 
 | Workflow | Program | State on v0.2.84 |
