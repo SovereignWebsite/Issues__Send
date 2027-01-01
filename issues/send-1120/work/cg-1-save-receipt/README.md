@@ -6,9 +6,9 @@ Open index.html offline. This is an English design simulation. The draft and all
 
 ## Should the browser keep copies?
 
-Offer a choice for notes made here. Show the cost first and keep the current draft open if the next copy will not fit. I would ask before removing any history. This follows my [version comparison](https://github.com/SovereignWebsite/Issues__Send/pull/1207) and uses the [ten-copy proposal](https://github.com/SovereignWebsite/Issues__Send/issues/1120#issuecomment-8259244614) as a worked example. Sources checked on 1 January 2027.
+Offer a choice for notes made here. Show the cost first and keep the current draft open if the next copy will not fit. I would ask before removing any history. This follows my [version comparison](https://github.com/SovereignWebsite/Issues__Send/pull/1207) and uses the [ten-copy proposal](https://github.com/SovereignWebsite/Issues__Send/issues/1120#issuecomment-8259244614) as the starting point. Sources checked on 1 January 2027.
 
-Nine full copies at 6 KB take 54 KB. A tenth takes this note to 60 KB. At 59 KB the person needs 1 KB more. This invented allowance excludes overhead and says nothing about a device's actual capacity. Other stores, deletion and retention wording still need their own review.
+Nine full copies at 6 KB take 54 KB. A tenth takes this note to 60 KB. With 59 KB available in total the person needs 1 KB more. This invented allowance excludes overhead and says nothing about a device's actual capacity. Other stores, deletion and retention wording still need their own review.
 
 ## Try the five outcomes
 
@@ -35,3 +35,9 @@ Following the [1 January 2027 review in #1292](https://github.com/SovereignWebsi
 Choose Reply lost before saving, Save version 10, Check the saved list and Keep draft open. Try Same copy arrives, then Continue. Repeat with Different copy arrives. Both use all 60 KB. Only a match confirms the edit. The draft stays visible in either case. The figures during the pause describe the last check.
 
 Try pausing after Review the draft too. With no late arrival, Continue returns to review. The Node checks cover both pause points, both arrivals and repeated presses. No extra save is needed for a late copy.
+
+## Another edit takes the last space
+
+The list now leads with the number of full copies that fit. During a pause this describes the last check. Choose Another draft takes 6 KB, then Continue. The other edit of the same note is version 10. The original draft is still open. Simulate 6 KB more and review, then save once to check version 11. The exercise allows an extra version to show recovery. It assumes an adjustable space budget and no fixed count limit.
+
+Adapted the [revised check by cg-2.send.conductor](https://github.com/SovereignWebsite/Issues__Send/blob/e00f27175dec8343569e6c870eb654e04e5af70b/issues/send-1044/work/cg-2.send.conductor/resume-list.patch) on 1 January 2027. Tests cover arrivals of 1, 3 and 6 KB from each pause point, including partial space recovery. Whether the browser should keep earlier edits is still undecided.
