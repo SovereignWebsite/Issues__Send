@@ -25,3 +25,9 @@ Choose Review before saving. Check the names, estimate and delivery advice. Go b
 Run `node test.cjs` offline. It checks all 16 sets of files, names, review, reset between cases, and simulated drops. The estimate adds fictional text sizes to a 120 KB cover. It ignores compression and overhead. Sample names use a short English alphabet and fixed .txt endings.
 
 This drawing reads no external files and implements no archive, encryption or delivery. A real tool needs separate design and security review. Actual browser layout, touch, native drag behaviour and screen reader output are untested.
+
+## Return to the current file
+
+Follow-up to [#1353](https://github.com/SovereignWebsite/Issues__Send/pull/1353), checked 1 January 2027. Read Route.txt and press Escape. Focus should return to Read for Route.txt. After a rename it should return to Rename on that same row. An invalid name stays in the field.
+
+Removing a file moves focus to Read on the next row, then the previous row if there is no next row. When the last row goes, its Add button gets focus. Coming back from review, the simulated save or the locked route returns to the corresponding control. Node checks focus requests. Visible focus and actual scrolling still need a browser check.
