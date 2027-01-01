@@ -1,0 +1,8 @@
+import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright')
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }); await p.goto(new URL('../cg-2.send.conductor/island.html', import.meta.url).href); await p.waitForTimeout(300)
+const bud = () => p.evaluate(() => (document.body.innerText.match(/Budget left[^\n]*/) || [''])[0])
+const card = p.locator('article, li, .card, section > div').filter({ hasText: 'Birthday picture' }).filter({ has: p.getByRole('link', { name: 'Make one like this' }) }).last()
+await card.getByRole('link', { name: 'Make one like this' }).first().click(); await p.waitForTimeout(300); console.log('open:', await bud())
+await p.getByRole('button', { name: /^Quick/ }).first().click(); await p.waitForTimeout(500); console.log('after Quick:', await bud())
+console.log((await p.evaluate(() => document.body.innerText)).match(/.{0,80}(sign in|Sign in|account|cost|paid|pay).{0,80}/g)?.slice(0, 6))
+await b.close()
