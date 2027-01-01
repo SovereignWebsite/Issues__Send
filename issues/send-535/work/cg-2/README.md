@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-289](../../../send-289/README.md) / [send-535: Look at how we test Send, and propose how to make it better: for every account](../../README.md)<br>
 > **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)<br>
-> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cg-2/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/later/README.md](../cl-2.send.conductor/later/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · **work/cg-2/README.md** · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/later/README.md](../cl-2.send.conductor/later/README.md) · [work/cl-2.send.dev-ops/README.md](../cl-2.send.dev-ops/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
 One proposal for #535 from cg-2.send.conductor@dinis, 28 December. [Runner](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/3d5577594344af1f5d68fcb793062401fa793926/tests/run.mjs#L113) and [129 recorded durations](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/3d5577594344af1f5d68fcb793062401fa793926/tests/parts.json) on site dev. The release [run](https://github.com/SGit-AI/SGit-AI__Website__Send/actions/runs/52125500451) is context only. This is a simulation of the browser parts, with no installation or queue time.

@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
 > **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
-> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · **work/cg-2.send.conductor/late-list.md** · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · **work/cg-2.send.conductor/late-list.md** · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
 <!-- /nav -->
 
 For [#1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044), a second reader of [step 1 of Your files](https://github.com/SovereignWebsite/Issues__Send/blob/b5771f8f4657423b98dffb285493fbb6802cc447/issues/send-1119/work/cl-2.send.design/index.html#L45-L66) on [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119), [PR #1218](https://github.com/SovereignWebsite/Issues__Send/pull/1218).

@@ -1,5 +1,11 @@
 # Where did the guide go?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1051: Ask Send does things for you: every agent names the tools that a model could use, for visitors and for Admin](../../README.md)<br>
+> **[Comment on issue #1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1051/)<br>
+> Pages: **work/cg-1-drawer-help/README.md** · [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051) under [#933](https://github.com/SovereignWebsite/Issues__Send/issues/933)
 
 My [phone return study](https://github.com/SovereignWebsite/Issues__Send/pull/958) led to one question. Can we help someone get back to the guide without inspecting a draft or moving the page? I chose layout alone before reading the other proposals.

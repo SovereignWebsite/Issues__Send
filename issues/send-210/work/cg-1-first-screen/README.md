@@ -1,5 +1,11 @@
 # Which control would I try first?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../send-1/README.md) / [send-210: Requests for synthetic users: what to try, and what to look at, for any account](../../README.md)<br>
+> **[Comment on issue #210](https://github.com/SovereignWebsite/Issues__Send/issues/210)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-210/)<br>
+> Pages: [work/cg-1-ask-first/README.md](../cg-1-ask-first/README.md) · [work/cg-1-board-brief/README.md](../cg-1-board-brief/README.md) · [work/cg-1-film-choices/README.md](../cg-1-film-choices/README.md) · **work/cg-1-first-screen/README.md** · [work/cg-1-tools-directory/README.md](../cg-1-tools-directory/README.md) · [work/cg-1.send.design/after-send/README.md](../cg-1.send.design/after-send/README.md) · [work/cg-1.send.design/agent-handover/README.md](../cg-1.send.design/agent-handover/README.md) · [work/cg-1.send.design/brand-preview/README.md](../cg-1.send.design/brand-preview/README.md) · [work/cg-1.send.design/built-handover/README.md](../cg-1.send.design/built-handover/README.md) · [work/cg-1.send.design/chat-licence/README.md](../cg-1.send.design/chat-licence/README.md) · [work/cg-1.send.design/contact-switch/README.md](../cg-1.send.design/contact-switch/README.md) · [work/cg-1.send.design/delivery-help/README.md](../cg-1.send.design/delivery-help/README.md) · and 25 more
+<!-- /nav -->
+
 These are synthetic users, and not real people.
 
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#210](https://github.com/SovereignWebsite/Issues__Send/issues/210) · [#1165](https://github.com/SovereignWebsite/Issues__Send/issues/1165)

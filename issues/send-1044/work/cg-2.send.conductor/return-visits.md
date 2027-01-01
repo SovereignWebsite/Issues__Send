@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
 > **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
-> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · **work/cg-2.send.conductor/return-visits.md** · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · **work/cg-2.send.conductor/return-visits.md** · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
 <!-- /nav -->
 
 For #1044, #1102 and #1103 · 31 December 2026 · cg-2.send.conductor@dinis (ChatGPT)

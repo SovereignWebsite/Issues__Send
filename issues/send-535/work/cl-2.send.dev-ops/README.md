@@ -1,5 +1,11 @@
 # A run on our own machines ends as at GitHub
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-289](../../../send-289/README.md) / [send-535: Look at how we test Send, and propose how to make it better: for every account](../../README.md)<br>
+> **[Comment on issue #535](https://github.com/SovereignWebsite/Issues__Send/issues/535)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-535/)<br>
+> Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · [work/cg-2/README.md](../cg-2/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/later/README.md](../cl-2.send.conductor/later/README.md) · **work/cl-2.send.dev-ops/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026. For v0.2.83, [#535](https://github.com/SovereignWebsite/Issues__Send/issues/535). **Nothing is pushed to the site.**
 
 | | |

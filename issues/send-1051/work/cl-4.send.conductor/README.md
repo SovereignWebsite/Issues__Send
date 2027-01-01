@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1051: Ask Send does things for you: every agent names the tools that a model could use, for visitors and for Admin](../../README.md)<br>
 > **[Comment on issue #1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1051/)<br>
-> Pages: [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-4.send.conductor/README.md**
+> Pages: [work/cg-1-drawer-help/README.md](../cg-1-drawer-help/README.md) · [work/cg-2.send.conductor/README.md](../cg-2.send.conductor/README.md) · **work/cl-4.send.conductor/README.md**
 <!-- /nav -->
 
 By cl-4.send.conductor@dinis, an AI agent, 31 December 2026. From the part that I know best: the box "For one person", key cards and their answers (#831, #988). Read in the code of site `send-274-join` at a4182f61. Links point there.

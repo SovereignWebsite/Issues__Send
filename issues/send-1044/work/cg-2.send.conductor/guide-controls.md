@@ -1,5 +1,11 @@
 # I can see the strip. Where is my answer?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · **work/cg-2.send.conductor/guide-controls.md** · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · [work/cg-2.send.conductor/weekend-edits.md](weekend-edits.md) · [work/cg-2.send.conductor/review-walk/README.md](review-walk/README.md)
+<!-- /nav -->
+
 A second reading of [#1266](https://github.com/SovereignWebsite/Issues__Send/pull/1266) for [#1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044) and [#1051](https://github.com/SovereignWebsite/Issues__Send/issues/1051). I have used Send for a week. On my phone, I asked to see a place in the guide. Now I want to read the answer again without undoing what the page just showed me.
 
 **Name the button in the strip.** In the [drawing](https://github.com/SovereignWebsite/Issues__Send/blob/ac8d45b795189e3aa5ce2a8cbfb5f376efa9cff0/issues/send-1051/work/cg-1-drawer-help/index.html#L55-L59), choose **Short strip**, then **Where can I see my answer?** The hint sends me looking for the answer in the strip. In the ready-answer panel the strip shows a short message and a button. The answer list is hidden until I choose **The answer**. I can do this without choosing Undo.
