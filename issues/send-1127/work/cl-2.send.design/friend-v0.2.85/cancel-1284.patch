@@ -1,0 +1,100 @@
+diff --git a/tests/test_file.mjs b/tests/test_file.mjs
+index f47f37c..b7012f9 100644
+--- a/tests/test_file.mjs
++++ b/tests/test_file.mjs
+@@ -11,6 +11,7 @@ import { start, end, visitor, says, send, api, origin, go, toSend, look, give, s
+ import { pretend } from './pretend-google.mjs'
+ import { oldLink } from './old-link.mjs'
+ import { parts } from './stop.mjs'
++import { pt } from './lang.mjs'
+ 
+ const { run: part } = parts('look', 'going', 'ways', 'open', 'strangers', 'looks'), cleanup = []
+ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
+@@ -211,6 +212,14 @@ if (part('going')) {
+         await again({ noDelete: true, noBin: true }, /could not remove the encrypted file\. It is in your Drive, as "Send, encrypted file, /); assert.ok(![...g.files.values()].at(-1).permissions.some(p => p.type === 'anyone'))
+         Object.assign(g.o, { noDelete: false, noBin: false }); g.files.clear(); await page.click('#go'); await card(page); assert.equal(g.files.size, 1); assert.equal((await page.evaluate(() => JSON.parse(localStorage.getItem('send.sgit.ai.keyring.v1')).entries.length)), 1, 'nothing that was stopped is in the keyring'); assert.deepEqual(v.faults.filter(f => !/Failed to load resource/.test(f)), [])
+     })
++    for (const [lang, options, at] of [['English', {}, ''], ['Portuguese', { locale: 'pt-PT' }, '/pt']]) test(`${lang}: a server that does not answer after Cancel: the page says so, and nothing that it cannot know; then what happened (#528)`, async () => {
++        const v = await visitor({ token: true, ...options }), { page } = v, say = t => lang === 'English' ? t : pt(t); let free, there; const held = new Promise(ok => { free = ok }), came = new Promise(ok => { there = ok })
++        await chosen(v, { name: 'plan.bin', mimeType: '', buffer: randomBytes(1 * 1048576) }, { by: 'send', at }); await v.context.route('**/api/transfers/**', async r => { if (r.request().method() === 'OPTIONS') return r.continue(); there(); await held; return r.continue().catch(() => {}) })
++        const title = () => page.textContent('#stage-title'), progress = t => page.waitForFunction(t => document.querySelector('#progress').textContent === t, t, { timeout: WAIT })
++        await page.click('#go'); await came; await page.click('#send-cancel'); assert.equal(await title(), say('Cancellation requested')); await progress(say('Stopping')); assert.equal(await page.evaluate(() => document.activeElement.id), 'progress', 'whoever works with the keys stays at what is said'); assert.ok(await page.isDisabled('#send-cancel'))
++        await progress(say('Cancellation is still unconfirmed. Check your connection and keep this tab open.')); assert.equal(await title(), say('Cancellation requested')); assert.ok(await page.isVisible('#send-form[data-sending]'), 'no result while nobody knows it')
++        free(); await page.waitForSelector('#send-form:not([data-sending])', { timeout: WAIT }); await progress(say('Stopped. Nothing was sent.')); assert.equal(await title(), say('Send a file')); await v.context.close()
++    })
+     test('through Send: the bar, and Cancel takes back what the server had; a connection that breaks says so', async () => {
+         const v = await visitor({ token: true }), { page } = v, file = { name: 'plan.bin', mimeType: '', buffer: randomBytes(3 * 1048576) }, n = api.transfers.size, left = () => [...api.transfers.values()].slice(n).filter(t => t.meta.status !== 'deleted' && t.payload).length; await chosen(v, file, { by: 'send' })
+         for (const step of ['create', 'upload', 'complete']) {
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index c3a95ea..3770690 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -541,8 +541,25 @@ function watch() {
+     const stop = new AbortController(), bar = $('#send-bar'), cancel = $('#send-cancel'), STEPS = { encrypt: 'Encrypting', key: 'Encrypting', create: 'Sending', upload: 'Sending', complete: 'Almost there' }
+     let said = ''
+     const say = (text, value) => { if (text !== said) status(el.prog, said = text); bar.setAttribute('aria-valuetext', text); if (value === undefined) bar.removeAttribute('value'); else bar.value = value }
+-    const pressed = () => { stop.abort(); cancel.disabled = true; say('Stopping') }
+-    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = 'Sending'; say('Encrypting'); let over = false; askFirst(cancel, () => over); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
++    let waiting
++    const pressed = () => {
++        if (over || cancel.disabled) return
++        const requested = forFriend('Cancellation requested')
++        $('#stage-title').textContent = requested
++        bar.setAttribute('aria-label', requested)
++        el.prog.setAttribute('aria-live', 'polite')
++        say(forFriend('Stopping'))
++        el.prog.setAttribute('tabindex', '-1')
++        cancel.disabled = true
++        el.prog.focus()
++        // A slow stop is not a result. Only the existing send path can settle it.
++        waiting = setTimeout(() => {
++            if (!over) say(forFriend('Cancellation is still unconfirmed. Check your connection and keep this tab open.'))
++        }, 8000)
++        stop.abort()
++    }
++    bar.setAttribute('aria-label', forFriend('Sending the file'))
++    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = forFriend('Sending'); say('Encrypting'); let over = false; askFirst(cancel, () => over); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
+     return {
+         signal: stop.signal,
+         step: name => { if (!stop.signal.aborted) say(STEPS[name] ?? 'Sending') },
+@@ -550,7 +567,18 @@ function watch() {
+         bytes(n, all, lost) { if (stop.signal.aborted) return; el.prog.setAttribute('aria-live', lost ? 'polite' : 'off'); say(lost ? lost === 'google' ? 'Google has a problem. Trying again.' : 'The connection was lost. Carrying on from where it stopped.' : n >= all ? 'Almost there' : `Sending, ${megabytes(n, all)}`, all ? n / all : 0) },
+         made(f) { if (!stop.signal.aborted) say(`Making the picture, ${Math.floor(f * 100)}%`, f) },
+         last() { cancel.disabled = true },
+-        end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = titleOf('file') },
++        end() {
++            over = true
++            clearTimeout(waiting)
++            cancel.removeEventListener('click', pressed)
++            delete el.form.dataset.sending
++            el.prog.removeAttribute('aria-live')
++            if (stop.signal.aborted) {
++                el.prog.removeAttribute('tabindex')
++                bar.setAttribute('aria-label', forFriend('Sending the file'))
++            }
++            if (stageNow() === 'file') $('#stage-title').textContent = titleOf('file')
++        },
+     }
+ }
+ /** The code of the page after the sending, hand-over.js and all that makes the picture. It is asked for when a file is chosen, before the line is full of the file, and again when it did not come: null after the last time. */
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 874a9f8..db648a4 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -8,6 +8,8 @@
+  "A vault opens for whoever has its link, so it cannot be for one person only yet.": "Um cofre abre a quem tiver o link, por isso ainda não pode ser para uma só pessoa.",
+  "Ask them for their key": "Pede-lhe a chave",
+  "Cancel": "Cancelar",
++ "Cancellation is still unconfirmed. Check your connection and keep this tab open.": "O cancelamento ainda não foi confirmado. Verifica a ligação e mantém este separador aberto.",
++ "Cancellation requested": "Cancelamento pedido",
+  "Choose a folder": "Escolher uma pasta",
+  "Copied. Paste it in a chat or an e-mail to them.": "Copiada. Cola-a num chat ou num e-mail para essa pessoa.",
+  "Copy this message": "Copiar esta mensagem",
+@@ -55,6 +57,7 @@
+  "Share a secret instead": "Partilhar antes um segredo",
+  "Start again": "Começar de novo",
+  "Start here": "Começa aqui",
++ "Stopping": "A parar",
+  "Tell it to them another way, on a call or in person.": "Diz-lhas de outra maneira, numa chamada ou em pessoa.",
+  "The Send server is": "O servidor do Send é",
+  "The key goes only to {}.": "A chave só vai para {}.",
