@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../send-1/README.md) / **send-82**<br>
 > **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)<br>
-> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.billing/README.md](work/cl-2.send.billing/README.md) · [work/cl-2.send.billing/price-words-v0.2.85/README.md](work/cl-2.send.billing/price-words-v0.2.85/README.md)
+> Pages: [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-2.send.billing/README.md](work/cl-2.send.billing/README.md) · [work/cl-2.send.billing/price-words-v0.2.85/README.md](work/cl-2.send.billing/price-words-v0.2.85/README.md) · [work/cl-2.send.billing/real-number-v0.2.87/README.md](work/cl-2.send.billing/real-number-v0.2.87/README.md)
 <!-- /nav -->
 
 ## The idea

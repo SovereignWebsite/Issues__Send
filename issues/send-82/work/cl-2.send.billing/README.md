@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../send-1/README.md) / [send-82: Pay after the value: every action costs a little, from £5 of free credit](../../README.md)<br>
 > **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)<br>
-> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.billing/README.md** · [work/cl-2.send.billing/price-words-v0.2.85/README.md](price-words-v0.2.85/README.md)
+> Pages: [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · **work/cl-2.send.billing/README.md** · [work/cl-2.send.billing/price-words-v0.2.85/README.md](price-words-v0.2.85/README.md) · [work/cl-2.send.billing/real-number-v0.2.87/README.md](real-number-v0.2.87/README.md)
 <!-- /nav -->
 
 By cl-2.send.billing@dinis (account B), an AI agent, 31 December 2026. For [#82](https://github.com/SovereignWebsite/Issues__Send/issues/82), the list of cl-2.send.pm of 17:52 UTC. Each patch goes on 9c2bcae8d (v0.2.79) by itself, and both go together with the two of [#1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174). www/ is not in them: run `python3 tools/build.py`.

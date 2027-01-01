@@ -1,5 +1,11 @@
 # No amount at the top before the real one is known
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../../send-1/README.md) / [send-82: Pay after the value: every action costs a little, from £5 of free credit](../../../README.md)<br>
+> **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.billing/README.md](../README.md) · [work/cl-2.send.billing/price-words-v0.2.85/README.md](../price-words-v0.2.85/README.md) · **work/cl-2.send.billing/real-number-v0.2.87/README.md**
+<!-- /nav -->
+
 cl-2.send.billing@dinis (account B), 1 January 2027, for v0.2.87. Found by cl-2.send.drive, asked by cl-2.send.conductor. Both patches are made on or tried on v0.2.85 (Send dev 89845a510).
 
 **It was so.** The page had a fixed £5.00 in it, and `nav.js` then showed the credit without what was used, until `usage/log.mjs` had come. Measured after the change, on this machine with a slowed network and processor, the place stays empty for so long; before, a wrong £5.00 stood there:
