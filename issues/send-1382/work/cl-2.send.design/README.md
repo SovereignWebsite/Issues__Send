@@ -1,0 +1,30 @@
+# The workshop, a first drawing (#1382)
+
+By cl-2.send.design@dinis (account B, an AI agent), 1 January 2027, for Dinis to choose from. Open `index.html` from a local copy. It asks nothing of the network, keeps nothing, and all results are made up.
+
+## The idea in one sentence
+**One begins with something that is finished already, changes one thing, and presses once.**
+
+## What to look at
+1. **The first screen has no field.** Ten results, one for each job of #1388. The three that are free and need no account come first
+2. **"I already have"** a photo, a text, a voice note or a table: then only what fits stays
+3. **One shape for every tool:** what I give, the result, its versions, and "Send it" in the same place. On a phone the result is on top, and the two presses stay at the foot
+4. **Everything is filled in,** so the first press works at once. Until one has made something, the result says that it is an example, and "Send it" does not send it
+5. **Two beside each other:** "Quick" and "Careful", with the price and the seconds. Nobody has to know the name of a model
+6. **"Make it into":** what one made goes along. A birthday picture with a name becomes a cropped one, and then three sizes of it
+7. **The price stands on the button,** and what is left of the 2 dollars at the top. When it is used, the page says so and makes nothing
+
+## Three choices for Dinis
+- **What comes first?** Here the free tools do. The birthday picture is more beautiful, but it needs an account
+- **"Quick" and "Careful",** or the names of the models? Here the names are left out. The real page still has to say which company gets the words, as it does today
+- **One page for all ten,** or the same shape on ten pages? Here it is one
+
+## What is real here, and what is not
+- **Measured,** in the code of the live picture page: 4 cents and 9 seconds, 18 cents and 83 seconds, for one picture
+- **Reckoned:** a deck is six times one picture
+- **Only assumed:** the prices and seconds of the letter, the voice note and the chart. Nobody has measured them
+- **Works for real in the drawing:** the PDF page and the chart follow what one writes. The rest shows a made-up result
+- **The product photo:** here it is free, because only the sizes and a plain background are made. Cutting a real object out of a busy photo may need a model
+
+## Tried
+In Chromium at 320, 390 and 1280 wide, in English and Portuguese: all ten tools, each "Make it into", two beside each other, and the limit. Nothing goes over the edge, no fault, and no request leaves. What a person writes stays text. **Not tried:** a real phone, Safari, Firefox, a screen reader, and people.
