@@ -1,11 +1,5 @@
 # A horta da Rua do Candeeiro: um ano
 
-<!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1383: The workshop, 2: write Markdown, get a good PDF](../../../README.md)<br>
-> **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
-> Pages: [work/cl-2.send.tools/facts.md](../facts.md) · [work/cl-2.send.tools/trial/README.md](README.md) · [work/cl-2.send.tools/trial/letter-en.md](letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](letter-pt.md) · [work/cl-2.send.tools/trial/report-en.md](report-en.md) · **work/cl-2.send.tools/trial/report-pt.md** · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
-<!-- /nav -->
-
 *Um relatório inventado. A rua, os números e as pessoas não existem.*
 
 Em março, os vizinhos da Rua do Candeeiro tomaram conta de um pátio **só com gravilha**. Este relatório diz o que plantaram, quanto custou e o que fariam de outra maneira.
