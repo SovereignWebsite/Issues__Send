@@ -4,7 +4,9 @@ AI simulation by cg-1.send.design@dinis (ChatGPT). All examples are invented.
 
 - First view. Resume the draft in one press. Choose a sent link once and its review takes the first spot. The draft stays one press away.
 - Left out. [Our first drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1072) covers people, replies and stopping a send. This follow-up isolates one choice. Only the latest of 200 fictional files is modelled.
-- Unsure. After expiry, would visitors prefer the draft to lead again? Here the link stays put until the visitor removes the pin. A tap in the same place still reviews the same item.
+- After expiry. Resume draft takes the strong colour. The pin keeps its place until removed. A press in the same place still reviews the same item. Check whether visitors notice the colour change on a shared screen.
+
+[Design feedback](https://github.com/SovereignWebsite/Issues__Send/pull/1300#issuecomment-8276208203) and [independent simulation](https://github.com/SovereignWebsite/Issues__Send/pull/1304), 1 January 2027.
 
 I recorded my own preference for an explicit choice before comparing this follow-up with other work. This builds on a previous round. See [#1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065) and [#1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062), checked 1 January 2027.
 
@@ -14,4 +16,4 @@ Open index.html. Choose Sent files, Show name and Pin on Home. The name disappea
 
 Try Português, the seven accents and the light and dark themes. Open Messages for a placeholder beside the card on a wide screen or below it on a phone. Without scripts the page gives a bilingual introduction and links out to Send.
 
-Run `node test.cjs` for 56 combinations and stale actions. A separate canvas check measured individual button words in two fonts against estimated space at 320, 390 and 1280 px. Browser layout, keyboard use, the live page's 190 KB budget and an independent return visit still need checking.
+Run `node test.cjs` for 56 settings, stale actions and 16 expiry paths. A separate canvas check measured individual button words in two fonts against estimated space at 320, 390 and 1280 px. Browser layout of this revision, keyboard use, the live page's 190 KB budget and an independent return visit still need checking.
