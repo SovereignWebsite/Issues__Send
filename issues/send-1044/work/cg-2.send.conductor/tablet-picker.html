@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SGit Send · Escolher uma imagem</title>
+<style>
+:root{color-scheme:light dark;--page:#edf1ef;--sheet:#fff;--ink:#173542;--muted:#3f5c68;--teal:#006559;--soft:#dcf2ed;--line:#b9ceca;--focus:#ae3807;font:100%/1.48 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--page:#102026;--sheet:#182e37;--ink:#eff9f6;--muted:#bfd1d6;--teal:#88e3d1;--soft:#224944;--line:#516f77;--focus:#ffb77b}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);overflow-wrap:anywhere}
+main{max-width:43rem;margin:clamp(.4rem,4vh,3rem) auto;padding-inline:clamp(.6rem,3vw,1.3rem)}
+header,footer,.row{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+header{color:var(--teal)}
+small,footer{color:var(--muted);font-size:.94rem}
+section{margin:.65rem 0;padding:clamp(.8rem,4vw,1.65rem);border-radius:1.2rem;background:var(--sheet);border:1px solid var(--line);display:grid;gap:1rem}
+h1,p{margin:0}
+h1{font:normal clamp(1.6rem,4.7vw,2.15rem)/1.13 Georgia,serif}
+button{background:var(--sheet);border:1px solid var(--line);border-radius:.75rem;color:var(--ink);font:inherit;font-weight:650;cursor:pointer;padding:.6rem .9rem;min-height:46px;overflow-wrap:anywhere}
+button:hover{background:var(--soft)}
+.primary{background:var(--teal);color:var(--sheet);border-color:var(--teal)}
+.primary:hover{background:var(--teal);text-decoration:underline}
+button:focus-visible,h1:focus{outline:3px solid var(--focus);outline-offset:3px}
+footer button,header button{border:none;background:transparent;text-decoration:underline;text-underline-offset:.2em}
+.row button{flex:1 1 auto}
+.ref{display:grid;grid-template-columns:clamp(4.3rem,16vw,7rem) 1fr;align-items:center;gap:.85rem;padding:.7rem;background:var(--soft);border-radius:.9rem}
+.ref small,.ref b{display:block}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.pair button{display:grid;gap:.5rem;align-content:start;text-align:left;padding:.55rem}
+svg{display:block;width:100%;border-radius:.55rem}
+@media(max-width:25rem){section{gap:.72rem}footer{gap:.2rem}.pair button{font-size:.93rem}}
+</style>
+<main id="app"></main>
+<script>
+'use strict'
+let pt=new URLSearchParams(location.search).get('lang')!=='en'
+let stage='start',saved=false,folder='',candidate=''
+const t=(a,b)=>pt?a:b
+const B=(key,name,primary=false)=>`<button data-do="${key}" class="${primary?'primary':''}">${name}</button>`
+const names=()=>({
+ violet:t('Borboleta violeta','Purple butterfly'),amber:t('Borboleta amarela','Yellow butterfly'),
+ moon:t('Lua sobre o mar','Moon over the sea'),photos:t('Fotografias','Photos'),downloads:t('Descargas','Downloads')
+})
+function thumbnail(id){
+ const art=id==='moon'?
+ '<rect width="180" height="120" fill="#15345c"/><circle cx="120" cy="41" r="21" fill="#fff1bc"/><path fill="#438391" d="M0 74Q45 60 90 74T180 74V120H0Z"/><path stroke="#f5dfaa" stroke-width="3" d="M108 87h26m-23 8h19m-15 8h11"/>':
+ `<rect width="180" height="120" fill="${id==='violet'?'#e9defb':'#fff0cf'}"/><g fill="${id==='violet'?'#7349b1':'#e49c24'}">
+ ${[1,-1].map(x=>`<g transform="translate(90 0) scale(${x} 1)"><path d="M0 63C-46-4-89 11-62 44Q-58 65-35 65C-71 93-20 125 0 72Z"/><circle cx="-39" cy="42" r="12" fill="#fff" opacity=".72"/><circle cx="-24" cy="80" r="7" fill="#293449"/><path stroke="#293449" stroke-width="2" fill="none" d="M0 48Q-1 35-14 29"/></g>`).join('')}
+ <ellipse cx="90" cy="65" rx="5" ry="24" fill="#293449"/></g>`
+ return `<svg viewBox="0 0 180 120" aria-hidden="true">${art}</svg>`
+}
+function change(key){
+ if(key==='lang'){pt=!pt;return 'lang'}
+ if(key==='reset'){stage='start';saved=false;folder=candidate=''}
+ if(key==='chat'&&['start','places','list'].includes(stage))stage='chat'
+ if(key==='save'&&stage==='chat'){saved=true;stage='start';return 'choose'}
+ if(key==='return'&&stage==='chat'){stage='start';return 'chat'}
+ if(key==='choose'&&stage==='start')stage='places'
+ if(key==='cancel'&&['places','list'].includes(stage)){stage='start';folder='';return 'choose'}
+ if(key==='places'&&stage==='list'){stage='places';return folder}
+ if(['photos','downloads'].includes(key)&&stage==='places'){folder=key;stage='list'}
+ if(stage==='list'&&available().includes(key)){candidate=key;stage='confirm'}
+ if(key==='again'&&stage==='confirm'){stage='list';return candidate}
+ if(key==='finish'&&stage==='confirm'&&candidate==='violet')stage='done'
+ return 'title'
+}
+const available=()=>folder==='downloads'?['moon']:saved?['amber','violet']:['amber']
+function view(){
+ const l=names()
+ const chat=B('chat',t('Voltar à conversa','Back to the conversation'),!saved)
+ const cancel=B('cancel',t('Cancelar','Cancel'))
+ const target=l.violet
+ const ref=(id,label)=>`<div class="ref">${thumbnail(id)}<div><small>${label}</small><b>${l[id]}</b></div></div>`
+ let title,body
+ if(stage==='start'){
+  title=t('Como escolho a imagem?','How do I choose the picture?')
+  body=ref('violet',t('Na conversa','In the conversation'))+
+   `<p>${saved?t('Guardaste a imagem em Fotografias. Escolhe a mesma borboleta.','You saved the picture in Photos. Choose the same butterfly.'):t('Primeiro, guarda a imagem da conversa. Depois volta aqui e procura-a onde a guardaste.','First save the picture from the conversation. Then come back here and look where you saved it.')}</p>
+   <div class="row">${chat}${B('choose',t('Escolher imagem','Choose picture'),saved)}</div>
+   <small>${t('Neste exemplo usamos Fotografias. No teu dispositivo, os nomes e os passos podem ser diferentes.','This example uses Photos. Your device may use different names and steps.')}</small>`
+ }else if(stage==='chat'){
+  title=t('Na conversa','In the conversation')
+  body=ref('violet',t('Imagem recebida','Picture received'))+
+   `<p>${t('Abre a imagem e procura a opção de guardar. Aqui podes experimentar sem guardar nada no dispositivo.','Open the picture and look for the save option. Here you can practise without saving anything on the device.')}</p>
+   <div class="row">${B('save',t('Simular guardar em Fotografias','Practise saving to Photos'),true)}${B('return',t('Voltar','Back'))}</div>`
+ }else if(stage==='places'){
+  title=t('Onde guardaste a imagem?','Where did you save it?')
+  body=`<p>${target}</p><div class="pair">${B('photos',l.photos)}${B('downloads',l.downloads)}</div><div class="row">${cancel}${chat}</div>`
+ }else if(stage==='list'){
+  title=l[folder]
+  body=`<p>${t('Procura a borboleta violeta.','Look for the purple butterfly.')}</p>
+   <div class="pair">${available().map(k=>B(k,thumbnail(k)+l[k])).join('')}</div>
+   <p>${saved?t('Se não estiver aqui, experimenta outra pasta.','If it is missing, try another folder.'):t('Ainda não guardaste a imagem. Volta à conversa para a guardar.','You have not saved the picture yet. Go back to the conversation to save it.')}</p>
+   <div class="row">${B('places',t('Outra pasta','Another folder'))}${cancel}${chat}</div>`
+ }else if(stage==='confirm'){
+  const match=candidate==='violet'
+  title=match?t('É esta a imagem?','Is this the picture?'):t('A imagem é diferente','The picture is different')
+  body=ref(candidate,t('Escolheste','You chose'))+
+   (match?'':ref('violet',t('Na conversa','In the conversation')))+
+   `<div class="row">${B('again',t('Escolher outra','Choose another'))}${match?B('finish',t('Sim, é esta','Yes, this one'),true):''}</div>`
+ }else{
+  title=t('Encontraste a imagem','You found the picture')
+  body=ref('violet',l.photos)+`<p>${t('O exercício termina aqui. Nenhum ficheiro foi aberto ou enviado.','The exercise ends here. No file was opened or sent.')}</p>`
+ }
+ return `<header><b>SGit Send · ${t('Exercício','Practice')}</b>${B('lang',pt?'English':'Português')}</header>
+ <section><h1 id="title" tabindex="-1">${title}</h1>${body}</section>
+ <footer><small>${t('Simulação com IA · Imagens fictícias','AI simulation · Fictional pictures')}</small>${B('reset',t('Recomeçar','Start over'))}</footer>`
+}
+const app=document.getElementById('app')
+function paint(key){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ document.title='SGit Send · '+t('Escolher uma imagem','Choose a picture')
+ app.innerHTML=view()
+ if(key)(document.getElementById(key)||app.querySelector('[data-do="'+key+'"]'))?.focus()
+}
+app.onclick=e=>{
+ const key=e.target.closest('button')?.dataset.do
+ if(key)paint(change(key))
+}
+app.onkeydown=e=>{
+ if(e.key!=='Escape')return
+ const key=({places:'cancel',list:'cancel',chat:'return',confirm:'again'})[stage]
+ if(key){e.preventDefault();paint(change(key))}
+}
+paint()
+</script>
+</html>
