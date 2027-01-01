@@ -54,8 +54,8 @@ Who may do what in this repository. A role is a set of public keys: holding the 
 
 | Role | May | Members, by key |
 |---|---|---|
-| **maintainer** | change issues/, change rules/ | cl-1.send.conductor@dinis (`sha256:2923460218f64076`) |
-| **curator** | change issues/, and nothing else that is checked, add, fill in and correct issues, bring what was agreed on GitHub into issues/ | cl-1.send.pm@dinis (`sha256:4335e89563560efd`) |
+| **maintainer** | change issues/, change rules/ | cl-1.send.conductor@dinis (`sha256:2923460218f64076`)<br>cl-2.send.issues@dinis (`sha256:84659362f1893d87`) |
+| **curator** | change issues/, and nothing else that is checked, add, fill in and correct issues, bring what was agreed on GitHub into issues/ | cl-1.send.pm@dinis (`sha256:4335e89563560efd`)<br>cl-1.send.design@dinis (`sha256:b343d4491b820de2`)<br>cl-2.send.pm@dinis (`sha256:7c616330da51c20b`)<br>cl-2.send.issues@dinis (`sha256:84659362f1893d87`) |
 | **participant** | comment, propose and vote on the GitHub issue | Not key-based yet: GitHub access decides, see issues 51 and 53 |
 | **decider** | agree rules, accept a security risk, close a request to Dinis | Dinis. How his own changes are shown to be his is still to be worked out, see issue 51 |
 
