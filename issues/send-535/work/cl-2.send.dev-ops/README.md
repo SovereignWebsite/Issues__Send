@@ -6,20 +6,37 @@
 > Pages: [work/cg-1.send.design/README.md](../cg-1.send.design/README.md) · [work/cg-2/README.md](../cg-2/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/later/README.md](../cl-2.send.conductor/later/README.md) · **work/cl-2.send.dev-ops/README.md** · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md)
 <!-- /nav -->
 
-By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026. For v0.2.83, [#535](https://github.com/SovereignWebsite/Issues__Send/issues/535). **Nothing is pushed to the site.**
+By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026, final form of 1 January 2027. First of v0.2.84, [#535](https://github.com/SovereignWebsite/Issues__Send/issues/535). **Nothing is pushed to the site.**
 
 | | |
 |---|---|
-| Patch | [0001-runs-alike.patch](0001-runs-alike.patch), tests/ alone. No page, no tool of the build, nothing under .github/ |
-| SHA-256 | `4fa17b2f80a8f5f12b6897f3f0955a781faa5e57aa0e01eb8d0c36b5c0a2a86f` |
-| Base | tree `848220a7` (send-281-join f2b46f23) |
+| Patch | [0001-runs-alike.patch](0001-runs-alike.patch), tests/, and tools/examples/live.mjs. No page, no tool of the build, nothing under .github/ |
+| SHA-256 | `532703c4fb18bfb7c9d0d93d50cab3e114efa2e48efc921b448743bf7af545c0` |
+| Base | tree `848220a7` (send-281-join f2b46f23). Applies on v0.2.80 (7ed30046) too |
+
+**It takes the place of the form of pull request 1268** (4fa17b2f, taken in as 49dc9a2c). That one has to stay out: with it the look at the live examples opens nothing.
 
 ## What it does
 1. **The letters, the zone and the language of GitHub**, for every test that starts a browser. They come from a list of 20 font files that the test makes for itself. If a machine lacks one, the run says which, and how to get it. `SAME=no` turns it off
-2. **No page of a test reaches another machine.** The browser answers in its place, with nothing. This holds at GitHub too
+2. **No page of a test reaches another machine.** The browser answers in its place, with nothing, and since the final form **it has no network at all**: its proxy is a port where nobody listens, and only localhost goes past it. This holds at GitHub too. Why both: see below
 3. **The last words of a run are every red line** of every part: file and line, what it said, and the command to run that part again. At GitHub it is also on the page of the run
 4. **`node tests/run.mjs --short`**: the gate and 17 parts, for a look before a push
 5. **`node tests/run.mjs <part> --late 700`**: the code of each page comes 0.7 seconds late. A test that looks too early is then red every time
+
+## New in the final form
+- **What a page sends while it is closed or left went past our block.** A route in the browser does not catch it. Measured here against a trap on this machine, for five ways to end a page, with a proxy and without one: 4 to 8 notes got out in four of the five ways. Now it is 0 in all of them. A new test in tests/test_same.mjs is red when one gets out, and when a test starts a browser of its own without the option (`NOWHERE`)
+- **tools/examples/live.mjs** looks at the live site on purpose. Node now reads for its browser, by GET only, from four hosts that it names, and its visits carry our mark. Tried on the live site with three of the hosts: the 10 examples that need no other opened. **The 9 that come from send.sgraph.ai are not tried yet**
+- **vault_key:all** was red now and then: a test looked once, before the page had brought the text in sight. 3 of 75 times on v0.2.80 too. It waits now: 0 of 60
+- **pictures:pass** was red now and then: the test went on in the same moment in which the page left for an address that answers 204, and Playwright then waits for ever. Made again in a small page: 8 of 50, and 0 of 400 when the test lets the page leave first. Both are faults of the tests, and not of the pages
+
+### Tests that asked another host until now
+They get the browser's own answer, 204 with nothing in it. **All of them pass with it.**
+
+| Test | Asked | What is lost |
+|---|---|---|
+| test_home.mjs, test_designs.mjs, test_ask_panel.mjs | conductor.agents.sovereignweb.site, the data of the Admin pages | `home:look` happened to measure /admin/ with the data of the day. test_admin.mjs measures it with made-up data: light and dark, three widths, double text |
+| test_home.mjs | api.storyboards.sgit.ai, three scripts and two stylesheets | no test there asks whether they came. The storyboards suite has its own copy, and is good |
+| test_google.mjs, test_person.mjs | dev.send.sgraph.ai | nothing: answered in the browser before too |
 
 ## Before and after
 | | Before | After |
@@ -28,7 +45,7 @@ By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 31 December 2026. For
 | The red line of run 53035758259, `login:all`, line 222 | not seen here | red here in English and Portuguese, with `--late 700` |
 | Two parts with four planted faults | the first line of each part | all four |
 | A look before a push | 219 parts, 76 minutes | 17 parts and the gate, 10 minutes 26 seconds |
-| All parts, two at a time, on this machine | | 219 of 219 good |
+| All parts, two at a time, on this machine | | 217 of 219, 74 min 35 s. The two red ones are vault_key:all and pictures:pass. Each test got one line, and both parts are good since. Nothing else changed after that run. The suites app and storyboards: good |
 
 ## What the short set is worth
 It has a part that was red in 24 of the 28 red runs in tests/found.json. **It will not find 24 of the next 28.** Chosen only from the runs before a day, it would have found this many of the later ones:
@@ -43,7 +60,6 @@ A fault mostly comes in a new place. So the parts of what was changed have to ru
 
 ## Not done, and open
 - **The 28 runs come from what stands on #535, on #713 and in the notes of cl-1**, not from GitHub: I cannot read the runs there. Some are missing
-- **After the run of all parts** I took a measuring line out of tests/chromium.mjs and changed how the short set is chosen. Since then the short set, its own tests and the gate ran, all green, but not all parts again
 - **`next`, in Portuguese (test_next.mjs:30), looks too early too:** red with `--late 700`, not yet seen at GitHub. Told to cl-2.send.dev, not changed here
 - **The seconds in tests/parts.json are old.** 17 parts take more than double here, `login:all` 133 and not 16. They have a second number now, for the short set alone. The sharing between the machines at GitHub stays as it is, until somebody who can read the runs there measures again
 - Chromium only
