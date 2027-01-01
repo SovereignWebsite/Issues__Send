@@ -1,0 +1,121 @@
+diff --git a/tests/test_card_key.mjs b/tests/test_card_key.mjs
+index 9dcd769..94550b5 100644
+--- a/tests/test_card_key.mjs
++++ b/tests/test_card_key.mjs
+@@ -161,3 +161,18 @@ test('the card creator on the home page has the box too: off at the start, in Po
+     await page.fill('#own-key-field', 'Ana'); await page.click('#own-key-make'); await page.waitForSelector('#own-key-name', { timeout: WAIT }); await ready(page); assert.doesNotMatch(await words(), none)
+     const had = await inside(page, await save(page)); assert.equal(had.template, 'card-key'); assert.deepEqual(v.faults, []); await v.context.close()
+ })
++
++test('on the page of an answer no line says that anybody can open it, with all the kinds of card too; on the usual page both lines stay', async () => {
++    const lines = ['Write your message and choose “Open it as your friend will”. Anyone with the picture can read the message.', 'The chat that carries the picture can open it too, as anybody who has it can.']
++    for (const [options, t] of [[{}, x => x], [PT, pt]]) {
++        const { A, B, press, close } = await answering('Ana', options); await press(); const has = async page => { const all = await page.innerText('main'); return lines.map(x => all.includes(t(x))) }
++        assert.deepEqual(await has(A), [true, true]); assert.deepEqual(await has(B), [false, false]); await B.click('#all-cards'); await B.waitForFunction(() => document.querySelectorAll('#events input').length === 6, null, { timeout: WAIT }); assert.deepEqual(await has(B), [false, false])
++        assert.ok((await B.innerText('main')).includes(t('The card is made in your browser. Your message is not sent to us, and this page does not keep it.'))); if (options.locale) assert.deepEqual(await english(B, 'Ana'), []); await close()
++    }
++})
++
++test('in Portuguese the box says in Portuguese that a name is missing, and that a browser keeps no key', async () => {
++    const told = (page, en) => page.waitForFunction(t => document.querySelector('#own-key-says')?.textContent === t, pt(en), { timeout: WAIT })
++    const v = await person(PT), { page } = v; await go(page, '/pt/tools/cards/'); await ready(page); await page.check('#own-key'); await page.waitForSelector('#own-key-field', { timeout: WAIT }); await page.click('#own-key-make'); await told(page, 'Write the name that they know you by.'); await v.context.close()
++    const w = await person(PT); await w.page.addInitScript(() => Object.defineProperty(globalThis, 'indexedDB', { value: undefined, configurable: true })); await go(w.page, '/pt/tools/cards/'); await ready(w.page); await w.page.check('#own-key'); await told(w.page, 'This browser does not let us keep a key. A private window can be the reason. Try a normal window.'); await w.context.close()
++})
+diff --git a/website/assets/tools/card-back.mjs b/website/assets/tools/card-back.mjs
+index 2001309..97862c4 100644
+--- a/website/assets/tools/card-back.mjs
++++ b/website/assets/tools/card-back.mjs
+@@ -32,6 +32,7 @@ export function answers(to, back) {
+     try { sessionStorage.setItem(FOR, '1') } catch { /* then this tab cannot say it later */ }
+     $('text-note').textContent = to.problem ?? 'Your answer goes back to the key that came with this card. Nothing else opens it.'
+     document.querySelector('.c-try').hidden = true          // only their key opens it, so there is nothing to try here
++    for (const e of document.querySelectorAll('.t-how [data-open]')) e.hidden = true          // what is true only of a card that anybody can open
+     if (!to.read) return
+     $('text-note').after(h('p', { class: 't-note', id: 'card-from' }, 'It says it is from ', h('strong', { translate: 'no' }, to.read.name), '. ', h('span', {}, 'Nobody checked that.')),
+         h('details', { id: 'card-number' }, h('summary', {}, 'The number of this key'), h('p', { class: 'mono', translate: 'no' }, to.read.compare), h('p', { class: 't-note' }, 'If it matters, compare it on a call. They find it under "Only I can open the answer", where they make a card.')))
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 6506018..66a5797 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -43,11 +43,11 @@
+   "/use-cases/write-to-each-other/": ["every-*", "shared*", "open-letters", "open-people", "open-picture", "open-swap", "open-key", "open-google", "open-file", "open-zip", "secret-share", "secret-sending", "send-*", "home-*", "use-letter", "use-every"],
+   "/use-cases/brief-a-board/": ["every-*", "use-board*", "use-every", "shared-examples"],
+   "/tools/": ["every-*", "tools-list"],
+-  "/tools/password/": ["every-*", "tools-every", "tools-hand", "tools-password", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who"],
+-  "/tools/passphrase/": ["every-*", "tools-every", "tools-hand", "tools-passphrase", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who"],
++  "/tools/password/": ["every-*", "tools-every", "tools-hand", "tools-password", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who", "shared-own-key"],
++  "/tools/passphrase/": ["every-*", "tools-every", "tools-hand", "tools-passphrase", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who", "shared-own-key"],
+   "/tools/photo-data/": ["every-*", "tools-every", "tools-photo*", "send-photo"],
+   "/tools/see-inside/": ["every-*", "tools-every", "tools-see-inside"],
+-  "/tools/cards/": ["every-*", "tools-every", "tools-cards", "tools-key-in-card", "shared-cards", "shared-drawings", "shared-examples"],
++  "/tools/cards/": ["every-*", "tools-every", "tools-cards", "tools-key-in-card", "shared-cards", "shared-drawings", "shared-examples", "shared-own-key"],
+   "/tools/smaller-photo/": ["every-*", "tools-every", "tools-pictures*"],
+   "/tools/cover-part-of-a-picture/": ["every-*", "tools-every", "tools-pictures*"],
+   "/tools/crop-a-photo/": ["every-*", "tools-every", "tools-pictures*"],
+diff --git a/website/lang/pt/open-key.json b/website/lang/pt/open-key.json
+index 3965d73..e53b9bb 100644
+--- a/website/lang/pt/open-key.json
++++ b/website/lang/pt/open-key.json
+@@ -10,7 +10,6 @@
+  "The code that this page runs did not load. Load the page again. If that does not help, the file there is missing, or it is not the one that we released, and then your browser is right to refuse it.": "O código desta página não carregou. Carrega a página outra vez. Se isso não ajudar, o ficheiro não está lá, ou não é o que nós publicámos, e então o teu navegador faz bem em recusá-lo.",
+  "The passkey did not answer, or you cancelled. Nothing changed.": "A chave-passe não respondeu, ou cancelaste. Nada mudou.",
+  "This access key is encrypted for your key, which is sealed in your persona.": "Esta chave de acesso está encriptada para a tua chave, que está selada na tua persona.",
+- "This browser does not let us keep a key. A private window can be the reason. Try a normal window.": "Este navegador não nos deixa guardar uma chave. Pode ser por ser uma janela privada. Tenta numa janela normal.",
+  "This file is encrypted for your key, which is sealed in your persona.": "Este ficheiro está encriptado para a tua chave, que está selada na tua persona.",
+  "This page keeps nothing.": "Esta página não guarda nada.",
+  "This page, {} on send.sgit.ai, asks your passkey to open your key.": "Esta página, {} em send.sgit.ai, pede à tua chave-passe que abra a tua chave.",
+diff --git a/website/lang/pt/open-swap.json b/website/lang/pt/open-swap.json
+index a6a5316..a6fedeb 100644
+--- a/website/lang/pt/open-swap.json
++++ b/website/lang/pt/open-swap.json
+@@ -70,7 +70,6 @@
+  "When it is the same, these two cards are each other's, with nobody in between. Somebody in the middle of your chats would give each of you another number.": "Quando é igual, os dois cartões são mesmo um do outro, sem ninguém no meio. Se houvesse alguém no meio das vossas conversas, cada um via um número diferente.",
+  "Where you are": "Onde estás",
+  "Whoever has the file and the words can open what is sent to you, and sign in your name.": "Quem tiver o ficheiro e as palavras consegue abrir o que te enviam, e assinar em teu nome.",
+- "Write the name that they know you by.": "Escreve o nome pelo qual te conhecem.",
+  "Write these words down, and keep them apart from the file:": "Escreve estas palavras num papel, e guarda-as longe do ficheiro:",
+  "You have a contact called {} with another key.": "Tens um contacto chamado {!} com outra chave.",
+  "You have them already.": "Já tens esta pessoa.",
+diff --git a/website/lang/pt/shared-own-key.json b/website/lang/pt/shared-own-key.json
+new file mode 100644
+index 0000000..93e6199
+--- /dev/null
++++ b/website/lang/pt/shared-own-key.json
+@@ -0,0 +1,4 @@
++{
++ "This browser does not let us keep a key. A private window can be the reason. Try a normal window.": "Este navegador não nos deixa guardar uma chave. Pode ser por ser uma janela privada. Tenta numa janela normal.",
++ "Write the name that they know you by.": "Escreve o nome pelo qual te conhecem."
++}
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index 82d707b..f15bf60 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -65,7 +65,8 @@
+  "Thank you": "Agradecer",
+  "That language did not load. Load the page again.": "Essa língua não carregou. Carrega a página de novo.",
+  "The card could not be made. Load the page again.": "Não foi possível fazer o cartão. Carrega a página de novo.",
+- "The card is made in your browser. Your message is not sent to us, and this page does not keep it. The chat that carries the picture can open it too, as anybody who has it can.": "O cartão é feito no teu navegador. A tua mensagem não nos é enviada, e esta página não a guarda. O chat que leva a imagem também a consegue abrir, como qualquer pessoa que a tenha.",
++ "The card is made in your browser. Your message is not sent to us, and this page does not keep it.": "O cartão é feito no teu navegador. A tua mensagem não nos é enviada, e esta página não a guarda.",
++ "The chat that carries the picture can open it too, as anybody who has it can.": "O chat que leva a imagem também a consegue abrir, como qualquer pessoa que a tenha.",
+  "The colours": "As cores",
+  "The drawing or the words on the card are your message, encrypted. Your friend drops the picture here, and reads it.": "O desenho ou as palavras do cartão são a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem aqui, e lê-a.",
+  "The language of the card": "A língua do cartão",
+diff --git a/website/pages/tools/cards/index.html b/website/pages/tools/cards/index.html
+index c4e95d4..571db01 100644
+--- a/website/pages/tools/cards/index.html
++++ b/website/pages/tools/cards/index.html
+@@ -11,10 +11,11 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css"><link rel="styleshee
+ <div class="t-top"><h1>Make a card with a message inside</h1>
+ <p class="h-lead">The drawing or the words on the card are your message, encrypted. Your friend drops the picture here, and reads it.</p></div>
+ <!-- part: card-creator -->
+-<section class="t-how"><h2>How do I preview a birthday card before sending it?</h2>
+-<p>Write your message and choose “Open it as your friend will”. Anyone with the picture can read the message.</p>
++<section class="t-how"><h2 data-open>How do I preview a birthday card before sending it?</h2>
++<p data-open>Write your message and choose “Open it as your friend will”. Anyone with the picture can read the message.</p>
+ <h2>How your friend reads it</h2>
+ <p>They save the picture from the chat, and drop it on <a href="/open/">send.sgit.ai/open/</a>, or choose it there on a phone. It needs no account. Then they can make a card, and send one back.</p>
+-<p>The card is made in your browser. Your message is not sent to us, and this page does not keep it. The chat that carries the picture can open it too, as anybody who has it can.</p></section>
++<p>The card is made in your browser. Your message is not sent to us, and this page does not keep it.</p>
++<p data-open>The chat that carries the picture can open it too, as anybody who has it can.</p></section>
+ </div>
+ <script type="module" src="/assets/tools/start.mjs"></script>
