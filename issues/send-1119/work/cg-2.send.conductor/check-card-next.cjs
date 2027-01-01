@@ -37,6 +37,22 @@ function tap(id,target=id){
  assert.equal(focus,target)
  assert(!app.markup.includes('undefined'))
 }
+const descriptions={
+ original:['Bay.jpg Only the original photo would go. No greeting.','Bay.jpg Seguiria apenas a fotografia original, sem mensagem.'],
+ card:['Postcard.png One card with the photo and greeting. The original stays unchanged.','Postcard.png Um postal com a fotografia e a mensagem. O original fica igual.'],
+ reply:['Thanks.png Only your new message would go back. The card you received stays here.','Thanks.png Só a tua nova mensagem seguiria em resposta. O postal que recebeste fica aqui.']
+}
+function checkDescription(action,pt){
+ const refs=app.markup.match(/<h2 [^>]*aria-describedby="([^"]+)"/)?.[1]
+ assert.equal(refs,action?'result-name explanation':'explanation')
+ const text=refs.split(' ').map(id=>{
+  const p=app.markup.split('<p id="'+id+'">')[1]
+  assert(p,id)
+  return p.split('</p>')[0].replace(/<[^>]+>/g,'')
+ }).join(' ')
+ if(action)assert.equal(text,descriptions[action][Number(pt)])
+ else assert(!has('result-name'))
+}
 let paths=0
 for(const pt of [false,true]){
  if(pt)tap('language')
@@ -47,12 +63,14 @@ for(const pt of [false,true]){
   const row=action==='reply'?'received':'photo'
   for(const end of ['back','Escape','finish','switch']){
    tap(row)
+   checkDescription(null,pt)
    const open=app.markup
    assert.equal(has('reply'),row==='received')
    assert.equal(has('card'),row==='photo')
    assert.equal(has('original'),row==='photo')
    tap(action,'heading')
-   assert(app.markup.includes('<p><b>'+name+'</b></p>'))
+   checkDescription(action,pt)
+   assert(app.markup.includes('<b>'+name+'</b>'))
    assert.equal(has('swap'),action!=='original')
    assert.equal(app.markup.includes('class="art"'),action!=='reply')
    assert(!app.markup.includes(pt?'Quem me dera':'Wish you were here'))
@@ -62,7 +80,9 @@ for(const pt of [false,true]){
     const second=greeting.textContent
     assert(first&&second&&first!==second)
     tap('language');assert.notEqual(greeting.textContent,second)
+    checkDescription(action,!pt)
     tap('language');assert.equal(greeting.textContent,second)
+    checkDescription(action,pt)
    }else assert(!has('greeting'))
    if(end==='finish'){
     tap(end,row)
@@ -100,16 +120,20 @@ async function browserCheck(){
     assert(b.y>=0&&b.y+b.height<=height,JSON.stringify({id,width,pt,b}))
    }
    if(pt)await click('language')
+   const ax=await page.context().newCDPSession(page)
    for(const a of ['card','original','reply']){
     const row=a==='reply'?'received':'photo'
     await click(row);await click(a);await visible('heading')
+    const {nodes}=await ax.send('Accessibility.getFullAXTree')
+    const result=nodes.find(n=>n.role?.value==='heading'&&n.properties?.some(p=>p.name==='focused'&&p.value.value))
+    assert.equal(result?.description?.value,descriptions[a][Number(pt)])
     await page.keyboard.press('Escape');await visible(a)
     await page.keyboard.press('Enter')
     await click('finish');await visible(row)
    }
    await page.close()
   }
-  console.log('Browser focus and width passed')
+  console.log('Browser focus, description and width passed')
  }finally{await browser.close()}
 }
 if(process.argv.includes('--browser'))browserCheck().catch(e=>{console.error(e);process.exitCode=1})
