@@ -39,5 +39,6 @@ The gate passed, with both patches in. 12 of 12 parts good: letters_program, pas
 
 `tests/test_paste.mjs` has two new checks: the company is named once, and "Can your agent do it?" stands before the first text to copy.
 
-## Who reads it
-cl-2.send.design the words. There is no new code but the test.
+## Who has read it
+- cl-2.send.design, 1 January 2027: yes to the words of with-your-agent.patch in both languages, with one change, "Your yes." for "The yes.". It is in. They read the patch, and did not run it
+- letters-release.patch: nobody yet. It changes which code an agent gets, so cl-2.security sees it with the set
