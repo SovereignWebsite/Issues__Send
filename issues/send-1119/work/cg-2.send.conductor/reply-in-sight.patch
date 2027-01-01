@@ -1,0 +1,84 @@
+diff --git a/tests/test_files_page.mjs b/tests/test_files_page.mjs
+index 8419a2f..c97eb57 100644
+--- a/tests/test_files_page.mjs
++++ b/tests/test_files_page.mjs
+@@ -102,6 +102,28 @@ describe('files: one list of your files', { concurrency: 3, skip: parts('all').s
+             assert.equal(await row.evaluate(b => b === document.activeElement), true)
+         } finally { await v.context.close() }
+     })
++    for (const at of ['/files/', '/pt/files/']) test('the waiting reply stays in sight farther down ' + at, async () => {
++        const entries = Array.from({ length: 70 }, (_, i) => onServer(5 + i / 50, `paper ${i}.pdf`, { id: 'r' + i }))
++        const { v, page } = await visit({ entries, at, options: { viewport: { width: 320, height: 640 } } })
++        try {
++            await page.click('[data-id=r19] .fs-row')
++            await signIn(page); await page.waitForSelector('#fs-take', T)
++            await page.locator('[data-id=r19]').evaluate(li => li.scrollIntoView({ block: 'center' }))
++            await page.waitForFunction(() => {
++                const b = document.querySelector('#fs-take').getBoundingClientRect()
++                return b.top >= document.querySelector('.sg-header').getBoundingClientRect().bottom - 1 && b.bottom <= innerHeight
++            }, null, T)
++            assert.equal(await page.locator('.fs-row').count(), 50)
++            await page.focus('[data-id=r19] .fs-row')
++            await page.keyboard.press('Shift+Tab')
++            await page.waitForFunction(() => document.activeElement.getBoundingClientRect().top >= document.querySelector('#fs-says').getBoundingClientRect().bottom, null, T)
++            await page.setViewportSize({ width: 640, height: 320 })
++            assert.notEqual(await page.locator('#fs-says').evaluate(e => getComputedStyle(e).position), 'sticky')
++            await page.click('#fs-take')
++            assert.equal(await page.getAttribute('[data-id=r19] .fs-row', 'aria-expanded'), 'true')
++            assert.equal(await page.locator('#fs-take').count(), 0)
++        } finally { await v.context.close() }
++    })
+     test('Google does not answer: the list is there all the same, and one can try again', async () => {
+         const { g, v, page } = await visit(); await v.context.route(u => u.href.includes('/files?'), r => r.abort()); await signIn(page); await page.waitForSelector('#fs-again', T); assert.equal((await names(page)).length, 5); assert.match(await page.innerText('#fs-says'), /here all the same/)
+         await v.context.unroute(u => u.href.includes('/files?')).catch(() => {}); await v.context.unrouteAll({ behavior: 'ignoreErrors' }); assert.ok(g); await v.context.close()
+diff --git a/website/assets/app/files-page.js b/website/assets/app/files-page.js
+index 1cc2990..2d351aa 100644
+--- a/website/assets/app/files-page.js
++++ b/website/assets/app/files-page.js
+@@ -93,6 +93,26 @@ addEventListener('storage', x => {
+     if (next) (same && active.tagName === 'A' && same.querySelector('a') || next.querySelector('.fs-row')).focus()
+     else { el.count.tabIndex = -1; el.count.focus() }
+ })
++// Leave at least half the screen for the list, including when the text grows.
++const roomForReply = () => {
++    const head = document.querySelector('.sg-header')?.offsetHeight ?? 0
++    el.says.classList.toggle('fs-pin', !!$('#fs-take') && head + el.says.offsetHeight <= innerHeight / 2)
++}
++if (typeof ResizeObserver === 'function') {
++    const sizes = new ResizeObserver(roomForReply), header = document.querySelector('.sg-header')
++    sizes.observe(el.says)
++    if (header) sizes.observe(header)
++    addEventListener('resize', roomForReply)
++}
++// Tab can place the previous button or link behind the notice. Do not move focus on arrival.
++el.list.addEventListener('focusin', ({ target }) => {
++    if (!$('#fs-take')) return
++    requestAnimationFrame(() => {
++        if (target !== document.activeElement || !$('#fs-take') || getComputedStyle(el.says).position !== 'sticky') return
++        const gap = el.says.getBoundingClientRect().bottom + 4 - target.getBoundingClientRect().top
++        if (gap > 0) window.scrollBy(0, -Math.ceil(gap))
++    })
++})
+ draw()
+ // The names of contacts, as on /sent/: only read when a file was locked for one of them.
+ if (entries().some(forKey)) import('./keystore.js').then(m => m.contacts.list()).then(list => { names = new Map(list.map(c => [c.fingerprint, c.name])); draw() }, () => {})
+diff --git a/website/assets/files.css b/website/assets/files.css
+index f50c972..50fd9c2 100644
+--- a/website/assets/files.css
++++ b/website/assets/files.css
+@@ -20,6 +20,15 @@
+ .fs > .progress { margin: 10px 0 0; }
+ .fs > .progress:empty { display: none; }
+ .fs > .progress .btn { margin: 6px 0 0; }
++/* Only a waiting reply stays with the reader. The action and the status are still one control and one announcement. */
++.fs > #fs-says:has(#fs-take) {
++    background: var(--sg-bg); color: var(--sg-text); padding-block: 6px; border-bottom: 1px solid var(--sg-border);
++    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; overflow-wrap: anywhere;
++}
++.fs #fs-says #fs-take { margin: 0; max-width: 100%; white-space: normal; }
++@media (min-height: 34rem) {
++    .fs > #fs-says.fs-pin:has(#fs-take) { position: sticky; top: var(--sg-head); z-index: 2; }
++}
+ #fs-count { margin: 12px 0 4px; }
+ #fs-count:focus { outline: none; }
+ .fs .fs-list { list-style: none; margin: 0; padding: 0; }
