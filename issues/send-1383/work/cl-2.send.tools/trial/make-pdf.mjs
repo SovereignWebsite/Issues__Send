@@ -25,8 +25,12 @@ export const textOf = tokens => (tokens ?? []).map(t => t.tokens ? textOf(t.toke
 /**
  * tokens: marked.lexer(text). fontFile(name): the bytes of one file of letters. picture(href): { bytes, width, height } or null.
  * words: the few words that the page itself puts in, in the language of the document.
+ * contents: the heading of a table of contents ("Contents"), or null. It needs the numbers of the pages, so the text is set twice.
  */
-export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', colour = '#1f5f8b', size = 'A4', logo = null, fontFile, picture = () => null, words = { picture: 'Picture', done: 'done', open: 'not done' }, date = new Date() }) {
+export async function makePdf(o) { const list = o.contents && o.look !== 'letter' ? chapters(o.tokens) : []; return list.length < 2 ? set(o, null) : set(o, { list, on: (await set(o, { list, on: [] })).on }) }
+/** The headings that a table of contents names: all but the first, which is the title. id: the same in the PDF and in the web page. */
+export const chapters = tokens => { let level = 0; const all = tokens.filter(t => t.type === 'heading').map((t, i) => ({ t, id: `part-${i + 1}`, depth: level = Math.min(t.depth, level + 1) })); return all.slice(1).filter(c => c.depth < 4) }
+async function set({ contents, tokens, title, lang = 'en-GB', look = 'report', colour = '#1f5f8b', size = 'A4', logo = null, fontFile, picture = () => null, words = { picture: 'Picture', done: 'done', open: 'not done' }, date = new Date() }, toc) {
     const L = LOOKS[look], [top, right, bottom, left] = L.margin, ink = '#1b1b1b', grey = '#595959', main = look === 'letter' ? ink : readable(colour), onColour = contrast(colour, '#ffffff') >= 4.5 ? '#ffffff' : contrast(colour, ink) >= 4.5 ? ink : '#ffffff', fill = onColour === '#ffffff' && contrast(colour, '#ffffff') < 4.5 ? main : colour
     const firstHeading = tokens.find(t => t.type === 'heading'), name = title || textOf(firstHeading?.tokens) || 'Document'
     const doc = new PDFDocument({ size, margins: { top: 0, right: 0, bottom: 0, left: 0 }, autoFirstPage: false, bufferPages: true, pdfVersion: '1.7', subset: 'PDF/UA', tagged: true, lang, displayTitle: true, info: { Title: name, CreationDate: date, Producer: 'Send', Creator: 'Send' } })
@@ -101,7 +105,7 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
     const up = p => { doc.font(p.font).fontSize(p.size); return doc._font.ascender / 1000 * p.size }, base = line => Math.max(0, ...line.map(up))
     const flow = (el, lines, x, size, lead, colour, before) => lines.forEach((line, i) => { const h = size * lead; if (i === 0 && lines.length > 1 ? room(h * 2) : i === lines.length - 2 && lines.length > 3 ? room(h * 2) : room(h)) before?.(); drawLine(el, line, x, y + (h - size * 1.3) / 2, colour); y += h })
 
-    const root = doc.struct('Document'); doc.addStructure(root); let level = 0, marks = [], titled = false
+    const root = doc.struct('Document'); doc.addStructure(root); let level = 0, marks = [], titled = false; const found = [], idOf = new Map(toc?.list.map(c => [c.t, c.id]))
     const at = (parent, type, options) => { const e = doc.struct(type, options); parent.add(e); return e }
     const gap = L.size * .75
     /** How much of the next block has to stand on the same page as a heading: a heading is never alone at the foot of a page. */
@@ -115,10 +119,10 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
     const blocks = { heading(t, parent, x, w, o) {
         const depth = level = Math.min(t.depth, level + 1), letter = look === 'letter', size = L.size * (letter ? [1.12, 1.06, 1, 1, 1, 1] : [2.25, 1.55, 1.22, 1.05, 1, 1])[depth - 1], runs = inline(t.tokens, { style: 'b', family: L.head }), first = depth === 1 && !titled, h = size * 1.22
         const lines = even(runs, first && look === 'article' ? w + 56 : first && L.band && logo ? w - 130 : w, size)
-        const text = textOf(t.tokens); if (!first || (letter && y > top)) { y += letter ? size * .6 : depth === 1 ? size * .9 : size * (y > top ? 1 : 0); room(h * lines.length + size * .35 + begins(o?.next ?? [], w)) }
+        const text = textOf(t.tokens), here = () => { if (idOf.has(t)) { doc.addNamedDestination(idOf.get(t), 'XYZ', null, Math.max(0, y - 12), null); found.push(on + 1) } }; if (!first || (letter && y > top)) { y += letter ? size * .6 : depth === 1 ? size * .9 : size * (y > top ? 1 : 0); room(h * lines.length + size * .35 + begins(o?.next ?? [], w)) } here()
         if (first && L.band && doc.bufferedPageRange().count === 1 && y === top && parent === root) { const high = Math.max(88, h * lines.length + 56); art(() => box(0, 0, doc.page.width, high, fill)); mark(high / 2); y = (high - h * lines.length) / 2; const e = at(parent, 'H1'); for (const line of lines) { drawLine(e, line, x, y, onColour); y += h } e.end(); y = high + 26 }
         else { const e = at(parent, `H${depth}`); if (first && !letter) mark(); for (const line of lines) { drawLine(e, line, x, y, depth < 3 ? main : ink); y += h } e.end(); if (first && !letter) { art(() => stroke([[x, y + 7], [x + (look === 'article' ? 44 : w), y + 7]], look === 'article' ? 3 : .8, main)); y += 20 } else y += size * (letter ? 1 : .35) }
-        titled ||= depth === 1; while (marks.length >= depth) marks.pop(); marks.push((marks.at(-1) ?? doc.outline).addItem(text || name))
+        titled ||= depth === 1; while (marks.length >= depth) marks.pop(); marks.push((marks.at(-1) ?? doc.outline).addItem(text || name)); if (toc && first && parent === root && t === firstHeading) index()
     }, paragraph(t, parent, x, w, o = {}) {
         const only = t.tokens?.filter(k => !(k.type === 'text' && !k.text.trim())); if (only?.length && only.every(k => k.type === 'image')) { for (const k of only) blocks.picture(k, parent, x, w); return }
         const e = at(parent, 'P'); flow(e, lay(inline(t.tokens ?? [t], o.hard ? { style: '', family: L.body, hard: true } : undefined), w, L.size).map(l => o.right && l.length ? l.map(q => ({ ...q, x: q.x + w - l.at(-1).x - l.at(-1).w })) : l), x, L.size, L.lead, o.colour, o.before); e.end(); y += o.tight ? L.size * .15 : gap
@@ -158,6 +162,15 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
             els.forEach(c => c.end()); tr.end()
         }); if (!tbody) thead.end(); tbody?.end(); e.end(); y += gap * 1.4
     }, hr(t, parent, x, w) { room(20); y += 6; art(() => stroke([[x, y], [x + w, y]], .6, '#b5b5b5')); y += 14 }, html(t, parent, x, w) { const text = plain(t.text).trim(); if (text && !/^<!--[\s\S]*-->$/.test(text)) blocks.paragraph({ tokens: [{ type: 'codespan', text }] }, parent, x, w) }, space() {}, def() {} }
+    /** The table of contents: each line leads to its heading, and the number of the page stands on the right. */
+    const index = () => {
+        const x = left, w = W(), size = L.size, h = size * L.lead; y += gap * .4; room(h * 4); const p = at(root, 'P'); drawLine(p, lay([{ text: contents, style: 'b', family: L.head }], w, size * 1.05)[0], x, y, main); p.end(); y += h * 1.25; const e = at(root, 'TOC')
+        toc.list.forEach(({ t, id, depth }, i) => {
+            const item = at(e, 'TOCI'), ref = at(item, 'Reference'), says = textOf(t.tokens), n = String(toc.on[i] ?? 0), link = doc.struct('Link', { alt: `${says}, ${n}` }), in_ = depth > 2 ? 16 : 0, lines = lay([{ text: says, style: '', family: L.body }], w - 40 - in_, size); room(h * lines.length); const from = y; ref.add(link)
+            lines.forEach((line, k) => { link.add(() => { for (const q of line) put(q, x + in_ + q.x, y + base(line) - up(q), ink); if (k === lines.length - 1) { const [d] = lay([{ text: n, style: '', family: L.body }], 99, size), long = d.reduce((m, q) => m + q.w, 0); for (const q of d) put(q, x + w - long + q.x, y + base(d) - up(q), ink) } }); y += h })
+            doc.goTo(x, from, w, y - from, id, { structParent: link, Contents: new String(`${says}, ${n}`) }); link.end(); ref.end(); item.end()
+        }); e.end(); y += gap * 1.6
+    }
     const each = (tokens, parent, x, w, o) => { tokens.forEach((t, i) => (blocks[t.type] ?? blocks.paragraph)(t, parent, x, w, t.type === 'heading' ? { ...o, next: tokens.slice(i + 1, i + 6) } : t.type === 'list' && parent !== root ? { ...o, deep: true } : o)) }
     /** The logo, once, at the top of the first page. It is a picture with a description like any other. */
     const mark = middle => { if (!logo) return; const most = middle ? [110, 44] : [150, 48], k = Math.min(most[0] / logo.width, most[1] / logo.height), lw = logo.width * k, lh = logo.height * k, x = middle ? doc.page.width - right - lw : left, t = middle ? 28 : 36; if (middle) art(() => box(x - 8, t - 8, lw + 16, lh + 16, '#ffffff', 5)); const e = at(root, 'Figure', { alt: logo.alt || 'Logo', bbox: [x, t, x + lw, t + lh], placement: 'Block' }); e.add(() => paint(logo, x, t, lw, lh)); e.end() }
@@ -178,5 +191,5 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
     // PDFKit 0.21 writes a list of the letters in each font that is not complete, and a strict reader minds. The list may be left out, so it is (0.22 does that itself).
     const part = doc.subset; doc.subset = null; for (const f of Object.values(doc._fontFamilies)) f.finalize(); doc.subset = part
     doc.end(); await done
-    return { bytes: new Uint8Array(await new Blob(parts).arrayBuffer()), pages, title: name, lost: [...lost] }
+    return { bytes: new Uint8Array(await new Blob(parts).arrayBuffer()), pages, title: name, lost: [...lost], on: found }
 }
