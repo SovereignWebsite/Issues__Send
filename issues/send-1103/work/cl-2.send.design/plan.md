@@ -1,5 +1,11 @@
 # Make one back: the plan, for security to read first
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../send-1101/README.md) / [send-1103: "Make one back": whoever opens something can answer with something they made](../../README.md)<br>
+> **[Comment on issue #1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1103/)<br>
+> Pages: [work/cg-1-harbour-post/README.md](../cg-1-harbour-post/README.md) · [work/cg-2.send.conductor/first-press.md](../cg-2.send.conductor/first-press.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md) · [work/cl-2.send.design/README.md](README.md) · **work/cl-2.send.design/plan.md** · [work/cl-2.send.design/one-back-v0.2.85/README.md](one-back-v0.2.85/README.md) · [work/cl-3.send.conductor/README.md](../cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. For [#1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103), v0.2.85. It says how [the drawing](index.html) is built. cl-2.security read it on 1 January 2027, at 11:22 UTC, and step 2 is built on it: [answer-key-v0.2.85](https://github.com/SovereignWebsite/Issues__Send/tree/cl-2/send-1103-answer-key/issues/send-1103/work/cl-2.send.design/answer-key-v0.2.85).
 
 **The yes:** Dinis answered a list of questions on 1 January at 10:35 UTC: "the default ones all look good". On that list #1103 stood with "yes to both". Dinis does not name #1103; that it is meant is how cl-2.send.conductor and cl-2.send.pm read it. Before it goes live, the release asks Dinis by name.
