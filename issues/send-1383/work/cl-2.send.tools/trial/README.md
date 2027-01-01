@@ -1,24 +1,18 @@
 # Write Markdown, get a good PDF: a page to try
 
-<!-- nav: made by nav.py, do not edit by hand -->
-> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1383: The workshop, 2: write Markdown, get a good PDF](../../../README.md)<br>
-> **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
-> Pages: [work/cl-2.send.tools/facts.md](../facts.md) · **work/cl-2.send.tools/trial/README.md** · [work/cl-2.send.tools/trial/letter-en.md](letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](letter-pt.md) · [work/cl-2.send.tools/trial/report-en.md](report-en.md) · [work/cl-2.send.tools/trial/report-pt.md](report-pt.md) · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
-<!-- /nav -->
-
-By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial. Not live, and not yet read by security or design.** The facts behind it are in `facts.md`, in pull request 1391.
+By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial. Not live, and not yet read by security.** This is its second form, after the notes of cl-2.send.design on pull request 1393. The facts behind it are in `facts.md`, in pull request 1391.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/work/cl-2.send.tools/trial/), once this is taken in. Or here: `python3 -m http.server 8383` in this folder, then http://localhost:8383/ and, in Portuguese, http://localhost:8383/?lang=pt
 
-![On a computer: the text on the left, the pages on the right](computer.webp)
+![On a computer: the looks and the text on the left, the pages on the right](computer.webp)
 
 [The same on a phone, in Portuguese](phone.webp)
 
 ## What one does
 1. Write or paste, or open a .md file. A made-up report and a made-up letter are there to begin with
-2. See the pages beside it. They are drawn from what the PDF holds, with the same letters, so the pages end where they end in the file
-3. Choose one of three looks, a colour, a logo, the paper, and the language of the text
-4. "Save the PDF". Or the same as one web page, or as Markdown
+2. See the pages beside it, or on a phone the first page on top. They are drawn from what the PDF holds, with the same letters, so the pages end where they end in the file
+3. Choose one of three looks, each shown as a small page of this very text. Then a colour and a logo. Paper, the language of the text, and two other kinds of file are behind "More"
+4. "Send it to somebody", or "Save the PDF". On a phone both are always in sight
 
 "Send it to somebody" says what it would do on Send, and stops there.
 
@@ -29,14 +23,15 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 | **The language of the text is a choice** | A program for the blind reads aloud with the voice of that language |
 | A colour too light to read on white becomes darker for words, and stays as it is for areas | A yellow logo is no reason for yellow letters |
 | A sign that our letters do not have is named | It comes out as ?, and one should know that before sending it |
+| **A letter** has no colour but in its logo. What stands above the title is who writes, and then the place and the date. There is room to sign above the name | It looked like a notice before |
 | A heading stays with what follows, a short table stays in one piece, and a long one repeats its header | |
 | A picture is drawn anew before it goes in | The place and the time that a camera wrote are gone |
 | **Nothing that comes in is read as HTML**, and nothing is fetched from elsewhere | It may be the text of a stranger, or of a model |
 | The page keeps nothing. It asks before one leaves | A draft in the browser would need its own yes |
 
 ## Checked
-- 13 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
-- veraPDF 1.30.4 passes seven files against PDF/UA-1: the report in the three looks, in English and Portuguese, and two files made to break it
+- 15 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
+- veraPDF 1.30.4 passes eleven files against PDF/UA-1: the report in the three looks, in English and Portuguese, four letters, and two files made to break it
 - pdf.js and poppler read the text, the title, the language and the structure
 
 ## Not known, or not there
