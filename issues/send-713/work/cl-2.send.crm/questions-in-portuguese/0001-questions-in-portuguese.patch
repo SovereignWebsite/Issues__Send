@@ -1,0 +1,124 @@
+diff --git a/tests/test_lang.mjs b/tests/test_lang.mjs
+index 5965f9d29..d0cd131b1 100644
+--- a/tests/test_lang.mjs
++++ b/tests/test_lang.mjs
+@@ -179,7 +179,7 @@ test('the tool for a translator: a new sentence is found, with its file, and put
+         const put = async x => { await writeFile(path.join(at, 'new.json'), JSON.stringify(x)); return run('add', 'pt', 'new.json') }, one = await put({ [file]: { 'A made-up sentence.': 'Um dois', 'A made-up picture': '' } }); assert.ok(one.ok, one.out); assert.match(one.out, /1 added, 1 with no answer yet/)
+         const words = JSON.parse(await readFile(path.join(at, `website/lang/pt/${file}.json`), 'utf8')); assert.equal(words['A made-up sentence.'], 'Um dois'); assert.deepEqual(Object.keys(words), Object.keys(words).sort()); assert.deepEqual(JSON.parse(run('missing', 'pt').out), { [file]: { 'A made-up picture': '' } })
+         await writeFile(page, html); assert.deepEqual(JSON.parse(run('unused', 'pt').out), { [file]: ['A made-up sentence.'] }); run('unused', 'pt', '--remove'); assert.deepEqual(JSON.parse(run('unused', 'pt').out), {})
+-        for (const [x, want] of [[{ [file]: { [en]: 'Um dois' } }, /same places/], [{ [file]: { [en]: '<b>{}</b>' } }, /has a </], [{ [file]: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`Sentence ${i} is here, and it is made up`, 'Um dois'])) }, /is the most: cut it in two/], [{ other: { 'A made-up word': 'Um' } }, /no page in pages\.json names it/], [{ [file]: { '{} and {} and {} and {}': '{} e {} e {} e {}' } }, /more than three places/], [{ [file]: { 'Nobody says this one': 'Um' } }, /stands nowhere on the site/], [{ 'contacts-says': { 'Remove {} from your contacts?': 'Um {} dois' } }, /is a question before something is deleted/], [{ [file]: { [en]: 'Um dois em outro.pt, {}.' } }, /names an address that its English does not have: outro\.pt/], [{ [file]: { 'It says "Copy the picture" there': 'Um dois' } }, /says what a page shows, "Copy the picture"/]]) { const did = await put(x); assert.ok(!did.ok); assert.match(did.out, want) }
++        for (const [x, want] of [[{ [file]: { [en]: 'Um dois' } }, /same places/], [{ [file]: { [en]: '<b>{}</b>' } }, /has a </], [{ [file]: { [en + ' ']: 'Um dois, {}. ' } }, /has a space at an end/], [{ [file]: { [en]: 'Um dois, {}. ' } }, /has a space at an end/], [{ [file]: { [en + '\n\nAnd one more.']: 'Um dois, {}.\n\nE mais.' } }, /or a new line/], [{ [file]: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`Sentence ${i} is here, and it is made up`, 'Um dois'])) }, /is the most: cut it in two/], [{ other: { 'A made-up word': 'Um' } }, /no page in pages\.json names it/], [{ [file]: { '{} and {} and {} and {}': '{} e {} e {} e {}' } }, /more than three places/], [{ [file]: { 'Nobody says this one': 'Um' } }, /stands nowhere on the site/], [{ 'contacts-says': { 'Remove {} from your contacts?': 'Um {} dois' } }, /is a question before something is deleted/], [{ [file]: { [en]: 'Um dois em outro.pt, {}.' } }, /names an address that its English does not have: outro\.pt/], [{ [file]: { 'It says "Copy the picture" there': 'Um dois' } }, /says what a page shows, "Copy the picture"/]]) { const did = await put(x); assert.ok(!did.ok); assert.match(did.out, want) }
+     } finally { await rm(at, { recursive: true, force: true }) }
+ })
+ test('changing language keeps the section of a short answer (#581)', { skip: skip('list') }, async () => {
+diff --git a/tools/lang.py b/tools/lang.py
+index 802f507ac..388aef0d8 100644
+--- a/tools/lang.py
++++ b/tools/lang.py
+@@ -228,6 +228,7 @@ def problems(root=ROOT):
+                     shows, code = every.get(q), re.search(r' (E[A-Z]+)$', q)
+                     if not shows and code: shows = every.get(q[:code.start()])
+                     if shows and re.sub(r'\{[\d!]?\}', '', shows).strip(' .') not in to: out.append(f'{c}/{f}.json: "{en[:60]}" says what a page shows, "{q[:60]}", and there it is "{shows[:80]}"')
++                if (en, to) != (tidy(en), tidy(to)): out.append(f'{c}/{f}.json: "{en[:60]}" has a space at an end, two in a row or a new line, in one of the languages: a page looks up one line, without them, and never finds it')          # tidy() in say.mjs; the space on the page stays
+                 if '<' in to or '\u2014' in to: out.append(f'{c}/{f}.json: "{en[:60]}" has a < or a long dash')
+     return [f'lang: {x}' for x in out]
+ 
+diff --git a/website/lang/pt/drive-page.json b/website/lang/pt/drive-page.json
+index af6b7e33a..1510f1b83 100644
+--- a/website/lang/pt/drive-page.json
++++ b/website/lang/pt/drive-page.json
+@@ -9,6 +9,7 @@
+  "An encrypted file": "Um ficheiro encriptado",
+  "And {} in the bin": "E {} no lixo",
+  "And {} more here.": "E mais {} aqui.",
++ "Another site of ours made it, and may need it. Google keeps it in the bin for 30 days, and you can take it back until then.": "Foi feito por outro site nosso, que pode precisar dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
+  "Another site of ours made it, with the same sign-in.": "Foi feito por outro site nosso, com a mesma entrada.",
+  "Asking Google…": "A perguntar à Google…",
+  "Belongs to": "Pertence a",
+@@ -16,7 +17,7 @@
+  "By name": "Por nome",
+  "Changed": "Mudado",
+  "Covered. Show it": "Tapado. Mostrar",
+- "Delete \"{}\" from the hidden folder?\n\nThe app of ours that made it may need it. Google has no bin for this folder: it is gone at once, and nobody can bring it back. You can save a copy first.": "Apagar \"{}\" da pasta escondida?\n\nA nossa aplicação que o fez pode precisar dele. A Google não tem lixo para esta pasta: desaparece logo, e ninguém o consegue trazer de volta. Podes guardar uma cópia primeiro.",
++ "Delete \"{}\" from the hidden folder?": "Apagar \"{!}\" da pasta escondida?",
+  "Delete it for good": "Apagar para sempre",
+  "Encrypted, made by Send": "Encriptado, feito pelo Send",
+  "Encrypted, only for you": "Encriptado, só para ti",
+@@ -57,9 +58,9 @@
+  "Personas": "Personas",
+  "Previews": "Pré-visualizações",
+  "Private keys, and the keys of what you sent, are not shown here.": "As chaves privadas, e as chaves do que enviaste, não se mostram aqui.",
+- "Put \"{}\" in the bin of your Google Drive?\n\nAnother site of ours made it, and may need it. Google keeps it in the bin for 30 days, and you can take it back until then.": "Pôr \"{}\" no lixo do teu Google Drive?\n\nFoi feito por outro site nosso, que pode precisar dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
++ "Put \"{}\" in the bin of your Google Drive?": "Pôr \"{!}\" no lixo do teu Google Drive?",
+  "Put it in the bin": "Pôr no lixo",
+- "Put this file in the bin of your Google Drive?\n\nYou keep it with Send, and this page does not know its name. Google keeps it in the bin for 30 days, and you can take it back until then.": "Pôr este ficheiro no lixo do teu Google Drive?\n\nGuarda-lo com o Send, e esta página não sabe o nome dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
++ "Put this file in the bin of your Google Drive?": "Pôr este ficheiro no lixo do teu Google Drive?",
+  "Save a copy": "Guardar uma cópia",
+  "Saved to this device.": "Guardado neste aparelho.",
+  "Saved, encrypted, as Google has it.": "Guardado, encriptado, tal como a Google o tem.",
+@@ -67,8 +68,9 @@
+  "Show the text": "Mostrar o texto",
+  "Sign in to look": "Entra para ver",
+  "Sort by": "Ordenar por",
+- "Stop \"{}\" for everybody, and put it in the bin of your Google Drive?\n\nWhoever has its picture or link cannot get it any more. What somebody saved already stays with them.": "Parar \"{}\" para toda a gente, e pôr no lixo do teu Google Drive?\n\nQuem tem a imagem ou o link já não o consegue obter. O que alguém já guardou fica com essa pessoa.",
++ "Stop \"{}\" for everybody, and put it in the bin of your Google Drive?": "Parar \"{!}\" para toda a gente, e pôr no lixo do teu Google Drive?",
+  "Stop it, and put it in the bin": "Parar, e pôr no lixo",
++ "The app of ours that made it may need it. Google has no bin for this folder: it is gone at once, and nobody can bring it back. You can save a copy first.": "A nossa aplicação que o fez pode precisar dele. A Google não tem lixo para esta pasta: desaparece logo, e ninguém o consegue trazer de volta. Podes guardar uma cópia primeiro.",
+  "The file is stopped. Its preview, a small picture of it, is not: stop that too, under Previews.": "O ficheiro está parado. A pré-visualização, uma imagem pequena dele, não está: para-a também, em Pré-visualizações.",
+  "The first bytes of the file": "Os primeiros bytes do ficheiro",
+  "The hidden folder": "A pasta escondida",
+@@ -97,8 +99,10 @@
+  "What to show": "O que mostrar",
+  "Who can get it": "Quem o pode obter",
+  "Whoever has its link": "Quem tiver o link",
++ "Whoever has its picture or link cannot get it any more. What somebody saved already stays with them.": "Quem tem a imagem ou o link já não o consegue obter. O que alguém já guardou fica com essa pessoa.",
+  "Why Google asks you again: this folder needs a permission of its own, and Google shows it nowhere else, not even to you. The question is about this folder and nothing else. Your answer holds for this page only, and is forgotten when the page closes. Folders that apps of others keep are closed to us.": "Porque é que a Google te pergunta outra vez: esta pasta precisa de uma autorização própria, e a Google não a mostra em mais lado nenhum, nem a ti. A pergunta é sobre esta pasta e nada mais. A tua resposta vale só para esta página, e é esquecida quando a página se fecha. As pastas das aplicações de outros estão fechadas para nós.",
+  "You did not agree in the Google window, so this page cannot look into the hidden folder.": "Não aceitaste na janela da Google, por isso esta página não pode ver a pasta escondida.",
++ "You keep it with Send, and this page does not know its name. Google keeps it in the bin for 30 days, and you can take it back until then.": "Guarda-lo com o Send, e esta página não sabe o nome dele. A Google guarda-o no lixo durante 30 dias, e até lá podes recuperá-lo.",
+  "You keep it with Send, encrypted. Google has neither its name nor its key.": "Guarda-lo com o Send, encriptado. A Google não tem o nome dele nem a chave.",
+  "Your name, your keys, your contacts and what you sent. It is not encrypted: whoever can read this Drive can be this persona.": "O teu nome, as tuas chaves, os teus contactos e o que enviaste. Não está encriptado: quem puder ler este Drive pode ser esta persona.",
+  "empty": "vazio",
+diff --git a/website/lang/pt/open-file.json b/website/lang/pt/open-file.json
+index 33d46c36f..89b7931d6 100644
+--- a/website/lang/pt/open-file.json
++++ b/website/lang/pt/open-file.json
+@@ -1,5 +1,4 @@
+ {
+- " on {}. ": " a {}. ",
+  ". You opened a file that somebody sent you.": ". Abriste um ficheiro que alguém te enviou.",
+  "A preview that the sender's browser made.": "Uma pré-visualização feita pelo navegador de quem enviou.",
+  "A small preview of it": "Uma pequena pré-visualização",
+@@ -124,6 +123,7 @@
+  "about one second left": "falta cerca de um segundo",
+  "about {} minutes left": "faltam cerca de {} minutos",
+  "about {} seconds left": "faltam cerca de {} segundos",
++ "on {}.": "a {}.",
+  "read key: read only": "chave de leitura: só para ler",
+  "{} file with {} files": "Ficheiro {} com {} ficheiros",
+  "{}, damaged or too large to show": "{}, estragado ou grande demais para mostrar",
+diff --git a/website/lang/pt/sent-used.json b/website/lang/pt/sent-used.json
+index 06ab339fd..7a76ca1ca 100644
+--- a/website/lang/pt/sent-used.json
++++ b/website/lang/pt/sent-used.json
+@@ -17,6 +17,7 @@
+  "Google names none.": "A Google não indica nenhum.",
+  "How full your Google account is": "Quão cheia está a tua conta Google",
+  "In the bin of your Drive": "No lixo do teu Drive",
++ "It does not open any more already. Nothing is deleted anywhere else.": "Já não abre. Nada é apagado em mais lado nenhum.",
+  "It takes room until you empty the bin.": "Ocupa espaço até esvaziares o lixo.",
+  "No end date": "Sem data de fim",
+  "No file on your list still works.": "Nenhum ficheiro da tua lista ainda funciona.",
+@@ -32,10 +33,11 @@
+  "Room left in your Google account": "Espaço que resta na tua conta Google",
+  "Sign in, and this page adds up what Send keeps in your Google Drive, and how much room is left.": "Entra, e esta página soma o que o Send guarda no teu Google Drive, e quanto espaço resta.",
+  "Signing in with Google…": "A entrar com a Google…",
+- "Take these {} files off your list?\n\n{}\n\nThey do not open any more already. Nothing is deleted anywhere else.": "Tirar estes {} ficheiros da tua lista?\n\n{}\n\nJá não abrem. Nada é apagado em mais lado nenhum.",
+- "Take this file off your list?\n\n{}\n\nIt does not open any more already. Nothing is deleted anywhere else.": "Tirar este ficheiro da tua lista?\n\n{}\n\nJá não abre. Nada é apagado em mais lado nenhum.",
++ "Take these {} files off your list?": "Tirar estes {!} ficheiros da tua lista?",
++ "Take this file off your list?": "Tirar este ficheiro da tua lista?",
+  "The files that you sent and that should still work, what ends this week, the room that Send uses in your Google Drive, and the room that is left. For you alone, we do not see these numbers.": "Os ficheiros que enviaste e que ainda devem funcionar, o que acaba esta semana, o espaço que o Send usa no teu Google Drive, e o espaço que resta. Só para ti, nós não vemos estes números.",
+  "The room they take": "O espaço que ocupam",
++ "They do not open any more already. Nothing is deleted anywhere else.": "Já não abrem. Nada é apagado em mais lado nenhum.",
+  "They share this sign-in.": "Partilham esta entrada.",
+  "This page needs JavaScript, because what it shows is kept in your browser.": "Esta página precisa de JavaScript, porque o que mostra está guardado no teu navegador.",
+  "We do not know": "Não sabemos",
