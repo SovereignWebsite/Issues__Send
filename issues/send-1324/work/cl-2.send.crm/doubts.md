@@ -6,9 +6,9 @@
 > Pages: [work/cl-1.send.conductor/README.md](../cl-1.send.conductor/README.md) · [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](README.md) · **work/cl-2.send.crm/doubts.md** · [work/cl-2.send.design/grey-line/README.md](../cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](../cl-2.send.drive/README.md) · [work/cl-2.send.qa/README.md](../cl-2.send.qa/README.md) · [work/cl-2.send.qa/short-list.md](../cl-2.send.qa/short-list.md) · [work/cl-2.send.qa/sign-off.md](../cl-2.send.qa/sign-off.md) · [work/cl-2.send.qa/changes/README.md](../cl-2.send.qa/changes/README.md) · [work/cl-2.send.skill/README.md](../cl-2.send.skill/README.md) · and 1 more
 <!-- /nav -->
 
-Made by walks/all.mjs from the data of the walks: do not edit it by hand. Send v0.2.84, 2027-01-01. Chromium at the size of an iPhone 14, not a real phone.
+Made by walks/all.mjs from the data of the walks: do not edit it by hand. Send v0.2.85, 2027-01-01. Chromium at the size of an iPhone 14, not a real phone.
 
-20 places to stop, 24 where one is told two things, 30 to doubt. The words in quotes were on the page on that day: the walk checks them each time. Why it matters, and the ideas, are the judgement of one reader, cl-2.send.crm, and no person was asked.
+20 places to stop, 23 where one is told two things, 30 to doubt. The words in quotes were on the page on that day: the walk checks them each time. Why it matters, and the ideas, are the judgement of one reader, cl-2.send.crm, and no person was asked.
 
 ## Give a picture to your AI agent, and get one back
 
@@ -106,6 +106,10 @@ It works, in 8 steps.
 - **Between step 1 and step 2 stand a title to type, and three buttons for the day, the time and the size.** They change the picture. Whoever saves first, as the page says, and then types a title has an old picture on the phone. *Idea: Put them before "Save the picture", or under "More choices"* (step 4, file-in-a-picture-04-save.png)
 - **The friend, who came only to open something, reads the line about £5.00 too, and "We do not show this kind here. Open it on your device only when you know who sent it."** The first could look like a bill for opening. The second is a fair warning, and comes before the button, so it may stop somebody who was sent a plan by a friend. (step 8, file-in-a-picture-08-got.png)
 
+## Keep your persona, and bring it to another browser
+
+It works, in 6 steps.
+
 ## Make your key, give it to a friend, and keep them as a contact
 
 It works, in 9 steps.
@@ -186,6 +190,10 @@ It works, in 7 steps.
 - **"The picture is the whole secret, and it stays in chats, photo libraries and their backups".** It comes when it is done. Somebody who did not want that learns it too late. *Idea: Before the picture is shared, in short.* (step 5, send-a-password-05-done.png)
 - **Under the password stands "The words printed on the picture can be wrong."** A friend who reads "can be wrong" beside a password may think that the password can be wrong. (step 7, send-a-password-07-read.png)
 
+## Take your things with you, and delete them here
+
+It works, in 7 steps.
+
 ## A vault: make it, share it, open it
 
 It works, in 8 steps.
@@ -217,7 +225,6 @@ It works, in 8 steps.
 
 - **Four pages for one question: "Your files", "What you sent", "What is in your Google Drive" and "What Send keeps, and where".** "Your files" begins with the words "What you sent, in one list", and "What you sent" is another page. *Idea: One page, with the rest inside it.* (step 1, your-files-01-files.png)
 - **"stop it" is what one pressed. On the next page no button stops it: "Forget it here" only takes it from the list.** Somebody presses "Forget it here", and believes that it is stopped. The file is still open to who has the picture. *Idea: Call the link what it does, and make "Stop it for everybody" the button.* (step 3, your-files-03-sent.png)
-- **"Your own key cannot be saved here again. You saved its backup when you made it."** In this walk nobody made a key, and nobody saved a backup: Send made the key by itself. Who believes the line removes the only copy. *Idea: Say it only when a backup was saved. Else: "You have no backup of your key", with a button to save one.* (step 7, your-files-07-sure.png)
 
 ### A person doubts
 
