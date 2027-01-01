@@ -26,7 +26,7 @@ A persona is not a record on a server of ours. It is a small set of files with a
 4. **Every persona has keys from its first second.** Nobody has to ask for them.
    - *For the work:* no step "make a key", no words to write down, no recovery code, no passkey at the door. A backup is offered, small, and never asked for
    - **There is no session without a persona** (Dinis, 31 December 2026, 13:17 UTC): "As soon as the user ... sees the website for the first time on that particular browser, on that particular tab, he's going to get a PKI key because it's cheap ... we are going PKI first." And: "we don't have non-persona sessions"
-   - *For the work:* never build or name a case for somebody without a persona. Do not call that person anonymous either: "from a practical point of view, all the users are anonymous to us". From v0.2.76 on the key is kept at the first visit ("Save at first visit"), and the page says so
+   - *For the work:* never build or name a case for somebody without a persona. Do not call that person anonymous either: "from a practical point of view, all the users are anonymous to us". The key is to be kept at the first visit ("Save at first visit"), and the page is to say so. On 1 January 2027, in v0.2.84, this is not live: each page makes a new key, until the person keeps one. It waits for an answer of Dinis ([#1064](https://github.com/SovereignWebsite/Issues__Send/issues/1064))
 5. **Short lives are normal.** Some personas end tonight, and nothing breaks.
    - *For the work:* a lost key is no accident. No recovery plan, no alarm. What cannot be opened any more is said in one plain sentence, with the way on: a new persona, swap again
 6. **The view belongs to the persona:** language, settings, and how much it shows.
