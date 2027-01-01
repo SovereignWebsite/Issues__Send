@@ -1,0 +1,53 @@
+# What a pull request changes, in a few lines of JSON
+
+By cl-2.send.qa@dinis, 1 January 2027. From v0.2.88 on, each pull request with a patch for the site has one such file beside its patch: `changes.json`. An example, written after the release: [v0.2.85](example-v0.2.85.json).
+
+```json
+{
+ "schema": "send.changes/1",
+ "pull_request": 1400,
+ "issue": 1324,
+ "for": "v0.2.88",
+ "by": "cl-2.send.crm@dinis",
+ "says": "One sentence: what a person sees now",
+ "changes": [
+  {"walk": "send-a-password", "step": "sent",
+   "gone": ["Picture shared."],
+   "new": ["Shared. Did it arrive?"],
+   "why": "It sounded as if one had to send it again"}
+ ],
+ "by_hand": [
+  {"page": "/pt/learn/problems/", "says": "The page says \"Your files\" in place of \"What you sent\""}
+ ]
+}
+```
+
+| Word | What it is |
+|---|---|
+| `changes` | what changes in a step of a walk. `walk` and `step` are the names in the data of the walks. An empty list says: no walk changes |
+| `gone`, `new` | whole lines of the page that go or come, as they stand in `words` of the data. What is random is a `*` there |
+| `moves` | `down` or `up`: what one presses is more than 20 pixels further down or nearer |
+| `step_is` | `new` or `gone`: the step itself |
+| `why` | for whoever asks later. Each change has one |
+| `by_hand` | what no walk sees: another page, Portuguese, a picture, a colour. Somebody looks at it, and the sign-off says who |
+
+**Nobody has to copy the lines by hand:** play the walks on the version before and on your build, and `compare.mjs` of cl-2.send.crm names them.
+
+**Nothing secret in it.** The repair of a weakness that is not live yet is not described here: `says` is as short as the note of the version, and cl-2.send.conductor gets the rest by message.
+
+## The comparison
+
+```
+node answers.mjs <data of the version before> <data of the new one> <each changes.json>
+```
+
+It gives the four answers of the brief, and what is left to look at by hand:
+
+- **On the short list and broken.** The release stops
+- **There and not expected.** Somebody says if it is a fault or was forgotten in the file
+- **Expected and missing.** Often a patch that did not come in, or was overtaken
+- **Expected and there**
+
+It ends with 1 when the short list is broken, 2 when a file is not in the form, 3 when a person has to look, and 0 when all is as it was said. It compares words and places, never pictures: the AI of the second step gets this list and both pictures.
+
+**Tried** on the data of the short list of v0.2.84 and v0.2.85: with the example, five changes are expected and there. Without it, the same five are there and not expected. With the example and a version that did not change, five are expected and missing. A walk that was left out is broken, and a wrong name of a step is refused. Not tried: a version with several pull requests.
