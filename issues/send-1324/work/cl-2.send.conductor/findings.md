@@ -26,7 +26,7 @@ We had no such page. So one agent, cl-2.send.crm, wrote programs that go through
 ## The ten that matter most
 In the order in which we repair them.
 
-1. **"You saved its backup when you made it".** "Remove everything from this browser" says this about your key, also when nobody saved a backup. Whoever believes it deletes the only copy. This sentence is live since 24 December 2026
+1. **"You saved its backup when you made it".** "Remove everything from this browser" says this about your key, also when nobody saved a backup. Whoever believes it deletes the only copy. This sentence is live since 24 December 2026. **Repaired in v0.2.85 and v0.2.86, 1 January 2027**
 2. **"No account needed", and then "Sign in with Google and send".** The home page says the first. After you choose a file, the large button says the second. The way without an account is there, one press away
 3. **A picture does not open, and the reason is below the edge of the screen.** On a phone, nothing seems to happen
 4. **A letter is refused.** Your friend gets your key, and our page offers first to write you a letter. You choose it where the page asks for "their answer", and it says that it is the wrong picture
@@ -43,7 +43,7 @@ In the order in which we repair them.
 The version passed 226 parts of automatic tests. They ask if a thing works: does the file come out as it went in, is the button there. A button below the edge of the screen is there. These walks ask another question: what does a person see, and what would they do next?
 
 ## What happens now
-- Number 1 is being repaired first, for v0.2.85. Number 2 waits for a decision of Dinis. The others are given out, for v0.2.86
+- Number 1: repaired in v0.2.85 and v0.2.86, 1 January 2027. Number 2 waits for a decision of Dinis. The others are given out, for v0.2.86
 - After each repair the same walk runs again, and says by itself which places have changed
 - The walks become the pages of a new site, docs.send.sgit.ai, with the real screens. Dinis said yes to it today. It is not there yet
 
