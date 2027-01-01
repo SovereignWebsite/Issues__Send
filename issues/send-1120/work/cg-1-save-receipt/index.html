@@ -53,6 +53,7 @@ function read(){
  const same=s.seen.find(r=>r.id===draft.id)
  s.step=!same?'absent':same.text===draft.text&&same.kb===draft.kb?'verified':'conflict'
 }
+const canArrive=()=>s.path===2&&!s.rows.some(r=>r.id===draft.id)&&cost(s.rows)+draft.kb<=s.capacity
 function act(a){
  if(a==='reset'){s=fresh();return}
  if(s.step==='ready'&&/^case[0-4]$/.test(a))s.path=Number(a[4])
@@ -68,7 +69,14 @@ function act(a){
  else if(a==='review'&&s.step==='absent')s.step='retry'
  else if(a==='room'&&s.step==='short'){s.capacity=60;s.step='retry'}
  else if(a==='pause'&&['absent','short','retry'].includes(s.step))s.step='paused'
- else if(a==='resume'&&s.step==='paused')s.step=s.capacity-cost(s.rows)<draft.kb?'short':'retry'
+ else if(s.step==='paused'){
+  if(a==='resume'){
+   read()
+   if(s.step==='absent')s.step=cost(s.seen)+draft.kb>s.capacity?'short':'retry'
+  }else if(canArrive()&&(a==='same'||a==='other')){
+   s.rows.push(a==='same'?{...draft}:{...draft,text:'Rehearsal moved to the hall.'})
+  }
+ }
 }
 const B=(a,l,primary=false)=>`<button class="${primary?'primary':''}" data-a="${a}">${l}</button>`
 function view(){
@@ -80,7 +88,7 @@ function view(){
   uncertain:['Did the save finish?','No reply. Check the saved list before trying to save again.'],
   unavailable:['Still waiting for the list','The check could not finish. Keep this tab open and check again.'],
   absent:['The draft is not on the list','Nine earlier versions confirmed. Review the draft before trying again.'],
-  paused:['Draft still open','Only the draft is on hold. Keep this tab open.'],
+  paused:['Draft still open','Continue checks the list again. Keep this tab open.'],
   conflict:['The saved text is different','Keep the draft open. No other copy will be added here.'],
   verified:['Version 10 checked','The saved text matches this edit. All nine earlier versions are still here.']
  }[t]
@@ -89,11 +97,12 @@ function view(){
  short:B('room','Simulate 1 KB more and review',true)+pause,
  uncertain:B('check','Check the saved list',true),unavailable:B('check','Check again',true),
  absent:B('review','Review the draft',true)+pause,paused:B('resume','Continue',true),verified:'',conflict:''}
- const uncertain=['uncertain','unavailable'].includes(t)
+ const uncertain=['uncertain','unavailable','paused'].includes(t)
  return `<p class="k">Your files / Pier.notes</p><h1 tabindex="-1">${H[0]}</h1>
  <section class="slip ${['ready','verified','retry'].includes(t)?'':'warm'}"><p>${H[1]}</p>
  <p><b>${t==='verified'?'Checked copy':'Draft'} · 6 KB</b><br>${draft.text}</p>
  <div class="row">${choices[t]}</div></section>
+ ${t==='paused'&&s.path===2?`<aside class="panel"><h2>Simulate a late reply</h2>${canArrive()?'<div class="row">'+B('same','Same copy arrives')+B('other','Different copy arrives')+'</div>':'<p>One copy arrived. Choose Continue to check it.</p>'}</aside>`:''}
  <section class="panel"><h2>${uncertain?'Last confirmed list':'Practice browser'} · ${s.seen.length} versions</h2>
  <meter aria-label="Space used in KB" min="0" value="${used}" max="${s.capacity}"></meter>
  <p>${used} of ${s.capacity} KB used · ${room} KB free${uncertain?' at last check':''}</p>
