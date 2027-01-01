@@ -1,0 +1,134 @@
+diff --git a/tests/test_briefing_page.mjs b/tests/test_briefing_page.mjs
+index fc0133004f..b6e2e2d7be 100644
+--- a/tests/test_briefing_page.mjs
++++ b/tests/test_briefing_page.mjs
+@@ -31,6 +31,19 @@ describe('a picture with a briefing in it (#857)', { concurrency: 3 }, () => {
+         assert.equal(await f.evaluate(() => globalThis.EVIL), undefined); assert.equal(await f.evaluate(() => fetch('https://example.com/').then(() => 'out', () => 'shut')), 'shut')
+         assert.deepEqual(await f.evaluate(() => { const no = g => { try { g(); return 'open' } catch { return 'shut' } }; return [self.origin, no(() => localStorage.length), no(() => indexedDB.open('x')), no(() => parent.document.body), no(() => document.cookie)] }), ['null', 'shut', 'shut', 'shut', 'shut']); await v.context.close()
+     })
++    test('what is left of #857 (#1323): debrief.json stands last and says that it is for programs; a key that we do not know says what to ask; a CSV file is cells of text, never a formula and never HTML, with a word when it is cut', async () => {
++        const v = await visitor({ viewport: { width: 390, height: 844 } }), { page } = v; await go(page, '/open/'); await page.waitForLoadState('networkidle')
++        const rows = ['name,sum,note', '"Ana, the first",=1+1,<b>bold</b>', '+2,@SUM(A1),=HYPERLINK("https://example.com/")', ...Array.from({ length: 250 }, (_, i) => `row ${i},${i},x`)].join('\r\n')
++        await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ ...D, slides: [] }), 'read.md': '# Hello', 'sums.csv': rows })))); const f = await inside(page)
++        assert.match(await f.innerText('#b-who'), /Ask the person that you think sent it for the number of their key: if it is this one, it is from them\.$/)
++        await f.evaluate(() => { document.querySelector('#b-files').open = true }); const names = await f.locator('.b-files .b-name').allInnerTexts(); assert.equal(names.at(-1), 'debrief.json', 'what is for a person first'); assert.ok(names.length > 1)
++        assert.equal(await f.locator('.b-files li', { hasText: 'debrief.json' }).locator('.b-for').innerText(), 'For programs: this briefing, as data')
++        await f.click('[aria-label="Look at sums.csv"]'); const cells = f.locator('.b-csv')
++        assert.deepEqual(await cells.locator('th').allInnerTexts(), ['name', 'sum', 'note']); assert.deepEqual(await cells.locator('tbody tr').first().locator('td').allInnerTexts(), ['Ana, the first', '=1+1', '<b>bold</b>'])
++        assert.deepEqual(await cells.locator('tbody tr').nth(1).locator('td').allInnerTexts(), ['+2', '@SUM(A1)', '=HYPERLINK("https://example.com/")']); assert.equal(await cells.locator('b, a').count(), 0, 'no HTML, no link')
++        assert.equal(await cells.locator('tbody tr').count(), 199, 'a header and 199 rows'); assert.match(await f.innerText('#b-files'), /These are the first 200 rows\. Save it to see the rest\./)
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('three documents and no question: the files stand open, and no version is named that is not there; with slides they are there at once and the files are folded away, and a question stands beside them', async () => {
+         const v = await visitor(), { page } = v, first = async form => { await go(page, '/open/'); const p = await slide(page); await page.setInputFiles('#open-picture', picture(Buffer.from(await parcel({ 'debrief.json': JSON.stringify({ format: 'debrief/1', from: 'Tomás', number: 7, at: D.at, headline: 'A trip', ...form }), 'plan.md': '# Plan', 'list.csv': 'a;b', 's/1.png': p })))); const f = await inside(page); return [await f.evaluate(() => [...document.querySelectorAll('#b-needs, #b-slides, #b-files[open]')].filter(e => e.checkVisibility()).map(e => e.id).join(' ')), await f.innerText('.b-claims')] }
+         const [tab, claims] = await first({ slides: [] }); assert.equal(tab, 'b-files'); assert.match(claims, /Number 7\. Made on/); assert.doesNotMatch(claims, /version/)
+diff --git a/website/assets/briefing/briefing.css b/website/assets/briefing/briefing.css
+index 01898507d6..34167b6497 100644
+--- a/website/assets/briefing/briefing.css
++++ b/website/assets/briefing/briefing.css
+@@ -148,3 +148,9 @@ html[data-theme=night] .b-page { --b-blocked: #ffb4a8; --b-blocked-soft: #4a211c
+     .b-page .b-answers > .btn, .b-page .b-ways > .btn { font-size: 1rem; min-height: 46px; padding: 6px 14px; }
+ }
+ @media (max-width: 480px) { .b-framed .b-page { padding: 8px 4px 12px; } }
++/* A CSV file as cells (Issues__Send #1323): plain text in each cell, scrolled inside its own box on a phone */
++.b-csv-scroll { max-height: 60vh; max-width: 100%; overflow: auto; border: 1px solid var(--sg-border, #ccd); border-radius: 8px; }
++.b-csv { border-collapse: collapse; font-size: .9rem; }
++.b-csv th, .b-csv td { border: 1px solid var(--sg-border, #ccd); padding: 4px 8px; text-align: left; vertical-align: top; white-space: pre-wrap; }
++.b-csv th { position: sticky; top: 0; background: var(--sg-panel, #f4f4f6); }
++.b-for { font-style: italic; }
+diff --git a/website/assets/briefing/view.mjs b/website/assets/briefing/view.mjs
+index 7afdf02674..7155b21d60 100644
+--- a/website/assets/briefing/view.mjs
++++ b/website/assets/briefing/view.mjs
+@@ -38,7 +38,7 @@ export async function show(place, { says, cover, files }, { name, number, give =
+         lies && h('p', { class: 'b-false', id: 'b-false' }, lies.maker ? `It says that it is from a name like one of ours (${lies.is}). It is not signed with their key. Do not rely on it.` : 'It uses the name of one of ours, and is not signed with their key.'),
+         h('p', { class: 'b-claims muted' }, !lies?.maker && !(name && from === name) && h('span', {}, `It says that it is from ${from || '?'}.`), ' ', str(D?.number, 6) && h('span', {}, str(D.version, 10) ? `Number ${str(D.number, 6)}, version ${str(D.version, 10)}.` : `Number ${str(D.number, 6)}.`), ' ', !Number.isNaN(+when) && h('span', {}, `Made on ${when.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.`)),
+         h('h1', { tabindex: '-1' }, title ? own(title) : 'Files in a picture'),
+-        h('p', { class: 'b-check', 'data-s': name ? 'live' : 'waits', id: 'b-who' }, name ? `Signed by ${name}: the key is in our own list. Nothing was changed.` : `Signed with a key that we do not know: ${number}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.`),
++        h('p', { class: 'b-check', 'data-s': name ? 'live' : 'waits', id: 'b-who' }, name ? `Signed by ${name}: the key is in our own list. Nothing was changed.` : `Signed with a key that we do not know: ${number}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it for the number of their key: if it is this one, it is from them.`),
+         // where the slides stand above it, the question is below the first screen of a phone
+         stage && asks.length > 0 && h('p', { class: 'b-asks-you', 'data-under': asks[0] !== needs ? 'yes' : false }, h('button', { type: 'button', class: 'btn secondary', onclick: toAsk }, count === 1 ? '1 question for you' : `${count} questions for you`)),
+         D && (D.status_says || D.class_says) && h('p', { class: 'muted', translate: 'no' }, [str(D.status_says, 90), str(D.class_says, 90)].filter(Boolean).join(' ')))),
+@@ -101,14 +101,38 @@ function all(files) {
+     const here = h('div', {}), TEXT = /\.(txt|md|json|csv)$/i
+     const see = (name, bytes) => {
+         const type = pictureType(bytes), title = h('h3', { tabindex: '-1', translate: 'no' }, str(name, 200)), whole = type ? '' : new TextDecoder().decode(bytes.subarray(0, SHOW))
++        if (!type && /\.csv$/i.test(name)) { here.replaceChildren(title, cells(whole, bytes.length > SHOW)); title.focus({ preventScroll: true }); here.scrollIntoView({ block: 'nearest' }); return }
+         here.replaceChildren(title, type ? h('img', { class: 'b-one', src: url(bytes, type), alt: str(name, 200) }) : h('div', {}, h('pre', { tabindex: '0' }, whole.replace(/[\p{Cf}]/gu, '')), bytes.length > SHOW && h('p', { class: 'muted' }, 'This is the beginning. Save it to read the rest.'))); title.focus({ preventScroll: true }); here.scrollIntoView({ block: 'nearest' })
+     }
+     const readable = (name, bytes) => pictureType(bytes) || TEXT.test(name)
+-    const shown = [h('p', { class: 'muted' }, 'Text and pictures can be read here. Anything else is only saved: open it as carefully as a file from a mail.'), h('ul', { class: 'b-files' }, [...files].map(([name, bytes]) => {
+-        const says = str(name, 200), can = readable(name, bytes)
++    const shown = [h('p', { class: 'muted' }, 'Text and pictures can be read here. Anything else is only saved: open it as carefully as a file from a mail.'), h('ul', { class: 'b-files' }, [...files].sort(([a], [b]) => (a === 'debrief.json') - (b === 'debrief.json')).map(([name, bytes]) => {          // what is for a person first (Issues__Send #1323)
++        const says = str(name, 200), can = readable(name, bytes), machine = name === 'debrief.json'
+         // saved under the name that stands here, and no other: a hidden sign could make it look like another kind of file (cl-1.security.semgrep)
+-        return h('li', {}, h('span', { class: 'b-name', translate: 'no' }, says), h('span', { class: 'muted' }, bytesLabel(bytes.length)), can && h('button', { type: 'button', class: 'btn secondary', 'aria-label': `Look at ${says}`, onclick: () => see(name, bytes) }, 'Look'), h('button', { type: 'button', class: 'btn secondary', 'aria-label': `Save it: ${says}`, onclick: () => saveAs(bytes, says.split('/').at(-1).trim() || 'file') }, 'Save it'))
++        return h('li', {}, h('span', { class: 'b-name', translate: 'no' }, says), machine && h('span', { class: 'muted b-for' }, 'For programs: this briefing, as data'), h('span', { class: 'muted' }, bytesLabel(bytes.length)), can && h('button', { type: 'button', class: 'btn secondary', 'aria-label': `Look at ${says}`, onclick: () => see(name, bytes) }, 'Look'), h('button', { type: 'button', class: 'btn secondary', 'aria-label': `Save it: ${says}`, onclick: () => saveAs(bytes, says.split('/').at(-1).trim() || 'file') }, 'Save it'))
+     })), here]
+     /** From a slide to a file of the same picture: the fold is opened, and the file shown in it. */
+     return { list: shown, see: name => { const bytes = files.get(name); if (!bytes || !readable(name, bytes)) return false; here.closest('details').open = true; see(name, bytes); return true } }
+ }
++
++/** A CSV file as cells (Issues__Send #1323): every cell is text and nothing else, never worked out as a formula, never HTML. At most ROWS rows and COLS columns, and a word when it is cut. */
++const ROWS = 200, COLS = 30
++function cells(text, more) {
++    const first = text.split(/\r?\n/, 1)[0], by = (first.match(/;/g) ?? []).length > (first.match(/,/g) ?? []).length ? ';' : ','          // the separator of its first line
++    const rows = [], cut = { rows: false, cols: false }; let row = [], cell = '', quoted = false
++    const end = () => { if (row.length < COLS) row.push(str(cell.replace(/[\p{Cf}]/gu, ''), 500)); else cut.cols = true; cell = '' }
++    for (let i = 0; i < text.length; i++) {
++        const c = text[i]
++        if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ } else if (c === '"') quoted = false; else cell += c; continue }
++        if (c === '"' && !cell) quoted = true
++        else if (c === by) end()
++        else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; end(); rows.push(row); row = []; if (rows.length >= ROWS) { cut.rows = i < text.length - 1; break } }
++        else cell += c
++    }
++    if (rows.length < ROWS && (cell || row.length)) { end(); rows.push(row) }
++    const [head = [], ...body] = rows
++    return h('div', { class: 'b-csv-box' },
++        h('div', { class: 'b-csv-scroll', tabindex: '0', role: 'region', 'aria-label': 'The table' }, h('table', { class: 'b-csv' }, h('thead', {}, h('tr', {}, head.map(c => h('th', { scope: 'col' }, c)))), h('tbody', {}, body.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))),
++        h('p', { class: 'muted' }, 'Each cell is shown as text: nothing in it is worked out.'),
++        (cut.rows || more) && h('p', { class: 'muted' }, `These are the first ${rows.length} rows. Save it to see the rest.`),
++        cut.cols && h('p', { class: 'muted' }, `Only the first ${COLS} columns are shown. Save it to see the rest.`))
++}
+diff --git a/website/lang/pt/briefing.json b/website/lang/pt/briefing.json
+index 0328c12afe..bc41819f1f 100644
+--- a/website/lang/pt/briefing.json
++++ b/website/lang/pt/briefing.json
+@@ -14,8 +14,10 @@
+  "Comes next": "A seguir",
+  "Copy my answers": "Copiar as minhas respostas",
+  "Copy: I have seen it": "Copiar: já vi",
++ "Each cell is shown as text: nothing in it is worked out.": "Cada célula aparece como texto: nada nela é calculado.",
+  "Files in a picture": "Ficheiros numa imagem",
+  "Finished": "Feito",
++ "For programs: this briefing, as data": "Para programas: este relatório, em dados",
+  "Give me the link": "Dá-me o link",
+  "I have seen it": "Já vi",
+  "I have seen the files in your picture.": "Vi os ficheiros da tua imagem.",
+@@ -39,6 +41,7 @@
+  "Number {}, version {}.": "Número {!}, versão {!}.",
+  "Number {}.": "Número {!}.",
+  "One file inside": "Um ficheiro lá dentro",
++ "Only the first {} columns are shown. Save it to see the rest.": "Só aparecem as primeiras {} colunas. Guarda-o para ver o resto.",
+  "Paste it where you got the picture.": "Cola-o onde recebeste a imagem.",
+  "Put them into Messages": "Pôr nas Mensagens",
+  "Save it: {}": "Guardar: {!}",
+@@ -47,7 +50,7 @@
+  "Send my answers": "Enviar as minhas respostas",
+  "Signed by {}: the key is in our own list. Nothing was changed.": "Assinada por {!}: a chave está na nossa própria lista. Nada foi alterado.",
+  "Signed by:": "Assinada por:",
+- "Signed with a key that we do not know: {}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it.": "Assinada com uma chave que não conhecemos: {!}. Nada foi alterado desde então, mas não podemos dizer de quem é. Pergunta à pessoa que achas que a enviou.",
++ "Signed with a key that we do not know: {}. Nothing was changed since then, but we cannot say who it is. Ask the person that you think sent it for the number of their key: if it is this one, it is from them.": "Assinada com uma chave que não conhecemos: {!}. Nada foi alterado desde então, mas não podemos dizer de quem é. Pergunta à pessoa que achas que a enviou qual é o número da chave dela: se for este, é dela.",
+  "Slide before": "Diapositivo anterior",
+  "Slide {}: {}": "Diapositivo {}: {!}",
+  "Slides": "Diapositivos",
+@@ -60,6 +63,8 @@
+  "The reason:": "A razão:",
+  "The slides": "Os diapositivos",
+  "The slides. The arrow keys go on and back": "Os diapositivos. As teclas das setas andam para a frente e para trás",
++ "The table": "A tabela",
++ "These are the first {} rows. Save it to see the rest.": "Estas são as primeiras {} linhas. Guarda-o para ver o resto.",
+  "This file is not in the picture.": "Este ficheiro não está na imagem.",
+  "This is the beginning. Save it to read the rest.": "Isto é o começo. Guarda-o para ler o resto.",
+  "This is too long for Messages. Copy your answers instead.": "É demasiado longo para as Mensagens. Copia antes as tuas respostas.",
