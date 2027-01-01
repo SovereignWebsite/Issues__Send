@@ -1,0 +1,86 @@
+diff --git a/tests/test_send_program.mjs b/tests/test_send_program.mjs
+index e8a6610683..0ecb4d5cfe 100644
+--- a/tests/test_send_program.mjs
++++ b/tests/test_send_program.mjs
+@@ -365,14 +365,16 @@ part('across', 'the page /agents/send/: each command on it is one that the progr
+     assert.ok(page.includes(` --branch ${version} `)); assert.doesNotMatch(page, /<!--/)
+ })
+ 
+-part('briefing', 'briefing: locked for one key by the program, its owner reads it on /open/, looks at a file, answers, copies "I have seen it" and sends that back as a secret that the program opens; another persona and a browser with none are told which key it needs, and see nothing of it (#1323)', async () => {
++part('briefing', 'briefing: locked for one key by the program, its owner reads it on /open/, looks at a file, answers, copies "I have seen it" and sends that back as a secret that the program opens, and the page does not call it "not encrypted"; another persona and a browser with none are told which key it needs, and see nothing of it (#1323)', async () => {
+     const { parcel } = await import('./parcel.mjs'), D = { format: 'debrief/1', from: 'ana Made-Up', number: 3, version: '1.0', at: '2027-01-01T15:00:00Z', headline: 'A made-up trip', needs: [{ title: 'The day', options: ['Saturday', 'Sunday'] }], slides: [] }
+     for (const n of ['ana', 'bea', 'cai']) await here(['persona', 'new', `${n} Made-Up`, '--to', at(n + '.txt'), '--card', at(n + '.png')]); writeFileSync(at('briefing.png'), await parcel({ 'debrief.json': JSON.stringify(D), 'read.md': '# Meet at ten', 'list.csv': 'what,who\nBread,ana' }))
+     const locked = asJson(['file', 'briefing.png', '--for', 'bea.png', '--persona', 'ana.txt', '--to', 'for-bea.png']); assert.deepEqual([locked.opens, locked.signature], ['person', 'yes'], locked.say)
+     const as = async (who, more = {}) => { const v = await visitor({ viewport: { width: 390, height: 844 }, ...more }), { page } = v; if (who) { await go(page, '/login/'); await page.waitForSelector('#from-file-input', { state: 'attached', timeout: WAIT }); await page.setInputFiles('#from-file-input', { name: who + '.txt', mimeType: 'text/plain', buffer: readFileSync(at(who + '.txt')) }); await page.waitForFunction(() => /is here, from its file/.test(document.querySelector('#progress')?.textContent), null, { timeout: WAIT }) } return v }
+     const give = async (page, f) => { await toOpen(page); await page.setInputFiles('#open-picture', picture(readFileSync(at(f)))) }
+     for (const who of ['cai', null]) { const v = await as(who), { page } = v; await give(page, 'for-bea.png'); await page.getByText('This file is encrypted for one person, and their key is not in this browser.').waitFor({ timeout: WAIT }); assert.ok((await page.innerText('main')).includes(`It needs the key ${locked.to}.`), String(who)); assert.equal(await page.locator('#show-inside, .briefing-frame').count(), 0); assert.ok(!(await page.content()).includes('A made-up trip')); assert.deepEqual(v.faults, []); await v.context.close() }
+-    const v = await as('bea', { clipboard: true }), { page } = v; await give(page, 'for-bea.png'); await page.click('#show-inside', { timeout: WAIT }); const f = await (await page.waitForSelector('.briefing-frame', { timeout: WAIT })).contentFrame(); await f.waitForSelector('#b-view h1', { timeout: WAIT }); assert.equal(await f.innerText('#b-view h1'), 'A made-up trip')
++    const LOCKED = 'It came encrypted for your key. They are signed. They are shown on a page that can talk to nobody.', TODAY = 'They are signed, and not encrypted. They are shown on a page that can talk to nobody.'
++    asJson(['file', 'briefing.png', '--anybody', '--to', 'for-anybody.png']); { const v = await as(null), { page } = v; await give(page, 'for-anybody.png'); await page.click('#show-inside', { timeout: WAIT }); await (await page.waitForSelector('.briefing-frame', { timeout: WAIT })).contentFrame(); await page.getByText(TODAY).waitFor({ timeout: WAIT }); assert.ok(!(await page.innerText('main')).includes(LOCKED)); assert.deepEqual(v.faults, []); await v.context.close() }
++    const v = await as('bea', { clipboard: true }), { page } = v; await give(page, 'for-bea.png'); await page.click('#show-inside', { timeout: WAIT }); const f = await (await page.waitForSelector('.briefing-frame', { timeout: WAIT })).contentFrame(); await f.waitForSelector('#b-view h1', { timeout: WAIT }); assert.equal(await f.innerText('#b-view h1'), 'A made-up trip'); assert.equal(await page.innerText('#inside-says'), LOCKED, 'it came encrypted for her key, so it is not called "not encrypted"')
+     await f.evaluate(() => { document.querySelector('#b-files').open = true }); await f.click('[aria-label="Look at read.md"]'); assert.equal(await f.innerText('#b-files pre'), '# Meet at ten'); await f.click('#b-seen button'); await f.getByText('Paste it where you got the picture.').waitFor({ timeout: WAIT }); const seen = await page.evaluate(() => navigator.clipboard.readText()); assert.match(seen, /^I have seen this: “A made-up trip”\n[^]*Number 3\.[^]*Seen, and not agreed to anything\./); await f.getByRole('button', { name: 'Choose 1' }).click(); await f.click('.b-answers summary'); assert.ok(await f.isHidden('#b-seen'), 'an answer says it too'); assert.match(await f.innerText('.b-answers pre'), /\n1\. The day: Saturday$/)
+     await give(page, 'ana.png'); await page.getByText('Kept in your contacts as ana Made-Up', { exact: false }).waitFor({ timeout: WAIT }); await go(page, '/send/'); await page.fill('#start-text', seen); await page.click('#more > summary'); await page.check('input[name=who][value=person]'); await page.selectOption('#contact', { label: 'ana Made-Up' }); await page.click('#go'); await page.waitForSelector('#save-picture', { state: 'visible', timeout: WAIT }); writeFileSync(at('seen.png'), (await saved(page, () => page.click('#save-picture'))).body)
+     const back = asJson(['open', 'seen.png', '--persona', 'ana.txt', '--from', 'bea.png'], { shows: true }); assert.deepEqual([back.signature, back.signed_by?.name, back.from_the_picture?.text], ['fits', 'bea Made-Up', seen], back.say); assert.deepEqual(v.faults, []); await v.context.close()
+diff --git a/website/assets/app/open-file.js b/website/assets/app/open-file.js
+index 4e71e50409..515dae04aa 100644
+--- a/website/assets/app/open-file.js
++++ b/website/assets/app/open-file.js
+@@ -86,7 +86,7 @@ export async function openFile({ send, el, head, current, words = WORDS, keyPart
+             h('p', { class: 'send-one' }, h('a', { href: '/send/', target: '_blank', rel: 'noopener' }, 'Send one yourself')),          // a new tab: what stands here would be lost
+         ].filter(Boolean)
+         el.box.replaceChildren(...look.node && !agent && !look.all ? [h('div', { class: 'o-opened' }, h('div', { class: 'o-seen' }, seen), h('div', { class: 'o-side' }, side))] : [...seen, ...side])          // side by side on a wide screen (open.css)
+-        if (row && !look.all) import('./photo-said.js').then(m => m.under(bytes, file, row, el.box)).catch(() => {})          // a photo that says where it was taken (#450)
++        if (row && !look.all) import('./photo-said.js').then(m => m.under(bytes, file, row, el.box, { forOne: needsWho || forPerson })).catch(() => {})          // a photo that says where it was taken (#450)
+         status(el.prog, `It is open: ${file}, ${look.kind}, ${bytesLabel(bytes.length)}.`, 'ok')
+         title.focus({ preventScroll: true }); title.scrollIntoView({ block: 'nearest' })
+     }
+diff --git a/website/assets/app/photo-said.js b/website/assets/app/photo-said.js
+index 8990f719ce..8126233d72 100644
+--- a/website/assets/app/photo-said.js
++++ b/website/assets/app/photo-said.js
+@@ -6,11 +6,11 @@ import { h, saveAs } from './ui.js'
+ const join = list => list.filter(Boolean).join(', ')
+ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+ const when = t => { const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/.exec(t); return m && +m[2] >= 1 && +m[2] <= 12 ? `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}, ${m[4]}:${m[5]}` : t }
+-/** bytes: of the opened file; file: its name; row: the row with "Save the file", which the line goes before and the button into. box: the card, for a picture with a briefing in it (#857), which can be shown there. */
+-export async function under(bytes, file, row, box) {
++/** bytes: of the opened file; file: its name; row: the row with "Save the file", which the line goes before and the button into. box: the card, for a picture with a briefing in it (#857), which can be shown there. forOne: the file came encrypted for the key in this browser (#1323). */
++export async function under(bytes, file, row, box, { forOne = false } = {}) {
+     const [{ details }, data] = await Promise.all([import('../secret/photo-read.mjs'), import('../secret/photo-data.mjs')]), blob = new Blob([bytes])
+     const kind = data.kindOf(bytes.subarray(0, 16)); if (!['jpeg', 'png', 'webp', 'heic'].includes(kind)) return
+-    if (box && kind === 'png' && await data.carries(blob)) await import('./picture-file-look.js').then(m => m.offer(blob, row, box)).catch(() => {})
++    if (box && kind === 'png' && await data.carries(blob)) await import('./picture-file-look.js').then(m => m.offer(blob, row, box, { forOne })).catch(() => {})
+     const d = await details(blob), phone = join([[d.phone?.make, d.phone?.model].filter(Boolean).join(' '), d.phone?.software]), names = join(Object.values(d.names ?? {})), where = d.place || d.where, people = join(d.people ?? [])
+     if (!where && !people && !d.time && !phone && !names && !d.numbers?.length) return          // it says nothing: no word
+     const list = h('ul', {},
+diff --git a/website/assets/app/picture-file-look.js b/website/assets/app/picture-file-look.js
+index 1c36667b69..20de9ac80d 100644
+--- a/website/assets/app/picture-file-look.js
++++ b/website/assets/app/picture-file-look.js
+@@ -122,12 +122,12 @@ async function briefing({ file, current, under, place, hold, back }) {
+     return true
+ }
+ /** A file that somebody sent is open, and it is a picture with a briefing in it (photo-said.js): it is shown here on a press, and nobody has to save it and give it to the page again.
+- *  The same frame as for a picture that is given. blob: the opened file. row: with "Save the file", which stays. box: the card. Nothing is counted: the file was counted when it opened. */
+-export function offer(blob, row, box) {
++ *  The same frame as for a picture that is given. blob: the opened file. row: with "Save the file", which stays. box: the card. forOne: it came encrypted for the key in this browser, so it is not called "not encrypted" (#1323). Nothing is counted: the file was counted when it opened. */
++export function offer(blob, row, box, { forOne = false } = {}) {
+     const make = (tag, more) => Object.assign(document.createElement(tag), more), says = make('p', { id: 'inside-says', textContent: 'This picture has several signed files in it.' }), go = make('button', { type: 'button', className: 'btn', id: 'show-inside', textContent: 'Show what is in it' }), place = make('div', { id: 'inside' }); says.setAttribute('role', 'status')
+     go.addEventListener('click', async () => {
+         go.disabled = true
+-        try { const f = await (await import('../briefing/in-frame.mjs')).inFrame(place, blob, await toMessages(place)); go.remove(); says.textContent = 'They are signed, and not encrypted. They are shown on a page that can talk to nobody.'; f.scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true }) }
++        try { const f = await (await import('../briefing/in-frame.mjs')).inFrame(place, blob, await toMessages(place)); go.remove(); says.textContent = forOne ? 'It came encrypted for your key. They are signed. They are shown on a page that can talk to nobody.' : 'They are signed, and not encrypted. They are shown on a page that can talk to nobody.'; f.scrollIntoView({ block: 'start' }); f.focus({ preventScroll: true }) }
+         catch (e) { go.disabled = false; says.textContent = e instanceof TypeError ? 'The page that shows a briefing did not come. Check the connection, and give the picture again.' : e.message }
+     })
+     row.before(says); row.prepend(go); row.querySelector('#save-file')?.classList.add('secondary'); box.append(place)
+diff --git a/website/lang/pt/open-briefing.json b/website/lang/pt/open-briefing.json
+index 871ed2b33b..c149f514b6 100644
+--- a/website/lang/pt/open-briefing.json
++++ b/website/lang/pt/open-briefing.json
+@@ -1,5 +1,6 @@
+ {
+  "A picture with several files in it": "Uma imagem com vários ficheiros lá dentro",
++ "It came encrypted for your key. They are signed. They are shown on a page that can talk to nobody.": "Veio encriptado para a tua chave. Estão assinados. São mostrados numa página que não pode falar com ninguém.",
+  "Messages did not open. Copy your answers instead.": "As Mensagens não abriram. Copia antes as tuas respostas.",
+  "Send it on as a file": "Enviar como ficheiro",
+  "Show what is in it": "Mostrar o que está lá dentro",

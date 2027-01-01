@@ -38,10 +38,16 @@ Portuguese: the same page, all in Portuguese.
 2. **"I have seen it" is there only** when there are two files or more besides debrief.json, or `ask_seen`, and only until something is answered (then the answers say it). A briefing with one document and no question has no way to say that it was seen.
 3. The way back by letter does not reach an agent with send.mjs (above).
 4. **In Portuguese, "Copiar as minhas respostas" copies English words:** "My answers to debrief 3 of Ana Made-Up ... 1. The day: Saturday" (briefing/notes.mjs, text()). The line "Já vi" is copied in Portuguese.
-5. Two points on the numbers of the keys and on the words about the lock went to cl-3.maestro first.
+5. **A locked briefing was called "not encrypted".** After "Show what is in it", /open/ said "They are signed, and not encrypted", also for a file that came encrypted for Bea's key. Repaired in `lock-words.patch` (below).
+6. **Bea meets several numbers for Ana's keys,** and cannot tell which one to compare. This is asked on #1323, with the numbers side by side.
 
 ## Not tried
 A real phone; a picture sent through a chat as a photo; bringing Bea's key back from a backup on the second browser; Messages ("Put them into Messages" is for briefings that one of ours signed); an agent with keys of sgit; the way back in Portuguese; 1280 px; Drive.
 
 ## The test
 `locked-briefing.patch`, against v0.2.84: a new part `send_program:briefing` in tests/test_send_program.mjs (and its line in tests/parts.json). The program locks a briefing for Bea. Cai and a browser with no persona are told which key it needs, and see nothing of it. Bea shows it, looks at a file, copies "I have seen it", answers, and sends the line back as a secret, which the program opens as signed by her. It passes in 15 s. No site file is changed.
+
+## The words about the lock
+`lock-words.patch`, on top of `locked-briefing.patch`. open-file.js already knows when a file was sealed for one person, and now passes that on, through photo-said.js, to `offer()` in picture-file-look.js. For such a file the line is "It came encrypted for your key. They are signed. They are shown on a page that can talk to nobody." For any other file it is the line of today. The Portuguese is in website/lang/pt/open-briefing.json. The test checks both ways: a picture that anybody can open keeps today's line, and Bea's gets the new one. It fails without the change, on that assertion. send_program:briefing, briefing_page, lang:list and lang:looks: 4 of 4 good. The gate passed, and lang.py found nothing missing in pt.
+
+Site files touched by the two patches: tests/test_send_program.mjs, tests/parts.json, website/assets/app/open-file.js, website/assets/app/photo-said.js, website/assets/app/picture-file-look.js, website/lang/pt/open-briefing.json.
