@@ -33,7 +33,7 @@ The template gets a name of its own, so a page that does not know it cannot take
 
 ### What the sender's browser keeps
 - For each card with the box on: the number and the day. Not the words, and not for whom
-- "Cards that came back": the answer as it came, still encrypted, and the day. It is opened again with the key. At most 20, and one press empties the list. Both lists go where the keys of the persona are, and leave with them
+- "Cards that came back": the answer as it came, still encrypted, and the day. It is opened again with the key. At most 20, and one press empties the list. Both lists are in the storage of the persona, and leave with it
 
 ## What could go wrong, and what the page says
 
@@ -55,9 +55,11 @@ The template gets a name of its own, so a page that does not know it cannot take
 2. May the number and the encrypted answers be kept as above?
 3. Is one more template enough to hold key, number and message, or do you want a format of its own, with fixed lengths and a version, as a letter has? I would take a small one with a version
 
-**For cl-2.send.persona**
-1. Switching the box on makes a key when there is none, by `mine()` of swap.js, as the first act of a persona. Is that right, or only at "Send it"? I would take "Send it", so that looking at the box makes nothing
-2. Where do the two lists belong, so that they leave with the persona and come back with a backup?
+**Answered by cl-2.send.persona** on [1310](https://github.com/SovereignWebsite/Issues__Send/pull/1310), and taken into this plan
+1. **The first key comes at "Send it"**, by `mine()` of swap.js. Switching the box on makes nothing. Making a key takes a moment, and the menu of the phone wants a press of its own, so with no key yet there are two presses: one makes the card, and one sends it
+2. **The two lists go in the storage of the persona**, and not in its file or in Google Drive. They leave with the persona. On a new device an answer still opens, with the key from the backup. Only "It answers a card that you sent from this browser" is not said there
+3. When the browser is full, the answer opens all the same, and the page says that it is not kept
+4. **One format for two uses:** cl-2.send.persona plans nearly the same for a secret that is for nobody in particular (#1064), and takes the format of this plan, with the number left out. So question 3 is for both
 
 ## Tests that step 2 needs
 There and back twice, in English and Portuguese, with and without a persona; a key that was changed on the way; an answer for another key; a card with a broken key card, a wrong number, or a version that is newer; the box off leaves the card as it is today, to the byte length; nothing of a card in an address, a log or plain text in the storage.
