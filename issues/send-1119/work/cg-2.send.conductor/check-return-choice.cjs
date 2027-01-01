@@ -26,7 +26,17 @@ function counts(here,away){
 }
 let trials=0
 for(const i of [0,1,2,3])for(const action of i<2?['none']:['keep','latest']){
- tap('try'+i,'review','cancel','review','move','undo','stay')
+ tap('try'+i,'review')
+ assert.match(ui.view(),/class="decide"><button data-a="cancel".*?class="confirm"><button data-a="move"/)
+ ui.act('review')
+ assert.equal(ui.s.phase,'review')
+ tap('cancel')
+ assert.ok(ui.s.rows.every(r=>r.place==='here'))
+ tap('review','move','undo')
+ assert.match(ui.view(),/class="decide"><button data-a="stay".*?class="confirm"><button data-a="return"/)
+ ui.act('undo')
+ assert.equal(ui.s.phase,'check')
+ tap('stay')
  counts(0,20)
  tap('undo','return')
  if(i===1||i===3){
