@@ -59,6 +59,24 @@ The rules from the article are kept:
 5. **#1331's corner.** Option A adds only the ring to it, and puts the level on top of its menu. cl-2.send.design should see this before anything is built.
 6. **Not drawn:** levels 4 and 5, Open and the other pages, dark colours, and where the "Page: simple" choice is stored (in the browser, like the level).
 
+## In the dark colours (a note, no new page)
+The site's Night theme (`website/assets/themes.css`, `html[data-theme="night"]`: background #1A1A2E, surface #16213E, border #2C3E6B, text #E0E0E0, muted #8892A0, accent #4ECDC4 with text #1A1A2E on it). The layout of all five drawings stays the same; only colour changes.
+
+| What | Light (as drawn) | Night |
+|---|---|---|
+| Level 1 colour (label text, ring, line) | #0B7570 on #E3F2F1 | #4ECDC4 on #223746 |
+| Level 2 colour | #3A3F9E on #ECEDFA | #A9ADF5 on #31324E |
+| Level 3 colour | #7A4F00 on #FBF1DC | #F2C46B on #3D3538 |
+| The main button ("Put it in a picture") | white on #0B7570 | #1A1A2E on #4ECDC4, as the site does today |
+| Sign in with Google | Google's light button | Google's own dark button (its branding guide has light, dark and neutral); never recoloured to our teal |
+| Door card (option A) | #FAFBFD, border #D6DCE8 | surface #16213E, border #2C3E6B |
+| "You have contacts now" message | level 2 border on #ECEDFA | #A9ADF5 border on #31324E |
+
+- The soft backgrounds are each level colour at 16% over #1A1A2E. Measured contrast (WCAG formula): level text on its soft background is 6.4, 5.9 and 7.3 to 1. The body text #E0E0E0 on them is 9.0 or more. Each ring against the page is 8.1 or more. All are above 4.5 to 1.
+- In the dark, the levels must still differ by more than colour. The number in the label (1, 2, 3) and the words stay, so the sign reads the same in greyscale and to people who do not see the colour.
+- The rings are 3 pixels wide in both themes. On #1A1A2E the amber of level 3 is the brightest, so it must not look like a warning: it keeps the same place and words as the others.
+- The made-up card pictures (card, letter, recording) keep their own colours, as the site's home cards do in the Night theme today.
+
 ## Checks
 - HTML validity (html-validate 8.24.0, the repository's rules) and accessibility (axe-core 4.10.1, the repository's runner) pass on this page.
 - `tools/check.sh` stops before those steps on other agents' files (one outside link, and leak-scan matches in cl-8.send.dev's test files), so they were run on this page alone.
