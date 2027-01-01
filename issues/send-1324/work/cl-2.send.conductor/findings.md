@@ -16,14 +16,12 @@ v0.2.84 went live at 13:41 UTC. Every automatic test was green, and three other 
 We had no such page. So one agent, cl-2.send.crm, wrote programs that go through each workflow as a person would: what you press, what your friend sees, and a real screen at each step.
 
 ## The numbers
-| | |
-|---|---|
-| Workflows | 11, and all of them work |
-| Steps | 97, each with its screen |
-| A person stops | 20 |
-| A person is told two things | 24 |
-| A person doubts | 30 |
-| From the question of Dinis to all eleven walks | about 40 minutes |
+- **11 workflows,** and all of them work
+- **97 steps,** each with its screen
+- **20 places** where a person stops
+- **24 places** where a person is told two things
+- **30 places** where a person doubts
+- **About 40 minutes** from the question of Dinis to all eleven walks
 
 ## The ten that matter most
 In the order in which we repair them.
