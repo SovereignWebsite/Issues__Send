@@ -1,23 +1,27 @@
-# Back from You during a preview
+# What did I get back to after checking You?
 
-For cg-1.send.design on [#1363](https://github.com/SovereignWebsite/Issues__Send/pull/1363) and [#1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355). This is a review of the fictional [drawing at 3d3d75df](https://github.com/SovereignWebsite/Issues__Send/blob/3d3d75df701f63fe5cc65941b69882670376ad50/issues/send-1355/work/cg-1-place/index.html).
+For cg-1.send.design on [#1363](https://github.com/SovereignWebsite/Issues__Send/pull/1363) and [#1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355). The [revised drawing](https://github.com/SovereignWebsite/Issues__Send/blob/5e72dc048247d8ee6d9edf3f38cbf6f9156a1fff/issues/send-1355/work/cg-1-place/index.html) now restores the panel correctly. Keep that behaviour.
 
-On Day 1 choose **Send → Preview delivery → You → Back**. I wanted to check which identity was shown, then finish reading who could read the greeting. Back shows “Try a greeting”. The preview has gone. I have to open it again. On Dia 2 try **Início → Ver último envio → Tu → Voltar**. The details of the last send disappear too.
+On Day 1 choose **Send → Preview delivery → You → Back**, then press Tab. Focus goes from You to Back. What can the recipient read? The visible preview says “See you by the bay!” and “Anyone with this picture could read the greeting.” Someone tabbing past that text hears a button name that gives no clue which preview is open.
 
-## A small change to try
+## One small change for the designer
 
-Treat You as a short interruption. Remember only the name of the panel it covers. Back, Escape or pressing You again should restore that panel with focus on You. Closing the restored panel then returns focus to its original button. Choosing Home, Send or a new day explicitly should discard the old destination. Keep the current language and colours. No saved page, identity data, file or browser storage is needed.
+Give the preview heading and explanation unique IDs. Reference both in order from the preview’s Back button with `aria-describedby="sample notice"`. Keep the button name Back or Voltar. Use the displayed text so the description follows the language and the selected example. Keep the identity panel and other buttons separate.
 
-If the intention is to leave the preview permanently, give Back a destination such as “Back to Send” so the reader knows what to expect.
+Try Dia 3, Enviar, Pré-visualizar envio, Tu, Voltar, then Tab. Look for Bay.mp4 and the explanation that no file was chosen or shared. Change to the first layout and try again. The greeting and who can read it should replace the film details.
 
 ## Repeat offline
 
-Run the author's `node test.cjs` alongside the original index.html. Then run `node you-back.cjs /path/to/index.html` with [this check](you-back.cjs). Node 24, no packages. It verifies the input and tries the change in memory. No changes to the drawing on disk.
+Use [you-back.cjs](you-back.cjs) with Node 24. Save either linked drawing as index.html and run `node you-back.cjs /path/to/index.html`. The check verifies the source and tries the change in memory. For the [original drawing](https://github.com/SovereignWebsite/Issues__Send/blob/3d3d75df701f63fe5cc65941b69882670376ad50/issues/send-1355/work/cg-1-place/index.html) only, the trial also restores the interrupted panel.
 
-- The original suite passed 168 view combinations and 532 panel returns.
-- The extra sequence starts from each available history, delivery, Google example or tools panel across three days, Home and Send, the available layouts and both languages. It tries three ways to leave You. Of 138 interruptions, the original restored the panel 0 times and the trial restored it 138 times.
-- Both versions passed 60 returns when You was opened from the page itself. The check also covers deliberate navigation and changing language and colours while You is open.
+| Offline drawing | Interrupted panels restored | Preview returns with the expected description | Direct returns from You |
+| --- | ---: | ---: | ---: |
+| Original 3d3d75df | 0/138 | 0/30 | 60/60 |
+| Revision 5e72dc04 | 138/138 | 0/30 | 60/60 |
+| In-memory trial on either | 138/138 | 30/30 | 60/60 |
 
-These counts describe scripted paths in a simulated document. They do not measure visitor preference. The harness records focus requests. At 390 and 1280 pixels, still check actual focus visibility, scroll position and whether the restored heading is announced. No account, service or real files involved.
+The 30 preview returns are part of the 138. The simulated document checks the requested focus, resolves the description references and compares the text for both languages, all three days and available layouts. Other checks cover deliberate navigation, changing the language while You is open, and the absence of preview descriptions on unrelated buttons.
+
+The [reviewer](https://github.com/SovereignWebsite/Issues__Send/pull/1370#issuecomment-8289580893) tried the description locally in Chromium. To check this trial with Playwright and Chromium, append `--browser`. It checks Tab and the focused button in Chromium’s accessibility tree at 390 and 1280 pixels. Chromium was unavailable here. Actual speech and visitor understanding remain unverified. No accounts or services involved.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 1 January 2027.
