@@ -1,0 +1,873 @@
+diff --git a/tests/parts.json b/tests/parts.json
+index 2d844a7..d3887d9 100644
+--- a/tests/parts.json
++++ b/tests/parts.json
+@@ -155,6 +155,7 @@
+   {"file": "cases", "part": "looks", "seconds": 100},
+   {"file": "board", "seconds": 41},
+   {"file": "next", "seconds": 30},
++  {"file": "card_key", "seconds": 120},
+   {"file": "admin", "seconds": 40, "about": "/admin/: the frame, what waits, and the pages that show data (Issues__Send #521)"},
+   {"file": "needs", "seconds": 30, "about": "/admin/: the questions for Dinis that stand on our issues (Issues__Send #521)"},
+   {"file": "review", "seconds": 8, "about": "/admin/review/: the workflows, their steps, and what Messages is told (Issues__Send #1045)"},
+diff --git a/tests/test_card_key.mjs b/tests/test_card_key.mjs
+new file mode 100644
+index 0000000..2d99978
+--- /dev/null
++++ b/tests/test_card_key.mjs
+@@ -0,0 +1,111 @@
++/* test_card_key.mjs: "Only I can open the answer" (Issues__Send #1103): a card that carries the key of whoever sent it, and the answer that only that key opens. Two people with a browser each, there and back twice, in English and Portuguese;
++ * and what comes in broken or changed. Everybody here is made up.
++ *   node tests/run.mjs card_key */
++import test, { after, before } from 'node:test'
++import assert from 'node:assert/strict'
++import { start, end, visitor, go, WAIT } from './browser.mjs'
++import { pt, english } from './lang.mjs'
++before(start); after(end)
++
++// ready: the button stands in the page before its code has run, and the choices do not
++const PT = { locale: 'pt-PT' }, ready = page => page.waitForFunction(() => { const s = document.querySelector('#save'); return s && !s.disabled && document.querySelector('#events input') }, null, { timeout: WAIT })
++const save = async page => { const [d] = await Promise.all([page.waitForEvent('download', { timeout: WAIT }), page.click('#save')]), parts = []; for await (const c of await d.createReadStream()) parts.push(c); return Buffer.concat(parts) }
++const person = async options => { const v = await visitor({ viewport: { width: 390, height: 664 }, ...options }); return v }
++async function keyIn(page, name) {
++    await page.check('#own-key'); await page.waitForSelector(name ? '#own-key-field' : '#own-key-name', { timeout: WAIT })
++    if (name) { assert.ok(await page.isDisabled('#save'), 'no card can be taken while the key is not in it'); await page.fill('#own-key-field', name); await page.click('#own-key-make'); await page.waitForSelector('#own-key-name', { timeout: WAIT }) }
++    await ready(page)
++}
++async function write(page, text) { await page.fill('#text', text); await page.waitForTimeout(1200); await ready(page) }
++async function openCard(page, body) { await go(page, '/open/'); await page.setInputFiles('#open-picture', { name: 'card.png', mimeType: 'image/png', buffer: body }) }
++/** The text inside a picture, opened with no key. null when it is for one person. */
++const inside = (page, body) => page.evaluate(async b => {
++    const [{ loadPicture }, { readPicture }, S] = await Promise.all(['picture', 'kinds/index', 'api'].map(f => import(`/assets/secret/${f}.mjs`))), bytes = Uint8Array.from(atob(b), c => c.charCodeAt(0))
++    const sealed = await readPicture(await loadPicture(new File([bytes], 'x.png', { type: 'image/png' }))), { opens } = S.inspect(sealed); return { opens, size: sealed.length, ...opens === 'open' ? await S.open(sealed) : {} }
++}, body.toString('base64'))
++
++for (const [lang, options, at] of [['English', {}, ''], ['Portuguese', PT, '/pt']]) test(`${lang}: there and back twice; the box is off at the start, and only the browser with the key opens the answer`, async () => {
++    const t = lang === 'English' ? x => x : pt, ana = await person(options), ben = await person(options), A = ana.page, B = ben.page
++    await go(A, `${at}/tools/cards/`); await ready(A); assert.equal(await A.isChecked('#own-key'), false); await write(A, 'Tea on Sunday?')
++    const plain = await save(A), was = await inside(A, plain); assert.equal(was.template, 'card'); assert.equal(was.text, 'Tea on Sunday?', 'with the box off a card is as it was')
++    assert.deepEqual(await A.evaluate(async () => [Object.keys(localStorage).filter(k => /cards/.test(k)), (await indexedDB.databases()).filter(d => /keys/.test(d.name)).length]), [[], 0], 'and nothing is kept')
++    await keyIn(A, 'Ana'); assert.equal(await A.innerText('#own-key-name'), 'Ana')
++    const first = await save(A), had = await inside(A, first); assert.equal(had.template, 'card-key'); assert.ok(had.text.endsWith('\nTea on Sunday?'))
++
++    await openCard(B, first); await B.waitForSelector('#card-from', { timeout: WAIT }); assert.equal(await B.innerText('#read-text'), 'Tea on Sunday?', 'the message alone'); assert.match(await B.innerText('#card-from'), /Ana/)
++    assert.ok((await B.innerText('#card-from')).includes(t('Nobody checked that.'))); assert.equal(await B.innerText('#card-goes'), t('Your answer goes back to the key that came with this card. Nothing else opens it.'))
++    await B.click('#card-number summary'); assert.equal(await B.innerText('#card-digits'), await A.evaluate(() => document.querySelector('#own-key-number').textContent), 'both find the same number')
++    await B.click('#read-next-link'); await B.waitForURL(/\/tools\/cards\/$/, { timeout: WAIT }); await ready(B); assert.equal(await B.locator('#events input').count(), 3)
++    assert.equal(await B.innerText('#text-note'), t('Your answer goes back to the key that came with this card. Nothing else opens it.')); assert.match(await B.innerText('#card-from'), /Ana/)
++    await B.reload(); await ready(B); assert.match(await B.innerText('#card-from'), /Ana/, 'after a reload it is still for that key, and never an open card in its place')
++    await write(B, 'Yes! I bring cake.'); const back = await save(B); assert.equal((await inside(B, back)).opens, 'person'); assert.doesNotMatch(await B.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })), /cake/)
++
++    await openCard(B, back); await B.waitForSelector('#unlock p, .sg-warn, .sg-danger', { timeout: WAIT }); assert.doesNotMatch(await B.innerText('main'), /I bring cake/, 'whoever wrote it cannot open it')
++    await openCard(A, back); await A.waitForSelector('#card-title', { timeout: WAIT }); assert.equal(await A.innerText('#secret-text'), 'Yes! I bring cake.'); assert.equal(await A.innerText('#card-title'), t('A card came back'))
++    assert.equal(await A.innerText('#card-known'), t('It answers a card that you sent from this browser.')); assert.equal(await A.innerText('#card-unsigned'), t('It is not signed: anybody who had your card can have written it.')); assert.equal(await A.locator('#card-from').count(), 0, 'no key came with it, so no name')
++    assert.equal(await A.locator('#cards-back li').count(), 1); assert.equal(await A.innerText('#card-goes'), t('No key came with this card, so whoever has the picture of your answer can open it.'))
++
++    // and once more, now with the key of both
++    await A.click('#card-back'); await A.waitForURL(/\/tools\/cards\/$/, { timeout: WAIT }); await ready(A); assert.equal(await A.isChecked('#own-key'), false, 'off again for a new card'); await keyIn(A); await write(A, 'Which cake?'); const third = await save(A)
++    await openCard(B, third); await B.waitForSelector('#card-from', { timeout: WAIT }); await B.click('#read-next-link'); await B.waitForURL(/\/tools\/cards\/$/, { timeout: WAIT }); await ready(B); await keyIn(B, 'Ben'); await B.fill('#text', 'x'.repeat(801)); await B.waitForTimeout(1500); assert.ok(await B.isDisabled('#save'), 'with a key in it an answer has room for 800')
++    await write(B, 'é'.repeat(400)); const fourth = await save(B); assert.ok((await inside(B, fourth)).size <= 2600)
++    await openCard(A, fourth); await A.waitForSelector('#card-from', { timeout: WAIT }); assert.equal(await A.innerText('#secret-text'), 'é'.repeat(400)); assert.match(await A.innerText('#card-from'), /Ben/); assert.equal(await A.locator('#card-known').count(), 1); assert.equal(await A.locator('#cards-back li').count(), 2)
++    if (lang !== 'English') assert.deepEqual(await english(A, 'Ben', 'Ana', 'é'.repeat(400)), [])
++    // the list: on /open/ by itself, each one opens again, and one press empties it
++    await go(A, '/open/'); await A.waitForSelector('#cards-back', { timeout: WAIT }); await A.locator('#cards-back li button').last().click(); await A.waitForSelector('#card-title', { timeout: WAIT }); assert.equal(await A.innerText('#secret-text'), 'Yes! I bring cake.')
++    await A.click('#cards-back-clear'); await go(A, '/open/'); await A.waitForTimeout(800); assert.equal(await A.locator('#cards-back').count(), 0); assert.deepEqual([...ana.faults, ...ben.faults], [])
++    for (const v of [ana, ben]) await v.context.close()
++})
++
++test('whoever has the card on the way can put in another key: then the answer opens for them, and the two numbers are not the same', async () => {
++    const ana = await person(), eve = await person(), ben = await person(), A = ana.page, E = eve.page, B = ben.page
++    await go(A, '/tools/cards/'); await ready(A); await keyIn(A, 'Ana'); await write(A, 'Tea on Sunday?'); await save(A); const number = await A.evaluate(() => document.querySelector('#own-key-number').textContent)
++    await go(E, '/tools/cards/'); await ready(E); await keyIn(E, 'Ana'); await write(E, 'Tea on Sunday?'); const other = await save(E)
++    await openCard(B, other); await B.waitForSelector('#card-from', { timeout: WAIT }); assert.match(await B.innerText('#card-from'), /^It says it is from Ana\. Nobody checked that\.$/); assert.notEqual(await B.evaluate(() => document.querySelector('#card-digits').textContent), number)
++    assert.doesNotMatch(await B.innerText('body'), /only Ana/i); for (const v of [ana, eve, ben]) await v.context.close()
++})
++
++test('the part with the key: a broken, changed or newer one gives no name and no answer, says why, and the message stays to read', async () => {
++    const v = await person(), { page } = v; await go(page, '/tools/cards/'); await ready(page); await keyIn(page, 'Ana'); await write(page, 'Still here'); const had = await inside(page, await save(page))
++    const out = await page.evaluate(async whole => {
++        const K = await import('/assets/secret/card-key.mjs'), [head, text] = whole.split('\n'), b = K.bytes64(head), put = (at, to) => { const c = b.slice(); c[at] = to; return `${K.text64(c)}\n${text}` }, see = async w => { const r = await K.unpack(w); return [r.text, r.problem ?? '', r.read?.name ?? '', !!K.noteOf(r)] }
++        const none = K.pack({ card: (await K.unpack(whole)).card, text }), failed = f => { try { f(); return '' } catch (e) { return e.message } }
++        return { good: await see(whole), newer: await see(put(0, 2)), flag: await see(put(1, 3)), length: await see(put(19, b[19] ^ 1)), key: await see(put(400, b[400] ^ 1)), short: await see(`${K.text64(b.slice(0, 90))}\n${text}`), junk: await see(`!!\n${text}`), bare: await see('no line at all'), none: await see(none),
++            answers: [failed(() => K.unpackAnswer('x')), failed(() => K.unpackAnswer(`${K.text64(new Uint8Array(17).fill(1))}\nfile\nx`)), failed(() => K.unpackAnswer(`${K.text64(new Uint8Array(17).fill(2))}\ncard\nx`)), failed(() => K.unpackAnswer(`${K.text64(new Uint8Array(16).fill(1))}\ncard\nx`))] }
++    }, had.text)
++    const D = 'The part with the key is damaged.', N = 'A newer page than this one made it. Load the page again.'
++    assert.deepEqual(out.good, ['Still here', '', 'Ana', true]); assert.deepEqual(out.newer, ['Still here', N, '', false]); for (const k of ['flag', 'length', 'short', 'junk']) assert.deepEqual(out[k], ['Still here', D, '', false], k)
++    assert.equal(out.key[0], 'Still here'); assert.ok(out.key[1]); assert.equal(out.key[2], ''); assert.deepEqual(out.bare, ['', D, '', false]); assert.deepEqual(out.none, ['Still here', '', 'Ana', false], 'with no number there is nothing that an answer could give back'); assert.deepEqual(out.answers, [D, D, N, D])
++    // and on the page, in Portuguese too
++    for (const o of [{}, PT]) { const w = await person(o), t = o.locale ? pt : x => x; await go(w.page, '/secret/'); const sealed = await w.page.evaluate(async text => { const S = await import('/assets/secret/api.mjs'); return S.toText(await S.seal({ text, template: 'card-key', opens: 'open', endsAt: null })) }, had.text.replace(/^./, 'B'))
++        await go(w.page, `/secret/#${sealed}`); await w.page.waitForSelector('#card-problem', { timeout: WAIT }); assert.equal(await w.page.innerText('#read-text'), 'Still here'); assert.ok((await w.page.innerText('#card-problem')).startsWith(t('The key in this card cannot be used, so you cannot answer it here.'))); assert.ok(await w.page.isHidden('#read-next')); assert.equal(await w.page.locator('#card-from').count(), 0); await w.context.close() }
++    await v.context.close()
++})
++
++test('a key that cannot be used makes no card at all on the page that answers, and never an open one in its place', async () => {
++    const v = await person(), { page } = v; await go(page, '/404.html'); await page.evaluate(() => sessionStorage.setItem('send.sgit.ai.card-back', JSON.stringify({ at: Date.now(), to: 'AAAA', number: 'A'.repeat(22) })))
++    await go(page, '/tools/cards/'); await page.waitForSelector('#text', { timeout: WAIT }); await page.fill('#text', 'Not for everybody'); await page.waitForTimeout(1500); assert.ok(await page.isDisabled('#save')); assert.match(await page.innerText('#text-note'), /^The key of the card cannot be used here/); await v.context.close()
++})
++
++test('what is kept: capped lists, under the names of the persona, seen on the page that says what lies here, and gone with the persona and with "Remove everything"; a full browser still shows the answer', async () => {
++    const ana = await person(), ben = await person(), A = ana.page, B = ben.page
++    await go(A, '/tools/cards/'); await ready(A); await keyIn(A, 'Ana'); await write(A, 'Tea on Sunday?'); const card = await save(A)
++    await openCard(B, card); await B.waitForSelector('#card-from', { timeout: WAIT }); await B.click('#read-next-link'); await B.waitForURL(/\/tools\/cards\/$/, { timeout: WAIT }); await ready(B); await write(B, 'Yes! I bring cake.'); const back = await save(B)
++    const names = () => A.evaluate(() => Object.keys(localStorage).filter(k => /cards-(sent|back)$/.test(k)).sort())
++    await A.addInitScript(() => { if (!sessionStorage.getItem('made-up-full')) return; const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (/cards-back$/.test(k)) throw new DOMException('', 'QuotaExceededError'); return put.call(this, k, v) } })
++    await A.evaluate(() => sessionStorage.setItem('made-up-full', '1')); await openCard(A, back); await A.waitForSelector('#card-no-room', { timeout: WAIT }); assert.equal(await A.innerText('#secret-text'), 'Yes! I bring cake.'); assert.equal(await A.locator('#cards-back').count(), 0)
++    await A.evaluate(() => sessionStorage.removeItem('made-up-full')); await openCard(A, back); await A.waitForSelector('#cards-back', { timeout: WAIT }); assert.equal(await A.locator('#card-no-room').count(), 0)
++    const has = await names(); assert.equal(has.length, 2); for (const k of has) assert.match(k, /^send\.sgit\.ai\.acct\./, 'the persona of Ana has them')
++    assert.doesNotMatch(await A.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })), /cake|Tea on Sunday/, 'no words lie there in the open'); assert.doesNotMatch(A.url(), /[#?]/)
++    const many = await A.evaluate(async () => { const { loadApi } = await import('/assets/app/api.js'); await loadApi(); const k = await import('/assets/app/cards-kept.mjs'); for (let i = 0; i < 60; i++) { k.sent('n' + i); k.keep('s.made' + i) } k.keep('s.made59'); const size = n => JSON.parse(localStorage.getItem(Object.keys(localStorage).find(x => x.endsWith(n)))).length; return [size('cards-sent'), size('cards-back'), k.wasSent('n59'), k.wasSent('n9'), k.cameBack()[0].s] }); assert.deepEqual(many, [50, 20, true, false, 's.made59'])
++    await go(A, '/kept/'); const said = await A.evaluate(async () => (await (await import('/assets/app/kept.mjs')).inBrowser()).entries.map(e => e.label)); assert.ok(said.includes('Cards that came back to you')); assert.ok(said.includes('Cards that you sent with your key: a number and the day of each'))
++    await A.evaluate(async () => { const a = await import('/assets/app/accounts.mjs'); a.end(a.current().id) }); assert.deepEqual(await names(), [], 'gone with the persona')
++    await A.evaluate(async () => { const k = await import('/assets/app/cards-kept.mjs'); localStorage.setItem(k.SENT, '[]'); localStorage.setItem(k.BACK, '[{"s":"s.madeup","at":1}]') }); await go(A, '/keys/'); await A.click('#remove-all'); await A.waitForSelector('#remove-yes', { timeout: WAIT }); await A.click('#remove-yes'); await A.waitForSelector('#removed', { timeout: WAIT }); assert.deepEqual(await names(), [])
++    for (const v of [ana, ben]) await v.context.close()
++})
++
++test('a persona that ends with the tab gives no key: the page says why, and makes no card until the box is off', async () => {
++    const v = await person(), { page } = v; await go(page, '/tools/cards/'); await ready(page); await page.evaluate(async () => { (await import('/assets/app/accounts.mjs')).start('tab', { name: 'Ana' }) })
++    await go(page, '/tools/cards/'); await ready(page); await page.check('#own-key'); await page.waitForFunction(() => /^Your persona here ends/.test(document.querySelector('#own-key-says')?.textContent), null, { timeout: WAIT }); await page.waitForTimeout(600); assert.ok(await page.isDisabled('#save')); assert.equal(await page.locator('#own-key-field').count(), 0)
++    await page.uncheck('#own-key'); await ready(page); assert.equal((await inside(page, await save(page))).template, 'card'); await v.context.close()
++})
+diff --git a/website/assets/app/card-answer.js b/website/assets/app/card-answer.js
+new file mode 100644
+index 0000000..6222f62
+--- /dev/null
++++ b/website/assets/app/card-answer.js
+@@ -0,0 +1,34 @@
++/* card-answer.js: an answer to a card that carried my key (Issues__Send #1103), on /open/: what it says, what can be said of who wrote it, "Make one back", and the cards that came back. It loads only with such a card, or when there is such a list. */
++import { h, button, row, copy } from './ui.js'
++import { unpack, unpackAnswer, noteOf, CARD_KEY } from '../secret/card-key.mjs'
++import * as kept from './cards-kept.mjs'
++
++const when = at => new Date(at).toLocaleString(/^pt/.test(document.documentElement.lang) ? 'pt-PT' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' })
++/** The list. open(sealed): the page opens it again. now: the one that stands open. */
++export function list(open, now = '') {
++    const all = kept.cameBack(); if (!all.length) return ''
++    const box = h('section', { id: 'cards-back' }, h('h2', {}, 'Cards that came back'),
++        h('ul', { class: 'plain' }, ...all.map(x => h('li', {}, h('span', { translate: 'no' }, when(x.at)), ' ', x.s === now ? h('strong', {}, 'This one') : button('Open it again', () => open(x.s), 'secondary')))),
++        h('p', { class: 'muted' }, 'This list is in this browser only. If you clear it, the list is gone. Whoever can use this browser can open these cards, because your key is here too.'),
++        row(button('Empty this list', () => { if (kept.clear()) box.replaceChildren(h('p', { role: 'status' }, 'The list is empty. A picture that you still have opens again.')) }, 'secondary', { id: 'cards-back-clear' })))
++    return box
++}
++/** Who it says it is from, and the number of that key, to compare on a call. */
++export const from = read => [h('p', { id: 'card-from' }, 'It says it is from ', h('strong', { translate: 'no' }, read.name), '. ', h('span', {}, 'Nobody checked that.')),
++    h('details', { id: 'card-number' }, h('summary', {}, 'The number of this key'), h('p', { class: 'mono', translate: 'no' }, read.compare), h('p', {}, 'If it matters, compare it on a call. They find it under "Only I can open the answer", where they make a card.'))]
++
++/** got: what the seal held. sealed: the encrypted text. everybody: a test agent opened it, so nothing is kept. */
++export async function show({ box, got, sealed, everybody, open, until }) {
++    let answer = null, inner = got, problem = ''
++    if (got.template !== CARD_KEY) try { answer = unpackAnswer(got.text); inner = answer } catch (e) { return box.replaceChildren(h('p', { class: 'sg-warn', id: 'card-wrong' }, e.message)) }
++    let text = inner.text, back = null
++    if (inner.template === CARD_KEY) { const k = await unpack(inner.text); text = k.text; problem = k.problem ?? ''; if (!problem) back = k }
++    const known = !!answer && !everybody && kept.wasSent(answer.number), room = !answer || everybody || kept.keep(sealed)
++    const words = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': 'The message' }, text), note = noteOf(back)
++    const go = h('a', { class: 'btn', id: 'card-back', href: (/^pt/.test(document.documentElement.lang) ? '/pt' : '') + '/tools/cards/', onclick: () => { try { sessionStorage.setItem('send.sgit.ai.card-back', JSON.stringify({ at: Date.now(), ...note })) } catch { /* the usual page */ } } }, 'Make one back')
++    box.replaceChildren(h('h2', { id: 'card-title' }, answer ? 'A card came back' : 'A card for you'), known ? h('p', { id: 'card-known' }, 'It answers a card that you sent from this browser.') : '', words,
++        ...(back ? from(back.read) : []), h('p', { class: 'muted', id: 'card-unsigned' }, 'It is not signed: anybody who had your card can have written it.'),
++        problem ? h('p', { class: 'sg-warn', id: 'card-problem' }, 'The key in this card cannot be used, so you cannot answer it here.', ' ', problem) : h('p', { class: 'row-actions' }, go, ' ', button('Copy', e => copy(text, e.currentTarget), 'secondary', { id: 'copy-secret' })),
++        problem ? '' : h('p', { class: 'muted', id: 'card-goes' }, note ? 'Your answer goes back to the key that came with this card. Nothing else opens it.' : 'No key came with this card, so whoever has the picture of your answer can open it.'),
++        room ? '' : h('p', { class: 'sg-note', id: 'card-no-room' }, 'This browser has no room to keep it. Keep the picture, and it opens again.'), until ? h('p', { class: 'muted' }, until.trim()) : '', answer && !everybody ? list(open, sealed) : '')
++}
+diff --git a/website/assets/app/cards-kept.mjs b/website/assets/app/cards-kept.mjs
+new file mode 100644
+index 0000000..62e5a42
+--- /dev/null
++++ b/website/assets/app/cards-kept.mjs
+@@ -0,0 +1,17 @@
++/* cards-kept.mjs: what this browser keeps of cards with a key inside (Issues__Send #1103), under the names of the persona, or of this browser when there is none. It goes with the persona, and with "Remove everything".
++ *   sent   the number of each card that went out with my key, and when: never its words, and not for whom. The newest 50
++ *   back   the answers as they came, and when. They are encrypted, but the key for them is in this same browser. The newest 20
++ * Call it after loadApi(): only then is the persona of this tab known. */
++import { accountNow } from './api.js'
++export const SENT = 'send.sgit.ai.cards-sent', BACK = 'send.sgit.ai.cards-back'
++const place = () => accountNow()?.storage ?? localStorage
++function read(name) { try { const all = JSON.parse(place().getItem(name)); return Array.isArray(all) ? all.filter(x => x && typeof x === 'object' && Number.isFinite(x.at)) : [] } catch { return [] } }
++/** false: this browser has no room, or keeps nothing. */
++function put(name, entry, same, most) { try { place().setItem(name, JSON.stringify([entry, ...read(name).filter(x => !same(x))].slice(0, most))); return true } catch { return false } }
++/** number: base64url. */
++export const sent = number => put(SENT, { n: number, at: Date.now() }, x => x.n === number, 50)
++export const wasSent = number => read(SENT).some(x => x.n === number)
++/** sealed: the encrypted text of an answer. The day on which it first came stays. */
++export const keep = sealed => put(BACK, { s: sealed, at: read(BACK).find(x => x.s === sealed)?.at ?? Date.now() }, x => x.s === sealed, 20)
++export const cameBack = () => read(BACK).filter(x => /^s\.[\w-]{1,8000}$/.test(x.s))
++export const clear = () => { try { place().removeItem(BACK); return true } catch { return false } }
+diff --git a/website/assets/app/kept-names.mjs b/website/assets/app/kept-names.mjs
+index d91109b..d1c4eb2 100644
+--- a/website/assets/app/kept-names.mjs
++++ b/website/assets/app/kept-names.mjs
+@@ -19,7 +19,7 @@ const L = {
+     way: { 'send.sgit.ai.pass-on': 'Note for the next page', 'send.sgit.ai.vault-to-open': 'Vault on its way to the page Vaults', 'send.sgit.ai.contact': 'Contact chosen for the next send', 'send.sgit.ai.for': 'Public key chosen for the next send', 'send.sgit.ai.letter-draft': 'A letter that you are writing',
+         'send.sgit.ai.letter-back': 'The way back to your letter', 'send.sgit.ai.card-back': 'You pressed Make one back, for the next page', 'send.sgit.ai.ask-last': 'Your last question to Ask Send', 'send.secret.done': 'Step to count after making or opening a secret', 'send.sgit.ai.check.again': 'Check this site again after the repair', 'send.sgit.ai.lang-pressed': 'Language that you just pressed, for the next page' },
+     did: { 'send.sgit.ai.badges': 'Progress towards badges', 'send.sgit.ai.credit': 'Number at the top, and what was used', 'send.sgit.ai.used-on': 'Whether what you do here is written down', 'send.sgit.ai.used.days': 'What you did here, older days as totals', 'send.sgit.ai.used.worth': 'What you changed on the bill',
+-        'send.sgit.ai.recorder': 'The timeline in Admin records', 'send.sgit.ai.issues-looked': 'Which issues you saw last in Admin', 'send.sgit.ai.review': 'Where you are in a review', 'send.sgit.ai.review-tab': 'This tab is the one of the review' },
++        'send.sgit.ai.recorder': 'The timeline in Admin records', 'send.sgit.ai.issues-looked': 'Which issues you saw last in Admin', 'send.sgit.ai.cards-sent': 'Cards that you sent with your key: a number and the day of each', 'send.sgit.ai.cards-back': 'Cards that came back to you', 'send.sgit.ai.review': 'Where you are in a review', 'send.sgit.ai.review-tab': 'This tab is the one of the review' },
+     count: { 'sg.obs.off': 'Pause for counting visits', 'sg.obs.vid': 'Browser number for counting visits', 'sg.obs.who': 'Choice about counting signed-in visits' },
+     settings: { 'send.sgit.ai.endpoint': 'Server for transfers', 'sgit.send.ui.theme': 'Page colours', 'send.sgit.ai.lang': 'Language of the pages', 'sgit.send.ui.design': 'Home page design', 'send.sgit.ai.api-base': 'Alternative source for the Send API', 'send.sgit.ai.clone-branch': 'The name of this browser in the history of a vault',
+         'send.sgit.ai.ask-off': 'Ask Send is switched off', 'send.sgit.ai.ask-model': 'Ask Send may use its model' }
+diff --git a/website/assets/app/open.js b/website/assets/app/open.js
+index 64e4dba..09e58c1 100644
+--- a/website/assets/app/open.js
++++ b/website/assets/app/open.js
+@@ -1,6 +1,6 @@
+ /* open.js: with a link in the address this page is one card about that one thing; without one it takes a picture, a link or a text (387, 393). A secret that is not for one person goes on
+  * to /secret/, which can talk to nobody (315). Nothing is uploaded. */
+-import { loadApi, settings } from './api.js'
++import { loadApi, settings, accountNow } from './api.js'
+ import { $, h, bytesLabel, saveAs, copy, button, row, status, failed, helpLink, noAnswer } from './ui.js'
+ import { goTo } from '../for.js'
+ import { unlockKeyPart, unlockSecret } from './unlock.js'
+@@ -261,7 +261,7 @@ async function run(from = location.hash, noun = from === location.hash ? 'link'
+     const card = { send, el, head, current, own, mine: () => own(e => parsed.kind === 'transfer' && e.transferId === parsed.transferId), keep: f => { forget = f }, pressed: was.pressed || auto, focus: was.focus, as, keyPicture: picture, record: noun === 'file' ? record : null, forPerson: noun === 'file' && forPerson }; record = null; forPerson = false
+     if (google) return import('./open-google.js').then(m => current() && m.openGoogle({ ...card, pressed: auto, focus: was.pressed || was.focus, link: google,          /* a press before our code was here does not count: the card had not said yet that it is Google that gets a visit */
+         broken: () => about1(false), opened: () => { tally('share.opened', 'file'), nextBack(true); openedFile(e => e.fileId === google.fileId, current) } })).catch(cannot)          // its code comes with such a link only: /open/ stays light (tools/budget.json)
+-    if (parsed.kind === 'empty') return
++    if (parsed.kind === 'empty') { let some = null; try { some = (accountNow()?.storage ?? localStorage).getItem('send.sgit.ai.cards-back') } catch { /* no storage */ } return some && import('./card-answer.js').then(m => current() && el.box.replaceChildren(m.list(s => run(s, 'text'))), () => {}) }          // the cards that came back (#1103)
+     if (parsed.kind === 'unknown') return el.box.replaceChildren(h('p', { class: 'sg-danger' }, 'This page does not know that link. It may be damaged or incomplete. Copy the whole link again, or ask the sender for it. ', helpLink('full-link')))     // no part of it is shown: it can hold a key
+     if (parsed.kind === 'recipient') return el.box.replaceChildren(h('div', { class: 'sg-note' }, h('p', {}, 'This is somebody\'s public key. With it you can send them something that only they can open.'), h('p', {}, h('button', { class: 'btn', type: 'button', id: 'send-to-them', onclick: () => goTo(parsed.to) }, 'Send them something'))))
+     if (parsed.kind === 'private-key') {
+@@ -303,6 +303,7 @@ async function secret(sealed, source, current) {
+     tally('secret.opened')
+     let text = got.text
+     const { lastDay } = await import('../secret/carry.mjs'), until = !got.endsAt ? '' : got.endsAt - Date.now() <= 90000000 ? ` Our page opens it until ${got.endsAt.toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, by the clock of your device.` : ` Our page opens it until ${lastDay(got.endsAt)}, and may open it up to two days longer.`; if (!current()) return          // the day of the picture, as after sending (#749)
++    if (['card-answer', 'card-key'].includes(got.template)) { const m = await import('./card-answer.js'); return current() && m.show({ box: el.box, got, sealed, everybody: !!as, until, open: s => run(s, 'text') }) }          // a card with a key in it, or the answer to mine (#1103)
+     const vaultKey = await import('../secret/vault-card.mjs').catch(() => null), fields = vaultKey?.vaultKeyIn(got.template, got.text); if (!current()) return
+     if (fields) return vaultKeyHere(vaultKey.vaultCard, fields, { person, as, signedBy, back, until })          // a vault key (#538 step 4a): its card, in the place of the text
+     const shown = h('pre', { id: 'secret-text', class: 'opened', tabindex: '0', translate: 'no', role: 'region', 'aria-label': `The ${it}` })
+diff --git a/website/assets/app/swap.js b/website/assets/app/swap.js
+index b0dd672..ea4e558 100644
+--- a/website/assets/app/swap.js
++++ b/website/assets/app/swap.js
+@@ -28,7 +28,7 @@ let fresh = null
+ addEventListener('pagehide', () => { fresh = null })
+ 
+ /** The key to give to people: the newest that stays. A key for one exchange, which ends after a day, only where there is no other, and in a persona never: it can be there, brought in from before (#843 B), and then one that stays is made. */
+-const chosen = (all, persona) => all.find(k => !k.until) ?? (persona ? undefined : all[0])
++export const chosen = (all, persona) => all.find(k => !k.until) ?? (persona ? undefined : all[0])
+ /** My key with its card. Made now if there is none; a key of before gets its key that signs now, and keeps the key that encrypts. */
+ export async function mine(send, name, once = false) {
+     if (!once && !accountNow() && !(await myKeys.list().catch(() => [])).length) await (await import('./first-persona.mjs')).begin(fits(name ?? '') || '').catch(() => null)          // a first key starts the persona at this press, with the name typed there, and is made in it (#843 c, security 30 Dec)
+diff --git a/website/assets/secret/card-key.mjs b/website/assets/secret/card-key.mjs
+new file mode 100644
+index 0000000..3bed693
+--- /dev/null
++++ b/website/assets/secret/card-key.mjs
+@@ -0,0 +1,53 @@
++/* card-key.mjs: a card that carries the key of whoever sent it, and the answer that only that key opens (Issues__Send #1103). Pure: it draws, keeps and sends nothing.
++ * Both are the text of a secret as seal() locks it today, with a template of their own. The form, as cl-2.security asked for it on 1 January 2027:
++ *
++ *   template 'card-key'      base64url(head) "\n" the message
++ *     head: 1 byte version (1), 1 byte flags (bit 0: a number is there; every other bit is zero), 16 bytes number (only with bit 0), 2 bytes length, and the key card of key-card.mjs
++ *   template 'card-answer'   base64url(1 byte version (1), 16 bytes: the number of the card that it answers) "\n" 'card' or 'card-key' "\n" what that template holds
++ *
++ * Everything that comes in is a stranger's: the key card goes through exactly the checks of "Swap keys" (readCard). It proves nobody: whoever had the card on the way can have put a key of their own in it.
++ * An answer is not signed. Only public keys are ever read here. */
++export const CARD_KEY = 'card-key', CARD_ANSWER = 'card-answer', VERSION = 1, NUMBER = 16
++const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
++function fromB64(text) {
++    if (!/^[\w-]{2,2000}$/.test(text)) throw refuse()
++    try { return Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)) } catch { throw refuse() }
++}
++const NEWER = 'A newer page than this one made it. Load the page again.', DAMAGED = 'The part with the key is damaged.'
++/** Why, in words of our own, for what readCard refuses. */
++const WHY = { newer: NEWER, changed: 'Its signature does not fit: somebody changed it.', name: 'Its name has letters that a page cannot show safely.', date: 'It is dated in the future.' }
++const refuse = (say = DAMAGED) => Object.assign(new Error(say), { name: 'CardKeyError' })
++const version = b => { if (b !== VERSION) throw refuse(b > VERSION && b < 32 ? NEWER : DAMAGED) }
++const cut = (text, n = text.indexOf('\n')) => { if (n < 0) throw refuse(); return [text.slice(0, n), text.slice(n + 1)] }
++
++/** number: 16 bytes, or null. card: the bytes of my key card. */
++export function pack({ number = null, card, text }) {
++    if (number && number.length !== NUMBER) throw new TypeError('the number has 16 bytes')
++    return `${b64(Uint8Array.of(VERSION, number ? 1 : 0, ...number ?? [], card.length >> 8, card.length & 255, ...card))}\n${text}`
++}
++/** What a card holds: { text, number, card, read }, or { text, problem } when the part with the key cannot be used: then there is no name and no answer, and the message is still there to read. */
++export async function unpack(whole) {
++    let text = ''
++    try {
++        const [head, rest] = cut(whole); text = rest; const b = fromB64(head); version(b[0]); if (b[1] & ~1) throw refuse()
++        const at = b[1] & 1 ? 2 + NUMBER : 2; if (b.length < at + 2 || b.length !== at + 2 + (b[at] << 8 | b[at + 1])) throw refuse()
++        const card = b.slice(at + 2), read = await (await import('./key-card.mjs')).readCard(card)
++        return { text, number: b[1] & 1 ? b.slice(2, at) : null, card, read }
++    } catch (e) { return { text, problem: e.name === 'CardKeyError' ? e.message : WHY[e.code] ?? DAMAGED } }
++}
++export const packAnswer = ({ number, template, text }) => `${b64(Uint8Array.of(VERSION, ...number))}\n${template}\n${text}`
++/** { number, template, text }, or an error that a page can show. */
++export function unpackAnswer(whole) {
++    const [head, rest] = cut(whole), b = fromB64(head), [template, text] = cut(rest); version(b[0])
++    if (b.length !== 1 + NUMBER || !['card', CARD_KEY].includes(template)) throw refuse()
++    return { number: b64(b.subarray(1)), template, text }
++}
++
++/** What goes from the page that opened a card to the card creator: its key and its number, both public, and nothing else of it. */
++export const noteOf = got => got?.read && got.number ? { to: b64(got.card), number: b64(got.number) } : null
++/** And back, with every check once more, because it lay in the storage of the tab. */
++export async function fromNote(note) {
++    const number = fromB64(String(note?.number)); if (number.length !== NUMBER) throw refuse()
++    return { number, read: await (await import('./key-card.mjs')).readCard(fromB64(String(note.to))) }
++}
++export const text64 = b64, bytes64 = fromB64
+diff --git a/website/assets/secret/live.mjs b/website/assets/secret/live.mjs
+index 23ef36b..d04b378 100644
+--- a/website/assets/secret/live.mjs
++++ b/website/assets/secret/live.mjs
+@@ -12,7 +12,7 @@
+  *                            Only a drawing has such marks: for a QR code or a plain code it is always the coarse copy, with the code painted over. Without `still` the coarse copy stands there, which says more clearly that the picture is not the message any more
+  *     taken(card, how)       somebody took the picture without a button of the page: 'drag', or 'menu' when they opened the menu of the right button on it
+  *   live.set(what, { soon })   what the person has chosen now. soon: do not wait for a pause, for a switch or a button. The same `what` again changes nothing
+- *     what = { text, words, days, template, kind, artwork, person }
++ *     what = { text, words, days, template, kind, artwork, person, limit }          limit: for this one, in place of the one above
+  *       words      the passphrase, '' when they still have to type one, or null for none
+  *       days       how long our page opens it, counted from when the picture is made
+  *       template, kind, artwork   from templates.mjs, kinds/index.mjs and drawn/pick.mjs. person: { to, print, name } instead of words, see message-card.mjs, or null when it is not chosen yet. days: 0 for no end
+@@ -33,7 +33,7 @@ import { readPicture } from './kinds/index.mjs'
+ import { loadPicture } from './picture.mjs'
+ import { drawCard, noCode, WIDTH } from './card.mjs'
+ import { messageDrawing, cardAlt } from './message-card.mjs'
+-import { reading, CORNERS, SCALE } from './drawn/engine.mjs'
++import { reading, CORNERS, SCALE, own } from './drawn/engine.mjs'
+ import { softly } from './drawn/softly.mjs'
+ import { toPng } from './drawn/png.mjs'
+ import { untilLine } from './carry.mjs'
+@@ -50,13 +50,13 @@ export const size = text => new TextEncoder().encode(text).length
+ 
+ const opensOf = what => what.person !== undefined ? 'person' : what.words === null ? 'open' : 'passphrase'
+ /** Why there is no message in this, or null. */
+-export const problem = (what, limit = LIMIT) => !what?.text.trim() ? 'example' : size(what.text) > limit ? 'long' : what.person === null ? 'person' : !what.person && what.words !== null && !tidy(what.words) ? 'words' : !what.person && what.words !== null && what.weak ? 'easy' : null
++export const problem = (what, limit = LIMIT) => !what?.text.trim() ? 'example' : size(what.text) > (what.limit ?? limit) ? 'long' : what.person === null ? 'person' : !what.person && what.words !== null && !tidy(what.words) ? 'words' : !what.person && what.words !== null && what.weak ? 'easy' : null
+ 
+ /** Draws the card, with these bytes in it. Gives what it says for somebody who cannot see it, or null when goOn() said no. */
+ async function draw(canvas, bytes, endsAt, { template: { id, title }, kind, artwork, person, as, ...what }, goOn) {
+     const opens = opensOf({ person, ...what }), until = as?.until ?? untilLine(endsAt)
+     if (kind.shape !== 'drawn') { await drawCard(canvas, { title, address: PAGE, until, locked: opens === 'passphrase', bytes, kind }); return `The picture to send: ${title}. ${until}. It says how to open it, and has a ${NAMES[kind.id] ?? kind.name} and no drawing.` }
+-    const all = { bytes, opens, title: person !== undefined ? undefined : title, until, artwork, print: person?.print ?? '(not chosen yet)', name: person?.name, theirs: id === 'card' }
++    const all = { bytes, opens, title: person !== undefined ? undefined : title, until, artwork, print: person?.print ?? '(not chosen yet)', name: person?.name, theirs: id === 'card' || id === 'card-key' }
+     return await softly((as?.drawing ?? messageDrawing)(canvas, all), goOn) && (as?.alt ?? cardAlt)(all)
+ }
+ /** Makes one card. goOn: is it still wanted? When not, the answer is null. It is read back first, the way the recipient will, so that we never give a picture that does not open. */
+@@ -113,7 +113,7 @@ async function example(what, goOn) {
+         const ctx = canvas.getContext('2d'), { width, height } = canvas, at = drawn ? height * .5 : height * .715
+         if (drawn) noCorners(ctx, SCALE)
+         ctx.setTransform(1, 0, 0, 1, width / 2, at); ctx.rotate(-.1); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.roundRect(-width * .36, -95, width * .72, 190, 40); ctx.fill()
+-        ctx.fillStyle = '#0B1F33'; ctx.font = '800 136px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Example', 0, 6, width * .66)
++        ctx.fillStyle = '#0B1F33'; ctx.font = '800 136px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(own({ word: 'Example' }).word, 0, 6, width * .66)
+         const blob = await new Promise(ok => canvas.toBlob(ok, 'image/png'))
+         return blob && goOn() ? { blob, alt: alt.replace(/^The picture to send: /, 'An example, with no message in it: ') } : null
+     } finally { canvas.width = canvas.height = 0 }
+diff --git a/website/assets/secret/secret.css b/website/assets/secret/secret.css
+index 6b7f271..9519a3e 100644
+--- a/website/assets/secret/secret.css
++++ b/website/assets/secret/secret.css
+@@ -32,7 +32,7 @@
+ .sealed .panel:has(> #read-next) > #read-status { margin: 0 0 12px; min-height: 0; }          /* what Copy says stands beside Copy, before the next step, and takes no room until it speaks */
+ .sealed .panel:has(> #read-next) > #read-status:empty { margin: 0; }
+ .sealed .panel > #read-next { margin: 0; }
+-.sealed .panel > #read-next:first-child { margin: 0 0 12px; }          /* under an opened card it comes first (#1103) */
++.sealed .panel > #read-next:not(#read-status + #read-next) { margin: 0 0 12px; }          /* under an opened card it comes first (#1103) */
+ .sealed .btn:hover { background: var(--sg-accent-hover); }
+ .sealed .btn:disabled { cursor: progress; }
+ .sealed .btn.second { background: none; color: var(--sg-accent); }
+@@ -235,3 +235,5 @@
+ .sealed .half figcaption { display: grid; gap: 8px; margin-top: 8px; }
+ /* in the frame of /open/ (Issues__Send #749): /open/ shows the bar and the footer of the site already */
+ html[data-in-open] .sg-header, html[data-in-open] .sg-footer { display: none; }
++.sealed #card-number { margin: 0 0 14px; }
++.sealed #card-digits { overflow-wrap: anywhere; }
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index e6517e7..3b07a9b 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -475,8 +475,10 @@ async function openNow(options) {
+     { const named = String(got?.template ?? '').replace(/-[a-hj-km-np-z2-9]{4}$/, ''); if (['access-key', 'file', 'key'].includes(named)) error = { code: named === 'access-key' ? 'ECARD' : 'EFILECARD' } }          // a key is never shown as a message, whatever mark its name ends in (security, #522 b)
+     if (error) return refuse(error, noun)
+     if (got.template === 'feedback' && got.text.startsWith('feedback.')) return toFeedback(got.text, options)          // the picture that sets feedback up: a press here, and /feedback/ asks again (Issues__Send #228)
++    let from = null          // a card with the key of whoever sent it (#1103): the key is checked first, and the reader sees the message alone
++    if (got.template === 'card-key') { try { const K = await import('./card-key.mjs'); from = await K.unpack(got.text); from.note = K.noteOf(from) } catch (e) { error = e } if (turn !== round) return; if (error) return refuse(error, noun); got = { ...got, template: CARD.id, text: from.text } }
+     show($('copy-secret'), true); show($('hide'), true); show($('to-feedback-row'), false)
+-    go('read', options); held.text = got.text; drawSecret(got, false, m ? 'pair' : noun); drawVaultKey(got.template, false, m ? 'pair' : noun)          // a pair: it says both pictures
++    go('read', options); held.text = got.text; drawSecret(got, false, m ? 'pair' : noun, from); drawVaultKey(got.template, false, m ? 'pair' : noun)          // a pair: it says both pictures
+ }
+ /** A picture that sets feedback up goes on to /feedback/ only with a press: it comes from whoever made it, and this page cannot tell who that is. Its text is never shown: it holds a token. */
+ function toFeedback(text, options) {
+@@ -514,7 +516,7 @@ async function openIt(event) {
+     go('read'); held.text = got.text
+     drawSecret(got, true, noun); drawVaultKey(got.template, true, noun)
+ }
+-function drawSecret({ template: id, endsAt }, locked, noun) {
++function drawSecret({ template: id, endsAt }, locked, noun, from = null) {
+     const t = shownAs(id)          // a name that it does not know, such as SAYS (#538) on this page, is a plain secret
+     say('read-label', t.opened); reveal(true)
+     $('steps').replaceChildren(...t.steps.map(parts => {
+@@ -525,11 +527,23 @@ function drawSecret({ template: id, endsAt }, locked, noun) {
+     show($('read-steps'), t.steps.length > 0); const pair = noun === 'pair'
+     const back = $('read-next-link'), letter = t === OPEN_LETTER; back.href = t === CARD ? '/tools/cards/' : letter ? '/use-cases/write-to-each-other/' : '/secret/share/'; back.textContent = t === CARD ? 'Make one back' : letter ? 'Write one back' : 'Send them something back'; show($('read-next'), true)
+     { const pair = $('copy-secret').parentElement; back.classList.toggle('second', t !== CARD); $('copy-secret').classList.toggle('second', t === CARD); t === CARD ? pair.before($('read-next')) : $('read-status').after($('read-next')) }          // under a card it is the one large button (#1103)
++    drawFrom(from)
+     // one next step, only once it is open (#606); a letter is answered with a letter (#1127)
+-    back.onclick = () => { if (letter || t === CARD) try { sessionStorage.setItem(`send.sgit.ai.${letter ? 'letter' : 'card'}-back`, letter ? '1' : Date.now()) } catch { /* the page opens on its button */ } if ((t === CARD || letter) && /^pt/.test(document.documentElement.lang) && !back.getAttribute('href').startsWith('/pt/')) back.href = `/pt${back.getAttribute('href')}` }          // read in Portuguese: the card maker has a page of its own in it; /secret/share/ has none yet
++    back.onclick = () => { if (letter || t === CARD) try { sessionStorage.setItem(`send.sgit.ai.${letter ? 'letter' : 'card'}-back`, letter ? '1' : JSON.stringify({ at: Date.now(), ...from?.note })) } catch { /* the page opens on its button */ } if ((t === CARD || letter) && /^pt/.test(document.documentElement.lang) && !back.getAttribute('href').startsWith('/pt/')) back.href = `/pt${back.getAttribute('href')}` }          // read in Portuguese: the card maker has a page of its own in it; /secret/share/ has none yet
+     say('read-open', locked ? '' : pair ? 'Anyone else who has both pictures can read it too.' : `Anyone else who has this ${noun} can read it too. So can the chat or e-mail service that carried it, unless the chat is end-to-end encrypted, and so can whoever has its backups.`)
+     say('read-until', `${t.keep ?? 'Save it where you keep passwords. '}Our page opens ${pair ? 'these two pictures' : `this ${noun}`}${endsAt ? ` until ${untilWords(endsAt, when)},` : ''} for anyone who ${locked ? 'also has the passphrase' : pair ? 'has both' : 'has it'}.`)
+ }
++/** Who a card says it is from, above "Make one back", and where the answer goes, under it (#1103). A name is a stranger's text. With a key that cannot be used there is no name and no answer. */
++function drawFrom(from) {
++    for (const id of ['card-from', 'card-goes', 'card-number', 'card-problem']) $(id)?.remove()
++    if (!from) return
++    const p = (id, cls, ...parts) => { const e = document.createElement('p'); e.id = id; e.className = cls; e.append(...parts); return e }, next = $('read-next')
++    if (from.problem) { show(next, false); return next.before(p('card-problem', 'msg warn', 'The key in this card cannot be used, so you cannot answer it here.', ' ', from.problem)) }
++    const name = document.createElement('strong'), number = document.createElement('details'), sum = document.createElement('summary'), digits = p('card-digits', 'mono', from.read.compare); name.textContent = from.read.name; name.translate = digits.translate = false
++    sum.textContent = 'The number of this key'; number.id = 'card-number'; number.append(sum, digits, p('card-number-why', 'note', 'If it matters, compare it on a call. They find it under "Only I can open the answer", where they make a card.'))
++    next.before(p('card-from', '', 'It says it is from ', name, '. ', 'Nobody checked that.'))
++    next.after(p('card-goes', 'note', from.note ? 'Your answer goes back to the key that came with this card. Nothing else opens it.' : 'No key came with this card, so whoever has the picture of your answer can open it.'), number)
++}
+ /** A vault key (#538 step 4a): its card stands where the two buttons were, and the box with the plain text and the buttons are out of sight. Any other secret: as it was.
+  *  The card and says.mjs load only for a secret with the template SAYS, which is out of sight until it is read. */
+ function dropVaultKey() { const c = document.getElementById('vault-key'); c?.forget(); c?.remove() }
+diff --git a/website/assets/tools/card-back.mjs b/website/assets/tools/card-back.mjs
+index 06a6731..44d04ab 100644
+--- a/website/assets/tools/card-back.mjs
++++ b/website/assets/tools/card-back.mjs
+@@ -1,14 +1,15 @@
+ /* card-back.mjs: "One back" (Issues__Send #1103). After "Make one back" under an opened card, the card creator begins with three finished cards, each ready to send as it is.
+- * Nothing of the card that was opened comes along: the page that opened it leaves only the time of the press, in the storage of the tab. It loads only then. */
++ * Nothing that was written on the card that was opened comes along. The page that opened it leaves the time of the press in the storage of the tab and, when whoever sent the card put their key in it, that public key and the number that an answer gives back. */
+ import { $, h, say } from './common.mjs'
++import { fromNote } from '../secret/card-key.mjs'
+ 
+ const NOTE = 'send.sgit.ai.card-back', HERE = /^(\/\w\w)?\/tools\/cards\/$/
+-/** Was "Make one back" pressed just now? Then this page stays so when it is loaded again, and a new visit to it does not. */
++/** Was "Make one back" pressed just now? Then this page stays so when it is loaded again, and a new visit to it does not. Gives { to, number }, both empty when the card had no key, or null. */
+ export function asked() {
+-    if (!HERE.test(location.pathname)) return false
+-    let at = null; try { at = sessionStorage.getItem(NOTE); sessionStorage.removeItem(NOTE) } catch { /* no storage: the usual page */ }
+-    const age = Date.now() - Number(at); if (at && age >= 0 && age <= 60000) history.replaceState({ ...history.state, cardBack: true }, '')
+-    return !!history.state?.cardBack
++    if (!HERE.test(location.pathname)) return null
++    let note = null; try { note = JSON.parse(sessionStorage.getItem(NOTE)); sessionStorage.removeItem(NOTE) } catch { /* no storage: the usual page */ }
++    const age = Date.now() - note?.at; if (age >= 0 && age <= 60000) history.replaceState({ ...history.state, cardBack: { to: note.to, number: note.number } }, '')
++    return history.state?.cardBack || null
+ }
+ /** The three, as EVENTS in cards.mjs. In another language: "back" in website/lang/<language>/card.json, in the same order. */
+ export const BACK = [
+@@ -18,11 +19,23 @@ export const BACK = [
+ ]
+ 
+ const press = (id, text, second) => h('button', { type: 'button', id, class: `btn${second ? ' secondary' : ''}` }, text)
++/** Whom the answer is for: null when the card had no key, else what the seal needs, checked once more. With a key that cannot be used: { problem }, and then no card is made, never an open one in its place. */
++export async function answering(back) {
++    if (!back?.to && !back?.number) return null
++    try { const { number, read } = await fromNote(back); return { number, read, person: { to: read.encryptKey, print: read.fingerprint, name: '' } } }
++    catch { return { problem: 'The key of the card cannot be used here. Open the card again, and press Make one back.' } }
++}
+ /** Sets the page up, and gives what cards.mjs calls around the menu of the phone. */
+-export function around(share) {
++export function around(share, to) {
+     const make = document.querySelector('.c-make'), title = document.querySelector('.t-top h1'), lead = document.querySelector('.t-top .h-lead')
+     title.textContent = 'One back'; lead.textContent = 'Pick one. It is ready to send as it is.'
+     make.classList.add('c-back'); $('events').querySelector('legend').textContent = 'Three cards to choose from'
++    if (to) {
++        $('text-note').textContent = to.problem ?? 'Your answer goes back to the key that came with this card. Nothing else opens it.'
++        if (to.read) $('text-note').after(h('p', { class: 't-note', id: 'card-from' }, 'It says it is from ', h('strong', { translate: 'no' }, to.read.name), '. ', h('span', {}, 'Nobody checked that.')),
++            h('details', { id: 'card-number' }, h('summary', {}, 'The number of this key'), h('p', { class: 'mono', translate: 'no' }, to.read.compare), h('p', { class: 't-note' }, 'If it matters, compare it on a call. They find it under "Only I can open the answer", where they make a card.')))
++        document.querySelector('.c-try').hidden = true          // only their key opens it, so there is nothing to try here
++    }
+     const all = h('a', { href: location.pathname, id: 'all-cards' }, 'See all the kinds of card')          // the same page, with all of it
+     all.addEventListener('click', () => history.replaceState({ ...history.state, cardBack: false }, ''))          // a browser takes a link to the same address as loading it again, and would keep this
+     $('card-options').after(h('p', { class: 't-note' }, all))
+diff --git a/website/assets/tools/card-lang.mjs b/website/assets/tools/card-lang.mjs
+index 6d12e1b..1fa0a2b 100644
+--- a/website/assets/tools/card-lang.mjs
++++ b/website/assets/tools/card-lang.mjs
+@@ -10,10 +10,10 @@ export async function cardsIn(code, english, back = false) {
+     return {
+         TITLE: card.title, EVENTS: card[back ? 'back' : 'occasions'].map((o, i) => [o.name, o.title, english[i][2], english[i][3], o.text, o.word]), HOW: [card.under, card.alone], line: title => card.line.replace('{}', () => title),
+         /** What live.mjs needs to make this card. took: gets the sealed message, for "Try it". */
+-        card: (title, took) => ({
+-            id: `${code} ${title}`, name: card.file, until: words.until, mark: sealed => { took(sealed); return sealed },
+-            drawing: (canvas, what) => drawing(canvas, { bytes: what.bytes, words: { ...words, title, alarm: true }, drawing: art(what), mood: what.artwork?.mood }),
+-            alt: what => `The picture to send: a card with a drawing, ${art(what).alt}. It says, in ${card.english}: ${title} ${words.who} ${art(what).says.join(' ')} ${words.how}. ${words.note} ${words.until}`,
++        card: (title, took, person) => ({
++            id: `${code} ${title}${person ? ' ' + person.print : ''}`, name: card.file, until: words.until, mark: sealed => { took(sealed); return sealed },
++            drawing: (canvas, what) => drawing(canvas, { bytes: what.bytes, words: { ...words, title, alarm: !person, ...person && { who: card.answer.who, note: card.answer.note.replace('{}', person.print), mono: true } }, drawing: art(what), mood: what.artwork?.mood }),
++            alt: what => `The picture to send: a card with a drawing, ${art(what).alt}. It says, in ${card.english}: ${title} ${person ? card.answer.who : words.who} ${art(what).says.join(' ')} ${words.how}. ${person ? card.answer.note.replace('{}', person.print) : words.note} ${words.until}`,
+         }),
+     }
+ }
+diff --git a/website/assets/tools/card-own-key.mjs b/website/assets/tools/card-own-key.mjs
+new file mode 100644
+index 0000000..6f1c62c
+--- /dev/null
++++ b/website/assets/tools/card-own-key.mjs
+@@ -0,0 +1,56 @@
++/* card-own-key.mjs: the box "Only I can open the answer" of the card creator (Issues__Send #1103), off at the start. Switched on, the key card of this browser goes inside the card, and a number that the answer gives back.
++ * Switching it on makes nothing: a first key is made at a press of its own. The code of the keys loads only when the box is switched on. */
++import { $, h, say } from './common.mjs'
++import { pack, text64, bytes64, CARD_KEY } from '../secret/card-key.mjs'
++
++/** redo(): the card has to be made again. Gives { on, waits, wrap(text, template), handed(), off() }. */
++export function ownKey(after, redo) {
++    const tick = h('input', { type: 'checkbox', id: 'own-key', autocomplete: 'off', 'aria-describedby': 'own-key-more' }), more = h('div', { id: 'own-key-more', hidden: '' }), says = h('p', { class: 't-note', role: 'status', id: 'own-key-says' })
++    after.after(h('div', { class: 'c-own', id: 'own-key-box' }, h('label', {}, tick, h('span', {}, 'Only I can open the answer')), more))
++    let code = null, mine = null, number = null, gone = false
++    const load = async () => code ??= await (async () => { const [api, swap, { myKeys }, kc, kept] = await Promise.all([import('../app/api.js'), import('../app/swap.js'), import('../app/keystore.js'), import('../secret/key-card.mjs'), import('../app/cards-kept.mjs')]); return { api, swap, myKeys, kc, kept, send: await api.loadApi() } })()
++    /** The key that stays, with a name of its own on it. None yet: null. */
++    async function there() {
++        const now = code.api.accountNow(); if (now && now.ends !== 'never') throw new Error('Your persona here ends with this tab, or after a day, and then nobody can open the answer. Choose one that stays, on Persona.')
++        const k = code.swap.chosen(await code.myKeys.list(), !!now)          // the same one that "Swap keys" gives
++        return k?.card && k.signingKey && !k.until && k.name !== 'You' && (!now || now.name === k.name) ? k : null
++    }
++    async function use(k) {
++        const read = await code.kc.readCard(bytes64(k.card)); mine = k; fresh()
++        more.replaceChildren(h('p', {}, 'The card says that it is from ', h('strong', { translate: 'no', id: 'own-key-name' }, read.name), '.'),
++            ...told(),
++            h('details', {}, h('summary', {}, 'The number of your key'), h('p', { class: 'mono', translate: 'no', id: 'own-key-number' }, read.compare), h('p', { class: 't-note' }, 'If it matters, compare it on a call with whoever answers.')))
++        redo()
++    }
++    /** Said before a key goes in, and after (cl-2.security, 1 January 2027). */
++    const told = () => [h('p', { class: 't-note' }, 'This name and your key go to everybody who has the picture, and it is the same key in each of these cards. Your key opens nothing: it only lets them encrypt the answer for you.'),
++        h('p', { class: 't-note' }, 'The answer opens in this browser, where your key is. Whoever has the card on the way can put in another key, and then the answer opens for them, and not for you.')]
++    const fresh = () => { number = crypto.getRandomValues(new Uint8Array(16)); gone = false }
++    function ask(name = '') {
++        const field = h('input', { class: 'c-text', id: 'own-key-field', type: 'text', maxlength: '40', autocomplete: 'off', spellcheck: 'false', value: name }), go = h('button', { type: 'button', class: 'btn', id: 'own-key-make' }, 'Put my key in the card')
++        go.addEventListener('click', async () => {
++            const wanted = field.value.trim(); if (!wanted) { say(says, 'Write the name that they know you by.'); field.setAttribute('aria-invalid', 'true'); field.focus(); return }
++            go.disabled = true; field.removeAttribute('aria-invalid'); say(says, 'Making your key, in this browser')
++            try {
++                if (globalThis.sendFirst?.pending) await globalThis.sendFirst.keep().catch(() => null)          // the press is a first act: the persona that is only in memory is kept (#843)
++                const now = code.api.accountNow(); if (now && now.name !== wanted) { const called = (await import('../app/accounts.mjs')).rename(now.id, wanted); await code.api.rebind(); globalThis.sendBar?.(called) }
++                const k = await code.swap.mine(code.send, wanted); if (k.until) throw new Error('Your key here is for one exchange, and ends after a day. Make one that stays on Keys first.')
++                if (tick.checked) await use(k)
++            } catch (e) { say(says, e.message); go.disabled = false }
++        })
++        more.replaceChildren(h('label', { class: 't-label', for: 'own-key-field' }, 'Your name'), field, h('p', { class: 't-note' }, 'Everybody who has the picture can read it. A made-up name is fine.'), ...told(), h('div', { class: 'h-btns' }, go), says); say(says, '')
++    }
++    tick.addEventListener('change', async () => {
++        mine = null; more.hidden = !tick.checked; redo(); if (!tick.checked) return more.replaceChildren()
++        more.replaceChildren(says); say(says, 'Looking for your key')
++        try { await load(); const k = await there(); if (!tick.checked || mine) return; if (k) await use(k); else { const n = code.api.accountNow()?.name; ask(n && n !== 'You' ? n : '') } } catch (e) { say(says, e.message) }
++    })
++    return {
++        waits: () => tick.checked && !mine,
++        on: () => tick.checked,
++        wrap: text => { if (gone) fresh(); return { template: CARD_KEY, text: pack({ number, card: bytes64(mine.card), text }) } },
++        /** The card left this page: its number is kept, so that the answer is known. */
++        handed() { if (mine && number) { code.kept.sent(text64(number)); gone = true } },
++        off() { tick.checked = false; mine = null; more.hidden = true; more.replaceChildren() },
++    }
++}
+diff --git a/website/assets/tools/cards.css b/website/assets/tools/cards.css
+index bf93d14..7b9a1bc 100644
+--- a/website/assets/tools/cards.css
++++ b/website/assets/tools/cards.css
+@@ -76,3 +76,10 @@
+ #did-it-go h2 { margin: 0 0 8px; outline: none; }
+ #did-it-go p { margin: 0 0 14px; }
+ .t:has([data-asks]) .h-lead { visibility: hidden; }
++.c-own label { align-items: flex-start; cursor: pointer; display: flex; font-weight: 600; gap: 10px; min-height: 44px; padding: 8px 0; }
++.c-own input[type=checkbox] { accent-color: var(--sg-accent); flex: none; height: 24px; margin: 0; width: 24px; }
++.c-own :is(p, .h-btns) { margin: 0 0 10px; }
++.c-own .mono, #card-number .mono { overflow-wrap: anywhere; }
++.c-make summary { cursor: pointer; min-height: 32px; }
++.c-text-box > .t-note + :is(.t-note, details) { margin-top: 8px; }
++.c-own :is(label.t-label) { display: block; min-height: 0; padding: 8px 0 4px; }
+diff --git a/website/assets/tools/cards.mjs b/website/assets/tools/cards.mjs
+index 972a9df..3d4db69 100644
+--- a/website/assets/tools/cards.mjs
++++ b/website/assets/tools/cards.mjs
+@@ -1,7 +1,7 @@
+ /* cards.mjs: /tools/cards/, the card creator (Issues__Send #525). A picture for any occasion, and its drawing is a message that opens on /open/. The key is inside the picture.
+  * From a first version by cl-1.send.crm@dinis, and an idea of Dinis Cruz. Made in the browser; nothing is sent or kept. */
+ import { $, say, saveAs, leaving, copy } from './common.mjs'
+-import { keepCard } from '../secret/live.mjs'
++import { keepCard, size } from '../secret/live.mjs'
+ import { DRAWINGS } from '../secret/drawn/index.mjs'
+ import { holds } from '../secret/drawn/engine.mjs'
+ import { KINDS } from '../secret/kinds/index.mjs'
+@@ -10,7 +10,9 @@ import { messageDrawing, cardAlt } from '../secret/message-card.mjs'
+ import { toText } from '../secret/api.mjs'
+ import { CARDS } from '../lang/cards.mjs'
+ import { leaveNote, dropNote, small } from '../secret/pass-on.mjs'
+-import { asked, around, BACK } from './card-back.mjs'
++import { asked, around, answering, BACK } from './card-back.mjs'
++import { ownKey } from './card-own-key.mjs'
++import { packAnswer, CARD_ANSWER } from '../secret/card-key.mjs'
+ 
+ /** To add an occasion, add a line: its name, the large words, the drawing, its colours, a message to begin with, and the word for a card with a word. {year} is the year that comes, or this one until the summer. */
+ export const EVENTS = [
+@@ -23,12 +25,12 @@ export const EVENTS = [
+ ]
+ const line = title => `${title.replace(/[^.!?]$/, '$&.')} There is a message inside this picture. Save it, and open it here: https://send.sgit.ai/open/`
+ /** The occasions of this page: three finished cards after "Make one back" (#1103), or all of them. */
+-const back = asked(), HERE = back ? BACK : EVENTS
++const back = asked(), to = await answering(back), HERE = back ? BACK : EVENTS
+ /** The languages that a card can have (#554). Each one but English comes when it is chosen: its occasions, its line, and the words on the picture (website/lang/<language>/card.json). */
+-const LANGUAGES = [['English', async () => ({ EVENTS: HERE, TITLE: CARD.title, line })], ...CARDS.map(([code, name]) => [name, async () => (await import('./card-lang.mjs')).cardsIn(code, HERE, back)])]
++const LANGUAGES = [['English', async () => ({ EVENTS: HERE, TITLE: CARD.title, line })], ...CARDS.map(([code, name]) => [name, async () => (await import('./card-lang.mjs')).cardsIn(code, HERE, !!back)])]
+ const PATIENCE = 4000          // some browsers on a phone never answer when a page asks them to copy a picture
+ const canCopy = !!(window.ClipboardItem && navigator.clipboard?.write)
+-const MOST = 1400, NAME = 'a-card-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
++const MOST = 1400, WITH_KEY = 800, NAME = 'a-card-for-you.png', kind = KINDS.find(k => k.shape === 'drawn')
+ /** Where the message is: in the drawing; in a word, with the drawing under it; or in words alone (drawn/words.mjs, which comes with the first of these). */
+ const MODES = ['In the drawing', 'In one large word', 'In large words, with no drawing'], YEAR = String(new Date(Date.now() + 183 * 86400000).getFullYear())
+ /** Under the message, because people asked where their words are (#1128). */
+@@ -51,7 +53,7 @@ async function showSeen(card) {
+         picture.close()
+     } catch { seenCard.hidden = true }          // a browser that cannot do this shows the words alone
+ }
+-let told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS: HERE, TITLE: CARD.title, line }, sealed = null
++let own = null, told = '', file = null, made = null, maker = null, given = { title: '', text: '', line: '', word: '' }, words = { EVENTS: HERE, TITLE: CARD.title, line }, sealed = null
+ 
+ function choices(box, name, rows, on = 0) {
+     $(box).lastElementChild.replaceChildren(...rows.map(([value, text], i) => {
+@@ -77,13 +79,14 @@ function notice(state, card) {
+         }
+         $('word').removeAttribute('aria-invalid')
+     }
++    if (state === 'example' && (to?.problem || own?.waits())) return to?.problem ?? 'Your key is not in the card yet. Write your name, and press the button under the box.'
+     if (state !== 'error') return SAYS[state] ?? ''
+     if (card?.over) return chosen('mode') === 1
+         ? `This message is about ${card.over} letters too long for this card. Make it shorter, or take a shorter word.`
+         : `This message is about ${card.over} letters too long for this card. Make it shorter.`
+     return NOT[card?.code] || SAYS.error
+ }
+-const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, gap: 1000, still: true, changed(state, card) {
++const live = keepCard({ image: $('card'), limit: MOST, name: NAME, pause: 900, gap: 1000, still: true, taken: () => own?.handed(), changed(state, card) {
+     made = state === 'ready' ? card : null; file = made?.file ?? null
+     for (const id of ['copy', 'save', 'share', 'try']) $(id).disabled = !file
+     if (file) $('share').hidden = !navigator.canShare?.({ files: [file] })
+@@ -104,11 +107,19 @@ function inWords(as, mode, { drawing, mood }) {
+         return yield* as.drawing(canvas, all)
+     } }
+ }
++/** What the picture holds: the message alone, as ever; with my key, when the box is on; or an answer for the key that came with a card (#1103). WITH_KEY: an answer with a key of mine has less room. */
++function holding(text) {
++    if (!text.trim() || to?.problem || own?.waits()) return { text: '', id: CARD.id }
++    const mine = own?.on() ? own.wrap(text) : { template: CARD.id, text }, all = to ? packAnswer({ number: to.number, ...mine }) : mine.text
++    return { text: all, id: to ? CARD_ANSWER : mine.template, limit: size(all) - size(text) + (to && own?.on() ? WITH_KEY : MOST) }
++}
++const forOne = (title, took) => ({ id: `${title} ${to.read.fingerprint}`, name: NAME, mark: sealed => { took(sealed); return sealed }, drawing: (canvas, all) => messageDrawing(canvas, { ...all, title, alarm: false, theirs: true }), alt: all => cardAlt({ ...all, title, alarm: false, theirs: true }) })
+ const cardTitle = () => $('title').value.trim() || words.TITLE
+ function make(soon) {
+     const title = cardTitle(), mode = chosen('mode'), took = bytes => { sealed = bytes }, artwork = { drawing: chosen('drawing'), mood: chosen('mood'), address: false }
+-    let as = words.card?.(title, took); if (mode) as = inWords(as ?? { id: title, name: NAME, mark: sealed => { took(sealed); return sealed }, drawing: messageDrawing, alt: cardAlt }, mode, artwork)
+-    live.set({ text: $('text').value, words: null, days: 0, template: { ...CARD, title }, kind, artwork, as }, { soon })
++    const held = holding($('text').value), person = to?.person, answer = held.id === CARD_ANSWER
++    let as = words.card?.(title, took, answer && person) ?? (answer ? forOne(title, took) : undefined); if (mode) as = inWords(as ?? { id: title, name: NAME, mark: sealed => { took(sealed); return sealed }, drawing: messageDrawing, alt: cardAlt }, mode, artwork)
++    live.set({ text: held.text, limit: held.limit, words: null, days: 0, template: { ...CARD, id: held.id, title }, kind, artwork, as, ...answer && { person } }, { soon })
+ }
+ /** The choice of where the message is. The maker of words is loaded once. */
+ async function mode() {
+@@ -156,6 +167,7 @@ function begin() {
+ }
+ 
+ options.querySelector('summary').after(seen)
++if (!invitation) own = ownKey($('text').closest('.c-text-box'), () => make(true))          // "Only I can open the answer", off at the start (#1103)
+ editWords.setAttribute('aria-controls', 'word')
+ editWords.setAttribute('aria-describedby', 'says')
+ editWords.addEventListener('click', () => {
+@@ -194,18 +206,18 @@ if ($('invitation-example')) $('title').addEventListener('input', () => {
+         $('line').value = given.line
+     }
+ })
+-$('save').addEventListener('click', async () => { saveAs(new Uint8Array(await file.arrayBuffer()), file.name, 'image/png'); say($('says'), 'Saved. Send it in any chat, with the line below.'); step('hand-over') })
++$('save').addEventListener('click', async () => { own?.handed(); saveAs(new Uint8Array(await file.arrayBuffer()), file.name, 'image/png'); say($('says'), 'Saved. Send it in any chat, with the line below.'); step('hand-over') })
+ $('copy').hidden = !canCopy
+ $('copy').addEventListener('click', async () => {
+-    const button = $('copy'), label = 'Copy the picture', word = (text, then) => { button.textContent = text; if (then) setTimeout(() => { button.textContent = label }, 2500) }; let timer
++    own?.handed(); const button = $('copy'), label = 'Copy the picture', word = (text, then) => { button.textContent = text; if (then) setTimeout(() => { button.textContent = label }, 2500) }; let timer
+     word('Copying'); say($('says'), 'Copying the picture')
+     try {
+         await Promise.race([navigator.clipboard.write([new ClipboardItem({ 'image/png': file })]), new Promise((_, no) => { timer = setTimeout(no, PATIENCE) })])
+         word('Copied', true); step('hand-over'); say($('says'), 'Copied. Paste it in the chat.')
+     } catch { word('Not copied', true); say($('says'), $('share').hidden ? 'Your browser did not copy it. Save it, and send it from there.' : 'Your browser did not copy it. Press "Share the card": you can send or copy it there.') } finally { clearTimeout(timer) }
+ })
+-const share = async () => { menu?.going(); try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over'); menu?.came(true) } catch (e) { menu?.came(false); if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
+-const menu = back ? around(share) : null
++const share = async () => { own?.handed(); menu?.going(); try { await navigator.share({ files: [file], text: $('line').value }); step('hand-over'); menu?.came(true) } catch (e) { menu?.came(false); if (e.name !== 'AbortError') say($('says'), 'It was not shared. Save it, and send it from there.') } }
++const menu = back ? around(share, to) : null
+ $('share').addEventListener('click', share)
+ // #1165. Remember only that the drag started on a finished card. Escape and
+ // rejected drops end with "none". The destination and contents are never read.
+@@ -225,5 +237,5 @@ $('try').addEventListener('click', () => {
+     else location.href = '/secret/'
+ })
+ $('copy-line').addEventListener('click', () => copy($('line').value, $('says'), $('line'), 'The line is copied.'))
+-leaving(() => { live.clear(); seenCard.width = 144; file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
++leaving(() => { own?.off(); live.clear(); seenCard.width = 144; file = made = sealed = null; $('text').value = $('word').value = '' }, begin)
+ begin()
+diff --git a/website/lang/pages.json b/website/lang/pages.json
+index 040e40d..8117a44 100644
+--- a/website/lang/pages.json
++++ b/website/lang/pages.json
+@@ -47,7 +47,7 @@
+   "/tools/passphrase/": ["every-*", "tools-every", "tools-hand", "tools-passphrase", "open-picture", "open-swap", "shared-wrong", "shared-drawings", "send-who"],
+   "/tools/photo-data/": ["every-*", "tools-every", "tools-photo*", "send-photo"],
+   "/tools/see-inside/": ["every-*", "tools-every", "tools-see-inside"],
+-  "/tools/cards/": ["every-*", "tools-every", "tools-cards", "shared-drawings", "shared-examples"],
++  "/tools/cards/": ["every-*", "tools-every", "tools-cards", "shared-cards", "shared-drawings", "shared-examples"],
+   "/tools/smaller-photo/": ["every-*", "tools-every", "tools-pictures*"],
+   "/tools/cover-part-of-a-picture/": ["every-*", "tools-every", "tools-pictures*"],
+   "/tools/crop-a-photo/": ["every-*", "tools-every", "tools-pictures*"],
+diff --git a/website/lang/pt/card.json b/website/lang/pt/card.json
+index 9b54a7c..6f328f5 100644
+--- a/website/lang/pt/card.json
++++ b/website/lang/pt/card.json
+@@ -8,6 +8,10 @@
+   "note": "Não sabes quem te enviou isto? Liga primeiro a essa pessoa.",
+   "until": "Não tem data de fim. Beta."
+  },
++ "answer": {
++  "who": "Para uma só pessoa. Só a chave dela a abre.",
++  "note": "Encriptada para a chave {}"
++ },
+  "occasions": [
+   {
+    "name": "Ano Novo",
+diff --git a/website/lang/pt/open-briefing.json b/website/lang/pt/open-briefing.json
+index 871ed2b..3ee5d6d 100644
+--- a/website/lang/pt/open-briefing.json
++++ b/website/lang/pt/open-briefing.json
+@@ -1,17 +1,28 @@
+ {
++ "A card came back": "Voltou um cartão",
++ "A card for you": "Um cartão para ti",
+  "A picture with several files in it": "Uma imagem com vários ficheiros lá dentro",
++ "Cards that came back": "Cartões que voltaram",
++ "Empty this list": "Esvaziar esta lista",
++ "It answers a card that you sent from this browser.": "Responde a um cartão que enviaste deste navegador.",
++ "It is not signed: anybody who had your card can have written it.": "Não está assinado: qualquer pessoa que teve o teu cartão o pode ter escrito.",
+  "Messages did not open. Copy your answers instead.": "As Mensagens não abriram. Copia antes as tuas respostas.",
++ "Open it again": "Abri-lo outra vez",
+  "Send it on as a file": "Enviar como ficheiro",
+  "Show what is in it": "Mostrar o que está lá dentro",
+  "Somebody sent you this picture, or do you want to send it on?": "Enviaram-te esta imagem, ou queres enviá-la a alguém?",
+  "Stay here": "Ficar aqui",
+  "The briefing in the picture": "O relatório na imagem",
++ "The list is empty. A picture that you still have opens again.": "A lista está vazia. Uma imagem que ainda tenhas volta a abrir.",
+  "The page that shows a briefing did not come. Check the connection, and give the picture again.": "A página que mostra um relatório não chegou. Vê a ligação, e dá a imagem outra vez.",
+  "They are signed, and not encrypted. They are shown on a page that can talk to nobody.": "Estão assinados, e não encriptados. São mostrados numa página que não pode falar com ninguém.",
+  "This address seems to have a key in it. Whoever sees the address can use the key.": "Este endereço parece ter uma chave lá dentro. Quem vir o endereço pode usar a chave.",
++ "This browser has no room to keep it. Keep the picture, and it opens again.": "Este navegador não tem espaço para o guardar. Guarda a imagem, e ela volta a abrir.",
+  "This is the front of a picture that had files in it, but it came as a photo, so the files are gone. Ask the sender to send the same picture once more, as a file or a document, not as a photo.": "Isto é a frente de uma imagem que tinha ficheiros lá dentro, mas chegou como fotografia, por isso os ficheiros perderam-se. Pede a quem te enviou que mande a mesma imagem outra vez, como ficheiro ou documento, e não como fotografia.",
+  "This link leaves the picture": "Esta ligação sai da imagem",
+  "This link stays on Send": "Esta ligação fica no Send",
++ "This list is in this browser only. If you clear it, the list is gone. Whoever can use this browser can open these cards, because your key is here too.": "Esta lista está só neste navegador. Se o limpares, a lista desaparece. Quem puder usar este navegador consegue abrir estes cartões, porque a tua chave também está aqui.",
++ "This one": "Este",
+  "This picture has several signed files in it.": "Esta imagem tem vários ficheiros assinados lá dentro.",
+  "Whoever made these slides chose it. It opens in a new tab, at:": "Foi escolhida por quem fez estes diapositivos. Abre num separador novo, em:"
+ }
+diff --git a/website/lang/pt/secret-page.json b/website/lang/pt/secret-page.json
+index 8240e45..fa391a9 100644
+--- a/website/lang/pt/secret-page.json
++++ b/website/lang/pt/secret-page.json
+@@ -20,7 +20,6 @@
+  "It ended on": "Acabou em",
+  "It opens in your browser. We never see it.": "Abre no teu navegador. Nós nunca o vemos.",
+  "It opens only with that person's key. This page has no keys. Another page of ours can look for the key in your browser.": "Só abre com a chave dessa pessoa. Esta página não tem chaves. Outra página nossa pode procurar a chave no teu navegador.",
+- "Make one back": "Fazer um de volta",
+  "Not sure about this picture?": "Tens dúvidas sobre esta imagem?",
+  "On a computer that you share,": "Num computador que partilhas,",
+  "Open a secret": "Abrir um segredo",
+diff --git a/website/lang/pt/shared-cards.json b/website/lang/pt/shared-cards.json
+new file mode 100644
+index 0000000..d534eb7
+--- /dev/null
++++ b/website/lang/pt/shared-cards.json
+@@ -0,0 +1,18 @@
++{
++ "A newer page than this one made it. Load the page again.": "Foi feito por uma página mais nova do que esta. Carrega a página de novo.",
++ "Example": "Exemplo",
++ "If it matters, compare it on a call. They find it under \"Only I can open the answer\", where they make a card.": "Se for importante, compara-o numa chamada. A outra pessoa encontra-o em «Só eu consigo abrir a resposta», onde faz um cartão.",
++ "It is dated in the future.": "Tem uma data no futuro.",
++ "It says it is from": "Diz que é de",
++ "Its name has letters that a page cannot show safely.": "O nome tem letras que uma página não consegue mostrar em segurança.",
++ "Its signature does not fit: somebody changed it.": "A assinatura não bate certo: alguém o alterou.",
++ "Looking for your key": "À procura da tua chave",
++ "Make one back": "Fazer um de volta",
++ "Making your key, in this browser": "A fazer a tua chave, neste navegador",
++ "No key came with this card, so whoever has the picture of your answer can open it.": "Este cartão não trouxe nenhuma chave, por isso quem tiver a imagem da tua resposta consegue abri-la.",
++ "Nobody checked that.": "Ninguém verificou isso.",
++ "The key in this card cannot be used, so you cannot answer it here.": "Não é possível usar a chave deste cartão, por isso não podes responder-lhe aqui.",
++ "The number of this key": "O número desta chave",
++ "The part with the key is damaged.": "A parte com a chave está estragada.",
++ "Your answer goes back to the key that came with this card. Nothing else opens it.": "A tua resposta volta para a chave que veio com este cartão. Nada mais a abre."
++}
+diff --git a/website/lang/pt/tools-cards.json b/website/lang/pt/tools-cards.json
+index 7a9141d..d2b7ed7 100644
+--- a/website/lang/pt/tools-cards.json
++++ b/website/lang/pt/tools-cards.json
+@@ -22,12 +22,14 @@
+  "Dusk": "Anoitecer",
+  "Edit words": "Editar palavras",
+  "Evening": "Fim do dia",
++ "Everybody who has the picture can read it. A made-up name is fine.": "Quem tiver a imagem consegue lê-lo. Pode ser um nome inventado.",
+  "Everybody who sees the picture can read these words.": "Quem vir a imagem consegue ler estas palavras.",
+  "Fair": "Feira",
+  "Glacier": "Glaciar",
+  "Good luck": "Boa sorte",
+  "How do I preview a birthday card before sending it?": "Como posso ver o cartão de aniversário antes de o enviar?",
+  "How your friend reads it": "Como a outra pessoa o lê",
++ "If it matters, compare it on a call with whoever answers.": "Se for importante, compara-o numa chamada com quem te responder.",
+  "If you copied the picture, paste it into the chat before you copy this line.": "Se copiaste a imagem, cola-a no chat antes de copiares esta frase.",
+  "In a word and the drawing": "Numa palavra e no desenho",
+  "In large words, with no drawing": "Em palavras grandes, sem desenho",
+@@ -55,22 +57,28 @@
+  "New Year": "Ano Novo",
+  "Not copied": "Não copiado",
+  "One back": "Um de volta",
++ "Only I can open the answer": "Só eu consigo abrir a resposta",
+  "Open it as your friend will": "Abri-lo como a outra pessoa o vai abrir",
+  "Pick one. It is ready to send as it is.": "Escolhe um. Pode ir tal como está.",
+  "Portuguese": "português",
++ "Put my key in the card": "Pôr a minha chave no cartão",
+  "Saved. Send it in any chat, with the line below.": "Guardado. Envia-o em qualquer chat, com a linha abaixo.",
+  "See all the kinds of card": "Ver todos os tipos de cartão",
+  "Shared. We do not see it, and we do not know when it is opened.": "Partilhado. Nós não o vemos, e não sabemos quando é aberto.",
+  "Spring": "Primavera",
+  "Thank you": "Agradecer",
+  "That language did not load. Load the page again.": "Essa língua não carregou. Carrega a página de novo.",
++ "The answer opens in this browser, where your key is. Whoever has the card on the way can put in another key, and then the answer opens for them, and not for you.": "A resposta abre neste navegador, onde está a tua chave. Quem tiver o cartão pelo caminho pode pôr lá outra chave, e então a resposta abre para essa pessoa, e não para ti.",
+  "The card could not be made. Load the page again.": "Não foi possível fazer o cartão. Carrega a página de novo.",
+- "The card is made in your browser. Your message is not sent to us, and this page keeps nothing. The chat that carries the picture can open it too, as anybody who has it can.": "O cartão é feito no teu navegador. A tua mensagem não nos é enviada, e esta página não guarda nada. O chat que leva a imagem também a consegue abrir, como qualquer pessoa que a tenha.",
++ "The card is made in your browser. Your message is not sent to us, and this page does not keep it. The chat that carries the picture can open it too, as anybody who has it can.": "O cartão é feito no teu navegador. A tua mensagem não nos é enviada, e esta página não a guarda. O chat que leva a imagem também a consegue abrir, como qualquer pessoa que a tenha.",
++ "The card says that it is from": "O cartão diz que é de",
+  "The colours": "As cores",
+  "The drawing or the words on the card are your message, encrypted. Your friend drops the picture here, and reads it.": "O desenho ou as palavras do cartão são a tua mensagem, encriptada. A pessoa a quem o envias larga a imagem aqui, e lê-a.",
++ "The key of the card cannot be used here. Open the card again, and press Make one back.": "Não é possível usar aqui a chave do cartão. Abre o cartão outra vez, e carrega em Fazer um de volta.",
+  "The language of the card": "A língua do cartão",
+  "The line at the top of the card": "A linha no topo do cartão",
+  "The line is copied.": "A linha está copiada.",
++ "The number of your key": "O número da tua chave",
+  "The part of this page that draws words did not load. Load the page again.": "A parte desta página que desenha palavras não carregou. Carrega a página de novo.",
+  "The picture to send: a card with a drawing, {}. It says, in {}: {}": "A imagem para enviar: um cartão com um desenho, {}. Na imagem está escrito, em {}: {!}",
+  "The same to you": "Igualmente",
+@@ -82,6 +90,7 @@
+  "This message is about {} letters too long for this card. Make it shorter, or take a shorter word.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a, ou usa uma palavra mais curta.",
+  "This message is about {} letters too long for this card. Make it shorter.": "Esta mensagem tem cerca de {} letras a mais para este cartão. Encurta-a.",
+  "This message is too long for a card. Make it shorter.": "Esta mensagem é demasiado comprida para um cartão. Encurta-a.",
++ "This name and your key go to everybody who has the picture, and it is the same key in each of these cards. Your key opens nothing: it only lets them encrypt the answer for you.": "Este nome e a tua chave vão para quem tiver a imagem, e a chave é a mesma em cada um destes cartões. A tua chave não abre nada: só permite encriptar a resposta para ti.",
+  "This page needs JavaScript, because it makes the card in your browser. Switch it on and load the page again.": "Esta página precisa de JavaScript, porque faz o cartão no teu navegador. Liga-o e carrega a página de novo.",
+  "This word has too many small details for a card. Take fewer letters, or another drawing.": "Esta palavra tem demasiados pormenores para um cartão. Usa menos letras, ou outro desenho.",
+  "Three cards to choose from": "Três cartões à escolha",
+@@ -96,9 +105,12 @@
+  "Your browser did not copy it. Save it, and send it from there.": "O teu navegador não o copiou. Guarda-o, e envia-o a partir daí.",
+  "Your browser keeps no notes for us. Save the card, and open it at send.sgit.ai/open/.": "O teu navegador não nos deixa guardar notas. Guarda o cartão, e abre-o em send.sgit.ai/open/.",
+  "Your card is ready.": "O teu cartão está pronto.",
++ "Your key here is for one exchange, and ends after a day. Make one that stays on Keys first.": "A tua chave aqui é para uma só troca, e acaba ao fim de um dia. Faz primeiro uma que fique, em Chaves.",
++ "Your key is not in the card yet. Write your name, and press the button under the box.": "A tua chave ainda não está no cartão. Escreve o teu nome, e carrega no botão por baixo da opção.",
+  "Your message is hidden in the drawing. Your friend reads it when they open the picture.": "A tua mensagem está escondida no desenho. Quem a receber lê-a quando abrir a imagem.",
+  "Your message is hidden in the large words. Your friend reads it when they open the picture.": "A tua mensagem está escondida nas palavras grandes. Quem a receber lê-a quando abrir a imagem.",
+  "Your message, inside the picture": "A tua mensagem, dentro da imagem",
++ "Your persona here ends with this tab, or after a day, and then nobody can open the answer. Choose one that stays, on Persona.": "A tua persona aqui acaba com este separador, ou ao fim de um dia, e depois ninguém consegue abrir a resposta. Escolhe uma que fique, em Persona.",
+  "a card with a drawing, {}. It says, in {}: {}": "um cartão com um desenho, {}. Na imagem está escrito, em {}: {!}",
+  "share a secret": "partilha um segredo",
+  "the words {} in large letters, and under them {}, made of small marks in four colours": "as palavras {!} em letras grandes, e por baixo {}, feitos de pequenas marcas em quatro cores",
+diff --git a/website/pages/tools/cards/index.html b/website/pages/tools/cards/index.html
+index 4d2d238..c4e95d4 100644
+--- a/website/pages/tools/cards/index.html
++++ b/website/pages/tools/cards/index.html
+@@ -15,6 +15,6 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css"><link rel="styleshee
+ <p>Write your message and choose “Open it as your friend will”. Anyone with the picture can read the message.</p>
+ <h2>How your friend reads it</h2>
+ <p>They save the picture from the chat, and drop it on <a href="/open/">send.sgit.ai/open/</a>, or choose it there on a phone. It needs no account. Then they can make a card, and send one back.</p>
+-<p>The card is made in your browser. Your message is not sent to us, and this page keeps nothing. The chat that carries the picture can open it too, as anybody who has it can.</p></section>
++<p>The card is made in your browser. Your message is not sent to us, and this page does not keep it. The chat that carries the picture can open it too, as anybody who has it can.</p></section>
+ </div>
+ <script type="module" src="/assets/tools/start.mjs"></script>
