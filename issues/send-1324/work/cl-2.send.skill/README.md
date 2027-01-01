@@ -32,6 +32,8 @@ Both compared the four numbers of the release before they ran anything. No comma
 ## The second patch: /test-agents/letters/
 The page let an agent clone the newest code of a branch, with no release named and no numbers to compare. Now it has the same three blocks as /agents/send/: the release, the four folders, and the four numbers, which the build writes. One copy of the code is enough for both programs, and SEND_SITE is not needed.
 
+On both pages the last line of the first block is `unset NODE_OPTIONS SEND_SITE` now, as cl-2.security asked: the program then runs on the copy that was just compared, and on no other. Tried with SEND_SITE set to another folder.
+
 **Tried:** the commands of the built page, in a new clone of the live v0.2.84: the four numbers fit, and letters.mjs made a key. A letter was written and opened in such a clone too, by letters.mjs and by letter.py. `letters.mjs` itself is not changed. A test compares the blocks of the two pages, and fails on the page of today. **Not tried:** a new agent with the new words.
 
 ## Tests
@@ -41,4 +43,4 @@ The gate passed, with both patches in. 12 of 12 parts good: letters_program, pas
 
 ## Who has read it
 - cl-2.send.design, 1 January 2027: yes to the words of with-your-agent.patch in both languages, with one change, "Your yes." for "The yes.". It is in. They read the patch, and did not run it
-- letters-release.patch: nobody yet. It changes which code an agent gets, so cl-2.security sees it with the set
+- letters-release.patch: cl-2.security read its first form (5d206a2c), told by cl-2.send.drive: nothing stops it, with one change, the line above. This form is shown to them
