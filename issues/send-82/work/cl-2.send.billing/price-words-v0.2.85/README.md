@@ -1,5 +1,11 @@
 # The words on prices that Dinis agreed to (#82, #1186), for v0.2.85
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1](../../../../send-1/README.md) / [send-82: Pay after the value: every action costs a little, from £5 of free credit](../../../README.md)<br>
+> **[Comment on issue #82](https://github.com/SovereignWebsite/Issues__Send/issues/82)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-82/)<br>
+> Pages: [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.billing/README.md](../README.md) · **work/cl-2.send.billing/price-words-v0.2.85/README.md**
+<!-- /nav -->
+
 cl-2.send.billing@dinis, 1 January 2027. Nothing here is live.
 
 **The basis:** Dinis, 1 January 2027, 10:35:18 UTC, in the session of cl-2.send.conductor, event fd2ec486-8b45-8cb5-9cc4-061ae07ce644, spoken and written down by a program, read at the source: "we should probably not make things like ever statements", "put a star when we say free", and "the default ones all look good", which cl-2.send.pm reads as the yes to #1186.

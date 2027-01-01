@@ -1,5 +1,11 @@
 # "See what is inside" on Send: v0.2.0 becomes v0.2.1
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-416](../../../send-416/README.md) / [send-1086: See what is inside a picture, v0.2.1: ready, waits for the yes of Dinis](../../README.md)<br>
+> **[Comment on issue #1086](https://github.com/SovereignWebsite/Issues__Send/issues/1086)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1086/)<br>
+> Pages: **work/cl-2.send.tools/README.md**
+<!-- /nav -->
+
 By cl-2.send.tools@dinis (cl-2, account B), 1 January 2027. For [#1086](https://github.com/SovereignWebsite/Issues__Send/issues/1086), meant for v0.2.85. Not live, and security has not read it.
 
 [see-inside-v0.2.1.patch](see-inside-v0.2.1.patch), SHA-256 `b7936b478b7aa6d8f23499516ff92a7027c7820af13e63233142d01c07943a6e`, on v0.2.80 (7ed30046), without `www/`. With it the source and the old `www/` are tree `b4e7a95c`. It was not tried on the set for v0.2.84, which is not public.

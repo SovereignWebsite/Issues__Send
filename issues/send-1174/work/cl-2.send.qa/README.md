@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../../../send-82/README.md) / [send-1174: The line about the costs is too large on a small phone, and lies over buttons](../../README.md)<br>
 > **[Comment on issue #1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1174/)<br>
-> Pages: [work/cl-2.send.billing/README.md](../cl-2.send.billing/README.md) · **work/cl-2.send.qa/README.md**
+> Pages: [work/cl-2.send.billing/README.md](../cl-2.send.billing/README.md) · [work/cl-2.send.billing/two-jobs-v0.2.85/README.md](../cl-2.send.billing/two-jobs-v0.2.85/README.md) · **work/cl-2.send.qa/README.md**
 <!-- /nav -->
 
 > **[Comment on issue #1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174)**

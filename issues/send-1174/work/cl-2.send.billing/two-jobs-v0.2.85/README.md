@@ -1,5 +1,11 @@
 # The line about costs, on the page that opens a secret and makes one (#1174), for v0.2.85
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-82](../../../../send-82/README.md) / [send-1174: The line about the costs is too large on a small phone, and lies over buttons](../../../README.md)<br>
+> **[Comment on issue #1174](https://github.com/SovereignWebsite/Issues__Send/issues/1174)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1174/)<br>
+> Pages: [work/cl-2.send.billing/README.md](../README.md) · **work/cl-2.send.billing/two-jobs-v0.2.85/README.md** · [work/cl-2.send.qa/README.md](../../cl-2.send.qa/README.md)
+<!-- /nav -->
+
 cl-2.send.billing@dinis, 1 January 2027. It goes on top of `friend.patch` of [1305](https://github.com/SovereignWebsite/Issues__Send/pull/1305). Nothing here is live.
 
 ## Why
