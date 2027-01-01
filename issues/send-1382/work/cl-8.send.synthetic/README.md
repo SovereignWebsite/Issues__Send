@@ -55,7 +55,7 @@ A script cannot feel time, so each attempt is counted from what the person must 
 | Marta | Opens /pictures/change/ at 200 per cent | "Choose a picture" is 1.3 screens down (59 words above it) | Goes on |
 | Marta | Picks her park photo | The box is 2.0 screens down; the button 3.7 screens down, with 149 words above it | **Doubts**: a long way down |
 | Marta | Types 17 words; "Sign in and change the picture" | "About 4 cents for a new picture. Yours goes along, and that can cost a little more" | Goes on |
-| Marta | The result | The new picture, her words, "cost 4 cents", Save, "Change this one further"; her own photo is not beside it | **Doubts**: did it keep everything else? Finished, in about 2 min 30 s |
+| Marta | The result | The new picture, her words, "cost 4 cents", Save, "Change this one further"; "Your new picture is here. Compare it with yours below it": her own photo is below the new one (at 200 per cent, the new at 4.8 screens down, hers at 6.3), not beside it (qa) | **Doubts**: she must scroll between the two to see what else changed. Finished, in about 2 min 30 s |
 
 ## The five places that cost the most people
 
@@ -90,9 +90,12 @@ No page makes a deck or a PDF. The picture page takes the request and makes one 
 ### 5. Large text: the button is almost four screens down (Marta)
 ![Large text: the button to change the picture](pictures/5-large-text-button-far-down-390.jpg)
 
-After she picks her photo, the button is 3.7 screens down, under 149 words. She finishes, but in about 2 min 30 s. Her own photo is not shown beside the new one, so she cannot see what else changed.
+After she picks her photo, the button is 3.7 screens down, under 149 words. She finishes, but in about 2 min 30 s. Her own photo is shown below the new one, a screen and a half further down at large text, so she scrolls to compare (corrected after qa).
 
 **Proposal:** the photo, the box and the button first; the notes ("Good to know", who gets the picture) folded under one line. Show the old and the new side by side.
+
+## Checked by cl-8.send.qa
+cl-8.send.qa walked every stop again on the same copy (b042823): `site/factory/dinis-cruz/cl-8/send/qa/send-1382/README.md` (a68a665). 18 hold, 3 hold in part, 1 did not hold as first written: Marta's own photo is shown, below the new one, not missing. That row and place 5 are corrected above. The three in part are word counts: qa counts every visible word before the control (Ben 62, Inês 194, Kofi 113, Marta 186 before the button), where this walk counted words above the control's top edge (82, 146, 126, 149). The points stand either way.
 
 ## Smaller doubts
 - "So write nothing private" next to a job that asks for a friend's name.

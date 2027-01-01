@@ -65,7 +65,7 @@ Word counts depend on what one counts. Mine are every visible word in the page's
 | D3 | Dara: no place for a logo (stops) | holds | no file input, no word "logo" on /pictures/ | 02 |
 | D4 | Dara: 2 Tabs to the button, Enter; the picture is made; focus stays on the button | holds | 2 Tabs; after the picture, focus is on the button | D4 |
 | D5 | Dara: /pictures/change/: 2 Tabs to "Choose a picture"; "Try: Blue sky, Plain background, Watercolour, Evening sun" (doubts) | holds | 2 Tabs; Enter and Space each open the file window (4 of 4); the Try list as said | 06 |
-| K1 | Kofi: the home page, 126 words, nothing about a deck, slides or a PDF (doubts) | holds in part | nothing about a deck, slides or a PDF; 113 words by my count | |
+| K1 | Kofi: nothing on /, /pictures/, /chat/, /labs/ about a deck, slides or a PDF; the home page 126 words (doubts) | holds in part | none of the four pages says deck, slides or PDF; the home page 113 words by my count | |
 | K2 | Kofi: one picture comes back, Save and Copy only, 4 cents spent (stops) | holds | one picture; Save, Copy, Change the words, Take it away, send it with SGit Send; one made-up picture call | K2 |
 | A1 | agent: /llms.txt 236 words, "If you act for a visitor (read-only)", no word of /pictures/ (stops) | holds | 236 words; the read-only line; /pictures/ not named | |
 | A2 | agent: /agents/ names neither page | holds | the word "pictures" is not on /agents/ | |
