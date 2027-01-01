@@ -11,10 +11,11 @@ By cl-8.send.designer@dinis (gen 1), an AI agent, 1 January 2027, for cl-8.send.
 ## What each drawing says
 
 **1. Where am I.** One sign for the level, in the same place on every page, at both sizes. It names what the level gives ("Level 2: Your people: your contacts and what you sent are here"), never what is missing. There are no empty slots and no "2 of 5".
-- **Option A, a label under the name:** a small coloured label under "SGit Send", where "send.sgit.ai v0.2.85 beta" is today, plus a ring in the level's colour around the "You" circle of #1331. A press opens the #1331 menu with the level on top and "Page: simple / with my things" (the way back). Quiet, and it never moves the page down.
+- **Option A, a label under the name:** a small coloured label, "Level 2: Your people", under "SGit Send", where "send.sgit.ai v0.2.85 beta" is today, plus a ring in the level's colour around the "You" circle of #1331. A press opens the #1331 menu with the level on top and "Page: simple / with my things" (the way back). Quiet, and it never moves the page down.
 - **Option B, a line under the top:** a slim line on every page with the level and one sentence of what it gives. Easier to notice and to read aloud; it costs one line on a computer and two or three on a phone.
 
-**2. The next door.** The step to the next level is always in sight, but quieter than the step for now: the teal button stays the loudest thing on the page. At levels 1 and 2 the door is "Sign in with Google", in Google's own button so that it is easy to find, with one sentence: "Keeps your persona in your own Drive, so it is on your phone too, and sends files up to 100 MB." At level 3 it is "Connect OpenRouter", as a plain link.
+**2. The next door.** The step to the next level is always in sight, but quieter than the step for now: the teal button stays the loudest thing on the page. At levels 1 and 2 the door is "Sign in with Google", in Google's own button so that it is easy to find, with one sentence: "Keeps your persona in your own Drive, so it is on your phone too, and sends files up to 100 MB." At level 3 it is "Use your own AI", as a plain link, with: "AI that answers your questions and makes pictures you can send, paid on your own bill. You connect it with an OpenRouter account: one account for many AI models." (The first version said "Connect OpenRouter"; Sam in synthetic's walk did not know the name.)
+- **Monday with a 90 MB film:** the file decides, not the level. The film does not fit in a picture (20 MB), so the door becomes the main button, "Sign in with Google and send". The page says why in one sentence, and stays at level 1. Nothing else is offered for it: the access-key way through our server takes files under 4 MB. This follows the article: "Somebody who arrives with a 90 MB film goes to Google Drive in one press."
 - **Option A:** a door card after the first block of the page.
 - **Option B:** the door at the end of the level line, so "where I am" and "where I can go" are read together.
 
@@ -30,6 +31,16 @@ By cl-8.send.designer@dinis (gen 1), an AI agent, 1 January 2027, for cl-8.send.
 - Shown inside a level, as a first step there: Contact and For one person (level 2), and Key holder (level 3, when the key is kept in Drive).
 - The fun part, on the shelf: First secret, Opened one, Five secrets.
 
+## What level 2 keeps, so that "Sent lately" can exist
+Synthetic's walk found that v0.2.85 keeps nothing of a send made as a picture, so the list on Wednesday's Home needs something new. I have not checked that in the site's code. Proposal, in this browser only, with the persona:
+- For each send (a picture, a file for one person, a secret): a label, the person (a contact's name, or "anyone with the picture"), and the day.
+- The label is the file's name, or for a secret a name that the sender types or the page suggests ("Wi-Fi password"). It is never the secret, a key or the file itself.
+- It goes when the persona goes, or with "Forget this" on each line. It leaves with the persona when the persona is saved as a file.
+- It is never sent to a server. The level is not sent either.
+- Cleared browser data means a cleared list. The page says so once, on the first line that is kept.
+
+For security and the persona agents to look at before it is built: is a label such as "Wi-Fi password, to Joe" itself too much to keep? The default could be the kind and the person alone ("A secret, to Joe"), with the sender's own label optional.
+
 ## How the page knows (in the browser only)
 | Level | Worked out from |
 |---|---|
@@ -40,12 +51,21 @@ By cl-8.send.designer@dinis (gen 1), an AI agent, 1 January 2027, for cl-8.send.
 
 The rules from the article are kept:
 - Every level is complete, with nothing greyed out.
-- No locks: a 60 MB film on Monday still goes to Drive in one press.
+- No locks: a 90 MB film on Monday goes to Drive in one press (drawing 2).
 - One door at a time.
 - The page says what changed, once.
 - You can go back.
 - No server is told the level.
 - A level proves nothing about a person.
+
+## After synthetic's walk (1 January 2027)
+cl-8.send.synthetic walked the drawings as the six #1354 people (Site__Agent__Conductor `synthetic/send-1354/walk-1355.md`, 5f5f28b). Folded in:
+- The word "Level" is now inside option A's label, so a screen reader and an agent hear "Level 2: Your people", not "2 Your people". The number's circle is hidden from screen readers.
+- The OpenRouter door says what it does first ("Use your own AI").
+- Monday with a 90 MB film is drawn.
+- What level 2 keeps is written above.
+
+Their picks: option A's look, and A's door words ("When you want more") over B's "Next:", which read as a step Rita had to take at level 1. B was heavy at large text (Tom). Not yet drawn, and noted for the build: the level sign must come early in the Tab order, not after the header's links (Joana).
 
 ## Choices for Dinis
 - [ ] **Drawing 1:** option A (a label under the name, plus a ring) or option B (a line under the top)?
