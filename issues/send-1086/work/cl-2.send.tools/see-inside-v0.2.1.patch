@@ -1,0 +1,247 @@
+diff --git a/tests/test_see_inside.mjs b/tests/test_see_inside.mjs
+index 769facd11d..973c16e47b 100644
+--- a/tests/test_see_inside.mjs
++++ b/tests/test_see_inside.mjs
+@@ -1,5 +1,5 @@
+ /* test_see_inside.mjs: /tools/see-inside/, "See what is inside a picture" (Issues__Send #977). The viewer is the one of images.tool.sovereignweb.site
+- * v0.2.0, copied: every file is held to its files.json, and that to the hash it was published with. The page reaches no address of any kind; its
++ * v0.2.1, copied: every file is held to its files.json, and that to the hash it was published with. The page reaches no address of any kind; its
+  * example shows the three files behind it; a picture of Send says so, and "Open it" takes it to /open/; a photo goes to the photo tool. In English
+  * and Portuguese, at 1280 and 390 px. Every picture here is made up: the example of the viewer, a test agent's public key, a photo of tests/photos.
+  *
+@@ -15,7 +15,7 @@ import { deflateSync, crc32 } from 'node:zlib'
+ import { start, end, visitor, go, saved, picture, agentFile, noFault, origin, ROOT, WAIT } from './browser.mjs'
+ import { pt } from './lang.mjs'
+ 
+-const V = path.join(ROOT, 'website/assets/vendor/see-inside/v0.2.0'), FILES = 'ef1f67e57746ed236b4103d1db77f29b857a03f7c8f17be8bf198ac34a16aa3c'
++const V = path.join(ROOT, 'website/assets/vendor/see-inside/v0.2.1'), FILES = '820aa8a5f3e62c8ebcd66feb4b52eb340005aa841392eb222c00b3b9a6610488'
+ const sha = b => createHash('sha256').update(b).digest('hex')
+ /** A picture of 40 by 30 dots with nothing in it. */
+ const chunk = (type, data) => { const b = Buffer.concat([Buffer.from(type), data]), n = Buffer.alloc(4), c = Buffer.alloc(4); n.writeUInt32BE(data.length); c.writeUInt32BE(crc32(b)); return Buffer.concat([n, b, c]) }, HEAD = Buffer.alloc(13); HEAD.writeUInt32BE(40); HEAD.writeUInt32BE(30, 4); HEAD.set([8, 2], 8)
+@@ -23,12 +23,12 @@ const PLAIN = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chu
+ let photos
+ before(async () => { await start(); photos = await mkdtemp(path.join(os.tmpdir(), 'photos-')); execFileSync('python3', [path.join(ROOT, 'tests/photos/make.py'), photos]) }, { timeout: WAIT }); after(end)
+ 
+-test('the viewer is v0.2.0 byte for byte: files.json has its published hash, and every file the hash in it; so has the example, kept as a module', async () => {
++test('the viewer is v0.2.1 byte for byte: files.json has its published hash, and every file the hash in it; so has the example, kept as a module', async () => {
+     const list = await readFile(path.join(V, 'files.json')); assert.equal(sha(list), FILES)
+-    const { version, sha256 } = JSON.parse(list); assert.equal(version, 'v0.2.0')
++    const { version, sha256 } = JSON.parse(list); assert.equal(version, 'v0.2.1')
+     for (const f of ['viewer.mjs', 'viewer.css', 'see-inside.mjs', 'markdown.mjs', 'words.mjs', 'README.md']) assert.equal(sha(await readFile(path.join(V, f))), sha256[f], f)
+     const { bytes } = await import(path.join(ROOT, 'website/assets/tools/see-inside-example.mjs')); assert.equal(sha(bytes), sha256['example.png'], 'the example')
+-    const { readdir } = await import('node:fs/promises'), built = (await readdir(path.join(ROOT, 'www/r'))).map(r => path.join(ROOT, 'www/r', r, 'assets/vendor/see-inside/v0.2.0'))
++    const { readdir } = await import('node:fs/promises'), built = (await readdir(path.join(ROOT, 'www/r'))).map(r => path.join(ROOT, 'www/r', r, 'assets/vendor/see-inside/v0.2.1'))
+     for (const at of built) if (await readFile(path.join(at, 'files.json')).then(() => true, () => false)) for (const f of ['viewer.mjs', 'viewer.css', 'see-inside.mjs', 'markdown.mjs', 'words.mjs']) assert.equal(sha(await readFile(path.join(at, f)).catch(() => Buffer.from(''))), sha256[f], `the build serves ${f} as it was published`)
+ })
+ 
+@@ -80,3 +80,15 @@ test('in Portuguese, at 390 px: the viewer in its own Portuguese, what Send adds
+     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'no wider than the screen')
+     assert.deepEqual(v.faults, []); await v.context.close()
+ })
++
++test('a photo whose only note is of a program (XMP) has the way to the photo tool too, and its name goes along: with no hidden sign, and with the ending of what it is (#1086)', async () => {
++    const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" dc:source="MadeUp"/></rdf:RDF></x:xmpmeta>'
++    const at = PLAIN.length - 12, noted = Buffer.concat([PLAIN.subarray(0, at), chunk('iTXt', Buffer.from('XML:com.adobe.xmp\0\0\0\0\0' + xmp)), PLAIN.subarray(at)])
++    for (const [name, want] of [['At the lake.png', 'At the lake.png'], ['A <b>lake</b>\u202Egnp.jpg', 'A <b>lake<b>gnp.png']]) {
++        const v = await visitor(), { page } = v; await go(page, '/tools/see-inside/'); await page.waitForSelector('#see .si-start', { timeout: WAIT })
++        await page.setInputFiles('#see input[type=file]', picture(noted, name)); await page.waitForSelector('#see .si-list', { timeout: WAIT })
++        await page.getByRole('button', { name: 'See what it says, or take it out' }).first().click(); await page.waitForURL('**/tools/photo-data/', { timeout: WAIT })
++        await page.waitForFunction(w => (document.querySelector('main')?.innerText ?? '').includes(w), want, { timeout: WAIT })
++        assert.equal(await page.locator('main b', { hasText: /^lake/ }).count(), 0, 'a name is text, and never a part of the page'); assert.deepEqual(v.faults, []); await v.context.close()
++    }
++})
+diff --git a/website/assets/tools/see-inside.mjs b/website/assets/tools/see-inside.mjs
+index b418cf987e..723930ff2b 100644
+--- a/website/assets/tools/see-inside.mjs
++++ b/website/assets/tools/see-inside.mjs
+@@ -1,11 +1,11 @@
+ /* see-inside.mjs: /tools/see-inside/, "See what is inside a picture" (Issues__Send #977, issue 821). The viewer is not ours: it is the viewer of
+- * images.tool.sovereignweb.site at v0.2.0, copied byte for byte into ../vendor/see-inside/v0.2.0/ and held to the hashes of its files.json
++ * images.tool.sovereignweb.site at v0.2.1, copied byte for byte into ../vendor/see-inside/v0.2.1/ and held to the hashes of its files.json
+  * (tests/test_see_inside.mjs). It brings its own words in English and Portuguese. This page adds only what Send knows (cl-1.send.design): that a
+  * picture is one of ours ("Open it", which takes it to /open/), and the way to the photo tool with the photo. Both hand the picture on as
+  * ../app/photo-in.js does: encrypted in this browser, the key in the note of the tab alone. The page can reach no address: its policy allows no
+  * connection, so even its example comes from a module of this site. What it counts: the view of the page, as every page, and nothing else. */
+-import { seeInside } from '../vendor/see-inside/v0.2.0/viewer.mjs'
+-import { words } from '../vendor/see-inside/v0.2.0/words.mjs'
++import { seeInside } from '../vendor/see-inside/v0.2.1/viewer.mjs'
++import { words } from '../vendor/see-inside/v0.2.1/words.mjs'
+ 
+ const root = document.getElementById('see'), OURS = ['png', 'jpeg', 'webp']
+ root.classList.add('si-auto'); root.setAttribute('translate', 'no')          // si-auto: its dark look follows the device, as this page does (a strict page keeps no theme)          // the viewer's own words, in the language of the page; the few of Send go through our lists below
+@@ -38,13 +38,18 @@ async function above(blob, seen) {
+     go.addEventListener('click', () => handTo(blob, 'picture.png', 'look', '/open/', said))
+     return el('div', { class: 'si-group', id: 'see-ours' }, el('p', {}, el('strong', {}, t('This is a picture of Send.')), ' ', t('Something was encrypted into it. The page that opens pictures opens it, and keeps nothing.')), el('div', { class: 'si-row' }, go), said)
+ }
++/** The name of the photo, for the photo tool. It is the word of a stranger: no sign that one does not see, no folder, at most 100 letters. And it ends as the file is by its own kind, or the photo tool saves a PNG as .jpg. */
++function named(name, type) {
++    const ends = { 'image/png': ['png'], 'image/webp': ['webp'] }[type] ?? ['jpg', 'jpeg'], [, body, end = ''] = /^(.*?)(?:\.([a-z0-9]{1,5}))?$/is.exec(String(name ?? '').replace(/[\p{C}\p{Zl}\p{Zp}\uFFFD/\\]/gu, ''))
++    return `${[...body].slice(0, 100).join('').trim() || 'photo'}.${ends.includes(end.toLowerCase()) ? end : ends[0]}`
++}
+ const photoSaid = el('p', { class: 'si-soft', role: 'status', id: 'see-photo-said' })
+ seeInside(root, {
+     words: own,
+     examples: [{ name: 'plan.png', title: t('A picture with a plan'), line: t('Three files behind the drawing'), get: () => import('./see-inside-example.mjs').then(m => new Blob([m.bytes], { type: 'image/png' })) }],
+     line: el('p', {}, t('To put a file inside a picture yourself, use Send:'), ' ', el('a', { href: globalThis.sgPage?.('/send/') ?? '/send/' }, t('send a file'))),
+     above,
+-    photo: blob => handTo(blob, { 'image/png': 'photo.png', 'image/webp': 'photo.webp' }[blob.type] ?? 'photo.jpg', 'look-photo', '/tools/photo-data/', photoSaid),          // its own kind in its name, or the photo tool saves a PNG as .jpg (cl-1.send.tools)
++    photo: (blob, name) => handTo(blob, named(name, blob.type), 'look-photo', '/tools/photo-data/', photoSaid),
+     photoWords: t('See what it says, or take it out'),
+ })
+ root.after(photoSaid)
+diff --git a/website/assets/vendor/see-inside/v0.2.0/README.md b/website/assets/vendor/see-inside/v0.2.1/README.md
+similarity index 95%
+rename from website/assets/vendor/see-inside/v0.2.0/README.md
+rename to website/assets/vendor/see-inside/v0.2.1/README.md
+index b4fc602115..d926b8f345 100644
+--- a/website/assets/vendor/see-inside/v0.2.0/README.md
++++ b/website/assets/vendor/see-inside/v0.2.1/README.md
+@@ -1,4 +1,4 @@
+-# See what is inside a picture, v0.2.0
++# See what is inside a picture, v0.2.1
+ 
+ Two layers. `see-inside.mjs` looks, and has no page in it. `viewer.mjs` draws what it finds: the picture on one side, what is in it on the other. A site takes both, or the first alone.
+ 
+@@ -19,7 +19,7 @@ const v = seeInside(document.getElementById('see'), { words: words.en, on: r =>
+ | `about` | `{ 'POLICY.md': 'What is open' }`: a line under the name of a file. Only for examples, because a picture of a stranger can use the same names |
+ | `line` | an element under both halves |
+ | `above` | `async (blob, seen) => element or null`: what only the site knows, above the list, such as "This is a picture of Send" |
+-| `photo`, `photoWords` | a button at the note of a camera, and its words. `photo(blob)` is called at the press |
++| `photo`, `photoWords` | a button at the notes that can say where and when a photo was taken (`exif`, `xmp`, `iptc`), and its words. `photo(blob, name)` is called at the press. The name is the one of the file, so treat it as the word of a stranger |
+ | `on` | called with `null` when the viewer goes back to its start, and after each look with `{ from, name, size, kind, files: [{ name, size }], more, notes, after, cut, fault }`. `from` is `file`, `paste`, `example` or `page`. `fault` is `large`, `read` or `null`, which is not the same as nothing found |
+ | `keys` | `false`: do not listen for drop and paste on the whole page |
+ 
+diff --git a/website/assets/vendor/see-inside/v0.2.0/files.json b/website/assets/vendor/see-inside/v0.2.1/files.json
+similarity index 71%
+rename from website/assets/vendor/see-inside/v0.2.0/files.json
+rename to website/assets/vendor/see-inside/v0.2.1/files.json
+index afe13b483e..a1c5d221d4 100644
+--- a/website/assets/vendor/see-inside/v0.2.0/files.json
++++ b/website/assets/vendor/see-inside/v0.2.1/files.json
+@@ -1,21 +1,21 @@
+ {
+- "version": "v0.2.0",
++ "version": "v0.2.1",
+  "licence": "Apache-2.0",
+  "source": [
+   "https://github.com/SovereignWebsite/Site__Agent__Dev at cb6c96a, see-inside/index.html of cl-1.rm.evidence: written anew after it"
+  ],
+  "sha256": {
+-  "README.md": "80851d60785f2f0ae6205114daa31de64aced9771cbbd8e6ee666dfeccfdc48b",
++  "README.md": "afda2a98eec0d298f4d75709d438e71ae7397afcdfcd56a44b2221c75fdbe961",
+   "example.png": "d57e02040e8a24253a1babfebfe6f30e683125d2060c6bc4b55681e687cf6fef",
+-  "index.html": "93f020aa6371505a7bbec084a8c9be8c83f5b37b2b84e0db0f9bdfb122292ece",
++  "index.html": "de78db43c3c8da14274c03aba8758cf32cac79cfe3d6c04ef3645436c23743d0",
+   "markdown.mjs": "549a163cad3037de1499ff54b0f980883ec0ce163a74d8d1018a651a6a1f3c27",
+   "page/menu.js": "9701d81acb68e6de12831dcd183db9f73691f642263d572946381dec1ef04f94",
+   "page/page.css": "b7e4be97926317ccf1764ac4954eba8d1633af9ebcfc07cb858c8da9f2e9f32c",
+   "page/page.js": "e99119fab8802035828b7715a2418b22219c5069e61a0a5d32b50b9eb5b3f89a",
+   "page/theme.css": "d479a7d1d5c49c30b03bc3ffeb3ee3f16bbcf0430505e78c2eccb32ec8d34696",
+   "see-inside.mjs": "bc0834cca02b88ba8cc2f1dd9f7956b1237ca02821199cd15b71b53a362d8179",
+-  "viewer.css": "7d98a58f3ae6dec24ee22a12e2a8a1c513e939e8e339f30081d2f7db57b53f9d",
+-  "viewer.mjs": "1e34f6b285331c44762946c7e92cd157cef319be265e662c19c2295802335f8e",
++  "viewer.css": "48d5ef04b827d7dc39454b6ad693964200a617d0eea43fe1d952032322f579ab",
++  "viewer.mjs": "36d76acd73feda13201bdcc546fae1b657603255c5a547cbb15bb239541e60bb",
+   "words.mjs": "d2bc723e93f33bf0b20ce04a04aecc3efeb918722ec549489146666ff7ab08cf"
+  }
+ }
+diff --git a/website/assets/vendor/see-inside/v0.2.0/markdown.mjs b/website/assets/vendor/see-inside/v0.2.1/markdown.mjs
+similarity index 100%
+rename from website/assets/vendor/see-inside/v0.2.0/markdown.mjs
+rename to website/assets/vendor/see-inside/v0.2.1/markdown.mjs
+diff --git a/website/assets/vendor/see-inside/v0.2.0/see-inside.mjs b/website/assets/vendor/see-inside/v0.2.1/see-inside.mjs
+similarity index 100%
+rename from website/assets/vendor/see-inside/v0.2.0/see-inside.mjs
+rename to website/assets/vendor/see-inside/v0.2.1/see-inside.mjs
+diff --git a/website/assets/vendor/see-inside/v0.2.0/viewer.css b/website/assets/vendor/see-inside/v0.2.1/viewer.css
+similarity index 99%
+rename from website/assets/vendor/see-inside/v0.2.0/viewer.css
+rename to website/assets/vendor/see-inside/v0.2.1/viewer.css
+index 1bf2d459a1..927fbb562a 100644
+--- a/website/assets/vendor/see-inside/v0.2.0/viewer.css
++++ b/website/assets/vendor/see-inside/v0.2.1/viewer.css
+@@ -81,6 +81,8 @@ pre.si-text { white-space: pre-wrap; }
+ .si-md :is(h3, h4, h5, h6) { margin-top: 20px; font-size: 1.15rem; }
+ .si-md > :first-child { margin-top: 0; }
+ .si-md :is(ul, ol) { padding-inline-start: 24px; }
++.si-md ul { list-style: disc; }
++.si-md ol { list-style: decimal; }
+ .si-md pre { white-space: pre-wrap; }
+ .si-md :is(code, pre) { font-family: ui-monospace, monospace; font-size: 0.93em; }
+ .si-md blockquote { padding-inline-start: 14px; border-inline-start: 4px solid var(--si-line); }
+diff --git a/website/assets/vendor/see-inside/v0.2.0/viewer.mjs b/website/assets/vendor/see-inside/v0.2.1/viewer.mjs
+similarity index 95%
+rename from website/assets/vendor/see-inside/v0.2.0/viewer.mjs
+rename to website/assets/vendor/see-inside/v0.2.1/viewer.mjs
+index 85421a0b4f..4ec4d4b805 100644
+--- a/website/assets/vendor/see-inside/v0.2.0/viewer.mjs
++++ b/website/assets/vendor/see-inside/v0.2.1/viewer.mjs
+@@ -7,7 +7,7 @@
+  *     about: { 'POLICY.md': 'What is open and what is closed' },        a line under the name of a file, only for an example
+  *     line: node,                                                       one line of the site, under both halves
+  *     above: async (blob, seen) => node or null,                        what only the site knows of this file, above the list: "This is a picture of Send"
+- *     photo: blob => {}, photoWords: 'See what it says, or take it out',            a button with the note of a camera
++ *     photo: (blob, name) => {}, photoWords: 'See what it says, or take it out',    a button with the notes of a camera, a program (XMP) or an agency (IPTC). name: of the file, the word of a stranger
+  *     on: result => {},                                                 null when it goes back to its start, and after each look: { from, name, size, kind, files: [{ name, size }], more, notes, after, cut, fault }
+  *     keys: true })                                                     listens for paste and drop on the whole page
+  *   v.look(blob, { name, from: 'page', open: 0 });  v.reset();  v.end()
+@@ -17,6 +17,7 @@ import { look, openFile, onlyZip, plain, LIMITS, SeeFault } from './see-inside.m
+ import { markdown } from './markdown.mjs'
+ const PICTURES = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' }, DOTS = 60e6, SHOWN = 20 * 1024 * 1024
+ const fits = s => s.width * s.height > 0 && s.width * s.height <= DOTS          // else the browser could be made to draw a picture that fills its memory
++const PERSONAL = ['exif', 'xmp', 'iptc']          // the notes in which a place, a time or a name of the photographer can stand: the button of `photo` is there
+ let count = 0
+ 
+ export function seeInside(root, { words: w, examples = [], about = {}, line = null, above = null, photo = null, photoWords = '', on = () => {}, keys = true } = {}) {
+@@ -77,10 +78,10 @@ export function seeInside(root, { words: w, examples = [], about = {}, line = nu
+         if (fault) return box(top('?', fault === 'large' ? w.large : w.broken, fault === 'large' ? w.large2 : w.broken2), row(button(w.choose, choose, true)))
+         const z = s.zip, of = is => items.filter(x => x.is === is), files = of('file'), notes = of('note'), after = of('after'), picture = s.looked === 'all', cut = picture && s.end === null, broken = !z && s.after?.kind === 'zip', count = notes.length + s.moreNotes + after.length, total = files.length + (z?.more ?? 0)
+         const head = total ? top(total, (picture ? w.files : s.kind === 'zip' ? w.inZip : w.inFile)(total), picture ? w.files2 : w.onlyZip) : cut ? top('?', w.cut, w.cut2) : broken ? top('?', w.halfZip, w.halfZip2) : count ? top(count, w.things(count), w.things2) : picture ? top(z?.state === 'zip64' ? '?' : 0, w.none, z?.state === 'zip64' ? w.zip64 : w.none2) : top(z?.state === 'zip64' ? '?' : 0, w.noneFile, w.onlyZip)
+-        const odd = z ? [z.state === 'zip64' && (total || count || !picture) && w.zip64, z.others && w.others(z.others), z.emptyAtEnd && w.emptyAtEnd, !z.whole && z.state === 'read' && w.notWhole].filter(Boolean) : [], camera = photo && notes.some(x => x.it.kind === 'exif'), all = z?.state === 'read' && z.whole && !z.others && !z.emptyAtEnd && files.length > 1
++        const odd = z ? [z.state === 'zip64' && (total || count || !picture) && w.zip64, z.others && w.others(z.others), z.emptyAtEnd && w.emptyAtEnd, !z.whole && z.state === 'read' && w.notWhole].filter(Boolean) : [], camera = photo && notes.some(x => PERSONAL.includes(x.it.kind)), all = z?.state === 'read' && z.whole && !z.others && !z.emptyAtEnd && files.length > 1
+         const also = [!picture ? null : !total && z?.state !== 'zip64' && !cut && !broken && h('li', { text: w.noFiles }), picture && !cut && !notes.length && h('li', { text: w.noNotes }), picture && !cut && !after.length && h('li', { text: w.noAfter }), cut && h('li', { class: 'si-ask', text: w.unknownFiles }), !total && !count && h('li', { class: 'si-ask', text: w.cannot })].filter(Boolean)
+         return box(head, now.extra, cut && total > 0 && warn(w.cut + '.', w.cutMore2), odd.map(x => warn('', x)), files.length > 0 && list(files), z && (z.more || z.folders) ? h('p', { class: 'si-soft', text: [z.more && w.moreFiles(z.more), z.folders && w.folders(z.folders)].filter(Boolean).join(' ') }) : null, all && row(button(w.saveAll, async () => { try { save(await onlyZip(blob), `${now.name.replace(/\.[^.]*$/, '')}.zip`) } catch { say(w.saveFault) } })),
+-            notes.length > 0 && h('div', { class: 'si-group' }, h('h3', { text: w.notes }), list(notes), s.moreNotes ? h('p', { class: 'si-soft', text: w.moreNotes(s.moreNotes) }) : null), camera && row(button(photoWords, () => photo(blob), !total)), after.length > 0 && h('div', { class: 'si-group' }, h('h3', { text: w.after }), list(after)),
++            notes.length > 0 && h('div', { class: 'si-group' }, h('h3', { text: w.notes }), list(notes), s.moreNotes ? h('p', { class: 'si-soft', text: w.moreNotes(s.moreNotes) }) : null), camera && row(button(photoWords, () => photo(blob, now.name), !total)), after.length > 0 && h('div', { class: 'si-group' }, h('h3', { text: w.after }), list(after)),
+             also.length > 0 && h('div', { class: 'si-group' }, h('h3', { text: also.every(x => x.className === 'si-ask') ? w.unsure : w.also }), h('ul', { class: 'si-also' }, also)), cut && !total && [warn(w.cutMore, w.cutMore2), row(button(w.choose, choose, true))], !cut && !total && from === 'paste' && [warn(w.pasted, w.pasted2), row(button(w.saved, choose, true))], broken && warn('', w.cutMore2), (total > 0 || notes.some(x => x.it.text)) && warn(w.say, w.say2))
+     }
+ 
+@@ -100,7 +101,7 @@ export function seeInside(root, { words: w, examples = [], about = {}, line = nu
+                 saver(async () => { const all = await openFile(mine.blob, x.it, { most: LIMITS.file }); if (all.honest === null) throw new Error('cut'); return new Blob([all.bytes]) })
+             } catch (e) { if (still()) oddly.append(warn('', e instanceof SeeFault && w[e.code] || w.damaged)) }
+         })()
+-        else if (x.is === 'note') { soft(size(x.size) + '.', x.line, x.it.kind === 'exif' && w.exif, x.it.text !== null && w.asText, x.it.cut && w.cutText); if (x.it.text) text(x.it.text, ''); if (x.it.kind === 'exif' && photo) place.append(row(button(photoWords, () => photo(mine.blob), true))) }
++        else if (x.is === 'note') { soft(size(x.size) + '.', x.line, x.it.kind === 'exif' && w.exif, x.it.text !== null && w.asText, x.it.cut && w.cutText); if (x.it.text) text(x.it.text, ''); if (PERSONAL.includes(x.it.kind) && photo) place.append(row(button(photoWords, () => photo(mine.blob, mine.name), true))) }
+         else if (x.is === 'after') { soft(`${x.line}.`, x.it.text !== null && w.asText, x.it.cut && w.cutText); if (x.it.text) text(x.it.text, ''); saver(async () => mine.blob.slice(x.it.from)) }
+         return h('section', { class: 'si-panel si-reader' }, h('div', { class: 'si-title' }, button(`← ${w.all}`, back), h('h2', { id: `${id}-head`, tabindex: '-1' }, h('bdi', { text: x.name }))), oddly, place, foot)
+     }
+diff --git a/website/assets/vendor/see-inside/v0.2.0/words.mjs b/website/assets/vendor/see-inside/v0.2.1/words.mjs
+similarity index 100%
+rename from website/assets/vendor/see-inside/v0.2.0/words.mjs
+rename to website/assets/vendor/see-inside/v0.2.1/words.mjs
+diff --git a/website/data/features.json b/website/data/features.json
+index 6d45e266c9..82e6225a3b 100644
+--- a/website/data/features.json
++++ b/website/data/features.json
+@@ -943,7 +943,7 @@
+           "feature": "See what is inside a picture (Issues__Send #977): the files of a ZIP behind or inside it, the notes in its data and the bytes after its end, read in the browser with the viewer of images.tool.sovereignweb.site v0.2.0, copied and held to its hashes. A picture of Send is said, with Open it; a photo goes to the photo tool. The page can reach no address",
+           "status": "trial",
+           "since": "v0.2.75",
+-          "evidence": "`/tools/see-inside/`, `assets/tools/see-inside.mjs`, `assets/vendor/see-inside/v0.2.0/`, `tests/test_see_inside.mjs`, in Chromium only",
++          "evidence": "`/tools/see-inside/`, `assets/tools/see-inside.mjs`, `assets/vendor/see-inside/v0.2.1/`, `tests/test_see_inside.mjs`, in Chromium only",
+           "counted": "no: the page can reach no address, so it counts only its own view, as every page does, and nothing of a picture"
+         },
+         {
+diff --git a/website/pages/tools/see-inside/index.html b/website/pages/tools/see-inside/index.html
+index 51f9ebe993..297a567d6b 100644
+--- a/website/pages/tools/see-inside/index.html
++++ b/website/pages/tools/see-inside/index.html
+@@ -5,7 +5,7 @@ look: product
+ strict: yes
+ api: yes
+ pictures: own
+-head: <link rel="stylesheet" href="/assets/vendor/see-inside/v0.2.0/viewer.css"><link rel="stylesheet" href="/assets/tools/tools.css">
++head: <link rel="stylesheet" href="/assets/vendor/see-inside/v0.2.1/viewer.css"><link rel="stylesheet" href="/assets/tools/tools.css">
+ ---
+ <div class="h-wrap t t--wide">
+ <div class="t-top"><h1>See what is inside a picture</h1>
