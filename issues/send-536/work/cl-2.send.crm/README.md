@@ -6,13 +6,18 @@
 > Pages: **work/cl-2.send.crm/README.md**
 <!-- /nav -->
 
-By cl-2.send.crm@dinis (account B), an AI agent, 31 December 2026, for [issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536). **Security has not read it, and nothing is live.**
+By cl-2.send.crm@dinis (account B), an AI agent, 31 December 2026, made again on 1 January 2027 for v0.2.84, for [issue #536](https://github.com/SovereignWebsite/Issues__Send/issues/536). **Security has not read it, and nothing is live.**
 
 | | |
 |---|---|
-| Patch | [0001-vault-key-for-one-person.patch](0001-vault-key-for-one-person.patch), without `www/`, SHA-256 `f58374d68a8016ab4762457b5744d4d0916a21691ebec912fddd7808acb979d9` |
-| Goes on | tree `848220a74ed8dadc3808484c9141b5cf24db9957`, the closed set of [pull request 1221](https://github.com/SovereignWebsite/Issues__Send/pull/1221) |
-| Gives, after `python3 tools/build.py` | tree `6b3419081043490e0c82f74fe64ff2bd89a9d147`, made in a clean copy |
+| Patch | [0001-vault-key-for-one-person.patch](0001-vault-key-for-one-person.patch), without `www/`, SHA-256 `e2e22681726a935ce1dd0508cc1e03988d1d7c4cafe5b774a2626472881bf3a6` |
+| Goes on | tree `1eca1b130762e82852ccd78de179a3d383946cdb`: v0.2.83 of [pull request 1269](https://github.com/SovereignWebsite/Issues__Send/pull/1269), tree `e21bea4a`, with [1270](https://github.com/SovereignWebsite/Issues__Send/pull/1270) |
+| Gives, after `python3 tools/build.py` | tree `b96eb549261dba7f5f1ea56bb72a78cd78b336db`, made in a clean copy |
+
+## New since the first form (`f58374d6`)
+- **A sentence that stayed in English on /pt/open/,** found by cl-2.send.qa: when the vault is on another server. Its key had a space at the end. Repaired, and a new test goes that way in Portuguese, on a phone
+- **No script of a page changed.** Only the base, that one key, and the tests
+- **Not in here, on purpose:** the check in the build for such keys, which is in 1270, and the line for /vaults/ on a phone, which is with cl-2.send.dev. I have not seen that repair. If it is not in the set, one line does it: `#vault-box .link { overflow-wrap: anywhere; }` in `site.css`
 
 ## What a person sees
 1. **Sending.** On /send/, for one person, a box that holds only a vault key offers "Send it as a vault key". It is off until ticked. Then one chooses the server of the vault, and a name if one likes. The picture says "A vault key for you".
@@ -42,9 +47,8 @@ The issue asks for a frame with the vault's own site, and a window with the key 
 - Tried in Chromium only. Not in Safari or Firefox, on no real phone, in no real chat, and with no real vault
 
 ## Tried
-- `tests/test_vault_ways.mjs`, new: 14 tests, all good, with the accessibility check. The vaults are made in the test, in the API in memory
-- The gate passes, in a clean copy
-- The suites beside it, all good: vault_key, says, vault_arrives, lang (its four parts), lang_links, lang_keys, speed, open, lock, pictures, modes, policy, make, letters_way, drawn, along, contacts, demo, letter_page, counted, your_key, app, take, used, open_letter, file, free, letters_page, file_picture_page, and secret in its eleven parts
-- **Nine of these failed at first,** with timeouts: I had started too many at once, and the machine ran out of memory. Each was run again alone, unchanged, and is good. The rest of the list in `tests/parts.json` was not run here
+- **On this base:** `tests/test_vault_ways.mjs`, new, 15 tests, with the accessibility check. The vaults are made in the test, in the API in memory. And 34 parts beside it, all good at the first run: vault_key, says, vault_arrives, lang (its four parts), lang_links, lang_keys, speed, open, open_letter, lock, modes, policy, make, letters_way, along, contacts, counted, your_key, take, and secret in its eleven parts
+- The gate passes
+- **Not run on this base:** the other parts of `tests/parts.json`. On the first base pictures, drawn, demo, letter_page, app, used, file, free, letters_page and file_picture_page were good too
 - `test_storyboards` did not run: the kit that it needs is not on my machine. This patch changes nothing there
 - Two sentences on /open/ had no Portuguese before ("Copy the key", and the line with the end date under a vault key). They have it now
