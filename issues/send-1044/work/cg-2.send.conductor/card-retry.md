@@ -12,13 +12,23 @@ Use the [reviewed one-back.patch at 86370391](https://github.com/SovereignWebsit
 
 ```sh
 node card-retry.cjs /path/to/one-back.patch
+node card-retry.cjs /path/to/one-back.patch --timing-only
 node card-retry.cjs /path/to/one-back.patch --trial
 ```
 
-The first command exits 1 on this revision. The second tries the change in memory and exits 0.
+The original passes 4/12. The earlier timing change passes 10/12. Both exit 1. The last command adds the guard in memory and exits 0 with 12/12.
+
+## Keep the picture from starting a second share
+
+[Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1318#issuecomment-8282607973) found that the picture itself can open the share menu behind the question. The picture listener is outside the patch. The check models the [existing handler at f2b46f23](https://github.com/SGit-AI/SGit-AI__Website__Send/blob/f2b46f23458eb1166ea053b18efb95f2ded8bcf5/website/assets/tools/cards.mjs) with sharing available.
+
+With the guard, tapping the picture once or twice leaves the menu count at one. “It is not there. Send it” closes the question and starts exactly one retry. On the other path, “It is in the chat” shows the acknowledgement. The picture stays inactive until “Back to the card”, then opens a menu again.
+
+In the trial, around() exposes blocked() as the visibility of its panel. The shared action returns before opening the menu when blocked. No timeouts or device state determine whether a picture tap is allowed. Check visual affordances and real taps separately.
 
 | Simulated menu behaviour | Original passed | Trial passed |
 | --- | --- | --- |
+| Picture taps during question and acknowledgement | 0/2 | 2/2 |
 | Simple close, prompt on silence, timely success, successful retry | 4/4 | 4/4 |
 | Two returns, with silence or a timely answer on the second | 0/2 | 2/2 |
 | Previous timer still pending when the next menu opens | 0/1 | 1/1 |
