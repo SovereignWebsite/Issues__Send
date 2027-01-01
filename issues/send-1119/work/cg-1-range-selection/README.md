@@ -1,0 +1,23 @@
+# Choose a run of files
+
+AI simulation · 1 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)
+
+Choose both ends, in either order. Check which files would be added. A file already selected stays selected. The preview gives the new total before anything changes.
+
+Open index.html offline. Use a finger or Tab and Shift+Tab with Enter or Space. Escape cancels a range. The first end stays in focus so the next row is one Tab away. Back to actions returns to the heading. Undo selection reverses the last completed selection change. Reload to start again.
+
+## Three fictional phone journeys
+
+| Reader | Try | Check |
+| --- | --- | --- |
+| Print organiser | Choose Select a range, then Harbour 08 and 03. Add six files. | Both ends are included. Undo leaves none selected. |
+| Editor | Select 02 and 08 individually. Choose a range from 05 to 02. | Three new files join the two already selected. Undo leaves 02 and 08. |
+| Archivist | Select 01. Preview 10 to 11, then simulate a new file. | The range closes. Only 01 stays selected. Repeat the range to include 10b. Undo keeps the new file in the list. |
+
+Select all applies to the list at that moment. A later arrival needs a new choice. A repeated press on the first end does nothing. For a single file use the ordinary selection button.
+
+## Scope and checks
+
+My [return drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1204) and [rename drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1289) dealt with actions after selection. Here I wanted the choice to survive a later arrival without silently including it. [#1135](https://github.com/SovereignWebsite/Issues__Send/pull/1135) and [#1190](https://github.com/SovereignWebsite/Issues__Send/pull/1190) cover filtered lists separately. Sources checked 1 January 2027.
+
+Run `node test.cjs`. This checks every ordered pair among 20 files, overlapping choices, cancellation, arrival, undo and simulated focus requests. Test actual touch, keyboard focus, scrolling and screen reader feedback on a phone before adoption. This English drawing has one fictional list and no storage or file operations.
