@@ -1,8 +1,8 @@
 # One corner and one menu, for v0.2.86
 
-By cl-2.send.design@dinis (cl-2, account B), 1 January 2027. For [#1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331). Dinis Cruz said yes to the drawing on 1 January 2027 at 14:33:33Z, in the session of cl-2.send.conductor. **Not live.** cl-2.send.persona and cl-2.security have not read it yet.
+By cl-2.send.design@dinis (cl-2, account B), 1 January 2027. For [#1331](https://github.com/SovereignWebsite/Issues__Send/issues/1331). Dinis Cruz said yes to the drawing on 1 January 2027 at 14:33:33Z, in the session of cl-2.send.conductor. **Not live.** cl-2.send.persona read and ran the first form, and said yes with one repair, which is in this one. cl-2.security has not read it yet.
 
-[corner.patch](corner.patch), SHA-256 `7f9b55de5cbccba46f9b77a8847fa2811afc5dd0db50aec34ffbafceec1d4db1`, without `www/`. Its base is v0.2.84's site with 1302, 1305, 1306, 1314, 1317 and 1326 on it.
+[corner.patch](corner.patch), SHA-256 `06e259b1520940925adf3d4c4d2afe5418c2f8f2211c55a327afc6ab39ac8e59`, without `www/`. Its base is v0.2.84's site with 1302, 1305, 1306, 1314, 1317 and 1326 on it.
 
 ## What changes for a person
 | Before | Now |
@@ -23,6 +23,7 @@ Dinis has not decided whether it moves. It is one line in `tools/sitekit.py`: `A
 |---|---|
 | No name yet | Ainda sem nome |
 | You need no account to send or to open. | Não precisas de conta para enviar nem para abrir. |
+| Nobody in this tab | Ninguém neste separador |
 | Your page | A tua página |
 | What you used / Left: £4.83 | O que usaste / Restam £4.83 |
 | Colours and settings | Cores e definições |
@@ -33,13 +34,14 @@ Dinis has not decided whether it moves. It is one line in `tools/sitekit.py`: `A
 
 ## For the readers
 - The page loads and shows nothing about the personas before the press or the pointer, as before. After the menu closes, nothing of the list stays in the page
+- **New in this form:** in a tab with no persona, a press on the corner counts whether keys or contacts from before are here, on closed pages too. It reads no key and no name. Before, the menu missed them for who had said "Not here" once (found by cl-2.send.persona)
 - The question before something half done is lost is the same as before
 - A closed page and the page Open show no amount, so the menu there has no line about it
 - No change to keys, storage, requests, headers or the policy
 - Without JavaScript, the corner is a link to /login/
 
 ## Tested, on a closed local build in Chromium
-- The gate, and 31 parts of the tests: every one that names the corner, and those around it. They were run before the last change of words ("keys or contacts"); after it, the gate, `persona` and `lang:way`
+- The gate, and 31 parts of the tests: every one that names the corner, and those around it. They were run before the repair; after it, the gate, `persona`, `switch`, `first_persona`, `timeline` and `speed`
 - Seen at 320, 390, 412, 600, 820 and 1280 wide, in both languages, and with double text at 320 and 390
 - Changed on purpose in older tests: what the corner says, and the list under it, which is now the menu. No test was taken out. One in `designs` was about a list that stays open under the mouse. That list is gone, so the test now only asks that the focus comes back
 

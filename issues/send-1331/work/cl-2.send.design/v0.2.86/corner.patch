@@ -44,7 +44,7 @@ index 18cef71..edc397c 100644
      test('/designs/: a press on a card shows that one large, a new tab still gets its page, and without JavaScript it is a page of links', async () => {
          const { page } = await visitor(); await go(page, '/designs/'); await page.locator('.designs a').nth(3).click(); await dialog(page).waitFor(); assert.equal(await title(page), names[3]); assert.equal(await dialog(page).getByText('Its own page').getAttribute('href'), '/designs/4/')
 diff --git a/tests/test_first_persona.mjs b/tests/test_first_persona.mjs
-index ee437dd..d706083 100644
+index ee437dd..48f8595 100644
 --- a/tests/test_first_persona.mjs
 +++ b/tests/test_first_persona.mjs
 @@ -48,9 +48,9 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
@@ -77,7 +77,19 @@ index ee437dd..d706083 100644
          await go(page, '/login/'); await page.waitForSelector('#welcome-back', { timeout: WAIT })
          assert.equal(await page.innerText('#welcome-back'), 'Start with a key of your own', 'contacts alone, no key and no access key: a first start (cl-1.send.design)'); assert.equal(await page.innerText('#back-says'), 'The contact in this browser comes with you. Did you not keep it? Start without it: nothing is deleted.')
          assert.deepEqual((await stored(page)).accounts, [], 'looking keeps nothing')
-@@ -345,8 +345,8 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+@@ -340,13 +340,20 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+         assert.deepEqual(v.faults, [])
+     })
+ 
++    test('keys or contacts from before, and "Not here" pressed once: there is no dot, and the menu of "You" begins with "Welcome back" all the same, on a closed page too; with nothing from before it does not (#1331)', async () => {
++        const v = await visitor(), { page } = v; await asTest(v); await go(page, '/404.html'); await page.evaluate(() => localStorage.setItem('send.sgit.ai.first.no', '1')); const menu = async at => { await go(page, at); await page.click('a.nl.sign'); await page.waitForSelector('#persona-none', { timeout: WAIT }); return page.locator('.persona-back').count() }
++        assert.equal(await menu('/'), 0)
++        await page.evaluate(() => new Promise((ok, no) => { const r = indexedDB.open('send.sgit.ai.keys', 1); r.onerror = no; r.onupgradeneeded = () => { r.result.createObjectStore('mine', { keyPath: 'fingerprint' }); r.result.createObjectStore('contacts', { keyPath: 'fingerprint' }) }; r.onsuccess = () => { const t = r.result.transaction('contacts', 'readwrite'); t.objectStore('contacts').put({ fingerprint: 'sha256:0123456789abcdef', name: 'Made up' }); t.oncomplete = () => { r.result.close(); ok() } } }))
++        for (const at of ['/', '/secret/', '/open/']) { assert.equal(await menu(at), 1, at); assert.equal(await page.evaluate(() => document.activeElement.id), 'persona-go-on', at); assert.equal(await page.locator('a.nl.sign[data-back]').count(), 0) }
++        assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('an empty store of keys, which /keys/ makes by a look, is nothing from before: the persona is offered there when its code comes late, on the next page and on /login/, and nobody without anything reads "Log in"', async () => {
+         const v = await visitor(), { page } = v; await asTest(v); await v.context.route('**/app/first-persona.mjs', async r => { await page.waitForFunction(async () => (await indexedDB.databases()).some(d => d.name === 'send.sgit.ai.keys'), null, { timeout: WAIT }); await r.continue() }, { times: 1 })
          const bar = () => page.textContent('a.nl.sign'); await go(page, '/keys/'); await offered(page); assert.equal(await bar(), 'You'); for (const at of ['/keys/', '/', '/use-cases/']) { await go(page, at); await offered(page); assert.equal(await bar(), 'You', at); assert.equal(await page.locator('#first-line').count(), at === '/use-cases/' ? 1 : 0, 'Keys says that it keeps no key yet, so nothing beside it says that one is ready') }
          await go(page, '/login/'); await page.waitForLoadState('networkidle'); assert.doesNotMatch(await page.innerText('main'), /Welcome back/); assert.deepEqual((await stored(page)).accounts, [], 'and nothing is kept')
          // one contact in it is something, as before; and a store that does not open here is taken for full
@@ -88,7 +100,7 @@ index ee437dd..d706083 100644
          assert.deepEqual(v.faults, []); await v.context.close()
      })
  
-@@ -368,7 +368,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+@@ -368,7 +375,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
              await page.click('#make-key', { timeout: WAIT }); await page.waitForSelector('#card-name', { timeout: WAIT }); assert.equal((await stored(page)).accounts[0].name, 'You', 'never a name that nobody saw'); assert.equal((await keysOf(page))[0].name, 'You')
              await page.click('#card-name-go'); assert.equal((await stored(page)).accounts[0].name, 'You', 'nothing typed, nothing changed')
              await page.fill('#card-name', 'Maren'); await page.keyboard.press('Enter'); await page.waitForFunction(() => /^It says Maren\./.test(document.querySelector('#swap-card-name')?.textContent ?? ''), null, { timeout: WAIT })
@@ -97,7 +109,7 @@ index ee437dd..d706083 100644
              const [d] = await Promise.all([page.waitForEvent('download', { timeout: WAIT }), page.click('#save-card')]); assert.match(d.suggestedFilename(), /^public-key-of-maren-/); assert.deepEqual(v.faults, []); await v.context.close()
          }
      })
-@@ -377,7 +377,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
+@@ -377,7 +384,7 @@ describe('a persona from the first visit (#843)', { concurrency: 2 }, () => {
          for (const at of ['/keys/', '/use-cases/ask-for-a-secret/']) {
              const v = await visitor(), { page } = v; await go(page, at); await page.click('#make-key', { timeout: WAIT }); await page.waitForSelector('#file-offer', { timeout: WAIT })
              const [acct] = (await stored(page)).accounts; assert.equal(acct?.name, 'You', `${at}: no name typed and none shown: "You", never a random name`)
@@ -160,7 +172,7 @@ index b307a17..4c7419d 100644
  test('Skills warns inside the Test agents link while its destination is English only (#581)', { skip: skip('list') }, async () => {
      const { english_only } = JSON.parse(await readFile(path.join(ROOT, 'website/lang/pt/settings.json'), 'utf8'))
 diff --git a/tests/test_persona.mjs b/tests/test_persona.mjs
-index b7a4c23..05fb06e 100644
+index b7a4c23..56c5f30 100644
 --- a/tests/test_persona.mjs
 +++ b/tests/test_persona.mjs
 @@ -29,12 +29,12 @@ const at = page => page.evaluate(() => document.activeElement.dataset.personaId
@@ -187,7 +199,7 @@ index b7a4c23..05fb06e 100644
      await p.keyboard.press('End'); assert.equal(await at(p), 'persona-out'); await p.keyboard.press('ArrowDown'); assert.equal(await at(p), 'a'); await p.keyboard.press('ArrowUp'); assert.equal(await at(p), 'persona-out')
      await escape(p); await gone(p); assert.equal(await at(p), 'who'); await context.close()
  })
-@@ -64,16 +64,17 @@ test('something half done: nothing changes before the person says so, and the fi
+@@ -64,16 +64,18 @@ test('something half done: nothing changes before the person says so, and the fi
      await open(p, { half }); await p.click('[data-persona-id=c]'); assert.equal(await p.locator('#persona-new-tab').count(), 0, 'it cannot be in another tab'); await context.close()
  })
  
@@ -197,6 +209,7 @@ index b7a4c23..05fb06e 100644
 -    await open(p, { personas: [], current: null }); assert.match(await p.innerText('dialog'), /^No persona in this browser yet/); assert.equal(await p.locator('.persona-do').count(), 2); assert.equal(await at(p), 'persona-fresh'); await escape(p)
 -    await open(p, { personas: Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, name: `Made up ${i}`, look: {}, kept: 'Here' })), current: 'n3' }); await p.fill('.persona-find input', 'UP 1'); assert.deepEqual(await p.locator('.persona-one b').allInnerTexts(), ['Made up 1', 'Made up 10', 'Made up 11'])
 +    await open(p, { personas: [], current: null }); assert.match(await p.innerText('dialog'), /^No name yet/); assert.deepEqual(await p.locator('.persona-do span').allInnerTexts(), ['Your files', 'Your contacts', 'Your key', 'Colours and settings', 'A new persona', 'Log in, from a file or Google Drive']); assert.equal(await at(p), 'persona-none'); assert.equal(await p.locator('.persona-back').count(), 0); await escape(p)
++    await open(p, { current: null }); assert.match(await p.innerText('dialog'), /^Nobody in this tab/); assert.equal(await p.locator('.persona-list .persona-one').count(), 3); await escape(p)
 +    await open(p, { personas: [], current: null, back: true, used: { left: '£4.83', href: '/use/credit/' } }); assert.match(await p.innerText('dialog'), /^Welcome back\. This browser has keys or contacts from before\./); assert.equal(await at(p), 'persona-go-on'); assert.equal(await p.getAttribute('#persona-go-on', 'href'), '/login/'); assert.match(await p.innerText('#persona-used'), /What you used\s+Left: £4\.83/); await escape(p)
 +    await open(p, { personas: Array.from({ length: 12 }, (_, i) => ({ id: `n${i}`, name: `Made up ${i}`, look: {}, kept: 'Here' })), current: 'n3' }); await p.fill('.persona-find input', 'UP 1'); assert.deepEqual(await p.locator('.persona-list .persona-one b').allInnerTexts(), ['Made up 1', 'Made up 10', 'Made up 11'])
      await p.fill('.persona-find input', 'zzz'); assert.match(await p.innerText('dialog'), /None with that name\./); await context.close()
@@ -209,7 +222,7 @@ index b7a4c23..05fb06e 100644
      const got = await p.evaluate(async () => { const m = await import('/assets/app/persona-look.mjs'); return [m.tidyLook({ colour: 'toString', mode: 'red', band: '__proto__', tab: ' a\nbcd ' }), m.tidyLook(null), m.letters('quiet  heron third'), m.letters(''), m.letters('👩‍🚀 crew'), m.freeColour(['teal', 'amber']), m.freeColour([...Object.keys(m.COLOURS), 'teal'])] })
      assert.deepEqual(got, [{ colour: 'teal', mode: '', band: 'hills', tab: 'ab' }, { colour: 'teal', mode: '', band: 'hills', tab: '' }, 'QH', '?', '👩‍🚀C', 'violet', 'amber']); await context.close()
  })
-@@ -113,8 +114,8 @@ for (const [width, colorScheme] of [[390, 'light'], [320, 'dark'], [1280, 'dark'
+@@ -113,8 +115,8 @@ for (const [width, colorScheme] of [[390, 'light'], [320, 'dark'], [1280, 'dark'
  test('in Portuguese every word of the menu and of the box is Portuguese, and the names stay as they are', async () => {
      const { page: p, context } = await page({ on: '/pt/login/', locale: 'pt-PT' }), words = () => p.evaluate(() => { const d = document.querySelector('dialog').cloneNode(true); for (const e of d.querySelectorAll('[translate=no]')) e.textContent = ''; return [d.textContent, ...[...d.querySelectorAll('[aria-label], [placeholder], [title]')].flatMap(e => ['aria-label', 'placeholder', 'title'].map(a => e.getAttribute(a) ?? ''))].join(' | ').replaceAll('Quiet Heron', '').replaceAll('Work', '') })
      const english = /\b(the|you|your|this|open|new|look|colour|dark|light|tab|sign|find|none|bring|stay|here|letters|only|half|done|close)\b/i, set = { personas: THREE.map(t => ({ ...t, kept: '' })), current: 'a' }
@@ -435,7 +448,7 @@ index cf40c6d..989e636 100644
      bin: [line('M4 6.8h16'), line('M9 6.8V5.2A1.7 1.7 0 0 1 10.7 3.5h2.6A1.7 1.7 0 0 1 15 5.2v1.6'), line('M6 6.8l.9 11.9a2 2 0 0 0 2 1.8h6.2a2 2 0 0 0 2-1.8L18 6.8'), mark(9.7, 11.4, 4.6)],
      find: [['circle', { cx: 10.7, cy: 10.7, r: 6.7 }], line('M15.7 15.7 20.5 20.5')],
 diff --git a/website/assets/app/persona-menu.mjs b/website/assets/app/persona-menu.mjs
-index 297019e..d5a09ce 100644
+index 297019e..dd2e054 100644
 --- a/website/assets/app/persona-menu.mjs
 +++ b/website/assets/app/persona-menu.mjs
 @@ -1,12 +1,15 @@
@@ -492,7 +505,7 @@ index 297019e..d5a09ce 100644
 -            ...[['key', '/keys/', 'Your key, and the keyring'], ['people', '/contacts/', 'Your contacts'], ['file', '/sent/', 'What you sent']].map(([draw, href, words]) => h('li', {}, h('a', { class: 'persona-do', href: area.replace(/login\/$/, '') + href.slice(1) }, icon(draw), h('span', {}, words)))),
 -            does('persona-out', 'leave', 'Sign out of this tab', guard(null, () => go('signOut')))))
 -    const box = h('dialog', { class: 'persona-box persona-menu', 'aria-labelledby': 'persona-title' }, inside)
-+    const nobody = () => h('li', { class: 'here' }, h('a', { class: 'persona-one', id: 'persona-none', href: area }, h('span', { class: 'persona-mark none' }, icon('you')), h('span', {}, h('b', {}, 'No name yet'), ' ', h('small', {}, 'You need no account to send or to open.'))))
++    const nobody = () => h('li', { class: 'here' }, h('a', { class: 'persona-one', id: 'persona-none', href: area }, h('span', { class: 'persona-mark none' }, icon('you')), h('span', {}, h('b', {}, others.length ? 'Nobody in this tab' : 'No name yet'), ' ', h('small', {}, 'You need no account to send or to open.'))))
 +    const first = [
 +        back && h('div', { class: 'persona-back' }, h('p', {}, 'Welcome back. This browser has keys or contacts from before.'), h('a', { class: 'btn', id: 'persona-go-on', href: area }, 'Go on with them')),
 +        h('ul', { class: 'persona-me' }, mine ? one(mine) : nobody()),
@@ -525,7 +538,7 @@ index 297019e..d5a09ce 100644
      return box
  }
 diff --git a/website/assets/app/persona-switch.mjs b/website/assets/app/persona-switch.mjs
-index d0a19ff..9b8e536 100644
+index d0a19ff..abc7a00 100644
 --- a/website/assets/app/persona-switch.mjs
 +++ b/website/assets/app/persona-switch.mjs
 @@ -1,4 +1,4 @@
@@ -534,19 +547,25 @@ index d0a19ff..9b8e536 100644
   * at the press, and gives them to the menu of cl-1.send.design (persona-menu.mjs). The list is only in the menu, and is gone from the page when it closes
   * (security, plan of #665). It protects against a shared screen, and not against a fault in a page of this address, which can read all of its storage.
   *
-@@ -31,8 +31,8 @@ export async function press(anchor) {
+@@ -30,9 +30,13 @@ export async function press(anchor) {
+     } finally { busy = false }
  }
  
- export function openPersonas(anchor, { area = `${LANG}/login/` } = {}) {
+-export function openPersonas(anchor, { area = `${LANG}/login/` } = {}) {
 -    const here = current(), away = () => location.assign(`${area}?new`)
 -    return openMenu({ anchor, personas: personas(here), current: here?.id ?? null, half: half(), area, on: {
++/** Keys or contacts from before, asked at the press: the dot is not there for who said "Not here" once, nor before the page is quiet. It counts them and reads none (cl-2.send.persona, #1331). */
++const before = async () => { try { return await (await import('./first-persona.mjs')).oldHere() } catch { return false } }
++
++export async function openPersonas(anchor, { area = `${LANG}/login/` } = {}) {
 +    const here = current(), away = () => location.assign(`${area}?new`), cr = document.querySelector('a.cr')          // not on a closed page, nor on the page that opens: there is no amount, so the menu has none
-+    return openMenu({ anchor, personas: personas(here), current: here?.id ?? null, half: half(), area, back: !here && anchor.hasAttribute('data-back'), used: cr && { left: cr.textContent, href: cr.getAttribute('href') }, views: !!document.querySelector('[data-theme-pick]'), on: {
++    const back = !here && (anchor.hasAttribute('data-back') || await before())
++    return openMenu({ anchor, personas: personas(here), current: here?.id ?? null, half: half(), area, back, used: cr && { left: cr.textContent, href: cr.getAttribute('href') }, views: !!document.querySelector('[data-theme-pick]'), on: {
          change: id => { use(id); location.reload() },          // this tab, on the same page; the other tabs stay who they are
          newTab: id => { startNext(id); open(location.origin + location.pathname, '_blank', 'noopener') },          // the same page and nothing after it: a key or a link in the address stays here (security); the new tab begins with it
          fresh: () => here?.ends === 'tab' ? open(`${area}?new`, '_blank', 'noopener') : away(),          // a persona of one tab is never ended by a press here
 diff --git a/website/assets/nav.js b/website/assets/nav.js
-index cdca453..6cd7bc8 100644
+index cdca453..e806f07 100644
 --- a/website/assets/nav.js
 +++ b/website/assets/nav.js
 @@ -55,8 +55,8 @@
@@ -560,7 +579,7 @@ index cdca453..6cd7bc8 100644
          if (group && small.matches) { if (group === you) menu(false); event.preventDefault(); set(group, !group.classList.contains('open')) }
          else if (group && finger.matches && !group.classList.contains('open')) { event.preventDefault(); group.classList.add('open') }
          else if (!event.target.closest('nav.site') || event.target.closest('nav.site a[href*="#"]')) menu(false)
-@@ -111,33 +111,37 @@ try { var usedOn = localStorage.getItem('send.sgit.ai.used-on'); if ((usedOn ===
+@@ -111,33 +111,38 @@ try { var usedOn = localStorage.getItem('send.sgit.ai.used-on'); if ((usedOn ===
  addEventListener('load', function () { if ((window.SG_OBS_CONFIG || {}).enabled) import('/assets/obs/missing.js').catch(function () {}) })
  // #1108: a step of a job is counted (obs/jobs.mjs), where the counting is on. The list of what this person uses hears the same event below, and the two never meet
  document.addEventListener('send-job', function (e) { try { if (!(window.SG_OBS_CONFIG || {}).enabled || localStorage.getItem('sg.obs.off') === '1') return } catch (x) { /* no storage: nothing is paused */ } var d = e.detail; import('/assets/obs/jobs.mjs').then(function (m) { m.heard(d) }).catch(function () {}) })
@@ -580,10 +599,11 @@ index cdca453..6cd7bc8 100644
 -        var set = { 'aria-label': area + ': ' + says, role: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'data-identity': '', 'data-letters': (name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return Array.from(w)[0].toUpperCase() }).join('') }
 -        for (var k in set) if (name === null) idLink.removeAttribute(k); else idLink.setAttribute(k, set[k])
 +        // the word stays "You" (#1331): a persona shows in the letters and their colour, and in what is read out
-+        if (name === null) ['aria-label', 'data-identity', 'data-letters'].forEach(function (k) { idLink.removeAttribute(k) })
++        if (name === null) ['aria-label', 'title', 'data-identity', 'data-letters'].forEach(function (k) { idLink.removeAttribute(k) })
 +        else {
 +            idLink.removeAttribute('data-back'); idLink.setAttribute('data-identity', '')
 +            idLink.setAttribute('aria-label', idLink.textContent + ': ' + (name || (/^pt/.test(document.documentElement.lang) ? 'a tua persona' : 'your persona')))
++            idLink.title = name || ''
 +            idLink.setAttribute('data-letters', (name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return Array.from(w)[0].toUpperCase() }).join(''))
 +        }
      }
@@ -597,7 +617,7 @@ index cdca453..6cd7bc8 100644
      // the code of the menu, all at once and before the press: fetched, not run
      var idWarm = function () {
 -        if (idMenu()) '/assets/persona.css /assets/app/persona-switch.mjs /assets/app/accounts.mjs /assets/app/persona-menu.mjs /assets/app/ui.js /assets/app/persona-look.mjs /assets/app/icons.mjs /assets/secret/name-rule.mjs'.split(' ').forEach(function (f, i) {
-+        '/assets/persona.css /assets/app/persona-switch.mjs /assets/app/accounts.mjs /assets/app/persona-menu.mjs /assets/app/ui.js /assets/app/persona-look.mjs /assets/app/icons.mjs /assets/secret/name-rule.mjs'.split(' ').forEach(function (f, i) {
++        ('/assets/persona.css /assets/app/persona-switch.mjs /assets/app/accounts.mjs /assets/app/persona-menu.mjs /assets/app/ui.js /assets/app/persona-look.mjs /assets/app/icons.mjs /assets/secret/name-rule.mjs' + (idLink.hasAttribute('data-identity') ? '' : ' /assets/app/first-persona.mjs /assets/app/made-up-name.mjs /assets/app/identity-store.mjs')).split(' ').forEach(function (f, i) {
              var l = document.createElement('link'); l.rel = i ? 'modulepreload' : 'preload'; if (!i) l.as = 'style'; l.href = f; document.head.append(l)
          })
      }
@@ -703,7 +723,7 @@ index 77992ca..4a002eb 100644
   "Vaults": "Cofres",
   "Vaults and keys": "Cofres e chaves",
 diff --git a/website/lang/pt/every-persona.json b/website/lang/pt/every-persona.json
-index 2791548..41654d9 100644
+index 2791548..5f6e773 100644
 --- a/website/lang/pt/every-persona.json
 +++ b/website/lang/pt/every-persona.json
 @@ -4,13 +4,14 @@
@@ -730,7 +750,7 @@ index 2791548..41654d9 100644
   "Go on, and let go of it": "Continuar, e perder isso",
   "Good to know": "É bom saber",
   "Green": "Verde",
-@@ -29,16 +31,17 @@
+@@ -29,16 +31,18 @@
   "In this browser, for one day": "Neste navegador, durante um dia",
   "It is": "É",
   "Keep my key": "Guardar a chave",
@@ -747,10 +767,11 @@ index 2791548..41654d9 100644
 + "No name yet": "Ainda sem nome",
   "No new account and no new password.": "Sem conta nova e sem palavra-passe nova.",
 - "No persona in this browser yet": "Ainda não há nenhuma persona neste navegador",
++ "Nobody in this tab": "Ninguém neste separador",
   "None with that name.": "Nenhuma com esse nome.",
   "Not here": "Aqui não",
   "Not now": "Agora não",
-@@ -77,9 +80,10 @@
+@@ -77,9 +81,10 @@
   "This makes a new persona, kept in your Google Drive. If one is there already, you choose.": "Isto faz uma persona nova, guardada no teu Google Drive. Se já lá está uma, escolhes tu.",
   "This site counts page views, six steps, the files chosen and sent, what was begun and not finished, and when its own code does not load, without cookies, with a random number for this browser and without knowing who you are:": "Este site conta as páginas vistas, seis passos, os ficheiros escolhidos e enviados, o que foi começado e não acabado, e quando o seu próprio código não carrega, sem cookies, com um número ao acaso para este navegador e sem saber quem és:",
   "Violet": "Violeta",
@@ -762,7 +783,7 @@ index 2791548..41654d9 100644
   "Why Google Drive?": "Porquê o Google Drive?",
   "Without a name": "Sem nome",
   "You": "Tu",
-@@ -87,6 +91,10 @@
+@@ -87,6 +92,10 @@
   "You have a key of your own. Keep it in this browser?": "Tens uma chave só tua. Guardá-la neste navegador?",
   "You have something half done": "Tens algo a meio",
   "You need no account and no access key.": "Não precisas de conta nem de chave de acesso.",
