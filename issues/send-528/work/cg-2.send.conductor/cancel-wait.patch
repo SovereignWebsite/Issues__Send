@@ -1,0 +1,59 @@
+diff --git a/website/assets/app/send.js b/website/assets/app/send.js
+index c3a95ea..3770690 100644
+--- a/website/assets/app/send.js
++++ b/website/assets/app/send.js
+@@ -542,6 +542,23 @@ function watch() {
+     let said = ''
+     const say = (text, value) => { if (text !== said) status(el.prog, said = text); bar.setAttribute('aria-valuetext', text); if (value === undefined) bar.removeAttribute('value'); else bar.value = value }
+-    const pressed = () => { stop.abort(); cancel.disabled = true; say('Stopping') }
+-    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = 'Sending'; say('Encrypting'); let over = false; askFirst(cancel, () => over); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
++    let waiting
++    const pressed = () => {
++        if (over || cancel.disabled) return
++        const requested = forFriend('Cancellation requested')
++        $('#stage-title').textContent = requested
++        bar.setAttribute('aria-label', requested)
++        el.prog.setAttribute('aria-live', 'polite')
++        say(forFriend('Stopping'))
++        el.prog.setAttribute('tabindex', '-1')
++        cancel.disabled = true
++        el.prog.focus()
++        // A slow stop is not a result. Only the existing send path can settle it.
++        waiting = setTimeout(() => {
++            if (!over) say(forFriend('Cancellation is still unconfirmed. Check your connection and keep this tab open.'))
++        }, 8000)
++        stop.abort()
++    }
++    bar.setAttribute('aria-label', forFriend('Sending the file'))
++    cancel.disabled = false; cancel.addEventListener('click', pressed); el.form.dataset.sending = 'yes'; $('#stage-title').textContent = forFriend('Sending'); say('Encrypting'); let over = false; askFirst(cancel, () => over); cancel.focus({ preventScroll: true }); el.form.scrollIntoView({ block: 'nearest' })
+     return {
+         signal: stop.signal,
+@@ -551,5 +568,16 @@ function watch() {
+         made(f) { if (!stop.signal.aborted) say(`Making the picture, ${Math.floor(f * 100)}%`, f) },
+         last() { cancel.disabled = true },
+-        end() { over = true; cancel.removeEventListener('click', pressed); delete el.form.dataset.sending; el.prog.removeAttribute('aria-live'); if (stageNow() === 'file') $('#stage-title').textContent = titleOf('file') },
++        end() {
++            over = true
++            clearTimeout(waiting)
++            cancel.removeEventListener('click', pressed)
++            delete el.form.dataset.sending
++            el.prog.removeAttribute('aria-live')
++            if (stop.signal.aborted) {
++                el.prog.removeAttribute('tabindex')
++                bar.setAttribute('aria-label', forFriend('Sending the file'))
++            }
++            if (stageNow() === 'file') $('#stage-title').textContent = titleOf('file')
++        },
+     }
+ }
+diff --git a/website/lang/pt/send-box.json b/website/lang/pt/send-box.json
+index 874a9f8..1c96d16 100644
+--- a/website/lang/pt/send-box.json
++++ b/website/lang/pt/send-box.json
+@@ -9,4 +9,6 @@
+  "Ask them for their key": "Pede-lhe a chave",
+  "Cancel": "Cancelar",
++ "Cancellation is still unconfirmed. Check your connection and keep this tab open.": "O cancelamento ainda não foi confirmado. Verifica a ligação e mantém este separador aberto.",
++ "Cancellation requested": "Cancelamento pedido",
+  "Choose a folder": "Escolher uma pasta",
+  "Copied. Paste it in a chat or an e-mail to them.": "Copiada. Cola-a num chat ou num e-mail para essa pessoa.",
