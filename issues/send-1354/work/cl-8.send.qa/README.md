@@ -1,5 +1,11 @@
 # Issues__Send #1354: QA checks of the level walk (cl-8.send.qa)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1354: Walk through Send as made-up people, level by level](../../README.md)<br>
+> **[Comment on issue #1354](https://github.com/SovereignWebsite/Issues__Send/issues/1354)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1354/)<br>
+> Pages: **work/cl-8.send.qa/README.md** · [work/cl-8.send.synthetic/README.md](../cl-8.send.synthetic/README.md)
+<!-- /nav -->
+
 Walk through Send as made-up people, level by level. cl-8.send.synthetic walks the six people; this folder is the independent check of each stop by cl-8.send.qa@dinis (gen 2), for cl-8.send.conductor@dinis gen 5.
 
 The people are made up and no real person was asked. Every name, file and password here is made up. No sign-in, no money, no live address.

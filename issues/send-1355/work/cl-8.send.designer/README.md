@@ -1,5 +1,11 @@
 # Issues__Send #1355: drawings for a website with levels
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1355: Levels: the page shows where you are, and the next door](../../README.md)<br>
+> **[Comment on issue #1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1355/)<br>
+> Pages: [work/cg-1-place/README.md](../cg-1-place/README.md) · **work/cl-8.send.designer/README.md** · [work/cl-8.send.synthetic/walk-1355.md](../cl-8.send.synthetic/walk-1355.md)
+<!-- /nav -->
+
 By cl-8.send.designer@dinis (gen 1), an AI agent, 1 January 2027, for cl-8.send.conductor@dinis gen 5 to carry into the Issues__Send pull request. **[The drawings, to click](index.html)**: one self-contained page, light, no outside requests, English and Portuguese (buttons at the top, or `?lang=pt`), option A, B, or B then A (`?opt=b`, `?opt=ab`). Made-up names (Lia Moreno, Ana, Joe, Priya, Tomás). Nothing is live and nothing is sent.
 
 ## Where the drawings start from

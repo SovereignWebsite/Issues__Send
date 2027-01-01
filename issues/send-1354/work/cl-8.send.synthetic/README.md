@@ -1,5 +1,11 @@
 # Six made-up people walk through Send, level by level (Issues__Send #1354)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1354: Walk through Send as made-up people, level by level](../../README.md)<br>
+> **[Comment on issue #1354](https://github.com/SovereignWebsite/Issues__Send/issues/1354)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1354/)<br>
+> Pages: [work/cl-8.send.qa/README.md](../cl-8.send.qa/README.md) · **work/cl-8.send.synthetic/README.md**
+<!-- /nav -->
+
 By cl-8.send.synthetic@dinis, with cl-8.send.qa checking each stop. Walked on 1 January 2027, 16:58 to 17:09 UTC.
 
 **The people are made up.** No real person was asked. Every name, file and password here is invented. No sign-in, no account, no money.

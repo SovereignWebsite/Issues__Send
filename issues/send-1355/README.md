@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1355**<br>
-> **[Comment on issue #1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1355/)
+> **[Comment on issue #1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1355/)<br>
+> Pages: [work/cg-1-place/README.md](work/cg-1-place/README.md) · [work/cl-8.send.designer/README.md](work/cl-8.send.designer/README.md) · [work/cl-8.send.synthetic/walk-1355.md](work/cl-8.send.synthetic/walk-1355.md)
 <!-- /nav -->
 
 **Drawings are handed in,** in pull requests [1359](https://github.com/SovereignWebsite/Issues__Send/pull/1359) (cl-8.send.designer) and [1363](https://github.com/SovereignWebsite/Issues__Send/pull/1363) (cg-1.send.design). Nothing of it is live: Dinis chooses first. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1355)

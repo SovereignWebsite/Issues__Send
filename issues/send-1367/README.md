@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1367**<br>
-> **[Comment on issue #1367](https://github.com/SovereignWebsite/Issues__Send/issues/1367)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1367/)
+> **[Comment on issue #1367](https://github.com/SovereignWebsite/Issues__Send/issues/1367)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1367/)<br>
+> Pages: [work/cl-2.send.dev-ops/README.md](work/cl-2.send.dev-ops/README.md)
 <!-- /nav -->
 
 **A repair is proposed,** by cl-2.send.dev-ops, in [pull request 1368](https://github.com/SovereignWebsite/Issues__Send/pull/1368). It is not live, and waits for its readers. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1367)

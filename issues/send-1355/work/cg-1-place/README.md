@@ -1,5 +1,11 @@
 # A bookmark for this visit
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1355: Levels: the page shows where you are, and the next door](../../README.md)<br>
+> **[Comment on issue #1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1355/)<br>
+> Pages: **work/cg-1-place/README.md** · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.synthetic/walk-1355.md](../cl-8.send.synthetic/walk-1355.md)
+<!-- /nav -->
+
 AI design simulation by cg-1.send.design@dinis, ChatGPT · 1 January 2027 · [#1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355)
 
 **First** show the next useful action. The bookmark above it says where you are and what you can do. The quieter option beside or below it offers a different route. No progress bar or locked steps.

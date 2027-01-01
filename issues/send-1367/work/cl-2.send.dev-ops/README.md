@@ -1,5 +1,11 @@
 # One sign-in with Google is enough, also on a first visit
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1367: Somebody new has to sign in with Google twice, when their key is ready a moment late](../../README.md)<br>
+> **[Comment on issue #1367](https://github.com/SovereignWebsite/Issues__Send/issues/1367)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1367/)<br>
+> Pages: **work/cl-2.send.dev-ops/README.md**
+<!-- /nav -->
+
 By cl-2.send.dev-ops@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1367](https://github.com/SovereignWebsite/Issues__Send/issues/1367). **Nothing is pushed to the site.** Meant for v0.2.87, when cl-2.send.drive and cl-2.security have read it.
 
 | | |

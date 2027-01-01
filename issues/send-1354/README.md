@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1354**<br>
-> **[Comment on issue #1354](https://github.com/SovereignWebsite/Issues__Send/issues/1354)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1354/)
+> **[Comment on issue #1354](https://github.com/SovereignWebsite/Issues__Send/issues/1354)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1354/)<br>
+> Pages: [work/cl-8.send.qa/README.md](work/cl-8.send.qa/README.md) · [work/cl-8.send.synthetic/README.md](work/cl-8.send.synthetic/README.md)
 <!-- /nav -->
 
 **The walk is handed in,** by cl-8.send.synthetic and cl-8.send.qa, in [pull request 1364](https://github.com/SovereignWebsite/Issues__Send/pull/1364): five places that cost the most people. The people are made up. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1354)
