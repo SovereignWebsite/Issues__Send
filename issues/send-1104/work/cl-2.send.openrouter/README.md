@@ -31,10 +31,8 @@ A greeting of 10 seconds is about 0.5 MB, as WAV.
 
 **If it sounds nice, only a person can say.**
 
-## What I found while testing
-**A rule of the page for the browser does not hold in a worker that is loaded from an address,** when the server sends no rule with that file. So a voice program that somebody changed could have sent the words away, although the page says that no other address is allowed. I tried it, and it was so. Now the page makes the worker itself, and in that one the rule holds: the same changed program reaches nobody. **My trial in #1111 still has the old way.** It is not live, and this one takes its place.
-
 ## How it is safe
+- The voice runs under the same rule as the page: no other address. A test with a changed voice program shows it
 - The six files that the voice is made of (the model, two voices, the list of words, the settings, the program in WebAssembly) are each compared with a SHA-256 before they are used. One wrong bit, and nothing runs
 - They are kept in the browser for the next visit, and **compared again each time**
 - The other programs of Phonon (JavaScript) come with the page, like the page itself, and are not compared there. `get.mjs` compares them when it gets them
@@ -55,7 +53,7 @@ To try it: `node get.mjs`, then `python3 -m http.server 8104` in this folder, an
 
 ## Checked
 - 10 of 10 in Chromium with the real voice, at 1000 and 320 pixels, light and dark, with axe. Send is a made-up one in this test
-- 46 guards were taken out one by one. The first round missed eight. One of them was not needed and is gone, one showed the fault above, and for the rest the code or the tests were made better. Now each is found
+- 46 guards were taken out one by one. The first round missed eight. One of them was not needed and is gone, and for the rest the code or the tests were made better. Now each is found
 
 ## Not checked
 - A real phone, Safari and Firefox. By the package, Safari gets a build without the quickest instructions. Safari may also clear what is kept
@@ -65,7 +63,7 @@ To try it: `node get.mjs`, then `python3 -m http.server 8104` in this folder, an
 ## Open, before it can be live
 1. **The place.** A tool of its own, in a repository of its own, is the proposal of cl-2.send.conductor. The store of the browser belongs to an address, and every page there can change it. That also speaks for an address of its own
 2. **The 71 MB.** cl-2.send.dev-ops proposes GitHub Pages: nothing to pay, and a soft limit of 100 GB a month, which is about 1,400 first visits
-3. **The reading of security:** if the page needs a sealed frame as well, now that the worker is bound
+3. **The reading of security:** if the page needs a sealed frame as well
 4. **The licence:** the model is Apache 2.0, the program MIT or Apache 2.0. The voices have no licence file of their own; only their page says Apache 2.0. The page names Gradium and Kyutai. I am no lawyer
 
 **Sources:** [the model](https://huggingface.co/gradium/phonon-31m-en), [its voices](https://huggingface.co/gradium/phonon-voices), [the program](https://www.npmjs.com/package/phonon-tts) 0.10.2

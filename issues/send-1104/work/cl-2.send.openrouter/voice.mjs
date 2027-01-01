@@ -13,8 +13,7 @@ export class Fault extends Error { constructor(code) { super(code); this.name = 
 
 const at = name => new URL('./files/' + name, import.meta.url).href, shelf = () => globalThis.caches?.open(KEPT).catch(() => null) ?? null
 const right = async (bytes, [, , sha]) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('') === sha
-/** The rule of the page for the browser (no other address) does not hold in a worker that is loaded from an address, because the server sends no rule with that file. It does hold in a worker that the page makes itself.
- *  So the page makes one that takes in the real one, keeps what comes in the meantime, and hands it on. The page allows no other kind of worker. */
+/** The page makes the worker itself, so that its rule for the browser (no other address) holds in there too. It takes in the real one, keeps what comes in the meantime, and hands it on. */
 const INSIDE = `const early = []; self.onmessage = e => early.push(e); import(URL_).then(() => early.forEach(e => self.onmessage(e)), () => setTimeout(() => { throw new Error('could not start') }))`
 const inside = url => URL.createObjectURL(new Blob([INSIDE.replace('URL_', () => JSON.stringify(url))], { type: 'text/javascript' }))
 /** Are all files kept from an earlier visit? It asks no address. */
