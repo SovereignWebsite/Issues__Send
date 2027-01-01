@@ -74,3 +74,24 @@ assert.equal(model().mode,'idle')
 assert.deepEqual(model().chosen,[])
 assert.equal(focus,'h1')
 console.log('Simulated Escape and focus requests passed')
+
+function rowLabel(id){
+ return ui.view().split('data-do="f'+id+'"')[1].split('</button>')[0].split('<span>')[1].split('</span>')[0]
+}
+for(const [a,b] of [[9,10],[10,9]]){
+ tap('reset','f9','f10','begin')
+ assert.equal(rowLabel(a),'Selected · Start here')
+ tap('f'+a)
+ assert.equal(rowLabel(a),'Selected · First end')
+ assert.equal(rowLabel(b),'Selected · End here')
+ tap('f'+b)
+ assert(!has('apply'))
+ tap('arrive','begin','f'+a)
+ assert.equal(rowLabel(20),'End here')
+ tap('f'+b,'apply')
+ assert.deepEqual(ui.s.chosen,[9,20,10])
+ tap('undo')
+ assert.deepEqual(ui.s.chosen,[9,10])
+ assert.equal(rowLabel(20),'Select')
+}
+console.log('Selected ends and arrival between them passed in both directions')
