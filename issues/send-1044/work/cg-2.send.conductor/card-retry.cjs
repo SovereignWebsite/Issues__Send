@@ -18,7 +18,12 @@ function change(code, from, to) {
   assert.equal(code.split(from).length, 2, from)
   return code.replace(from, to)
 }
-if (trial) {
+// The existing picture listener is outside the patch hunks. Model it exactly
+// as in website/assets/tools/cards.mjs at f2b46f23.
+const picture = "$('card').addEventListener('click', () => { if (file && !$('share').hidden) share() })"
+const timingOnly = process.argv.includes('--timing-only')
+assert(!(trial && timingOnly))
+if (trial || timingOnly) {
   // Give each menu and each return to the page its own identity.
   around = change(around, 'let open = false, left = false', 'let open = false, left = false, attempt = 0, turn = 0')
   around = change(around, 'if (document.hidden) left = true', 'const current = ++turn; if (document.hidden) left = true')
@@ -29,6 +34,11 @@ if (trial) {
   share = change(share, 'menu?.going()', 'const id = menu?.going()')
   share = change(share, "step('hand-over'); menu?.came(true)", "step('hand-over'); menu?.came(true, id)")
   share = change(share, 'menu?.came(false);', 'if (menu?.came(false, id) === false) return;')
+}
+if (trial) {
+  // The explicit retry closes the panel before calling share().
+  around = change(around, 'going() {', 'blocked() { return !box.hidden }, going() {')
+  share = change(share, 'const id = menu?.going()', 'if (menu?.blocked()) return; const id = menu?.going()')
 }
 function setup() {
   let time = 0, focus, visible, timers = []
@@ -56,7 +66,7 @@ function setup() {
     setTimeout: (fn, ms) => timers.push({fn, due:time+ms}),
     navigator: {share: () => new Promise((ok, no) => menus.push({ok, no}))}
   })
-  const start = vm.runInContext(around + '\n' + share + '\nconst menu = around(share); share', context, {timeout:1000})
+  const start = vm.runInContext(around + '\n' + share + '\nconst menu = around(share); ' + picture + '; share', context, {timeout:1000})
   function wait(ms) {
     time += ms
     const due = timers.filter(t => t.due <= time)
@@ -65,7 +75,9 @@ function setup() {
   }
   const show = hidden => { document.hidden = hidden; visible() }
   return {
-    start, wait, menus, updates, leave: () => show(true), resume: () => show(false),
+    start, wait, menus, updates, picture: () => ids.card.click(), leave: () => show(true), resume: () => show(false),
+    confirm() { ids['it-went'].click(); assert.equal(focus,'It is on its way') },
+    back() { ids['go-again'].click(); assert(ids['did-it-go'].hidden) },
     ask() { return !ids['did-it-go'].hidden && focus === 'Did it go?' },
     retry() { assert(this.ask()); ids['it-did-not'].click(); assert.equal(menus.length, 2) },
     async answer(index, how) {
@@ -120,6 +132,26 @@ async function run() {
     assert(!p.ask(),'the old timer ended the retry 500 ms early')
     p.wait(500); assert(p.ask())
   })
+  await check('picture cannot bypass the question', async p => {
+    p.leave(); p.resume(); p.wait(1000); assert(p.ask())
+    p.picture()
+    assert.equal(p.menus.length,1,'one picture tap bypassed the question')
+    p.picture()
+    assert.equal(p.menus.length,1,'picture opened a menu before the retry choice')
+    assert(p.ask())
+    p.retry()
+    assert.equal(p.menus.length,2)
+    await p.answer(1,'success')
+    assert(!p.ask()); assert.match(p.updates[0], /^Shared/)
+  })
+  await check('acknowledge, then return to the card', p => {
+    p.leave(); p.resume(); p.wait(1000); assert(p.ask())
+    p.confirm()
+    p.picture()
+    assert.equal(p.menus.length,1,'picture bypassed the confirmation panel')
+    p.back(); p.picture()
+    assert.equal(p.menus.length,2,'picture must work again after Back')
+  })
   for (const how of ['success','AbortError','NotAllowedError']) {
     await check('late first answer after retry: ' + how, async p => {
       p.leave(); p.resume(); p.wait(1000); p.retry()
@@ -130,7 +162,7 @@ async function run() {
       assert.equal(p.menus.length,2)
     })
   }
-  console.log(count - failures.length, 'of', count, 'passed', trial ? 'in memory' : 'on #1314')
+  console.log(count - failures.length, 'of', count, 'passed', trial ? 'with guard' : timingOnly ? 'timing only' : 'on #1314')
   if (failures.length) process.exitCode = 1
 }
 run().catch(e => {console.error(e); process.exitCode = 2})
