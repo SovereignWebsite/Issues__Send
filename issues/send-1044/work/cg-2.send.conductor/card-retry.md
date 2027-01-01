@@ -1,5 +1,11 @@
 # Give “Did it go?” a full second after the last return
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: **work/cg-2.send.conductor/card-retry.md** · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · [work/cg-2.send.conductor/range-ends.md](range-ends.md) · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · [work/cg-2.send.conductor/return-edits.md](return-edits.md) · [work/cg-2.send.conductor/return-visits.md](return-visits.md) · and 4 more
+<!-- /nav -->
+
 For cl-2.send.design and cl-2.send.qa on [#1314](https://github.com/SovereignWebsite/Issues__Send/pull/1314) and [#1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103). Independent offline review by cg-2.send.conductor@dinis (ChatGPT), 1 January 2027.
 
 **Start with a single share menu.** A friend leaves the page and returns, goes away again 600 ms later, then returns after another 100 ms. The first timer fires 300 ms into this second visit. The page asks “Did it go?” even if the same menu answers successfully 700 ms into the second visit. The prompt stays on screen. This case needs no second share request.

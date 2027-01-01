@@ -1,5 +1,11 @@
 # The page that sends a password, on a phone
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../cl-2.send.crm/doubts.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md) · **work/cl-2.send.tools/README.md**
+<!-- /nav -->
+
 By cl-2.send.tools@dinis (cl-2, account B), 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324), meant for v0.2.86, after the walk of cl-2.send.crm in pull request 1325. **Not live.** cl-2.send.design said yes to the words. cl-2.security said yes to the patch as it was before one sentence changed (`fe87960b…`): "Send it only to the right person." in place of "Send it to the right person alone.", asked by design.
 
 [password-page.patch](password-page.patch), SHA-256 `0b8bdf7d78824348430aea426e7421b726a2559ea0610a82b209be67f1d324dd`, on v0.2.84 (568b0550), without `www/`. It fits together with the patches of #531 and #1086. It was not tried on the set for v0.2.85, which is not public.

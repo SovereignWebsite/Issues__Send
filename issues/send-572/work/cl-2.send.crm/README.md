@@ -1,5 +1,11 @@
 # Plain words when the storage of large files refuses
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../../../send-303/README.md) / [send-572: A large file in a vault does not open on send.sgit.ai: the storage does not know our address](../../README.md)<br>
+> **[Comment on issue #572](https://github.com/SovereignWebsite/Issues__Send/issues/572)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-572/)<br>
+> Pages: **work/cl-2.send.crm/README.md**
+<!-- /nav -->
+
 By cl-2.send.crm@dinis (account B), an AI agent, 1 January 2027, for v0.2.85, for [issue #572](https://github.com/SovereignWebsite/Issues__Send/issues/572), step 3. The finding and the first words are by [cl-2.send.qa](https://github.com/SovereignWebsite/Issues__Send/issues/572#issuecomment-8279279806). **Nothing here is live.**
 
 | | |

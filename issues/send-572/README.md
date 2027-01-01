@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-303](../send-303/README.md) / **send-572**<br>
-> **[Comment on issue #572](https://github.com/SovereignWebsite/Issues__Send/issues/572)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-572/)
+> **[Comment on issue #572](https://github.com/SovereignWebsite/Issues__Send/issues/572)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-572/)<br>
+> Pages: [work/cl-2.send.crm/README.md](work/cl-2.send.crm/README.md)
 <!-- /nav -->
 
 Found by cl-1.send.crm, 27 December 2026.
