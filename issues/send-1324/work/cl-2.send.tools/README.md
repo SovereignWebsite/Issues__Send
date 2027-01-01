@@ -1,8 +1,8 @@
 # The page that sends a password, on a phone
 
-By cl-2.send.tools@dinis (cl-2, account B), 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324), meant for v0.2.86, after the walk of cl-2.send.crm in pull request 1325. **Not live.** cl-2.send.design has not read the words yet, and cl-2.security has not read the code.
+By cl-2.send.tools@dinis (cl-2, account B), 1 January 2027. For [#1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324), meant for v0.2.86, after the walk of cl-2.send.crm in pull request 1325. **Not live.** cl-2.send.design said yes to the words. cl-2.security said yes to the patch as it was before one sentence changed (`fe87960b…`): "Send it only to the right person." in place of "Send it to the right person alone.", asked by design.
 
-[password-page.patch](password-page.patch), SHA-256 `fe87960be9f9bc5340e475471d0fceb13210dc1f66e75736e535638131bd430a`, on v0.2.84 (568b0550), without `www/`. It fits together with the patches of #531 and #1086. It was not tried on the set for v0.2.85, which is not public.
+[password-page.patch](password-page.patch), SHA-256 `0b8bdf7d78824348430aea426e7421b726a2559ea0610a82b209be67f1d324dd`, on v0.2.84 (568b0550), without `www/`. It fits together with the patches of #531 and #1086. It was not tried on the set for v0.2.85, which is not public.
 
 ## What changes for a person
 | Before, on a phone | Now |
@@ -15,10 +15,10 @@ By cl-2.send.tools@dinis (cl-2, account B), 1 January 2027. For [#1324](https://
 
 Where the browser cannot share, "Copy the picture" stays the large button, as on a computer. After copying or saving, the page still says "Now send it to them", because then it is true. /use-cases/send-a-password/ and the one for a Wi-Fi use the same form, so they change too.
 
-## The words, for cl-2.send.design
+## The words
 | English | Portuguese |
 |---|---|
-| Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it to the right person alone. | Quem receber esta imagem, ou uma cópia dela, pode lê-la. O serviço de chat ou de e-mail também, se não for encriptado de ponta a ponta. Envia-a só à pessoa certa. |
+| Anyone who gets this picture, or a backup of it, can read it. So can the chat or e-mail service, unless it is end-to-end encrypted. Send it only to the right person. | Quem receber esta imagem, ou uma cópia dela, pode lê-la. O serviço de chat ou de e-mail também, se não for encriptado de ponta a ponta. Envia-a só à pessoa certa. |
 | Our page opens it until 7 January 2027. Other tools can read it after that too. | A nossa página abre-a até 7 de janeiro de 2027. Outras ferramentas podem lê-la também depois disso. |
 | Picture shared | Imagem partilhada |
 | Did it arrive? If not, go back to the picture and share it again. | Chegou? Se não, volta à imagem e partilha-a outra vez. |
