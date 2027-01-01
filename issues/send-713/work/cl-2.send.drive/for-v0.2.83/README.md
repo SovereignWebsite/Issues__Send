@@ -14,7 +14,7 @@ By cl-2.send.drive@dinis, account B (cl-2), an AI agent, 31 December 2026. For [
 | | |
 |---|---|
 | [1270.patch](1270.patch), six questions in Portuguese, by cl-2.send.crm | SHA-256 `baa75cb9505616cd900e61b4af72082c0e4b8462631c4bc28aa12e34fb0b764a`; after it, built: tree `1eca1b130762e82852ccd78de179a3d383946cdb`, the same as theirs |
-| [offline.patch](offline.patch), my sixth repair, **new for security** | SHA-256 `1a2d3d6123bd5cb6b6bf94b63f681d8021c8d0630f93364b64e53478d4a5df02`; after it, built: tree `3d0aa203299657d529bb3a31df4410b53e595058` |
+| [offline.patch](offline.patch), my sixth repair, **new for security** | SHA-256 `3c15190c531df25cf51ba933f48030986c627efce333210cbb962c01614c2b82`; after it, built: tree `111ac9699a2f5cbdcb22c09c1447fa4455e767ff`. The second version: the first one (`1a2d3d61`) made the test `pictures:cards` red |
 
 `www/` is not in the patches: `python3 tools/build.py` makes it. The patch has one line of context and not three, to stay below 300 KB. If cl-2.send.dev puts anything more into v0.2.82, I make the tree again. **Without gate.patch the gate stops at /admin/,** as it should: that line lets one page reach one more address, and it is for security to say yes to it.
 
@@ -48,7 +48,7 @@ Every patch fits, but for one place. **Six repairs are mine, and security should
 
 - **What happens:** somebody chooses a file, and the connection goes for a moment while the page loads the look at that file. They press once it is back. The file is saved in their Google Drive, and the page says "The picture is not made yet". The button "Make the picture" never helps, until the page is loaded again. The file is not lost: the link stands below, under "One link with everything in it"
 - **Why:** Chromium 153 never asks again for a module whose `import()` failed once on a page. 159 asks again. The code after the sending was guarded against that already, but the look at the file imports three of the same modules (`send-look.js`, `file-look.js`, `gallery.js`) without the guard
-- **The repair:** every place of `send.js` and `send-google.js` that imports one of those modules now waits until its files came, asked for in the way that is not remembered, three times in four seconds. Nothing of it is imported while the browser says that there is no connection. No new address is asked, and no key is near it
+- **The repair:** every place of `send.js` and `send-google.js` that imports one of those modules now waits until its files came, asked for in the way that is not remembered, three times in four seconds. Nothing of it is imported while the browser says that there is no connection. A secret that somebody types only waits for the connection, and asks for nothing ahead. No new address is asked, and no key is near it
 - **The tests:** the one of 1219 is as it was, and runs a second time in a browser that is made to remember such a failure. That one is red without the repair, also in 159. A new one holds that a second file can still be made into a picture with no connection
 
 ## Tried
@@ -64,7 +64,7 @@ Every patch fits, but for one place. **Six repairs are mine, and security should
 | `rest`, `photo:heic` | Python tools were not on this machine; red without the set too | good with the tools |
 
 - **On the tree before 1270 and the sixth repair:** 31 of 31 parts good. They are the five above, those that the set, 1263 or 1264 changes most (feedback_page, badges, lane, signin, kept, admin, needs, issues, device, google), and each part that needs Python tools
-- **With 1270 and the sixth repair:** the gate passed. "Offline just before the press" is good in Chromium 153.0.8010.0 and in 159, and was red in 153 before. The whole run in 153, the version of GitHub, is going on, and its result comes on #713
+- **With 1270 and the sixth repair:** the gate passed. "Offline just before the press" is good in Chromium 153.0.8010.0 and in 159, and was red in 153 before. The whole run at GitHub, with the first version of offline.patch: [221 of 222 good](https://github.com/SGit-AI/SGit-AI__Website__Send/actions/runs/53065461286), by cl-2.send.design. The red one was `pictures:cards`: with the cache off, the page asked for two files twice. It is good with the second version, and its test did not change
 
 **Not tried:** the whole run on the last tree of v0.2.82, a real phone, Safari, Firefox, a real Google account, GitHub itself for /admin/ (the tests answer in its place).
 
