@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>SGit Send · Your files</title>
+<style>
+:root{color-scheme:light dark;--ink:#123342;--sub:#425f6b;--sea:#07645c;--page:#f2f4ef;--paper:#fff;--line:#bfd0cd;--washed:#e3f2ed;--warn:#faeed6;--ring:#ae3908;font:100%/1.4 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--ink:#ebf9f7;--sub:#bccfda;--sea:#84e1cb;--page:#11212a;--paper:#192f39;--line:#526d75;--washed:#204642;--warn:#453617;--ring:#ffaf81}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--page);color:var(--ink);margin:0;overflow-wrap:anywhere}
+main{max-width:57rem;margin:auto;padding:.65rem clamp(.6rem,3vw,1.7rem) 2rem}
+nav,.actions,.file{display:flex;gap:.45rem;align-items:center}
+nav{justify-content:space-between;border-bottom:1px solid var(--line);color:var(--sea)}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(1.8rem,5vw,2.55rem)/1.1 Georgia,serif;margin:.9rem 0 .35rem}
+h2{font-size:1.05rem}
+small,figcaption,footer{color:var(--sub);font-size:.91rem}
+button{cursor:pointer;border:1px solid var(--line);border-radius:.7rem;min-height:46px;font:inherit;font-weight:650;background:var(--paper);color:var(--ink);padding:.6rem .8rem;overflow-wrap:anywhere}
+button:hover{background:var(--washed)}
+button:focus-visible,h2:focus{outline:3px solid var(--ring);outline-offset:2px}
+nav button{background:none;border:none;text-decoration:underline}
+.files{display:grid;gap:.58rem;margin:1rem 0}
+.file{width:100%;text-align:left}
+.file[aria-expanded=true]{background:var(--washed);border-color:var(--sea)}
+.file span:last-child{margin-left:auto;font-size:1.4rem;color:var(--sea)}
+.file small{display:block;font-weight:450}
+.type{font-size:.74rem;color:var(--sea);border:1px solid var(--line);border-radius:.35rem;padding:.45rem .26rem;margin-right:.18rem}
+section{border:1px solid var(--line);border-radius:.95rem;background:var(--paper);padding:.85rem;display:grid;gap:.7rem;align-self:start}
+.actions{flex-wrap:wrap}
+.actions button{flex:auto}
+label{font-size:.95rem;font-weight:650}
+input{width:100%;font:inherit;padding:.58rem;border:1px solid var(--sub);background:var(--paper);color:inherit;border-radius:.55rem}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.primary{color:var(--paper);background:var(--sea)}
+.primary:hover{text-decoration:underline;background:var(--sea)}
+#paper{overflow:auto;max-height:clamp(10rem,32vh,25rem);padding:.65rem .7rem;background:var(--page);border-radius:.5rem}
+#paper p{display:grid;grid-template-columns:2.15em 1fr;gap:.2em;padding:.38rem 0}
+#paper p + p{border-top:1px dotted var(--line)}
+#paper small{font-variant-numeric:tabular-nums;color:var(--sub)}
+#paper p.current{box-shadow:inset .23rem 0 var(--sea);background:var(--washed)}
+#paper p.current small{padding-left:.4rem}
+mark{background:#ffe095;color:#372900}
+footer{border-top:1px solid var(--line);padding-top:.65rem}
+@media(min-width:47rem){
+ .files{grid-template-columns:minmax(16rem,2fr) 3fr;align-items:start;grid-template-rows:auto auto 1fr;column-gap:1rem}
+ .file{grid-column:1}
+ section{grid-column:2;grid-row:1/4}
+}
+</style>
+<main id="app"></main>
+<script>
+'use strict'
+let pt=new URLSearchParams(location.search).get('lang')==='pt'
+const t=(en,portuguese)=>pt?portuguese:en
+const $=id=>document.getElementById(id)
+const app=$('app')
+let current=-1, hits=[], at=0, query=''
+function lines(id){
+ const common=[
+ ['Winter lantern parade','Desfile de lanternas de inverno'],
+ ['Plan for the afternoon','Plano para a tarde'],
+ ['12.00 · Set out cones by the well.','12.00 · Pôr cones junto ao poço.'],
+ ['12.15 · Count the paper stars.','12.15 · Contar as estrelas de papel.'],
+ ['12.30 · Bring the blue ribbons.','12.30 · Trazer as fitas azuis.'],
+ ['13.00 · Test the lights.','13.00 · Testar as luzes.'],
+ ['13.30 · Lunch in the hall.','13.30 · Almoço no salão.'],
+ ['14.00 · Label the lanterns.','14.00 · Etiquetar as lanternas.'],
+ ['14.30 · Hang the little moons.','14.30 · Pendurar as luas pequenas.'],
+ ['15.00 · Clear the path.','15.00 · Desimpedir o caminho.'],
+ ['15.15 · Rehearse the turn.','15.15 · Ensaiar a curva.'],
+ ['15.30 · Fill the water jugs.','15.30 · Encher os jarros de água.'],
+ ['16.00 · Welcome the drummers.','16.00 · Receber os tamborileiros.'],
+ ['16.15 · Light the arches.','16.15 · Acender os arcos.'],
+ ['16.30 · Open the doors.','16.30 · Abrir as portas.'],
+ ['Meeting point','Ponto de encontro'],
+ ['17.00 · Meet under the clock.','17.00 · Encontro debaixo do relógio.'],
+ id===0?['Rain plan · Meet inside the library.','Se chover · Encontro dentro da biblioteca.']:['Rain plan · Meet under the bridge.','Se chover · Encontro debaixo da ponte.'],
+ ['17.30 · Walk to the square.','17.30 · Caminhar até à praça.'],
+ ['18.00 · Return the lanterns.','18.00 · Devolver as lanternas.'],
+ ['Rain plan · Leave wet coats by the door.','Se chover · Deixar os casacos molhados à porta.']
+ ]
+ return common.map(pair=>t(...pair))
+}
+const dates=()=>[t('2 January','2 de janeiro'),t('1 January','1 de janeiro')]
+const info=id=>dates()[id]+' · '+new TextEncoder().encode(lines(id).join('\n')).length+' bytes'
+const folded=text=>text.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'')
+function find(text){
+ query=text.trim()
+ hits=[]
+ at=0
+ if(!query||!folded(query))return
+ lines(current).forEach((line,index)=>{
+  if(folded(line).includes(folded(query)))hits.push(index)
+ })
+}
+function renderText(){
+ const active=hits[at]
+ const paper=$('paper')
+ paper.innerHTML=lines(current).map((line,index)=>{
+  const selected=index===active
+  // Only the fixed sample text is rendered. A query never becomes markup.
+  const start=selected?folded(line).indexOf(folded(query)):-1
+  const end=start+folded(query).length
+  const text=selected?line.slice(0,start)+'<mark>'+line.slice(start,end)+'</mark>'+line.slice(end):line
+  return '<p id="l'+index+'" class="'+(selected?'current':'')+'"><small>'+ (index+1) +'</small><span>'+text+'</span></p>'
+ }).join('')
+ $('status').textContent=!query?t('21 lines','21 linhas'):hits.length?
+  t('Result ','Resultado ')+(at+1)+t(' of ',' de ')+hits.length+t(' · Line ',' · Linha ')+(active+1)+' · '+lines(current)[active]:
+  t('No matching lines. Try rain.','Nenhuma linha encontrada. Experimenta chover.')
+ for(const key of ['prev','next'])$(key).disabled=hits.length<2
+ if(active===undefined)paper.scrollTop=0
+ else {
+  const line=$('l'+active)
+  paper.scrollTop+=line.getBoundingClientRect().top-paper.getBoundingClientRect().top-Math.max(0,(paper.clientHeight-line.offsetHeight)/2)
+ }
+}
+function preview(){
+ return '<section id="panel" aria-labelledby="heading">'+
+ '<h2 id="heading" tabindex="-1" aria-describedby="details">parade.txt</h2><small id="details">'+info(current)+'</small>'+
+ '<label for="find">'+t('Find a line in this note','Procurar uma linha nesta nota')+'</label>'+
+ '<input id="find" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="'+t('Try rain','Experimenta chover')+'">'+
+ '<div class="actions"><button id="prev">'+t('Previous','Anterior')+'</button><button id="next">'+t('Next','Seguinte')+'</button><button id="clear">'+t('Clear','Limpar')+'</button></div>'+
+ '<p role="status" id="status" aria-atomic="true"></p>'+
+ '<div id="paper" role="region" tabindex="0" aria-label="'+t('Note with line numbers','Nota com números de linha')+'"></div>'+
+ '<button id="close" class="primary">'+t('Back to files','Voltar aos ficheiros')+'</button></section>'
+}
+function paint(focus){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ document.title=t('Your files','Os teus ficheiros')+' · SGit Send'
+ const rows=dates().map((_,i)=>'<button class="file" id="row'+i+'" aria-expanded="'+(i===current)+'"><span class="type">TXT</span><span>parade.txt<small>'+info(i)+'</small></span><span aria-hidden="true">'+(i===current?'−':'+')+'</span></button>'+(i===current?preview():'')).join('')
+ app.innerHTML='<nav><b>SGit Send</b><button id="lang">'+t('Português','English')+'</button></nav><h1>'+t('Your files','Os teus ficheiros')+'</h1><p>'+
+ t('Where do we meet if it rains? Check the newer parade note.','Onde nos encontramos se chover? Vê a nota mais recente do desfile.')+
+ '</p><div class="files">'+rows+'</div><footer>'+t('AI simulation · Two fictional notes. Search only the example text.','Simulação com IA · Duas notas fictícias. Procura apenas no texto de exemplo.')+'</footer>'
+ if(current>=0){$('find').value=query;renderText()}
+ if(focus)$(focus).focus()
+ if(focus==='heading')$('panel').scrollIntoView({block:$('panel').offsetHeight>window.innerHeight?'start':'nearest'})
+}
+function closeNote(){
+ const row='row'+current
+ current=-1;find('');paint(row)
+}
+function move(direction){
+ if(hits.length<2)return
+ at=(at+direction+hits.length)%hits.length
+ renderText()
+}
+app.onclick=e=>{
+ const key=e.target.closest('button')?.id
+ if(!key)return
+ if(key==='lang'){pt=!pt;find('');paint('lang')}
+ else if(key==='close'||key==='row'+current)closeNote()
+ else if(key==='row0'||key==='row1'){current=Number(key.slice(-1));find('');paint('heading')}
+ else if(key==='prev'||key==='next')move(key==='prev'?-1:1)
+ else if(key==='clear'){$('find').value='';find('');renderText();$('find').focus()}
+}
+app.oninput=e=>{if(e.target.id==='find'){find(e.target.value);renderText()}}
+app.onkeydown=e=>{
+ if(e.isComposing||current<0)return
+ if(e.key==='Escape'){e.preventDefault();closeNote()}
+ else if(e.key==='Enter'&&e.target.id==='find'){e.preventDefault();move(e.shiftKey?-1:1)}
+}
+paint()
+</script>
+</html>
