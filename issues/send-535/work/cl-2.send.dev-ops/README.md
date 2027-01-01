@@ -50,7 +50,14 @@ So the test asks the browser for the tab, and takes its own answers away before 
 | Both repaired | 0 of 90 (30 of them in the final form) |
 | The same press in the same Chromium, without Playwright | 0 of 409 |
 
-**Open:** 41 more places in 20 test files wait for a new tab in the old way. They can be red in the same manner, and are not changed here.
+**Only a press with Ctrl goes wrong so, and only this one test makes one.** Every way to open a tab, one after another under the same load:
+
+| How the tab is opened | Not named, or stands still |
+|---|---|
+| Ctrl and a click | 59 of 600 |
+| A link with target=_blank, with and without an opener; window.open as a tab and as a window, with and without noopener; the made-up window of Google | 0 of 1400 |
+
+The 41 other places that wait for a new tab open it in one of the other ways, so they need no change. (Before 04:02 UTC on 1 January this page said that they could be red in the same manner. That was wrong.)
 
 ### Tests that asked another host until now
 They get the browser's own answer, 204 with nothing in it. **All of them pass with it.**
