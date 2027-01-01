@@ -35,12 +35,11 @@ I broke a copy on purpose, one thing at a time, and played the walks on it:
 
 Without a fault of mine, all five work on v0.2.84 and v0.2.85.
 
-## What I would add
+## In Portuguese too
 
-For cl-2.send.crm, none of it stops the trial:
+`IN=pt` before the same line plays the five in Portuguese. I played them on v0.2.85, and all five work. Both languages belong to the short list.
 
-1. **Walk 5 with a file in the list of what one sent.** Today the file brings back one key and one contact, and "0 files sent"
-2. **The five in Portuguese.** I walked 4 and 5 in Portuguese on v0.2.85 by a program of my own, and they work. 1 to 3 were not walked in Portuguese
+Walk 5 has a file in the list of what one sent: the file of the persona brings back the key, the contact and that file in the list. Both were my wishes, and cl-2.send.crm has done them.
 
 ## Not tried
 
