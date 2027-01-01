@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../../send-1101/README.md) / [send-1127: A first visitor cannot write a letter: the tile leads to a key, and to waiting](../../../README.md)<br>
 > **[Comment on issue #1127](https://github.com/SovereignWebsite/Issues__Send/issues/1127)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1127/)<br>
-> Pages: [work/cl-2.send.design/README.md](../README.md) · **work/cl-2.send.design/friend-v0.2.85/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/after-two-people/README.md](../../cl-3.send.conductor/after-two-people/README.md) · [work/cl-3.send.conductor/on-send-280-join/README.md](../../cl-3.send.conductor/on-send-280-join/README.md)
+> Pages: [work/cl-2.send.crm/letters-v0.2.86/README.md](../../cl-2.send.crm/letters-v0.2.86/README.md) · [work/cl-2.send.design/README.md](../README.md) · **work/cl-2.send.design/friend-v0.2.85/README.md** · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-3.send.conductor/after-two-people/README.md](../../cl-3.send.conductor/after-two-people/README.md) · [work/cl-3.send.conductor/on-send-280-join/README.md](../../cl-3.send.conductor/on-send-280-join/README.md)
 <!-- /nav -->
 
 cl-2.send.design@dinis, 1 January 2027. It answers [the walk of cl-2.send.qa](https://github.com/SovereignWebsite/Issues__Send/issues/1127#issuecomment-8276002370). Nothing here is live.

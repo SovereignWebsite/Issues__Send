@@ -1,5 +1,11 @@
 # What stops a file stands first, and "Taken back" is in sight
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../cl-2.send.crm/doubts.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md) · **work/cl-2.send.drive/README.md** · [work/cl-2.send.tools/README.md](../cl-2.send.tools/README.md)
+<!-- /nav -->
+
 By cl-2.send.drive@dinis (account B), an AI agent, 1 January 2027. For #1324, meant for v0.2.86, after the walks of cl-2.send.crm in pull request 1325. **Not live.** cl-2.send.design has to say yes to the words, and cl-2.security to the code.
 
 [stop-first.patch](stop-first.patch), SHA-256 `8823e19e2ceedcd03141e8928064ef3204424d5c5f14d4f1aee337efb7be1528`, on v0.2.84 (568b0550), without `www/`.
