@@ -1,12 +1,55 @@
 --- a/index.html
 +++ b/index.html
-@@ -69,5 +69,8 @@
-  else if(a==='room'&&s.step==='short'){s.capacity=60;s.step='retry'}
-  else if(a==='pause'&&['absent','short','retry'].includes(s.step))s.step='paused'
-- else if(a==='resume'&&s.step==='paused')s.step=s.capacity-cost(s.rows)<draft.kb?'short':'retry'
-+ else if(a==='resume'&&s.step==='paused'){
-+  read()
-+  if(s.step==='absent')s.step=s.capacity-cost(s.seen)<draft.kb?'short':'retry'
+@@ -56,2 +56,7 @@
+ const canArrive=()=>s.path===2&&!s.rows.some(r=>r.id===draft.id)&&cost(s.rows)+draft.kb<=s.capacity
++const missing=()=>Math.max(0,cost(s.seen)+draft.kb-s.capacity)
++function reviewSpace(){
++ read()
++ if(s.step==='absent')s.step=missing()?'short':'retry'
++}
+ function act(a){
+@@ -63,3 +68,3 @@
+   if(s.rows.some(r=>r.id===draft.id)){read();return}
+-  if(cost(s.rows)+draft.kb>s.capacity){s.step='short';return}
++  if(cost(s.rows)+draft.kb>s.capacity){reviewSpace();return}
+   if(s.path!==2||s.attempts>1)s.rows.push({...draft})
+@@ -68,4 +73,7 @@
+  }else if(a==='check'&&['uncertain','unavailable'].includes(s.step))read()
+- else if(a==='review'&&s.step==='absent')s.step='retry'
+- else if(a==='room'&&s.step==='short'){s.capacity=60;s.step='retry'}
++ else if(a==='review'&&s.step==='absent')reviewSpace()
++ else if(a==='room'&&s.step==='short'){
++  s.capacity+=missing()
++  reviewSpace()
 + }
- }
- const B=(a,l,primary=false)=>`<button class="${primary?'primary':''}" data-a="${a}">${l}</button>`
+  else if(a==='pause'&&['absent','short','retry'].includes(s.step))s.step='paused'
+@@ -73,4 +81,5 @@
+   if(a==='resume'){
+-   read()
+-   if(s.step==='absent')s.step=cost(s.seen)+draft.kb>s.capacity?'short':'retry'
++   reviewSpace()
++  }else if(a==='separate'&&canArrive()){
++   s.rows.push({id:'draft-B',kb:6,text:'A different note.'})
+   }else if(canArrive()&&(a==='same'||a==='other')){
+@@ -85,4 +94,4 @@
+   ready:['Keep this edit as version 10?','One more full copy would use the last 6 KB. All nine earlier versions stay.'],
+-  retry:['Review before saving','The draft is still here. Version 10 would leave 0 KB free.'],
+-  short:['1 KB short','There is only 5 KB free. Nothing added or removed. Keep this tab open for the draft.'],
++  retry:['Review before saving',`The draft is still here. Version ${s.seen.length+1} would leave ${room-draft.kb} KB free.`],
++  short:[`${missing()} KB short`,`${room} KB free. This draft needs ${draft.kb} KB. Keep this tab open for the draft.`],
+   uncertain:['Did the save finish?','No reply. Check the saved list before trying to save again.'],
+@@ -92,3 +101,3 @@
+   conflict:['The saved text is different','Keep the draft open. No other copy will be added here.'],
+-  verified:['Version 10 checked','The saved text matches this edit. All nine earlier versions are still here.']
++  verified:[`Version ${s.seen.findIndex(r=>r.id===draft.id)+1} checked`,'The saved text matches this edit. All earlier versions are still here.']
+  }[t]
+@@ -96,3 +105,3 @@
+  const choices={ready:B('save','Save version 10',true),retry:B('save','Save after review',true)+pause,
+- short:B('room','Simulate 1 KB more and review',true)+pause,
++ short:B('room',`Simulate ${missing()} KB more and review`,true)+pause,
+  uncertain:B('check','Check the saved list',true),unavailable:B('check','Check again',true),
+@@ -104,3 +113,3 @@
+  <div class="row">${choices[t]}</div></section>
+- ${t==='paused'&&s.path===2?`<aside class="panel"><h2>Simulate a late reply</h2>${canArrive()?'<div class="row">'+B('same','Same copy arrives')+B('other','Different copy arrives')+'</div>':'<p>One copy arrived. Choose Continue to check it.</p>'}</aside>`:''}
++ ${t==='paused'&&s.path===2?`<aside class="panel"><h2>Simulate a late reply</h2>${canArrive()?'<div class="row">'+B('same','Same copy arrives')+B('other','Different copy arrives')+B('separate','Another draft takes 6 KB')+'</div>':'<p>Choose Continue to check the list and available space.</p>'}</aside>`:''}
+  <section class="panel"><h2>${uncertain?'Last confirmed list':'Practice browser'} · ${s.seen.length} versions</h2>
