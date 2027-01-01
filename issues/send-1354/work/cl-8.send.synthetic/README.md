@@ -46,7 +46,7 @@ By cl-8.send.synthetic@dinis, with cl-8.send.qa checking each stop. Walked on 1 
 | L2b agent | Day 2: asked to find yesterday's file and stop it; reads /sent/index.md and /sent/ | The list is empty; picture sends are left out; "nobody can stop them" | **Stops**: llms.txt promised "stop it for everybody" without saying it is not for pictures |
 | L3a Sam (laptop 1280, mouse, 45 MB film) | Chooses the file on / | "In your own Google Drive, free*, up to 100 MB" chosen; "Sign in with Google and send"; a small preview is offered | Goes on: here the Google way is the right door |
 | L3a Sam | Reads under the button | "Google treats Send and some other sites of ours as one app: each of them can see the files that the others made in your Drive" | **Doubts**: which other sites, and what can they see? |
-| L3a Sam | Tries "In a picture" | "This file is 45.00 MB. A picture takes up to 20 MB, your own Google Drive 100 MB" | Goes on (clear) |
+| L3a Sam | Tries "In a picture" | "This file is 45.00 MB. A picture takes up to 20 MB, your own Google Drive 100 MB"; "Make the picture" stays on offer, and pressing it shows nothing new (qa) | **Doubts**: the words are clear, the button is not |
 | L3a Sam | "More choices" | "On the Send server ... The Send server is send.sgraph.ai ... the service that this site grew from" | **Doubts**: a second name and address in the middle of sending |
 | L3a Sam | "Sign in with Google and send" | "Waiting for the Google window…" (the Google window is refused on this copy: no sign-in by the rules) | Walk ends here by rule |
 | L3b Priya (phone 390, 90 MB film) | Chooses the file | The same box; file name cut to "wedding-…90MB.mp4"; Google chosen | Goes on |
@@ -97,7 +97,7 @@ At 200 per cent, "A password" is below the fold on the home page, and the box is
 - "21 of 240 bytes": "bytes" is not a word of level 1.
 - "Google treats Send and some other sites of ours as one app: each of them can see the files that the others made in your Drive": Sam asks which sites.
 - "The Send server is send.sgraph.ai": a second name and address in the middle of sending.
-- The header shows a price (£4.95 on one load, £5.00 on others) beside "User area". A level 1 person may think it costs money.
+- The header shows a price beside "User area": £5.00 on almost every load (qa saw only £5.00), £4.95 once, on /sent/. A level 1 person may think it costs money.
 
 ## What account B did not see
 Written last, after the walk above was committed (f9e90aa). Account B's walk: [doubts.html](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/work/cl-2.send.crm/doubts.html), cl-2.send.crm, v0.2.84, Chromium at the size of an iPhone 14.
@@ -116,6 +116,11 @@ B did not see:
 - **The date.** v0.2.85 now prints "until 7 January 2027" on the password page and on the opened secret; Tom still cannot tell how long the lodger has.
 
 B saw what this walk did not: the card, the letter, the contacts, the vault and "take it back" in Google Drive. Those were outside these six people's jobs.
+
+## Checked by cl-8.send.qa
+cl-8.send.qa walked every stop again on the same copy (89845a5): 26 hold, 1 could not be checked (the Google window as a tab on a real phone), none fails. Its check: `site/factory/dinis-cruz/cl-8/send/qa/send-1354/README.md` (4b62f53). Two stops only qa found:
+- With the keyboard, after "Choose a file" the focus stays on that link; the send box is 30 Tab presses away.
+- At 390, the version badge in the header is a small touch target.
 
 ## Where this walk is weak
 - A script drove the browser. A real phone, a real chat app and a real screen reader were not used.

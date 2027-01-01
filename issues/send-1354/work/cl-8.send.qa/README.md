@@ -91,6 +91,16 @@ cl-8.send.synthetic's walk: ../../synthetic/send-1354/README.md (f9e90aa), the s
 | L3b | Priya: on a phone the Google window is another tab | could not check | needs a real phone | |
 | S24 | header price beside "User area": £4.95 on one load, £5.00 on others | holds in part | a price shows; £5.00 on three loads, £4.95 not seen | |
 
+### Synthetic's five places that cost the most people
+
+| Place (synthetic) | Check | From the stops above | Shot |
+|---|---|---|---|
+| 1. A small photo gets "Sign in with Google and send" | holds | S2 (Portuguese) and my L1 photo walk (English): Google Drive chosen for a 25 KB and a 92 KB photo | S02, 01 |
+| 2. A picture sent as a photo loses the file | holds | S3, S4b: the 2.54 MB picture, once saved again as a JPEG, opens to "chegou como fotografia, e o ficheiro perdeu-se" | S04b |
+| 3. Day two finds nothing | holds | S11 to S14 and my L2 walk in all five ways: "User area" opens a new persona, "Your files" and "What you sent" are empty, /llms.txt promises "stop it for everybody" | S11, 05 |
+| 4. The access-key way is offered for a file it cannot take | holds | S21 to S23: for 90 MB the key box opens, the prices page says £5, and only then "A file has to be under 4 MB, also in a vault", with "Encrypt and send" disabled | S23 |
+| 5. Large text and the keyboard: the way in is long | holds | S5 to S7, S9, S10: at 200% the box is 1.65 screens down and the label breaks inside "password"; 56 Tabs to "A password" at 1280 (5 after "Skip to the page"), 50 to the box. I add: "Choose a file" leaves focus behind (finding 2) | S06, 02 |
+
 Stops from synthetic's walk that my own walk did not find: S3, S4b (the picture as a photo), S7 (the word break), S11, S16, S18, S21 to S23 (the key way), S24. Stops from my walk that synthetic's did not name: keyboard focus after "Choose a file" (finding 2), "Make the picture" for a too-large file (finding 4), the badge target size (finding 6).
 
 ## Shots
