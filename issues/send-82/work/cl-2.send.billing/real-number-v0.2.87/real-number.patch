@@ -1,0 +1,190 @@
+diff --git a/tests/test_credit.mjs b/tests/test_credit.mjs
+index 268e73df2..ff947b169 100644
+--- a/tests/test_credit.mjs
++++ b/tests/test_credit.mjs
+@@ -82,7 +82,7 @@ describe('the number at the top (#82)', { concurrency: 2 }, () => {
+         assert.match(body, /Made Up/); assert.doesNotMatch(body, /credit|pence|"left"|(?<![\w+/-])377(?![\w+/-])/); assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('credit')).join()), KEY, 'one entry, and none inside a persona'); await v.context.close()
+     })
+     test('nothing breaks with no JavaScript, nor where the browser gives no storage: the bar says £5.00, and a secret goes as before', async () => {
+-        const n = await visitor({ javaScriptEnabled: false }); await go(n.page, '/use/credit/'); assert.equal(await n.page.innerText('.row > .cr'), '£5.00'); assert.match(await n.page.textContent('main noscript'), /needs JavaScript/); await n.context.close()
++        const n = await visitor({ javaScriptEnabled: false }); await go(n.page, '/use/credit/'); assert.equal(await n.page.innerText('.row > .cr'), '£5.00'); assert.match(await n.page.textContent('main noscript:not(output *)'), /needs JavaScript/); await n.context.close()
+         const v = await visitor({ acceptDownloads: true }), { page } = v; await page.addInitScript(() => { if (location.origin === 'null') return; const set = Storage.prototype.setItem, get = Storage.prototype.getItem; Storage.prototype.setItem = function (k, x) { if (String(k).includes('credit')) throw new DOMException('no room', 'QuotaExceededError'); return set.call(this, k, x) }; Storage.prototype.getItem = function (k) { if (String(k).includes('credit')) throw new DOMException('no', 'SecurityError'); return get.call(this, k) } })
+         await go(page, '/'); await sendText(page, 'tulip ladder 42'); await page.waitForTimeout(400); assert.equal(await top(page), '£5.00'); await go(page, '/use/credit/'); assert.equal(await page.innerText('#credit-left'), '£5.00'); assert.equal(await page.locator('#credit-prices tr').count(), 5); assert.deepEqual(v.faults, []); await v.context.close()
+     })
+@@ -130,7 +130,7 @@ describe('the number at the top (#82)', { concurrency: 2 }, () => {
+         })
+         test('where nothing can be kept, and with no JavaScript, it says that the payment went to Stripe and the number could not change', async () => {
+             const v = await visitor(), { page } = v; await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new DOMException('no room', 'QuotaExceededError') } }); assert.equal((await back(page, LIVE))[0], 'lost'); assert.match(await page.innerText('main'), /Your payment went to Stripe\. This browser keeps nothing for us/); assert.ok(await page.isHidden('#thanks-number')); await v.context.close()
+-            const n = await visitor({ javaScriptEnabled: false }); await go(n.page, `${PAGE}?session_id=${LIVE}`); assert.match(await n.page.textContent('main noscript'), /Your payment went to Stripe\. The number needs JavaScript/); await n.context.close()
++            const n = await visitor({ javaScriptEnabled: false }); await go(n.page, `${PAGE}?session_id=${LIVE}`); assert.match(await n.page.textContent('main noscript:not(output *)'), /Your payment went to Stripe\. The number needs JavaScript/); await n.context.close()
+         })
+         test('the page at 1280, 390 and 320, light and dark, English and Portuguese, where the browser speaks Portuguese too: no sideways scroll, axe; it is in no menu, no list and no sitemap; no page leads to it', async () => {
+             for (const [width, colorScheme, pt] of [[1280, 'light', false], [1280, 'dark', true], [390, 'light', true], [320, 'dark', false]]) {
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index ce79795b0..61feb0ee5 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -24,6 +24,19 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+         const v = await visitor(), { page } = v, asked = []; page.on('request', r => asked.push(r.url())); for (const p of ['/', '/use/credit/', '/learn/']) await go(page, p); await page.waitForTimeout(300)
+         assert.ok(!asked.some(a => /usage\//.test(a))); assert.deepEqual(await all(page), {}); assert.equal(await page.locator('.used-box').count(), 0); await v.context.close()
+     })
++    test('no amount stands at the top, on /use/credit/ or on /sent/used/ before the real one is known, and the place keeps its width, on a slow connection too; where the code does not come, there is no amount; and switched off, the number is there at once', async () => {
++        for (const width of [1280, 430]) for (const at of ['/learn/', '/pt/learn/', '/use/credit/', '/sent/used/']) {
++            const { page, context } = await person({ viewport: { width, height: 800 } }); await on(context); let come; const held = new Promise(r => { come = r })
++            await context.addInitScript(() => { if (!localStorage.getItem('was-here')) { localStorage.setItem('was-here', '1'); const d = new Date(), n = x => String(x).padStart(2, '0'); localStorage.setItem(`send.sgit.ai.used.${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}`, JSON.stringify([{ t: 1, u: 'page', p: '/learn/', c: 10 }, { t: 1, u: 'page', p: '/learn/', c: 10 }])) } })
++            await context.route(/assets\/usage\/log\.mjs/, async r => { await held; await r.continue() }); await go(page, at); await page.waitForFunction(() => document.readyState !== 'loading' && window.sendCredit, null, { timeout: WAIT }); await page.waitForTimeout(300)
++            const all = () => page.evaluate(() => ({ top: [...document.querySelectorAll('.cr')].map(c => [...c.childNodes].filter(n => n.nodeName !== 'NOSCRIPT').map(n => n.textContent).join('').trim() + (/\d/.test(c.getAttribute('aria-label')) ? '!' : '')), big: document.getElementById('credit-left')?.innerText.trim() ?? '', left: document.getElementById('used-credit')?.innerText.trim() ?? '', wide: document.querySelector('.row > .cr').getBoundingClientRect().width }))
++            const was = await all(); assert.ok(was.top.every(x => x === ''), `${at}: ${was.top}`); assert.equal(was.big + was.left, '', at); come()
++            await page.waitForFunction(() => /^£4\.97$/.test(document.querySelector('.row > .cr').textContent), null, { timeout: WAIT }); const is = await all(); assert.ok(Math.abs(is.wide - was.wide) < .6, `${at} ${width}: ${was.wide} then ${is.wide}`)
++            assert.match(await page.getAttribute('.row > .cr', 'aria-label'), /: £4\.97$/); if (at === '/use/credit/') await page.waitForFunction(() => document.getElementById('credit-left').textContent === '£4.97', null, { timeout: WAIT }); if (at === '/sent/used/') assert.match(is.left, /^£4\.97 /); await context.close()
++        }
++        const lost = await person(); await on(lost.context); await lost.context.route(/assets\/usage\/log\.mjs/, r => r.abort()); await go(lost.page, '/learn/'); await lost.page.waitForTimeout(600); assert.equal((await top(lost.page)).trim(), ''); assert.equal(await lost.page.getAttribute('.row > .cr', 'href'), '/use/credit/'); await lost.context.close()
++        const off = await person(), asked = []; off.page.on('request', r => asked.push(r.url())); await off.context.addInitScript(k => { try { localStorage.setItem(k, 'no') } catch { /* about:blank */ } }, ON); await go(off.page, '/learn/'); await off.page.waitForFunction(() => document.querySelector('.row > .cr').textContent === '£5.00', null, { timeout: WAIT }); assert.ok(!asked.some(a => /usage\//.test(a))); await off.context.close()
++    })
+     test('the first cost notice leaves the main actions clear on phones (#1174)', async () => {
+         for (const at of ['/', '/pt/', '/drive/', '/pt/drive/', '/open/', '/open/?lang=pt', '/login/', '/pt/login/']) {
+             const pt = at.startsWith('/pt/') || at.endsWith('lang=pt')
+diff --git a/tools/sitekit.py b/tools/sitekit.py
+index a926b3e27..114557c0d 100644
+--- a/tools/sitekit.py
++++ b/tools/sitekit.py
+@@ -545,9 +545,9 @@ class Site:
+         return ''.join(f'<tr><td>{html.escape(says[k])}</td><td translate="no">{p}p</td><td>{start // int(p)} for £{start // 100}</td></tr>' if int(p) else f'<tr><td>{html.escape(says[k])}</td><td>Free</td><td></td></tr>' for k, p in prices) + more
+ 
+     def credit_html(self, page):
+-        """The number of the honesty box (Issues__Send #82), beside one's own name; and in the menu, on the line of Prices, for a narrow screen, where the bar has no room; nav.js puts the number of this browser there. Not on a closed page, nor where something is opened: there it is not shown, and nothing is noted."""
++        """The number of the honesty box (Issues__Send #82), beside one's own name; and in the menu, on the line of Prices, for a narrow screen, where the bar has no room; nav.js puts the number of this browser there, and until it is known no amount stands there (site.css keeps its width). Not on a closed page, nor where something is opened: there it is not shown, and nothing is noted."""
+         if self.copied() or not self.counted(page) or page['url'] in ('/open/', '/briefing/', '/feedback/', '/404.html'): return ''          # and what somebody else runs is not paid to us
+-        return '<a class="cr" href="/use/credit/" aria-label="The number of what you used: £5.00">£5.00</a>\n'
++        return '<a class="cr" href="/use/credit/" aria-label="The number of what you used"><noscript>£5.00</noscript></a>\n'
+ 
+     def yours_html(self, page):
+         """What is yours, behind "User area" at the end of the bar: your keys, your contacts, what you sent, and light or dark. With a persona the press opens its own menu (nav.js), which has the same places."""
+diff --git a/website/assets/app/credit-page.mjs b/website/assets/app/credit-page.mjs
+index 88aab4cda..12c5b5614 100644
+--- a/website/assets/app/credit-page.mjs
++++ b/website/assets/app/credit-page.mjs
+@@ -4,8 +4,10 @@ import { PAY } from './prices.mjs'
+ import { read, clear, money, KEY } from './credit.mjs'
+ const $ = id => document.getElementById(id), SAYS = { file: 'A file, sent in a picture', drive: 'A file through your Google Drive', secret: 'A password or a short text', paid: 'You paid. Thank you.' }
+ const day = at => new Date(`${at}T12:00:00Z`).toLocaleDateString(document.documentElement.lang.startsWith('pt') ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long' })
++// the list and the bill of usage/log.mjs. A driven browser (our own checks) has them where it asks: ?try=usage, or a list. Until they are here the big number is not known, and no amount is shown
++let usage = false; try { usage = !navigator.webdriver || new URLSearchParams(location.search).get('try') === 'usage' || Object.keys(localStorage).some(k => k.startsWith('send.sgit.ai.used')) } catch { /* no storage */ }
+ function draw() {
+-    const { left, list, seen } = read(); $('credit-left').textContent = money(left); $('credit-left').classList.toggle('minus', left < 0); $('credit-says').textContent = left < 0 ? 'below zero. Nothing stops: everything works as before.' : seen.length ? 'left, with what you paid. Thank you.' : 'left of the £5.00 that you start with'
++    const { left, list, seen } = read(); if (!usage) { $('credit-left').textContent = money(left); $('credit-left').classList.toggle('minus', left < 0) } $('credit-says').textContent = left < 0 ? 'below zero. Nothing stops: everything works as before.' : seen.length ? 'left, with what you paid. Thank you.' : 'left of the £5.00 that you start with'
+     if (!$('credit-list')) return dispatchEvent(new Event('send-used'))          // the list of usage/page.mjs stands in its place, and says the number too
+     $('credit-list').replaceChildren(...list.map(x => h('li', x.off ? { class: 'off' } : {}, h('span', {}, SAYS[x.kind], ' ', h('small', {}, day(x.at))), h('b', {}, x.kind === 'paid' ? `+${money(x.pence)}` : money(-x.pence)))))
+     $('credit-none').hidden = !!list.length; $('credit-clear').hidden = !list.length
+@@ -15,5 +17,4 @@ $('credit-pay').replaceChildren(...PAY ? [h('a', { class: 'btn', href: PAY, rel:
+     : [h('p', {}, 'Paying is not open yet. Nothing waits for it: everything works.')])
+ $('credit-clear').append(button('Clear this list', () => { clear(); draw(); $('credit-none').focus() }, 'secondary'))
+ addEventListener('storage', e => { if (e.key === KEY || e.key === null) draw() }); addEventListener('pageshow', draw); draw()
+-// the list and the bill of usage/log.mjs. A driven browser (our own checks) has them where it asks: ?try=usage, or a list
+-try { if (!navigator.webdriver || new URLSearchParams(location.search).get('try') === 'usage' || Object.keys(localStorage).some(k => k.startsWith('send.sgit.ai.used'))) import('../usage/page.mjs').then(m => m.show($('credit-list').closest('section'))).catch(() => {}) } catch { /* no storage */ }
++if (usage) import('../usage/page.mjs').then(m => m.show($('credit-list').closest('section'))).catch(() => {})
+diff --git a/website/assets/app/used.js b/website/assets/app/used.js
+index 3aec5b676..1c8904758 100644
+--- a/website/assets/app/used.js
++++ b/website/assets/app/used.js
+@@ -49,7 +49,8 @@ async function look(press) {
+     } catch (e) { if (e.why === 'again') return; if (!google.isSignedIn()) offer(); status(says, e.message, 'error') }
+ }
+ 
+-$('used-credit').textContent = `${money(credit().left)} left.`
++const putLeft = () => { if (window.sendKnown) $('used-credit').textContent = `${money(credit().left - (window.sendUsed || 0) / 10)} left.` }          // the same number as at the top (nav.js)
++putLeft(); addEventListener('send-used', putLeft)
+ drawFiles()
+ if (!google.configured()) $('used-drive').replaceChildren(h('p', {}, 'Google Drive is not switched on here.'))
+ else { offer(); google.ready.then(() => { if (google.isSignedIn()) look() }); google.onChange(() => { if (google.isSignedIn()) look(); else { offer(); status(says, '') } }) }          // another tab signed out: the numbers go too
+diff --git a/website/assets/credit.css b/website/assets/credit.css
+index f899e5d11..f6de8c0d4 100644
+--- a/website/assets/credit.css
++++ b/website/assets/credit.css
+@@ -4,7 +4,7 @@
+ .credit-top { align-items: center; background: linear-gradient(150deg, var(--cr-1) 30%, var(--cr-2)); border-radius: 26px; color: var(--cr-soft); display: grid; gap: 24px 40px; grid-template-columns: minmax(0, 1fr); padding: clamp(26px, 4vw, 40px); }
+ .credit-top h1 { color: var(--cr-ink); font-size: clamp(3rem, 1.6rem + 6vw, 5.4rem); letter-spacing: -.04em; line-height: 1; }
+ .credit-top h1 + p { font-size: clamp(1.15rem, 1rem + .8vw, 1.45rem); line-height: 1.4; margin-top: 12px; max-width: 20em; }
+-.credit-top output { color: var(--cr-mint); display: block; font-size: clamp(3rem, 1.6rem + 5vw, 4.6rem); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
++.credit-top output { color: var(--cr-mint); display: block; font-size: clamp(3rem, 1.6rem + 5vw, 4.6rem); font-variant-numeric: tabular-nums; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; min-height: 1.05em; }
+ .credit-top output.minus { color: var(--cr-low); }
+ #credit-pay { margin-top: 14px; min-height: 3em; }
+ #credit-know { font-size: .95rem; line-height: 1.45; list-style: none; margin-top: 12px; padding: 0; }
+diff --git a/website/assets/nav.js b/website/assets/nav.js
+index cdca45319..5ada561e8 100644
+--- a/website/assets/nav.js
++++ b/website/assets/nav.js
+@@ -85,16 +85,17 @@
+         if (!small.matches) groups.forEach(function (g) { if (g.matches(':hover, :focus-within')) g.classList.add('shut') })
+     })
+ }())
+-// app/credit.mjs: only a whole number within the edges is shown
++// app/credit.mjs: only a whole number within the edges is shown, and nothing before what was used is known too (usage/log.mjs)
+ ;(function () {
+     var all = document.querySelectorAll('.cr'); if (!all[0]) return
+     window.sendCredit = function () {
++        if (!window.sendKnown) return
+         var n = 500; try { var e = JSON.parse(localStorage.getItem('send.sgit.ai.credit')); if (e.v === 1 && Number.isInteger(e.left) && Math.abs(e.left) <= 1e5) n = e.left } catch (x) { /* none */ }
+         n -= (window.sendUsed || 0) / 10          // usage/log.mjs
+         var says = (n < 0 ? '-' : '') + '£' + (Math.abs(n) / 100).toFixed(2)
+-        all.forEach(function (cr) { cr.setAttribute('aria-label', cr.getAttribute('aria-label').replace(/-?£[\d.]+/, says)); cr.textContent = says; cr.classList.toggle('minus', n < 0) })
++        all.forEach(function (cr) { cr.setAttribute('aria-label', cr.getAttribute('aria-label').replace(/(: .*)?$/, ': ' + says)); cr.textContent = says; cr.classList.toggle('minus', n < 0) })
+     }
+-    sendCredit(); addEventListener('storage', sendCredit); addEventListener('pageshow', sendCredit)
++    addEventListener('storage', sendCredit); addEventListener('pageshow', sendCredit)
+ }())
+ // another app: inside.js (#430)
+ if (/; wv\)|FBA[NV]|Instagram|iP(hone|ad|od)(?!.*Safari\/)/.test(navigator.userAgent) && !navigator.standalone) {
+@@ -107,7 +108,8 @@ try { if (localStorage.getItem('send.sgit.ai.feedback-on')) import('/assets/feed
+ function record() { try { if (!document.querySelector('script[data-count], script[src$="/credit-back.js"]') && localStorage.getItem('send.sgit.ai.recorder')) import('/assets/recorder/record.mjs').catch(function () {}) } catch (e) { /* no storage */ } }
+ record(); addEventListener('storage', record)
+ // what somebody did here, and what it cost: for everybody, unless switched off (#82). Not in a driven browser, nor on the page after a payment
+-try { var usedOn = localStorage.getItem('send.sgit.ai.used-on'); if ((usedOn === 'yes' || usedOn !== 'no' && !navigator.webdriver) && !document.querySelector('script[src$="/credit-back.js"]')) import('/assets/usage/log.mjs').then(function (m) { m.begin() }).catch(function () {}) } catch (e) { /* no storage */ }
++var known = function () { window.sendKnown = true; if (window.sendCredit) sendCredit(); dispatchEvent(new Event('send-used')) }
++try { var usedOn = localStorage.getItem('send.sgit.ai.used-on'); if ((usedOn === 'yes' || usedOn !== 'no' && !navigator.webdriver) && !document.querySelector('script[src$="/credit-back.js"]')) import('/assets/usage/log.mjs').then(function (m) { m.begin(); known() }).catch(function () { /* not known: no amount */ }); else known() } catch (e) { known() /* no storage */ }
+ addEventListener('load', function () { if ((window.SG_OBS_CONFIG || {}).enabled) import('/assets/obs/missing.js').catch(function () {}) })
+ // #1108: a step of a job is counted (obs/jobs.mjs), where the counting is on. The list of what this person uses hears the same event below, and the two never meet
+ document.addEventListener('send-job', function (e) { try { if (!(window.SG_OBS_CONFIG || {}).enabled || localStorage.getItem('sg.obs.off') === '1') return } catch (x) { /* no storage: nothing is paused */ } var d = e.detail; import('/assets/obs/jobs.mjs').then(function (m) { m.heard(d) }).catch(function () {}) })
+diff --git a/website/assets/site.css b/website/assets/site.css
+index 5d5996fd9..6afb2ab76 100644
+--- a/website/assets/site.css
++++ b/website/assets/site.css
+@@ -104,9 +104,9 @@ nav.site .sub-note { color: var(--sg-text-muted); font-size: var(--sg-fs-xs); li
+ }
+ @media (min-width: 1300px) { nav.site .row { max-width: 75rem; } }
+ /* credit.mjs (#82) */
+-.cr { align-items: center; border: 1px solid var(--sg-control-border); border-radius: 99px; color: var(--sg-text-heading); display: inline-flex; flex: none; font-weight: 600; min-height: 34px; padding: 0 10px; text-decoration: none; white-space: nowrap; }
++.cr { align-items: center; font-variant-numeric: tabular-nums; justify-content: center; min-width: calc(3.17em + 22px); border: 1px solid var(--sg-control-border); border-radius: 99px; color: var(--sg-text-heading); display: inline-flex; flex: none; font-weight: 600; min-height: 34px; padding: 0 10px; text-decoration: none; white-space: nowrap; }
+ .cr.minus { border-color: var(--sg-warn); color: var(--sg-warn); }
+-@media (max-width: 649.9px) { .cr { font-size: .84rem; min-height: 44px; padding: 0 7px; } nav.site .nav-toggle { padding: 0 6px; } nav.site .cr + * .sign[data-identity] { max-width: 5rem; } }
++@media (max-width: 649.9px) { .cr { font-size: .84rem; min-height: 44px; min-width: calc(3.17em + 16px); padding: 0 7px; } nav.site .nav-toggle { padding: 0 6px; } nav.site .cr + * .sign[data-identity] { max-width: 5rem; } }
+ @media (min-width: 412px) and (max-width: 649.9px) { .sg-logo:has(~ .cr) .sg-logo__site { display: none; } }          /* one line */
+ @media (max-width: 411.9px) { .sg-logo:has(~ .cr + * [data-identity]) .sg-logo__site, .cr:has(+ * .sign:not([data-identity])) { display: none; } }
+ @media (max-width: 389.9px) { .cr { display: none; } }
+diff --git a/website/lang/pt/every-persona.json b/website/lang/pt/every-persona.json
+index 2791548fe..9a90fe5a2 100644
+--- a/website/lang/pt/every-persona.json
++++ b/website/lang/pt/every-persona.json
+@@ -65,8 +65,8 @@
+  "The key of a test agent is public. Without a key, all there is is this:": "A chave de um agente de teste é pública. Sem chave, só há isto:",
+  "The language that you choose at the top of a page stays with this persona too.": "A língua que escolheres no cimo de uma página também fica com esta persona.",
+  "The number at the top": "O número no topo",
++ "The number of what you used": "O número do que usaste",
+  "The number of what you used: {}": "O número do que usaste: {}",
+- "The number of what you used: £5.00": "O número do que usaste: £5.00",
+  "The sender wrote these words, not us.": "Quem enviou escreveu estas palavras, não nós.",
+  "Their words": "As palavras dessa pessoa",
+  "There is no persona to take the key in.": "Não há persona para receber a chave.",
+diff --git a/website/pages/use/credit/index.html b/website/pages/use/credit/index.html
+index 4feb4a257..321269003 100644
+--- a/website/pages/use/credit/index.html
++++ b/website/pages/use/credit/index.html
+@@ -6,7 +6,7 @@ head: <link rel="stylesheet" href="/assets/credit.css">
+ ---
+ <div class="h-wrap credit">
+ <section class="credit-top"><div><h1>Free*</h1><p><span>*</span>Use it for free. If it is worth something to you, pay for it.</p></div>
+-<div><output id="credit-left">£5.00</output><p id="credit-says">left of the £5.00 that you start with</p><div id="credit-pay"></div></div></section>
++<div><output id="credit-left"><noscript>£5.00</noscript></output><p id="credit-says">left of the £5.00 that you start with</p><div id="credit-pay"></div></div></section>
+ <noscript><p class="sg-warn">The number needs JavaScript, because it is kept in your browser. Everything on this site works without it.</p></noscript>
+ <div class="credit-two"><section><h2>What you used</h2><p id="credit-none" tabindex="-1">Nothing yet.</p><ul id="credit-list"></ul><p id="credit-clear" hidden></p><p class="muted">On this browser, for whoever uses it: what was sent, and the day. Never a name, and never to whom.</p></section>
+ <section><h2>What things cost</h2><table><thead class="credit-hide"><tr><th scope="col">What you do</th><th scope="col">Price</th><th scope="col">For £5</th></tr></thead><tbody id="credit-prices"><!-- prices --></tbody></table>
