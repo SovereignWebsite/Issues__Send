@@ -6,6 +6,8 @@
 > Pages: [work/cg-1.send.design/briefing-input/README.md](work/cg-1.send.design/briefing-input/README.md) · [work/cl-1.send.design/README.md](work/cl-1.send.design/README.md) · [work/cl-1.send.design/plan.md](work/cl-1.send.design/plan.md) · [work/cl-2.send.conductor/README.md](work/cl-2.send.conductor/README.md) · [work/cl-2.send.conductor/how-to-make-one.md](work/cl-2.send.conductor/how-to-make-one.md) · [work/cl-2.send.llm/README.md](work/cl-2.send.llm/README.md)
 <!-- /nav -->
 
+> **Closed on 1 January 2027.** **Done.** A picture with three documents opens on Open, each can be read there, and "I have seen it" can be copied and sent back, with nothing installed. Live in v0.2.84 since 13:41 UTC, 1 January 2027, and looked at there. What is left is #1323. See [https://github.com/SovereignWebsite/Issues__Send/issues/713](https://github.com/SovereignWebsite/Issues__Send/issues/713).
+
 Dinis, 29 December 2026, about 16:10 UTC: "we start to create briefs and we start to create images that contains much more and multiple documents and multiple viewers, which, by the way, is something that you need to build". And: "you need to number them, because I also need not only to view them, I need to acknowledge that I view them, right? And they shouldn't be that massive."
 
 ## What exists today, outside of Send
