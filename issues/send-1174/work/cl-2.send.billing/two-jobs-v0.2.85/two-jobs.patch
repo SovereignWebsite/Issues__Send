@@ -1,0 +1,48 @@
+diff --git a/tests/test_usage.mjs b/tests/test_usage.mjs
+index 0735c0de6..c042df91a 100644
+--- a/tests/test_usage.mjs
++++ b/tests/test_usage.mjs
+@@ -80,6 +80,12 @@ describe('the log of usage (#82)', { concurrency: 3 }, () => {
+         const y = await page.evaluate(() => ['#read-text', '#read-next-link', '#used-first'].map(s => { const b = document.querySelector(s).getBoundingClientRect(); return [b.top, b.bottom] })); assert.ok(y[0][1] < y[1][0] && y[1][1] < y[2][0], JSON.stringify(y)); assert.ok(y[0][1] < 839, 'the letter is in the first screen: ' + JSON.stringify(y))
+         await go(page, '/learn/'); await line.waitFor({ timeout: WAIT }); assert.ok(await page.evaluate(() => Math.abs(document.querySelector('#used-first').getBoundingClientRect().top - document.querySelector('.sg-header').getBoundingClientRect().bottom) < 2)); assert.deepEqual(v.faults, []); await v.context.close()
+     })
++    for (const [lang, options] of [['English', {}], ['Portuguese', { locale: 'pt-PT' }]]) test(`${lang}: the page of secrets has two jobs: whoever opens reads what things cost after the box, whoever makes one before the form, also with Back (#1174, #1127)`, async () => {
++        const v = await person({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, ...options }), { page } = v, line = page.locator('#used-first'); await go(page, `/secret/${lang === 'English' ? '' : '?lang=pt'}`); await line.waitFor({ timeout: WAIT })
++        const under = async (sel, why) => { await page.waitForFunction(s => Math.abs(document.querySelector('#used-first').getBoundingClientRect().top - document.querySelector(s).getBoundingClientRect().bottom) < 2, sel, { timeout: WAIT }).catch(() => assert.fail(why)); assert.equal(await line.count(), 1, why) }
++        await under('.h-stage', 'who opens'); await page.click('#doors a[href*="/secret/share/"]'); await page.waitForSelector('.sealed[data-step=make]', { timeout: WAIT }); await under('.sg-header', 'who makes one')
++        await page.goBack(); await page.waitForSelector('.sealed[data-step=open]', { timeout: WAIT }); await under('.h-stage', 'Back to the box'); assert.deepEqual(v.faults, []); await v.context.close()
++    })
+     test('whoever has scrolled on a phone before the line comes sees nothing move (#1174)', async () => {
+         for (const holds of [true, false]) {          // false: a browser that does not hold the page by itself, as Safari
+             const v = await person({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true }), { page } = v; let free; const wait = new Promise(ok => { free = ok }); await page.route('**/assets/first-line.css*', async r => { await wait; await r.continue() })
+diff --git a/website/assets/secret/secret.mjs b/website/assets/secret/secret.mjs
+index 75ad2a62f..48088af68 100644
+--- a/website/assets/secret/secret.mjs
++++ b/website/assets/secret/secret.mjs
+@@ -67,6 +67,7 @@ function display(name, { focus = true } = {}) {
+     leaveStep(); now = name; round++
+     for (const s of SCREENS) show($(s), s === name)
+     box.dataset.step = name
++    if (doors) { box.querySelector('.h-stage').toggleAttribute('data-costs-after', !MAKER.includes(name)); dispatchEvent(new Event('costs-place')) }          // who makes a secret reads what it costs before the form, and who opens one after it (usage/first.mjs)
+     say('notice', ''); show($('unsure'), ['open', 'ask'].includes(name)); showGiven()
+     if (doors) {                                             // the same page, so a door opens here, also with no internet
+         show(doors, ['open', 'make', 'paste'].includes(name))
+diff --git a/website/assets/usage/first.mjs b/website/assets/usage/first.mjs
+index 08e1d9707..4212511b7 100644
+--- a/website/assets/usage/first.mjs
++++ b/website/assets/usage/first.mjs
+@@ -7,7 +7,7 @@ const pence = t => `${t / 10}p`, make = (tag, set, ...in_) => { const e = Object
+ let line = null
+ function hide() { line?.remove(); line = null; dispatchEvent(new Event(GONE)) }
+ /** Under the bar; and where somebody opens what they got, after it and its buttons ([data-costs-after]), because what one reads first there is the letter (#1174, #1127). Whoever has scrolled already sees nothing move: the browser holds the page, and where it cannot, we do. */
+-function place() { const y = scrollY, first = document.querySelector('[data-costs-after]'); (first ?? document.querySelector('nav.site').closest('header')).after(line); if (y > 0 && (!first || line.getBoundingClientRect().top < 0) && !CSS.supports('overflow-anchor', 'auto') && getComputedStyle(line).position !== 'fixed') scrollBy({ top: line.offsetHeight, behavior: 'instant' }) }
++function place() { const y = scrollY, first = document.querySelector('[data-costs-after]'), above = first ?? document.querySelector('nav.site').closest('header'); if (line.previousElementSibling === above) return; above.after(line); if (y > 0 && (!first || line.getBoundingClientRect().top < 0) && !CSS.supports('overflow-anchor', 'auto') && getComputedStyle(line).position !== 'fixed') scrollBy({ top: line.offsetHeight, behavior: 'instant' }) }
+ export async function tell() {
+     if (line || !document.querySelector('nav.site')) return; const pt = document.documentElement.lang.startsWith('pt'), at = `${pt ? '/pt' : ''}/use/credit/`
+     if (location.pathname === at) return agree()          // that page says all of it
+@@ -15,4 +15,5 @@ export async function tell() {
+     line = make('p', { id: 'used-first', className: 'first-line' }, make('span', {}, `This browser keeps a list of what you do here, and what it costs: ${pence(PRICE.page)} a page, ${pence(PRICE.press)} a press. Only this browser has it. You start with £5.00, and nobody has to pay.`), ' ', make('a', { href: at }, 'See the list'), ' ', x); line.setAttribute('role', 'status')
+     await new Promise(ok => document.head.append(make('link', { rel: 'stylesheet', href: '/assets/first-line.css', onload: ok, onerror: ok }))); if (line && said() === null) place(); else hide()
+     addEventListener('storage', e => { if (e.key === ON && line) hide() })
++    addEventListener('costs-place', () => { if (line?.isConnected) place() })          // one page, two jobs: /secret/ opens a picture, and makes one (secret/secret.mjs)
+ }
