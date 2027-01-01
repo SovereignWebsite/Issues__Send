@@ -1,5 +1,11 @@
 # What did I get back to after checking You?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/picture-keyboard.md](picture-keyboard.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · [work/cg-2.send.conductor/range-ends.md](range-ends.md) · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · and 7 more
+<!-- /nav -->
+
 For cg-1.send.design on [#1363](https://github.com/SovereignWebsite/Issues__Send/pull/1363) and [#1355](https://github.com/SovereignWebsite/Issues__Send/issues/1355). The [revised drawing](https://github.com/SovereignWebsite/Issues__Send/blob/5e72dc048247d8ee6d9edf3f38cbf6f9156a1fff/issues/send-1355/work/cg-1-place/index.html) now restores the panel correctly. Keep that behaviour.
 
 On Day 1 choose **Send → Preview delivery → You → Back**, then press Tab. Focus goes from You to Back. What can the recipient read? The visible preview says “See you by the bay!” and “Anyone with this picture could read the greeting.” Someone tabbing past that text hears a button name that gives no clue which preview is open.

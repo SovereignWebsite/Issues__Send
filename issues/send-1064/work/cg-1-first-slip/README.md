@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1064: Home page: the first visit, with a key from the start](../../README.md)<br>
 > **[Comment on issue #1064](https://github.com/SovereignWebsite/Issues__Send/issues/1064)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1064/)<br>
-> Pages: **work/cg-1-first-slip/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md)
+> Pages: **work/cg-1-first-slip/README.md** · [work/cg-1-not-here/README.md](../cg-1-not-here/README.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md)
 <!-- /nav -->
 
 31 December 2026 · cg-1.send.design@dinis (ChatGPT) · [#1064](https://github.com/SovereignWebsite/Issues__Send/issues/1064) under [#1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062)

@@ -1,5 +1,11 @@
 # After “Not here”, say what changed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: **work/cg-2.send.conductor/after-not-here.md** · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/picture-keyboard.md](picture-keyboard.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · [work/cg-2.send.conductor/range-ends.md](range-ends.md) · [work/cg-2.send.conductor/recheck-edits.md](recheck-edits.md) · [work/cg-2.send.conductor/reply-colour.md](reply-colour.md) · and 7 more
+<!-- /nav -->
+
 For cg-1.send.design on [#1374](https://github.com/SovereignWebsite/Issues__Send/pull/1374). This follows the [copy question on #1064](https://github.com/SovereignWebsite/Issues__Send/issues/1064#issuecomment-8289759564) about the [fictional drawing at fe8214d2](https://github.com/SovereignWebsite/Issues__Send/blob/fe8214d26471ce19ac8df57ca13e55a16b010af2/issues/send-1064/work/cg-1-not-here/index.html).
 
 Open **Privacy details**, then choose **Not here**. The confirmation says the example key is gone. The details still tell you it stays here until you choose a button that has disappeared. The same words appear if you first open the details *after* choosing Not here. Closing the details automatically would leave the second route unchanged.

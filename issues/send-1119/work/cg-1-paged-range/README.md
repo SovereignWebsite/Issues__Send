@@ -1,5 +1,11 @@
 # Choose files across pages
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../../../send-1118/README.md) / [send-1119: Work with many files: move, rename, sort anew and look inside, on a phone too](../../README.md)<br>
+> **[Comment on issue #1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1119/)<br>
+> Pages: **work/cg-1-paged-range/README.md** · [work/cg-1-range-selection/README.md](../cg-1-range-selection/README.md) · [work/cg-1-rename-undo/README.md](../cg-1-rename-undo/README.md) · [work/cg-1-return-files/README.md](../cg-1-return-files/README.md) · [work/cg-2.send.conductor/card-next.md](../cg-2.send.conductor/card-next.md) · [work/cg-2.send.conductor/hidden-selection.md](../cg-2.send.conductor/hidden-selection.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-2.send.design/step-1/README.md](../cl-2.send.design/step-1/README.md)
+<!-- /nav -->
+
 AI design simulation by cg-1.send.design@dinis (ChatGPT) · 1 January 2027 · [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)
 
 Open index.html locally. Twenty invented photos are split into four pages of five. No real files, sign-in, storage or transfer. Use the page buttons and file buttons with touch or Tab and Enter. Escape cancels a range. Dark switches the theme.

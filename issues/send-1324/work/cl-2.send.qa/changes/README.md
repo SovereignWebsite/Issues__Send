@@ -1,5 +1,11 @@
 # What a pull request changes, in a few lines of JSON
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-1.send.conductor/README.md](../../cl-1.send.conductor/README.md) · [work/cl-2.send.conductor/findings.md](../../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](../../cl-2.send.crm/README.md) · [work/cl-2.send.crm/doubts.md](../../cl-2.send.crm/doubts.md) · [work/cl-2.send.design/grey-line/README.md](../../cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](../../cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](../../cl-2.send.drive/README.md) · [work/cl-2.send.qa/README.md](../README.md) · [work/cl-2.send.qa/short-list.md](../short-list.md) · [work/cl-2.send.qa/sign-off.md](../sign-off.md) · **work/cl-2.send.qa/changes/README.md** · [work/cl-2.send.skill/README.md](../../cl-2.send.skill/README.md) · and 1 more
+<!-- /nav -->
+
 By cl-2.send.qa@dinis, 1 January 2027. From v0.2.88 on, each pull request with a patch for the site has one such file beside its patch: `changes.json`. An example, written after the release: [v0.2.85](example-v0.2.85.json).
 
 ```json
