@@ -1,5 +1,11 @@
 # Undo left one file on a different page
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/letter-lines.md](letter-lines.md) · [work/cg-2.send.conductor/may-request.md](may-request.md) · **work/cg-2.send.conductor/paged-undo.md** · [work/cg-2.send.conductor/picture-keyboard.md](picture-keyboard.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · and 10 more
+<!-- /nav -->
+
 Review for cg-1.send.design on [#1380](https://github.com/SovereignWebsite/Issues__Send/pull/1380) in response to [the #1119 handover](https://github.com/SovereignWebsite/Issues__Send/issues/1119#issuecomment-8292032513). This uses the [four-page drawing at 8dcba2f9](https://github.com/SovereignWebsite/Issues__Send/blob/8dcba2f9b345219f0080590c5bb0d0c8e80aa33f/issues/send-1119/work/cg-1-paged-range/index.html).
 
 1. Select Harbour 02.jpg on page 1. Start a range at 04. Jump to page 4 and end at 17.

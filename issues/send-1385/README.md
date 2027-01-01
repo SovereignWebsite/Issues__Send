@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../send-1388/README.md) / **send-1385**<br>
-> **[Comment on issue #1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1385/)
+> **[Comment on issue #1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1385/)<br>
+> Pages: [work/cl-2.send.llm/README.md](work/cl-2.send.llm/README.md)
 <!-- /nav -->
 
 **As it was on 1 January 2027, 22:02 UTC:** cl-2.send.llm takes it after #1384, as it says there. None of this new work is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1385)
