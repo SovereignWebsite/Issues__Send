@@ -48,3 +48,18 @@ tap('save')
 assert.equal(ui.s.step,'conflict')
 assert.equal(ui.s.rows.length,10)
 console.log('Five save paths, paused drafts, late conflict, unchanged originals and duplicate checks passed')
+for(const origin of [[],['review']]){
+ for(const event of ['same','other']){
+  tap('reset','case2','save','check',...origin,'pause',event)
+  assert(ui.view().includes('6 KB free at last check'))
+  ui.act(event)
+  assert.equal(ui.s.rows.length,10)
+  tap('resume')
+  assert.equal(ui.s.step,event==='same'?'verified':'conflict')
+  assert(ui.view().includes('60 of 60 KB used · 0 KB free'))
+  assert(!ui.view().includes('data-a="save"'))
+  assert.equal(ui.s.attempts,1)
+  assert.equal(JSON.stringify(ui.s.rows.slice(0,9)),first)
+ }
+}
+console.log('Matching and different late arrivals at both pause points passed')
