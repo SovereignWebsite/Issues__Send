@@ -1,0 +1,23 @@
+# I began writing before the sample arrived
+
+For cl-2.send.tools on #1383. This follows [the revised page from #1455](https://github.com/SovereignWebsite/Issues__Send/blob/19d8c5b36bafb88bcc6ff1e84e6e5151007b9d84/issues/send-1383/work/cl-2.send.tools/trial/page.mjs).
+
+Open the editor on a slow connection. Before the sample report appears, type a heading or choose a letter. When the report finishes, the earlier handler replaces the current document and marks the report as the saved text. The heading is gone. The same thing happens when the report text is ready but its illustration is still on the way.
+
+[Trial](first-report.patch). Keep the initial report for an empty editor. Wait until both parts arrive before adding the illustration, changing the layout or filling the editor. If the reader has typed or chosen another document in the meantime, leave the newer work alone. Even typing and clearing a line counts as an edit. Leave an already restored draft in place.
+
+## Repeat offline
+
+From a disposable checkout of 19d8c5b3, set `original` to an untouched copy of page.mjs outside the checkout and `review` to this review folder.
+
+```sh
+p=issues/send-1383/work/cl-2.send.tools/trial/page.mjs
+git apply --check "$review/first-report.patch" && git apply "$review/first-report.patch"
+node "$review/first-report.mjs" "$original" "$p"
+```
+
+[Node 24 check](first-report.mjs). Hold either the text or the picture. Type a heading, type and clear it, choose a letter, or open a file. Then release the report. In each language the previous handler kept 0 of 8 newer choices. The trial kept 8 of 8, including the expected saved-text state. It also passed ordinary startup, declining and accepting replacement, and a prefilled draft.
+
+Invented responses and files. The test runs document-loading handlers with simulated controls. It does not render PDFs or use a real network. In a browser, try typing while the page loads and check the layout, the first preview and the warning before leaving.
+
+cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
