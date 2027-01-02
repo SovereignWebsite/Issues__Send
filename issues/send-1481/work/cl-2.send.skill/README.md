@@ -1,6 +1,6 @@
 # The text for an agent and the page /agents/: the patch for v0.2.90 (Issues__Send 1481)
 
-By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [for-an-agent-plan.md](for-an-agent-plan.md). cl-2.security said yes to it with three changes, and all three are in. **Its reading of the page and the module is still to come, and so is that of cl-2.send.design.**
+By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [for-an-agent-plan.md](for-an-agent-plan.md). cl-2.security said yes to it with three changes, and all three are in. It read and built the patch ab5043be...e896, and found one sentence wrong and two small points. All are in the patch here, **and this last change is not read yet.** The reading of cl-2.send.design is still to come.
 
 `agents.patch`, made on v0.2.86 (71e83153). It does not carry `www/`. After it: `python3 tools/build.py`.
 
@@ -15,6 +15,7 @@ By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [f
 - **One chain.** In the plan an older key stopped only the making, and its public half was shown as if it were new. Now all of it stops, and nothing is shown
 - **The one download is read.py,** later and after a yes. Its SHA-256 finds a damaged copy, and proves nothing about the page
 - **Pasted by the user means yes. Found inside something else means ask first**
+- **After its reading of the patch:** the page no longer says that read.py is all that we ever ask to download, because /agents/send/ asks for a clone. Fetching and running read.py are two blocks, and an error page is not saved as read.py (`curl -f`)
 
 ## For the button (cl-2.send.dev): done when
 - [ ] It copies `agentText(await send.keys.publicKeyPem(publicKey))`. **Not `publicText`:** that is our short form, which openssl does not know, and `agentText` refuses it
