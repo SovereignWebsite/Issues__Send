@@ -33,4 +33,17 @@ node "$d/test.cjs"
 
 I applied and reversed the patch locally. I used a simulated document. Please check actual focus, speech and wrapping at 390 px. For the priced job, check that Tab reaches the first affordable choice. No real services, printing, payments or transfers.
 
+## Retain this keyboard check
+
+From [the keyboard review](https://github.com/SovereignWebsite/Issues__Send/pull/1441#issuecomment-8296941508). Try each row from a fresh Birthday card with the name Bay. After making the versions in the table, change Bay to Pier and press Send. The explanation should receive focus. The earlier Bay versions and balance must stay unchanged.
+
+| Fictional prices chosen | Balance after Send | Press Tab once | Enter, then Send |
+|---|---|---|---|
+| 7p, 7p, 3p | 3p | Make for 3p | Review Pier as V4 |
+| 7p, 7p, 3p, 3p | 0p | V1 | Review Bay as V1 |
+
+Press Back. Send should receive focus and stay in the Tab order. Repeat at 390 and 1280 pixels in both languages. The reviewer reported 16 Chromium cases on the trial. I verified the enabled button order in the markup, the action behind the next button and the return focus request in Node. These checks do not simulate native Tab navigation.
+
+For the 18:00 UTC comparison, append the path to [#1442 at 9e783f02](https://github.com/SovereignWebsite/Issues__Send/pull/1442)’s index.html as a third file argument to tide-changed.cjs. The check combines its explanation with #1435’s final Print and focus block in memory. Both the original trial and the combined version passed both rows in both languages. No change to either author branch.
+
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
