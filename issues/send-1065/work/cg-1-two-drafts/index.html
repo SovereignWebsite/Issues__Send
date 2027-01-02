@@ -12,6 +12,7 @@ header,footer,.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 header{justify-content:space-between;border-bottom:1px solid var(--accent);padding-bottom:.7rem}
 b,small{display:block}b{color:var(--accent)}small{font-size:.92rem}
 h1{font-size:clamp(1.7rem,4vw,2.65rem);letter-spacing:-.04em;line-height:1.12}
+h2,#localTime,#status{text-wrap:balance}
 h2{font-size:1.15rem;margin:.2rem 0}
 button,select,textarea{font:inherit;color:inherit;border:1px solid var(--accent);background:var(--paper);border-radius:.6rem;padding:.65rem .85rem;max-width:100%;min-height:2.8rem}
 button,select{cursor:pointer}
@@ -33,9 +34,9 @@ footer{margin-top:1rem;border-top:1px solid var(--accent);padding-top:1rem}
 <h1 id="title" tabindex="-1"></h1>
 <p id="intro"></p>
 <div id="list">
-<article><b id="local"></b><p id="localTime"></p><button id="resume" class="primary"></button></article>
-<article id="remote"><b>Google Drive</b><p role="status" id="status"></p>
-<div class="row"><button id="other"></button><button id="compare"></button></div></article>
+<article><b id="local"></b><p id="localTime"></p><button id="resume" aria-describedby="local localTime" class="primary"></button></article>
+<article id="remote"><b id="drive">Google Drive</b><p role="status" id="status"></p>
+<div class="row"><button id="other" aria-describedby="drive status"></button><button id="compare"></button></div></article>
 </div>
 <section id="details" hidden></section>
 <button id="cover" hidden></button>
@@ -55,6 +56,11 @@ let pt=location.search==='?lang=pt', empty=false, ready=false, view='home', gene
 const L=(en,br)=>pt?br:en
 const sources=['09:10','09:24']
 const drafts={en:['Meet at the pier.','Meet at the hall.'],pt:['Encontro no cais.','Encontro no salão.']}
+const initial={en:[...drafts.en],pt:[...drafts.pt]}
+function stamp(i){
+ const lang=pt?'pt':'en'
+ return sources[i]+(drafts[lang][i]===initial[lang][i]?'':L(' · Edited here, unsaved',' · Editado aqui, por guardar'))
+}
 const label=i=>i?'Google Drive':L('This browser','Este navegador')
 function set(id,text){$(id).textContent=text}
 function action(id,text,fn){set(id,text);$(id).onclick=fn}
@@ -67,7 +73,8 @@ function go(to){
 function reveal(i){
  const a=document.createElement('article')
  const h=document.createElement('h2')
- h.textContent=label(i)+' · '+sources[i]
+ const caption=()=>label(i)+' · '+stamp(i)
+ h.textContent=caption()
  a.append(h)
  const text=drafts[pt?'pt':'en']
  const title=L('Club note','Nota do clube')
@@ -78,22 +85,29 @@ function reveal(i){
    const line=document.createElement('p')
    line.textContent=text[i]
    const b=document.createElement('button')
-   b.textContent=L('Continue in ','Continuar em ')+label(i)
+   b.textContent=i?L('Edit Drive copy here','Editar aqui a cópia do Drive'):L('Edit browser copy','Editar cópia do navegador')
    b.onclick=()=>{if(view==='both'&&!empty)go(i)}
    a.append(line,b)
  }else{
    const field=document.createElement('textarea')
    field.id='draft'
+   h.id='draftSource'
+   field.setAttribute('aria-describedby',h.id)
    field.rows=4
    field.setAttribute('aria-label',title+' · '+label(i))
    field.value=text[i]
-   field.oninput=()=>{if(view===i&&!empty)text[i]=field.value}
+   field.oninput=()=>{
+     if(view!==i||empty)return
+     text[i]=field.value
+     const next=caption()
+     if(h.textContent!==next)h.textContent=next
+   }
    a.append(field)
  }
  $('details').append(a)
 }
 function refresh(){
- set('status',ready?L('Today','Hoje')+' · 09:24':L('Checking for another draft…','A procurar outro rascunho…'))
+ set('status',ready?L('Today','Hoje')+' · '+stamp(1):L('Checking for another draft…','A procurar outro rascunho…'))
  $('other').hidden=$('compare').hidden=!ready
 }
 function check(){
@@ -124,7 +138,7 @@ function render(){
  }else if(view==='both'){reveal(0);reveal(1)}
  else if(!home)reveal(view)
  set('local',label(0))
- set('localTime',L('Today','Hoje')+' · 09:10')
+ set('localTime',L('Today','Hoje')+' · '+stamp(0))
  action('resume',L('Continue here','Continuar aqui'),()=>{if(!empty&&view==='home')go(0)})
  action('other',L('Open Drive draft','Abrir do Drive'),()=>{if(ready&&view==='home')go(1)})
  action('compare',L('Compare both','Comparar os dois'),()=>{if(ready&&view==='home')go('both')})
