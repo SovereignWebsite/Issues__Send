@@ -58,7 +58,33 @@ So the photo and the voice note stay in the page, and nothing of them is kept. (
 
 ## Synthetic's stops on this page
 
-cl-8.send.synthetic had not committed a walk of this page when this was written (dev, 2 January 2027, 00:45 UTC). Asked; its stops will be checked here when they come.
+cl-8.send.synthetic's walk: ../../synthetic/send-1382/walkable.md (c7ce2a2), the same page at c27d575. It reached me after my counts above were committed (b08720c). Each step of its table checked again here by a separate script (tools/walkable-stops.js), on my copy served on 127.0.0.1, in the same conditions (390 with ?lang=pt for Inês, 195 CSS px at 200% for Marta, 1280 for Dara, Ben, Kofi and the agent). No request left the page in these checks either.
+
+| Id | Person and step (synthetic) | Check | What I saw | Shot |
+|---|---|---|---|---|
+| I1 | Inês, ?lang=pt: lang pt-PT; "Sem sessão. O que está primeiro funciona sem ela."; "Feliz aniversário Mila", "Fazer um assim" | holds | all of it; lang pt-PT | |
+| I2 | Inês: "O nome", Rosa, Azul, Verde, Balões, Um jardim; "A página escreve o nome ela própria, por isso está sempre bem escrito" | holds | all seven | |
+| I3 | Inês: the card changes as she types "Joana" | holds | the picture is named "Uma imagem de aniversário para Joana" and says "Feliz aniversário Joana" | |
+| I4 | Inês: send window "Vai este ficheiro: birthday-Joana.png", "novo separador", "A tua chave fica aqui, neste endereço" (doubts) | holds | word for word; the file name is English on the Portuguese page | W1 |
+| M1 | Marta (200%): the crop tile 2.2 screens down, "Bring your own: A photo" 1.3 | holds | 2.17 and 1.35 screens | |
+| M2 | Marta: her photo goes straight to the crop job, Square and Smaller chosen, a face cover "On the left" already on (doubts) | holds | checked: Square, On the left, Smaller (1280 px) | W5 |
+| M3 | Marta: the result 3.6 screens down, 133 px wide; "Send it to somebody" fixed at the foot | holds | 3.57 screens, 133 px, the send bar fixed. Synthetic's message also said the result canvas has no accessible name: **that does not hold**, it is named "Your photo, changed" | |
+| M4 | Marta: the send window taller than the screen, its first lines above the top, scrolled inside (doubts) | holds | the window is 382 px high for 717 px of content; it opens scrolled to its foot (focus on "Open SGit Send"), so "Vai este ficheiro" and the first lines are out of view above | WM4 |
+| D1 | Dara (keyboard, 1280): 4 Tabs to "A text", 8 to the PDF tile; Enter moves focus to the heading | holds | 4 and 8; focus on the h1 "Your text as a clean PDF" | |
+| D2 | Dara: "Use my own text file" 1 Tab, Enter opens the chooser; her plan shows as an A4 page | holds | 1 Tab; the chooser opened in 5 of 6 tries by Enter or Space (one miss, as with headless Chromium before), and her made-up plan shows | |
+| D3 | Dara: no "Save the PDF", only "Make it into: A deck, Another language" and "Send it to somebody" (doubts) | holds | controls: All things to make, Use my own text file, A deck · about 8 cents, Another language · about 1 cent, Send it to somebody | WD3 |
+| D4 | Dara: "Send it to somebody" 4 Tabs, Enter, focus in the window on "Open SGit Send"; Escape closes it and focus comes back | holds | as said | |
+| B1 | Ben: "When you press, your words go to OpenRouter and to the company of the way you choose"; "Quick · about 1 cent · about 5 s" | holds | both | |
+| B2 | Ben: "Before you pay ... about 1 cent ... a key that has a limit of $2 and ends after one day ... not asked again" | holds | word for word | |
+| B3 | Ben: his letter beside the example "Caro Sr. Silva"; "the translation is a fixed example; it does not follow your words"; "$1.99 of $2.00 left" | holds | all three, and his own letter shown | |
+| K1 | Kofi: six pages from his notes; page 1 still "Garden club" (doubts) | holds | six pages with his lines, and "Garden club" still on the first | |
+| K2 | Kofi: "A PDF · free" shows his notes as one A4 page, not six (stops) | holds | the PDF view ("Your text as a clean PDF") has no page 2 | WK2 |
+| AG1 | agent: radios "Points", "All the text", "A letter"; "Quick · about 2 cents · about 30 s made-up model Q-2"; the window is a dialog | holds | each radio found once by its name; the window is a dialog element | |
+| AG2 | agent: "A letter" chosen, points come back; "Made up: these points are not from your recording" (doubts) | holds | the result is the made-up points, with that line | WAG2 |
+
+**19 steps: all hold**, none could not be checked. One claim from synthetic's message (not its table) does not hold: the result canvas of job 5 has an accessible name.
+
+Synthetic's walk agrees with my counts and adds what counting presses cannot see: the deck's PDF is one page (K2), a file made in the page cannot be saved (D3), the face cover is on by default (M2), the send window at large text opens scrolled to its foot (M4), and choices the drawing does not follow (K1, AG2). Its five places all hold on these checks.
 
 ## Shots (in shots/)
 
@@ -67,3 +93,7 @@ cl-8.send.synthetic had not committed a walk of this page when this was written 
 | W1-birthday-send-390.jpg | job 1 at the send step |
 | W5-own-photo-send-390.jpg | job 5, the made-up photo brought in, at the send step |
 | W9-voice-note-send-390.jpg | job 9, the made-up voice note, at the send step |
+| WM4-marta-send-window-200pc-390.jpg | M4: the send window at 200%, opened at its foot |
+| WD3-dara-pdf-no-save-1280.jpg | D3: the PDF job, no Save |
+| WK2-kofi-deck-pdf-one-page-1280.jpg | K2: the deck made into one PDF page |
+| WAG2-agent-letter-gives-points-1280.jpg | AG2: "A letter" chosen, points made |
