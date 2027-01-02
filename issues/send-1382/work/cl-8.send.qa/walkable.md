@@ -98,26 +98,26 @@ Synthetic's walk agrees with my counts and adds what counting presses cannot see
 | WK2-kofi-deck-pdf-one-page-1280.jpg | K2: the deck made into one PDF page |
 | WAG2-agent-letter-gives-points-1280.jpg | AG2: "A letter" chosen, points made |
 
-## After the fixes (designer, 1856ae20, 2 January 2027)
+## After the fixes (designer, d5303a9c, 2 January 2027)
 
-The same page after the designer's six fixes, copied to my 127.0.0.1 server and checked by tools/walkable-fixes.js; then every count and axe run above done again (pt counted from a pt-PT browser, no press on "Português"). No request left the page in any of it.
+The same page after the designer's fixes: first 1856ae20, then d5303a9c (windows open at their top with the focus on the heading; a deck named from its own first line). Checked here on **d5303a9c**, copied to my 127.0.0.1 server, by tools/walkable-fixes.js; then every count and axe run above done again (pt counted from a pt-PT browser, no press on "Português"). No request left the page in any of it.
 
 | Fix | Check | What I saw | Shot |
 |---|---|---|---|
-| 1. The deck's PDF keeps six pages | holds | Kofi's made-up notes: the deck has his title (no "Garden club" left); "A PDF" shows six pages, and Save writes garden-club-deck.pdf, a real PDF of 6 pages (2,426 bytes) | WF1 |
+| 1. The deck's PDF keeps six pages | holds | Kofi's made-up notes: the deck has his title (no "Garden club" left); "A PDF" shows six pages, and Save writes bake-sale-6-march.pdf, named from his own first line, a real PDF of 6 pages (2,426 bytes) | WF1 |
 | 2. The voice note follows "As" | holds | Points gives points, All the text gives the whole text ("Right, let us start..."), A letter gives a letter ("Dear members, At the meeting we set..."): three different results | WF2 |
-| 3. Save on every result writes a real file | holds | job 1 birthday-Mila.png (PNG, 55,193 bytes); 3 garden-club-deck-v1.pdf (PDF, 6 pages); 5 made-up-photo-ready.jpg (JPEG, 5,134 bytes); 7 garden-club-rules.pdf (PDF, 1 page); 8 letter-v1.pdf (PDF, 1 page); 9 voice-note-v1.pdf (PDF, 1 page). Each checked by its first bytes, not its name | |
-| 4. The windows are reachable at 200% text | holds in part | at text 200% (32 px font, 390) both windows fit the screen with their heading in view. At zoom 200% (195 CSS px) both windows now fit the screen (top 12, bottom 410 of 422) and scroll inside, and both buttons can be reached. But they still open scrolled to their foot: the focus goes to "Open SGit Send" and the window scrolls down to it (scrollTop 321), so the heading "Send it to somebody" and the file's name are out of view until the person scrolls up. Putting the focus on the heading (or on the window) when it opens would show the top | WF4 |
+| 3. Save on every result writes a real file | holds | job 1 birthday-Mila.png (PNG, 55,193 bytes); 3 garden-club-14-january-v1.pdf (PDF, 6 pages); 5 made-up-photo-ready.jpg (JPEG); 7 garden-club-rules.pdf (PDF), and with Dara's own file made-up-plan.pdf; 8 letter-v1.pdf (PDF); 9 voice-note-v1.pdf (PDF). Each checked by its first bytes, not its name | |
+| 4. The windows are reachable at 200% text | holds | both windows, ask and send, at zoom 200% (195 CSS px: top 12, bottom 410 of 422, they scroll inside) and at text 200% (32 px font at 390: whole window on the screen): they open at their top (scrollTop 0) with the focus on the heading "Send it to somebody", and every button can be reached (the next Tab is "Open SGit Send"). On 1856ae20 they still opened at their foot (scrollTop 321); d5303a9c fixed that | WF4 |
 | 5. The face cover is "None" by default | holds | with her photo: Square, None, Smaller (1280 px) | WF5 |
 | 6. The page follows navigator.language, with no ?lang | holds | pt-PT and pt-BR open in Portuguese ("O que queres fazer?", lang pt-PT); en-GB and fr-FR in English; "English" still switches a pt-PT browser back | |
 
-**Presses again, from a browser in each language:** jobs 1, 3, 5, 7, 8, 9 take 2, 4, 2, 2, 4, 4 presses, **now the same in Portuguese as in English**, at 390 and 1280, by mouse and by keyboard. Tab presses are one more than before on each job (11, 27, 9, 14, 29, 37), for the new Save. In all 48 walks only `GET /` was asked; storage, cookies, IndexedDB and Cache Storage stay empty (Save writes a file only when the person presses it). **axe: 0 violations on all 96 screens.**
+**Presses again, from a browser in each language:** jobs 1, 3, 5, 7, 8, 9 take 2, 4, 2, 2, 4, 4 presses, **now the same in Portuguese as in English**, at 390 and 1280, by mouse and by keyboard. Tab presses: 11, 25, 9, 14, 27, 35 (one more than before for the new Save; two fewer than on 1856ae20 on the paid jobs, as the focus now starts on each window's heading). In all 48 walks only `GET /` was asked, with no page error; storage, cookies, IndexedDB and Cache Storage stay empty (Save writes a file only when the person presses it). **axe: 0 violations on all 96 screens.**
 
-So five of the six fixes hold as asked; the windows at 200% zoom are reachable now but still open at their foot.
+So **all six fixes hold on d5303a9c.** synthetic's second walk (6fa345e, on 1856ae20) saw the same as my first check of it: the windows opening at their foot; that is now fixed.
 
 | Shot | What it shows |
 |---|---|
 | WF1-deck-pdf-six-pages-1280.jpg | the deck as a six-page PDF |
 | WF2-voice-as-a-letter-1280.jpg | "A letter" chosen: a letter |
-| WF4-send-window-200pc-opens-at-foot-390.jpg | the send window at 200% zoom, opened at its foot |
+| WF4-send-window-200pc-opens-at-top-390.jpg | the send window at 200% zoom, open at its top |
 | WF5-cover-none-390.jpg | the photo job with "None" chosen |
