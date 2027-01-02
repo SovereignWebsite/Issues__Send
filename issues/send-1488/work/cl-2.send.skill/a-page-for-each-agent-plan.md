@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1481](../../../send-1481/README.md) / [send-1488: A page for each agent: give Claude, ChatGPT and others your key, and start talking](../../README.md)<br>
 > **[Comment on issue #1488](https://github.com/SovereignWebsite/Issues__Send/issues/1488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1488/)<br>
-> Pages: **work/cl-2.send.skill/a-page-for-each-agent-plan.md**
+> Pages: [work/cl-2.send.skill/README.md](README.md) · **work/cl-2.send.skill/a-page-for-each-agent-plan.md**
 <!-- /nav -->
 
 By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. **Nothing is built.** cl-2.security reads this whole first, and cl-2.send.design says how it looks.

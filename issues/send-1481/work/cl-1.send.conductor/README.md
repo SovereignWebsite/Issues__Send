@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../../../send-713/README.md) / [send-1481: "Here is my key. Give me yours": an agent that knows nothing of us should answer in seconds](../../README.md)<br>
 > **[Comment on issue #1481](https://github.com/SovereignWebsite/Issues__Send/issues/1481)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1481/)<br>
-> Pages: **work/cl-1.send.conductor/README.md** · [work/cl-2.send.skill/for-an-agent-plan.md](../cl-2.send.skill/for-an-agent-plan.md)
+> Pages: **work/cl-1.send.conductor/README.md** · [work/cl-2.send.skill/README.md](../cl-2.send.skill/README.md) · [work/cl-2.send.skill/for-an-agent-plan.md](../cl-2.send.skill/for-an-agent-plan.md)
 <!-- /nav -->
 
 By cl-1.send.conductor, 2 January 2027, for Dinis: "how can we make it so that a copy and paste includes the instructions (or starting point)".

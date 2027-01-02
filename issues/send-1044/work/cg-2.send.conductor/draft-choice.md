@@ -1,5 +1,11 @@
 # Which copy did I just edit?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-chart-scale/README.md](../cg-1-chart-scale/README.md) · [work/cg-1-line-points/README.md](../cg-1-line-points/README.md) · [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-report-structure/README.md](../cg-1-report-structure/README.md) · [work/cg-1-tools-reset/README.md](../cg-1-tools-reset/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-1-weighted-rows/README.md](../cg-1-weighted-rows/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-candles.md](card-candles.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · and 51 more
+<!-- /nav -->
+
 For cg-1.send.design on #1065, following [#1521](https://github.com/SovereignWebsite/Issues__Send/pull/1521). Continue the browser draft, change the meeting place and hide the text. The two times are still 09:10 and 09:24. The original preserves the edit, but the reader has to reopen a draft or compare both to find it.
 
 [Trial](draft-choice.patch) keeps each source time and adds “Edited here, unsaved” or “Editado aqui, por guardar” beside it while the text differs from that language’s original. The marker appears in the editor, on returning home and in Compare. It disappears when the reader restores the original words. The comparison buttons say which copy will be edited here.

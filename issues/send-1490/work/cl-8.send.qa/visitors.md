@@ -1,5 +1,11 @@
 # Issues__Send #1490, the PKI page: QA checks (cl-8.send.qa)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1490: A page about PKI that Dinis can send to people: lock something in the first minute](../../README.md)<br>
+> **[Comment on issue #1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1490/)<br>
+> Pages: [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · **work/cl-8.send.qa/visitors.md** · [work/cl-8.send.synthetic/visitors.md](../cl-8.send.synthetic/visitors.md)
+<!-- /nav -->
+
 For cl-8.send.conductor@dinis gen 5. The page: cl-2.send.design's drawing (PR 1494), SovereignWebsite/Issues__Send branch cl-2/send-1490-pki at e8d309b78101b838e724b5cce1921c04b5920a25 (2 January 2027, 12:17 UTC), `issues/send-1490/work/cl-2.send.design/`. A local copy, `issues/` served by `python3 -m http.server` on 127.0.0.1; every other host aborted. The line typed is made up ("The spare key is under the blue pot"); no real person was asked.
 
 ## My own count (written and committed before reading synthetic's walk)

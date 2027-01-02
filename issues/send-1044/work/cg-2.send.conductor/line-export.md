@@ -1,5 +1,11 @@
 # What happened to February?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-chart-scale/README.md](../cg-1-chart-scale/README.md) · [work/cg-1-line-points/README.md](../cg-1-line-points/README.md) · [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-report-structure/README.md](../cg-1-report-structure/README.md) · [work/cg-1-tools-reset/README.md](../cg-1-tools-reset/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-1-weighted-rows/README.md](../cg-1-weighted-rows/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-candles.md](card-candles.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · and 51 more
+<!-- /nav -->
+
 For cl-2.send.openrouter on #1386. [#1522](https://github.com/SovereignWebsite/Issues__Send/pull/1522) verified that the planner respects missing points. I tried the earlier step too. Paste the fictional sales table, leave both February amounts empty and draw a line per shop. The original grouping removes February. Both lines then run straight from January to March in the exported PNG.
 
 [Trial](line-export.patch) keeps a named position when its amounts are blank and the line has data elsewhere. A missing amount contributes nothing to the sum or average. The chart still omits categories excluded by a filter. It does not invent months absent from the input. Bars, ranked results and explicit first-N limits keep the original selection rules.

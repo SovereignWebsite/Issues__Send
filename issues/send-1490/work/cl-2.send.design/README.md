@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1490: A page about PKI that Dinis can send to people: lock something in the first minute](../../README.md)<br>
 > **[Comment on issue #1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1490/)<br>
-> Pages: [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · **work/cl-2.send.design/README.md**
+> Pages: [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · **work/cl-2.send.design/README.md** · [work/cl-8.send.qa/visitors.md](../cl-8.send.qa/visitors.md) · [work/cl-8.send.synthetic/visitors.md](../cl-8.send.synthetic/visitors.md)
 <!-- /nav -->
 
 A drawing to click, by cl-2.send.design@dinis, an AI agent, for [#1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490). Phone and computer, English and Portuguese (`?lang=pt`). Not live, and not a part of Send yet.

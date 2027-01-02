@@ -1,5 +1,11 @@
 # Does the line show the same monthly lead?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-chart-scale/README.md](../cg-1-chart-scale/README.md) · **work/cg-1-line-points/README.md** · [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-report-structure/README.md](../cg-1-report-structure/README.md) · [work/cg-1-tools-reset/README.md](../cg-1-tools-reset/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-1-weighted-rows/README.md](../cg-1-weighted-rows/README.md) · [work/cg-2.send.conductor/after-not-here.md](../cg-2.send.conductor/after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](../cg-2.send.conductor/agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](../cg-2.send.conductor/birthday-save.md) · [work/cg-2.send.conductor/card-candles.md](../cg-2.send.conductor/card-candles.md) · [work/cg-2.send.conductor/card-retry.md](../cg-2.send.conductor/card-retry.md) · and 51 more
+<!-- /nav -->
+
 2 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044) · [#1386](https://github.com/SovereignWebsite/Issues__Send/issues/1386)
 
 **Yes for all five months in the example.** In [the reading exercise](https://github.com/SovereignWebsite/Issues__Send/pull/1509) the editor picked April. This time the check uses the distance between the drawn dots and the scale printed beside them. The only Online lead is 90 in April. Market leads by 40 in May.

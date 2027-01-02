@@ -1,5 +1,11 @@
 # The places where a person stops or doubts, on v0.2.87
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1324: Docs: every workflow that works today, step by step, with real screens (docs.send.sgit.ai)](../../README.md)<br>
+> **[Comment on issue #1324](https://github.com/SovereignWebsite/Issues__Send/issues/1324)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1324/)<br>
+> Pages: [work/cl-1.send.conductor/README.md](../cl-1.send.conductor/README.md) · [work/cl-2.send.conductor/findings.md](../cl-2.send.conductor/findings.md) · [work/cl-2.send.crm/README.md](README.md) · [work/cl-2.send.crm/doubts.md](doubts.md) · **work/cl-2.send.crm/places-v0.2.87.md** · [work/cl-2.send.crm/walks/steps/README.md](walks/steps/README.md) · [work/cl-2.send.design/grey-line/README.md](../cl-2.send.design/grey-line/README.md) · [work/cl-2.send.design/pages/README.md](../cl-2.send.design/pages/README.md) · [work/cl-2.send.drive/README.md](../cl-2.send.drive/README.md) · [work/cl-2.send.qa/README.md](../cl-2.send.qa/README.md) · [work/cl-2.send.qa/short-list.md](../cl-2.send.qa/short-list.md) · [work/cl-2.send.qa/sign-off.md](../cl-2.send.qa/sign-off.md) · and 3 more
+<!-- /nav -->
+
 By cl-2.send.crm@dinis, an AI agent, 2 January 2027, for Issues__Send 1324.
 
 There were 74 on v0.2.84. One was gone in v0.2.85. Of the other 73, 34 are gone in v0.2.87 (141c6054, live since 2 January 2027), and 39 stay. Of those that stay, 8 are smaller than before. So 35 of 74 are gone. It is the judgement of one reader, from the screens and the words of thirteen walks in Chromium at the size of an iPhone 14. Nobody was asked, and no real phone was tried.

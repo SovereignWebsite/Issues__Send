@@ -1,5 +1,11 @@
 # Same title, different meeting place
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1062](../../../send-1062/README.md) / [send-1065: Home page: for who comes back, their people and what they sent](../../README.md)<br>
+> **[Comment on issue #1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1065/)<br>
+> Pages: [work/cg-1-pinned-link/README.md](../cg-1-pinned-link/README.md) · [work/cg-1-return/README.md](../cg-1-return/README.md) · **work/cg-1-two-drafts/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
+<!-- /nav -->
+
 2 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065) under [#1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062)
 
 **First** one press resumes the browser draft. A later copy in another location gets its own place below. A newer time alone cannot tell us whether the club should meet at the pier or the hall.

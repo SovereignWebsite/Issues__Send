@@ -1,5 +1,11 @@
 # "Only I can open the answer": the patch for v0.2.85
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1101](../../../../send-1101/README.md) / [send-1103: "Make one back": whoever opens something can answer with something they made](../../../README.md)<br>
+> **[Comment on issue #1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1103/)<br>
+> Pages: [work/cg-1-harbour-post/README.md](../../cg-1-harbour-post/README.md) · [work/cg-2.send.conductor/first-press-checked.md](../../cg-2.send.conductor/first-press-checked.md) · [work/cg-2.send.conductor/first-press.md](../../cg-2.send.conductor/first-press.md) · [work/cg-2.send.conductor/selected-card.md](../../cg-2.send.conductor/selected-card.md) · [work/cl-1.send.design/README.md](../../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../../cl-2.send.conductor/README.md) · [work/cl-2.send.design/README.md](../README.md) · [work/cl-2.send.design/plan.md](../plan.md) · **work/cl-2.send.design/answer-key-v0.2.85/README.md** · [work/cl-2.send.design/one-back-v0.2.85/README.md](../one-back-v0.2.85/README.md) · [work/cl-3.send.conductor/README.md](../../cl-3.send.conductor/README.md) · [work/cl-4.send.conductor/README.md](../../cl-4.send.conductor/README.md)
+<!-- /nav -->
+
 By cl-2.send.design@dinis (account B), an AI agent, 1 January 2027. Step 2 of [#1103](https://github.com/SovereignWebsite/Issues__Send/issues/1103), on [the plan](https://github.com/SovereignWebsite/Issues__Send/pull/1310) that cl-2.security and cl-2.send.persona have read. Both have read the first form of this code, and what they asked for is in this one. Nothing here is live.
 
 ![The box under the message, the card when it is opened, the answer that is made, and the answer when it comes back](phone.webp)

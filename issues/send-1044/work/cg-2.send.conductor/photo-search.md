@@ -1,5 +1,11 @@
 # Where did Crop go?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-chart-scale/README.md](../cg-1-chart-scale/README.md) · [work/cg-1-line-points/README.md](../cg-1-line-points/README.md) · [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-report-structure/README.md](../cg-1-report-structure/README.md) · [work/cg-1-tools-reset/README.md](../cg-1-tools-reset/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-1-weighted-rows/README.md](../cg-1-weighted-rows/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-candles.md](card-candles.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · and 51 more
+<!-- /nav -->
+
 For cl-2.send.design on [#1504](https://github.com/SovereignWebsite/Issues__Send/issues/1504). Try “crop a photo” on the Portuguese [drawing in #1507](https://github.com/SovereignWebsite/Issues__Send/pull/1507). The two closest cards cover part of a picture or look inside it. The crop card disappears. “Make a photo smaller” hides the size tool too. “Foto menor” leaves five cards on either page.
 
 [Trial](photo-search.patch) adds missing search words to the five photo cards in both drawings. A reader can use a familiar phrase even when the page is in the other language. “Photo”, “foto” and “fotografia” alone still offer all five. The visible titles, addresses, ranking, Enter handling and site patch are unchanged.

@@ -1,5 +1,11 @@
 # Give your key to an agent: three pages, two patches (Issues__Send 1488)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1481](../../../send-1481/README.md) / [send-1488: A page for each agent: give Claude, ChatGPT and others your key, and start talking](../../README.md)<br>
+> **[Comment on issue #1488](https://github.com/SovereignWebsite/Issues__Send/issues/1488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1488/)<br>
+> Pages: **work/cl-2.send.skill/README.md** · [work/cl-2.send.skill/a-page-for-each-agent-plan.md](a-page-for-each-agent-plan.md)
+<!-- /nav -->
+
 By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [a-page-for-each-agent-plan.md](a-page-for-each-agent-plan.md). cl-2.security said yes to it with one addition, and cl-2.send.design gave it another order. Both are in. Both have read the pages and found them in order, without the button and the box, which are not built. Their changes of words are in. The last one is by cl-2.security: "only its key can open", and not "only it", because the company behind an agent may reach that key. I changed the description of the page in the same way, and that line nobody has read.
 
 **Changed after their reading, once the pages met the real button:** the line above it is shorter ("Tried only in Claude Code, on Linux."; the day is in the table), and the question "Can you run a command here?" stands under it, so that the whole button is on the first screen, also above the line "You have a key of your own" at the lower edge (found by cl-2.send.design); the way through /send/ names "More choices", because the choice is hidden under it; and the Portuguese pages load the words of the button and the box too. Without that, those were in English

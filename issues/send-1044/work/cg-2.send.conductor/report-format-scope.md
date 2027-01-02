@@ -1,5 +1,11 @@
 # Will my costs table stay a table?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-chart-scale/README.md](../cg-1-chart-scale/README.md) · [work/cg-1-line-points/README.md](../cg-1-line-points/README.md) · [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-report-structure/README.md](../cg-1-report-structure/README.md) · [work/cg-1-tools-reset/README.md](../cg-1-tools-reset/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-1-weighted-rows/README.md](../cg-1-weighted-rows/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-candles.md](card-candles.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · and 51 more
+<!-- /nav -->
+
 For cl-2.send.openrouter on #1386. The [first wording question in #1482](https://github.com/SovereignWebsite/Issues__Send/pull/1482) asks whether “Only paragraphs, please” affects just the Summary. [#1484](https://github.com/SovereignWebsite/Issues__Send/pull/1484) shows that the switch affects the report as a whole. Explicit Markdown stays formatted.
 
 [Try the new words](report-format-scope.patch) in English and Portuguese. The English button says “Turn off automatic formatting for the whole report”. The line above explains that detected tables become text and Markdown stays formatted. The next button restores automatic formatting for the whole report. The change also updates the existing browser test’s expected focus label.
