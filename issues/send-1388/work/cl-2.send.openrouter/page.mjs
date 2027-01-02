@@ -62,7 +62,7 @@ const price = e => e.job === 'card' ? 'Free' : `About ${cents(e.usd ?? usual(JOB
 const showing = (e, lazy) => { const list = seenAs(e); return el('div', { className: `show n${list.length}${e.kind === 'numbers' || e.id === 'birthday' ? ' whole' : ''}` }, ...list.map((src, i) => el('img', { src, alt: i ? '' : e.alt, ...lazy && { loading: 'lazy' } }))) }
 function start() {
     const fits = x => (!have || x.need === have), mine = { photo: photo && !photo.ours, text: brought.text.trim() }[have], none = EXAMPLES.filter(e => e.job === 'card' && fits(e)), works = WORKS.filter(w => fits(w) && !w.price), paid = WORKS.filter(w => fits(w) && w.price && !free), here = EXAMPLES.filter(e => e.job !== 'card' && fits(e) && !free), next = COMING.filter(c => fits(c) && !free)
-    put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { textTurn++; have = have === id ? null : id; tell(''); bring(); start() })), toggle('Only free', free, () => { free = !free; start() }))
+    put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { textTurn++; photoTurn++; have = have === id ? null : id; tell(''); bring(); start() })), toggle('Only free', free, () => { free = !free; start() }))
     const card = e => el('article', { id: `like-${e.id}` }, showing(e, true), el('h3', {}, button(e.title, () => like(e))), el('p', {}, b(price(e))), el('p', { className: 'small' }, ...e.from ? [`By ${model(e.model).name}. `, away('Where it is from', e.from), ', ', licence()] : ['Drawn by this page']))
     const tool = w => el('article', { id: `tool-${w.id}` }, showing(w, true), el('h3', {}, away(w.title, lang === 'pt' ? `${w.href}?lang=pt` : w.href)), el('p', {}, b(w.price ?? 'Free')), p(mine ? 'A page of its own. You choose it there once more.' : 'A page of its own', 'small')), group = (id, title, list) => list.length > 0 && el('section', { ariaLabel: title }, el('h2', { textContent: title }), el('div', { className: 'cards', id }, ...list))
     const first = group('free', 'Works now, with no account', [...none.map(card), ...works.map(tool)]), second = group('paid', 'With your own account at OpenRouter', [...here.map(card), ...paid.map(tool)])
@@ -77,7 +77,7 @@ function bring() {
     if (!isPhoto) $('bring-words').value = brought[have]; $('bring-hint').textContent = T('It stays in this page for now. Press below what you want to make of it.')
 }
 // A later file, edit, input choice or job takes precedence over an unfinished read.
-let textTurn = 0
+let textTurn = 0, photoTurn = 0
 async function openText(file) {
     if (!file || have !== 'text') return
     const turn = ++textTurn
@@ -103,13 +103,15 @@ const leave = () => { const own = $('words').value.trim(); return !own || own ==
 const words = text => { $('words').value = text; filled = text.trim(); say() }
 /** Each example has an address, ?job=birthday, so that one can send a friend straight to it. go: false when the browser went there by itself. */
 const where = id => { const to = new URL(location); id ? to.searchParams.set('job', id) : to.searchParams.delete('job'); history.pushState(null, '', to) }
+// Keep the free card's theme alongside its name, colour and candle count for this page.
+const cardChoices = new Set(BEGIN.card)
 function like(e, go = true) {
-    if (!leave()) return false; textTurn++; if (go) where(e.id); like_ = e; now = pick = null; many = 1; kind = SEVEN.find(k => k.id === e.kind) ?? kind; look = LOOKS.find(l => l.id === e.look) ?? LOOKS[0]; const j = JOBS.find(j => j.id === e.job); shape = SHAPES.find(s => s.id === (e.shape ?? j.shape)) ?? SHAPES[0]; picked = new Set(BEGIN[j.id]); $('start').hidden = true; $('bench').hidden = $('bar').hidden = false; $('own').open = false; take(j, usual(j))
+    if (!leave()) return false; textTurn++; if (go) where(e.id); like_ = e; now = pick = null; many = 1; kind = SEVEN.find(k => k.id === e.kind) ?? kind; look = LOOKS.find(l => l.id === e.look) ?? LOOKS[0]; const j = JOBS.find(j => j.id === e.job); shape = SHAPES.find(s => s.id === (e.shape ?? j.shape)) ?? SHAPES[0]; picked = j.id === 'card' ? cardChoices : new Set(BEGIN[j.id]); $('start').hidden = true; $('bench').hidden = $('bar').hidden = false; $('own').open = false; take(j, usual(j))
     if (job.id === 'photo') { if (!photo) garden().toBlob(blob => { if (!photo) usePhoto(blob, 'A made-up photo', true) }, 'image/png'); } CHOICES[job.id] ? choose() : words(bringing(e) || filling(e)); news(''); show(); tell(''); scrollTo(0, 0); $('main').focus({ preventScroll: true }); return true
 }
-function home(go = true) { if (go) where(null); $('bench').hidden = $('bar').hidden = true; $('start').hidden = false; scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
+function home(go = true) { photoTurn++; if (go) where(null); $('bench').hidden = $('bar').hidden = true; $('start').hidden = false; scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
 function goTo() { const e = EXAMPLES.find(e => e.id === new URL(location).searchParams.get('job')); if (!e || !like(e, false)) home(false) }
-function take(j, by) { const other = j !== job; job = j; if (by || other) chosen = by ?? usual(j); forms(); say() }
+function take(j, by) { photoTurn++; const other = j !== job; job = j; if (by || other) chosen = by ?? usual(j); forms(); say() }
 /** The choices write the words. Words of one's own are not thrown away without a question. */
 function choose(c) {
     const way = CHOICES[job.id]; if (c) { if (!leave()) return choices(); const was = picked.has(c.id); if (c.one) for (const x of way.list) if (x.one === c.one) picked.delete(x.id); was && c.one !== 'loves' ? picked.delete(c.id) : picked.add(c.id) } choices(); words(T(way.words(offered().filter(x => picked.has(x.id))))); if (job.id === 'card') redraw()
@@ -144,8 +146,25 @@ function say() {
 }
 /** A photo is drawn anew here, so that what a phone writes into it (the place, the day) is gone before it goes anywhere. */
 async function takePhoto(file) {
-    if (!file || busy) return; if (file.size > LARGE) return tell('This file is larger than 40 MB.'); if (!about(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) return tell('This is no PNG, JPEG or WebP.')
-    try { const seen = await createImageBitmap(file), less = Math.min(1, SIDE / Math.max(seen.width, seen.height)), c = el('canvas', { width: Math.max(1, Math.round(seen.width * less)), height: Math.max(1, Math.round(seen.height * less)) }); c.getContext('2d').drawImage(seen, 0, 0, c.width, c.height); seen.close(); const blob = await new Promise(ok => c.toBlob(ok, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92)); if (!blob) throw new Error('empty'); tell(''); usePhoto(blob, 'Your photo', false) } catch { tell('This browser cannot open that photo. Save it as JPEG first.') }
+    if (!file || busy) return
+    const turn = ++photoTurn
+    if (file.size > LARGE) return tell('This file is larger than 40 MB.')
+    try {
+        const header = new Uint8Array(await file.slice(0, 16).arrayBuffer())
+        if (turn !== photoTurn) return
+        if (!about(header)) return tell('This is no PNG, JPEG or WebP.')
+        const seen = await createImageBitmap(file)
+        if (turn !== photoTurn) { seen.close(); return }
+        const less = Math.min(1, SIDE / Math.max(seen.width, seen.height))
+        const c = el('canvas', { width: Math.max(1, Math.round(seen.width * less)), height: Math.max(1, Math.round(seen.height * less)) })
+        try { c.getContext('2d').drawImage(seen, 0, 0, c.width, c.height) } finally { seen.close() }
+        const blob = await new Promise(ok => c.toBlob(ok, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92))
+        if (turn !== photoTurn) return
+        if (!blob) throw new Error('empty')
+        tell(''); usePhoto(blob, 'Your photo', false)
+    } catch {
+        if (turn === photoTurn) tell('This browser cannot open that photo. Save it as JPEG first.')
+    }
 }
 function usePhoto(blob, name, ours) { const was = photo?.ours; photo = { blob, name, ours, at: URL.createObjectURL(blob) }; if (was && !ours && $('words').value.trim() === filled) { picked.delete('bag'); choose() } else choices(); say(); bring(); start(); if (!ours && !$('start').hidden) $('bring-title').scrollIntoView() }          // the address stays: an older round still shows it
 async function takeLogo(file) {
@@ -163,6 +182,18 @@ async function dress(x, r) {
 }
 const all = () => rounds.flatMap(r => r.tries.map(t => t.v).filter(Boolean))
 let dressing = Promise.resolve()
+let cardTimer, needsScene = false
+function flushCard() {
+    clearTimeout(cardTimer)
+    const paint = needsScene ? redraw : dressAll
+    needsScene = false
+    return paint()
+}
+function queueCard(sceneChanged) {
+    needsScene ||= sceneChanged
+    clearTimeout(cardTimer)
+    cardTimer = setTimeout(flushCard, 60)
+}
 /** One after the other, so that the last name or corner wins. A ready picture gets its new address in place, so that nothing blinks while one writes. */
 const redraw = () => { dressing = dressing.then(async () => { if (ready) ready.pages[0].raw = await png(scene(CHOICES.card.list.find(c => picked.has(c.id))?.id, tint, { candles })) }); return dressAll() }
 const dressAll = () => dressing = dressing.then(async () => { for (const v of [ready, ...all()].filter(Boolean)) if (v.round.plan || v.round.job.id === 'card') for (const x of v.pages) if (x.raw) await dress(x, v.round); const v = sendable(), i = $('round').querySelector('[data-ready]'); if (v?.round.ready && i) { i.src = v.pages[0].at; i.alt = T(told()); for (const o of $('out').querySelectorAll('img')) o.src = i.src } else show() })
@@ -252,7 +283,7 @@ async function file(v) {
     const pages = []; for (const x of made) { const j = await new Promise(ok => x.canvas.toBlob(ok, 'image/jpeg', 0.92)); pages.push({ jpeg: new Uint8Array(await j.arrayBuffer()), width: x.canvas.width, height: x.canvas.height, title: x.title }) } return { blob: new Blob([pdf(pages, v.title)], { type: 'application/pdf' }), name: fileName(v, 'pdf'), is: `${count(made.length)} as one PDF` }
 }
 /** A name that nobody has written is asked for, so that nobody gets the birthday of somebody else. And the last letter that one wrote is in the picture before it goes. */
-const named_ = async (v, go) => { if (v.round.job.id !== 'card') return go(); await dressAll(); if (typed) return go(); const shut = () => $('send').close(); $('send-in').replaceChildren(p('The picture still says Tilda. Whose birthday is it?'), el('div', { className: 'row' }, button('Write the name', () => { shut(); $('name').focus() }, { main: true }), button('Tilda is right', () => { shut(); typed = true; name = $('name').value = 'Tilda'; go() }))); $('send').showModal() }
+const named_ = async (v, go) => { if (v.round.job.id !== 'card') return go(); await flushCard(); if (typed) return go(); const shut = () => $('send').close(); $('send-in').replaceChildren(p('The picture still says Tilda. Whose birthday is it?'), el('div', { className: 'row' }, button('Write the name', () => { shut(); $('name').focus() }, { main: true }), button('Tilda is right', () => { shut(); typed = true; name = $('name').value = 'Tilda'; go() }))); $('send').showModal() }
 async function save(v) { const f = await file(v), at = URL.createObjectURL(f.blob), a = el('a', { href: at, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(at), 60e3); v.saved = true }
 function bar() {
     const v = sendable(), go = button('', () => v ? named_(v, () => send(v)) : first(), { main: !!v, k: 'send', label: 'Send it to somebody' }); go.append(T('Send it'), el('span', { className: 'long', textContent: ' to somebody' }))
@@ -263,16 +294,19 @@ function first() { $('send-in').replaceChildren(p('What you see is still the exa
 const phone = matchMedia('(max-width: 40rem)')
 async function send(v) {
     const f = await file(v), close = () => $('send').close(), left = missing(v).length
+    const back = v.round.ready && v.round.job.id === 'card'
+        ? button('Back to the card', () => { close(); $('name').focus() })
+        : button('Not now', close)
     $('send-in').replaceChildren(el('img', { src: v.pages[0].at, alt: title(v) }), el('ul', {}, el('li', {}, b('What goes along: '), `${f.is}, as ${f.name}, ${Math.max(1, Math.round(f.blob.size / 1024))} KB. Nothing else.`, v.round.job.id === 'card' && who_().trim() ? ' Whoever opens it can read the name.' : ''), el('li', {}, b('What stays here: '), v.round.ready ? 'everything else. No model was asked, and it cost nothing.' : 'your words, the other versions, which model it was, and what it cost.'), el('li', {}, b('Who can open it: '), 'nobody yet. In SGit Send you choose a person, or make a link.')), left ? p(`${count(left)} of this deck ${left === 1 ? 'is' : 'are'} not made yet, and would be missing.`) : '',
-        el('div', { className: 'row' }, button('Take it to Send', () => { $('send-in').replaceChildren(p('On the real page a window of SGit Send opens now, with this in its box. It is encrypted there, and nothing is sent before you press there.'), p('This is a trial, so nothing was opened and nothing went anywhere.'), button('Good', close, { main: true })); $('send-in').querySelector('button').focus() }, { main: true }), button('Not now', close)))
+        el('div', { className: 'row' }, button('Take it to Send', () => { $('send-in').replaceChildren(p('On the real page a window of SGit Send opens now, with this in its box. It is encrypted there, and nothing is sent before you press there.'), p('This is a trial, so nothing was opened and nothing went anywhere.'), button('Good', close, { main: true })); $('send-in').querySelector('button').focus() }, { main: true }), back))
     $('send').showModal()
 }
 
 if (window.top !== window) document.body.replaceChildren(el('main', {}, p('This page works only in a tab of its own.')))
 else {
-    inLanguage(); const there = new URL(location); there.searchParams.set('lang', lang === 'pt' ? 'en' : 'pt'); Object.assign($('other'), { href: there, hidden: false, textContent: lang === 'pt' ? 'English' : 'Português', lang: lang === 'pt' ? 'en' : 'pt' }); start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); chose('bring-file', takePhoto); chose('bring-open', openText); $('bring-words').oninput = e => { textTurn++; const was = !!brought[have].trim(); brought[have] = e.target.value; if (was !== !!e.target.value.trim()) start() }; let later
+    inLanguage(); const there = new URL(location); there.searchParams.set('lang', lang === 'pt' ? 'en' : 'pt'); Object.assign($('other'), { href: there, hidden: false, textContent: lang === 'pt' ? 'English' : 'Português', lang: lang === 'pt' ? 'en' : 'pt' }); start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); chose('bring-file', takePhoto); chose('bring-open', openText); $('bring-words').oninput = e => { textTurn++; const was = !!brought[have].trim(); brought[have] = e.target.value; if (was !== !!e.target.value.trim()) start() }
     $('go').onclick = () => busy ? busy.abort() : begin(); $('words').oninput = say; $('kind').onchange = e => { kind = SEVEN.find(k => k.id === e.target.value); say() }; $('mark').onchange = dressAll; $('logo-sample').onclick = sampleLogo; $('logo-off').onclick = async () => { await setLogo(null, null); $('logo-file').focus() }
-    $('name').oninput = e => { name = e.target.value; typed = !!name.trim(); clearTimeout(later); later = setTimeout(dressAll, 60) }; $('candles').oninput = e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 24) { candles = n; clearTimeout(later); later = setTimeout(redraw, 60) } }; $('back').onclick = () => home(); $('large-close').onclick = () => $('large').close(); for (const id of ['large', 'send', 'sign']) $(id).onclick = e => { if (e.target === $(id)) $(id).close() }
+    $('name').oninput = e => { name = e.target.value; typed = !!name.trim(); queueCard(false) }; $('candles').oninput = e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 24) { candles = n; queueCard(true) } }; $('back').onclick = () => home(); $('large-close').onclick = () => $('large').close(); for (const id of ['large', 'send', 'sign']) $(id).onclick = e => { if (e.target === $(id)) $(id).close() }
     addEventListener('popstate', goTo); addEventListener('beforeunload', e => { if (all().some(v => !v.saved)) e.preventDefault() }); if (new URL(location).searchParams.has('job')) goTo()
     await letters(); await drawings(); start(); if (!$('bench').hidden && !now) { await redraw(); show(); say() }
 }

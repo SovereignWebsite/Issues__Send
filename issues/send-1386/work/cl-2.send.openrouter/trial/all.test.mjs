@@ -108,3 +108,8 @@ test('a phone, the dark, Portuguese, and axe', async () => {
         if (axe) { const found = await (async () => { const c = page.context(), s = await c.newCDPSession(page); await s.send('Runtime.evaluate', { expression: axe }); const r = await s.send('Runtime.evaluate', { expression: 'axe.run().then(r=>JSON.stringify(r.violations.map(v=>[v.id,v.nodes.map(n=>n.target.join())])))', awaitPromise: true, returnByValue: true }); return JSON.parse(r.result.value) })(); assert.deepEqual(found, [], JSON.stringify(o)) } await v.end()
     }
 })
+test('a month without amounts stays in a line as a gap, and the numbers say how many rows they have', () => {
+    const t = table('Month\tShop\tSales\nJan\tMarket\t100\nFeb\tMarket\t\nMar\tMarket\t30'), line = run(t, [{ ...bars, kind: 'line' }])
+    assert.deepEqual(line.names, ['Jan', 'Feb', 'Mar']); assert.deepEqual(line.series[0].values, [100, null, 30], 'what is not there is not nought')
+})
+test('on the page the row count is that of the chart', { timeout: 20000 }, async () => { const v = await open(); await v.paste(SALES); assert.equal(await v.page.locator('#numbers summary').textContent(), 'Check all 3 chart rows'); await v.end() })

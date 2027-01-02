@@ -48,10 +48,19 @@ const tidy = n => Number(n.toPrecision(12)), SERIES = 7
 export function run(t, steps) {
     const chart = steps.at(-1), { along, up, each, how, kind } = chart; let rows = t.rows.map((r, i) => i)
     for (const s of steps.filter(s => s.do === 'keep')) { const want = new Set(s.is.map(v => v.trim().toLowerCase())); rows = rows.filter(i => want.has(t.rows[i][s.column].trim().toLowerCase())) }
-    const kept = rows.length, value = i => how === 'count' ? 1 : t.columns[up].values[i], blank = rows.filter(i => value(i) === null).length; rows = rows.filter(i => value(i) !== null)
+    const filtered = rows, kept = rows.length, value = i => how === 'count' ? 1 : t.columns[up].values[i], blank = rows.filter(i => value(i) === null).length; rows = rows.filter(i => value(i) !== null)
     const key = (i, c) => t.rows[i][c].trim(), slots = new Map(); if (each !== null) for (let i = 0; i < t.rows.length; i++) { const k = key(i, each); if (!slots.has(k)) slots.set(k, slots.size) }
     const many = slots.size > SERIES + 1, seat = i => each === null ? 0 : many ? Math.min(slots.get(key(i, each)), SERIES) : slots.get(key(i, each)), groups = new Map()
-    for (const i of rows) { const k = key(i, along); let g = groups.get(k); if (!g) groups.set(k, g = { name: k, time: t.columns[along].kind === 'date' ? t.columns[along].values[i] : null, n: 0, sum: 0, by: new Map() }); const v = value(i), s = seat(i), b = g.by.get(s) ?? { n: 0, sum: 0 }; b.n++; b.sum += v; g.n++; g.sum += v; g.by.set(s, b) }
+    // Keep an explicit gap in a line when every amount for a named position is blank.
+    // Ranked and limited charts still choose from groups with numbers.
+    const gaps = kind === 'line' && rows.length && blank && !steps.some(s => s.do === 'first' || (s.do === 'order' && s.by === 'size'))
+    for (const i of gaps ? filtered : rows) {
+        const k = key(i, along)
+        if (!k && value(i) === null) continue
+        let g = groups.get(k); if (!g) groups.set(k, g = { name: k, time: t.columns[along].kind === 'date' ? t.columns[along].values[i] : null, n: 0, sum: 0, by: new Map() })
+        const v = value(i)
+        if (v === null) continue
+        const s = seat(i), b = g.by.get(s) ?? { n: 0, sum: 0 }; b.n++; b.sum += v; g.n++; g.sum += v; g.by.set(s, b) }
     const result = b => b ? tidy(how === 'average' ? b.sum / b.n : b.sum) : null; let list = [...groups.values()]; const size = steps.find(s => s.do === 'order')?.by === 'size', n = steps.find(s => s.do === 'first')?.n
     if (size) list.sort((a, b) => result(b) - result(a)); else if (t.columns[along].kind === 'date') list.sort((a, b) => a.time - b.time); const before = list.length; const wide = new Set(list.flatMap(g => [...g.by.keys()])).size || 1, most = kind === 'bars' ? Math.floor(MOST.bars / wide) : Infinity; list = list.slice(0, Math.min(n ?? Infinity, most)); if (kind === 'line' && size && list.some(g => g.time !== null)) list.sort((a, b) => a.time - b.time)
     const used = [...new Set(list.flatMap(g => [...g.by.keys()]))].sort((a, b) => a - b), names = [...slots.keys()]

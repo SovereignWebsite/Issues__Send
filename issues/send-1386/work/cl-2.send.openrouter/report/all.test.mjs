@@ -54,8 +54,32 @@ test('files: what cannot be taken is named, and what one had stays', async () =>
     const v = await open(), { page } = v, n = k => page.waitForFunction(k => document.querySelectorAll('#list li').length === k, k); await v.give([['b.md', '# B\n\nb ![a cat](c.png) 漢'], ['a.md', '# A\n\na'], ['x.docx', Buffer.from([80, 75, 3, 4, 0])], ['empty.txt', ' \n'], ['large.txt', 'x'.repeat(BIG.bytes + 1)]]); await n(2); assert.deepEqual(await v.titles(), ['B', 'A'], 'in the order in which they were chosen'); const say = await page.innerText('#read'); for (const r of [/x\.docx: this is no plain text/, /empty\.txt: there is nothing/, /large\.txt: more than 1 MB/, /1 picture is not in the report/]) assert.match(say, r); await v.made(); assert.match(await page.innerText('#notes'), /come out as \?: 漢/)
     await v.give([['long.txt', 'word '.repeat(59999)]]); await page.waitForFunction(() => /300,000 letters/.test(document.querySelector('#read').textContent)); assert.deepEqual(await v.titles(), ['B', 'A']); await v.give(Array.from({ length: 19 }, (_, i) => [`n${i}.md`, `# N${i}`])); await n(20); assert.match(await page.innerText('#read'), /n18\.md: more than 20 texts/); await v.end()
 })
+test('switching off detection keeps just the edited section title in PDF and HTML', async () => {
+    for (const lang of ['en', 'pt']) {
+        const v = await open({ q: lang === 'pt' ? '?lang=pt' : '' }), { page } = v
+        try {
+            await v.example()
+            await page.uncheck('#contents')
+            await page.fill('#t0', 'Garden 7')
+            await page.click('#read button')
+            await v.made()
+            const pdf = (await v.pdf()).text
+            const html = await readFile((await v.get('#web')).at, 'utf8')
+            for (const output of [pdf, html.replace(/<[^>]*>/g, ' ')]) {
+                assert.equal(output.split('Garden 7').length, 2)
+                assert.equal(output.split(lang === 'pt' ? 'Resumo' : 'Summary').length, 2)
+                assert.ok(!output.includes(THREE[lang][0][1].split('\\n')[0]))
+                for (const n of [240, 310, 120, 95, 200, 118, 560, 523]) assert.ok(output.includes(String(n)))
+            }
+            assert.doesNotMatch(html, /<table>/)
+            await page.click('#read button')
+            await v.made()
+            assert.match(await readFile((await v.get('#web')).at, 'utf8'), /<table>/)
+        } finally { await v.end() }
+    }
+})
 test('a pasted text, and only paragraphs', async () => {
-    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Find the headings again'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /What the garden cost/, 'nothing is lost'); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
+    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Restore automatic formatting for the whole report'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /Mine/); assert.doesNotMatch(text, /What the garden cost/); assert.match(text, /We spent less/); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
 })
 test('the page can connect to nobody but itself', async () => { const v = await open(); assert.equal(await v.page.evaluate(() => fetch('https://example.org/').then(() => 'came', () => 'refused')), 'refused'); v.faults.length = 0; await v.end() })
 test('a phone, the dark, Portuguese, and axe', async () => {
@@ -63,4 +87,14 @@ test('a phone, the dark, Portuguese, and axe', async () => {
         const v = await open(o), { page } = v; await v.example(); await page.click('#press'); await v.offer(); await page.click('main > details summary'); await page.click('#by-hand summary'); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), JSON.stringify(o)); if (o.q) { const t = await page.evaluate(() => document.body.innerText.replace(document.querySelector('#wrote').innerText, '')); for (const [k, w] of Object.entries(BOTH.en)) if (typeof w === 'string' && w.length > 5 && k !== 'other' && !String(BOTH.pt[k]).startsWith(w)) assert.ok(!t.includes(w), `${k}: ${w}`); assert.match(t, /Resumo · Quanto custou a horta/); await page.click('#go'); const f = await v.pdf(); assert.equal(f.name, 'a-nossa-horta-em-2026.pdf'); assert.match(f.text, /Índice/) }
         if (axe) { const s = await page.context().newCDPSession(page); await s.send('Runtime.evaluate', { expression: axe }); const r = await s.send('Runtime.evaluate', { expression: 'axe.run().then(r=>JSON.stringify(r.violations.map(v=>[v.id,v.nodes.map(n=>n.target.join())])))', awaitPromise: true, returnByValue: true }); assert.deepEqual(JSON.parse(r.result.value), [], JSON.stringify(o)) } await v.end()
     }
+})
+test('who types on while a save waits still gets the file, with the last title; and the buttons name what one wrote', { timeout: 20000 }, async () => {
+    const v = await open(), { page } = v; await v.example()
+    const [d] = await Promise.all([page.waitForEvent('download', { timeout: 6000 }), page.evaluate(() => { const t = document.querySelector('#t0'), type = s => { t.value = s; t.dispatchEvent(new Event('input', { bubbles: true })) }; type('Porto'); document.querySelector('#web').click(); setTimeout(() => type('Maré'), 100) })])
+    assert.match(await readFile(await d.path(), 'utf8'), /Maré/); assert.match(await page.getAttribute('#off0', 'aria-label'), /Maré/); await v.end()
+})
+test('the example asks before it takes the place of somebody’s own text', { timeout: 20000 }, async () => {
+    const v = await open(), { page } = v, asked = []; let say = false; page.on('dialog', d => { asked.push(d.message()); return say ? d.accept() : d.dismiss() })
+    await v.give([['mine.md', '# Garden minutes\n\nWe met.\n']]); await v.made(); await page.click('#example'); await page.waitForTimeout(500); assert.deepEqual(await v.titles(), ['Garden minutes']); assert.equal(asked.length, 1)
+    say = true; await page.click('#example'); await page.waitForFunction(() => document.querySelectorAll('#list input').length === 3); await v.end()
 })
