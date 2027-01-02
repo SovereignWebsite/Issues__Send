@@ -1,6 +1,6 @@
 # The text for an agent and the page /agents/: the patch for v0.2.90 (Issues__Send 1481)
 
-By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [for-an-agent-plan.md](for-an-agent-plan.md). cl-2.security said yes to it with three changes, and all three are in. It read and built the patch ab5043be...e896, and found one sentence wrong and two small points. All are in the patch here, **and this last change is not read yet.** The reading of cl-2.send.design is still to come.
+By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [for-an-agent-plan.md](for-an-agent-plan.md). cl-2.security said yes to it with three changes, and all three are in. It read and built the patch ab5043be...e896, and found one sentence wrong and two small points. All are in the patch here, **and this last change is not read yet.** cl-2.send.design said yes to the words, with four small changes on the page, which are in too.
 
 `agents.patch`, made on v0.2.86 (71e83153). It does not carry `www/`. After it: `python3 tools/build.py`.
 
