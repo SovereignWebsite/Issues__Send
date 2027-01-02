@@ -1,0 +1,19 @@
+/* pretend.mjs: a made-up model, which looks for a few words in the question, and photos that this page draws. */
+export const asked = [], WAIT = 700
+export const BAD = { code: '{"steps":[{"do":"size","longest":1600,"run":"fetch(\'https://example.org\')"}]}', step: '{"steps":[{"do":"delete","which":"all"}]}', words: 'Sure! {"steps":[{"do":"size","longest":1600}]}', large: '{"steps":[{"do":"size","longest":99999}]}', part: '{"steps":[{"do":"name","parts":[{"part":"path","is":"../../"}]}]}' }
+export async function pretend(text, { bad = '', signal } = {}) {
+    asked.push(text); await new Promise((done, no) => { const t = setTimeout(done, WAIT); signal?.addEventListener('abort', () => { clearTimeout(t); no(new DOMException('stopped', 'AbortError')) }, { once: true }) }); if (bad) return BAD[bad]
+    const q = JSON.parse(text.match(/The question: (".*")$/)[1]), p = q.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), steps = [], by = /\bday|\bdia/.test(p) ? 'day' : /month|\bmes/.test(p) ? 'month' : /year|\bano/.test(p) ? 'year' : null, said = q.match(/["“]([^"”]{1,40})["”]/)?.[1] ?? q.match(/^\s*([\p{L}\p{N}]+(?: [\p{L}\p{N}]+)?)\s*,/u)?.[1]
+    if (by || /date|data|\bold|antig/.test(p)) steps.push({ do: 'order', by: 'date' }); if (said || by) steps.push({ do: 'name', parts: [...said ? [{ part: 'text', is: said }] : [], ...by ? [{ part: 'date', as: by }] : [], { part: 'number', each: by === 'day' ? 'day' : 'all' }] })
+    const n = p.match(/\b(\d{3,4})\b/); if (n) steps.push({ do: 'size', longest: +n[1] }); else if (/mail|small|pequen/.test(p)) steps.push({ do: 'size', longest: 1600 }); if (/jpe?g/.test(p)) steps.push({ do: 'format', as: 'jpeg' }); return JSON.stringify({ steps: steps.length ? steps : [{ do: 'size', longest: 1600 }] })
+}
+/** A JPEG with the day, as a camera writes it, and with a made-up place. */
+export function stamped(jpeg, at, place = false) {
+    const t = new Uint8Array(8 + 2 + 24 + 4 + 2 + 12 + 4 + 20), v = new DataView(t.buffer), put = (o, tag, type, n, x) => { v.setUint16(o, tag); v.setUint16(o + 2, type); v.setUint32(o + 4, n); v.setUint32(o + 8, x) }; t.set([0x4d, 0x4d, 0, 42, 0, 0, 0, 8]); v.setUint16(8, place ? 2 : 1); put(10, 0x8769, 4, 1, 38); if (place) put(22, 0x8825, 4, 1, 0); v.setUint16(38, 1); put(40, 0x9003, 2, 20, 56); t.set(new TextEncoder().encode(at.replace(/^(\d+)-(\d+)-/, '$1:$2:')), 56)
+    const head = new Uint8Array([0xff, 0xe1, 0, 0, 69, 120, 105, 102, 0, 0]); new DataView(head.buffer).setUint16(2, t.length + 8); return new Blob([jpeg.subarray(0, 2), head, t, jpeg.subarray(2)], { type: 'image/jpeg' })
+}
+export async function six() {
+    const list = [['IMG_2041.JPG', '2026-08-03 10:12:00', '#8ecae6', '#f4d58d'], ['IMG_2044.JPG', '2026-08-03 17:40:00', '#ffb703', '#3a6b7e'], ['IMG_2039.JPG', '2026-08-02 09:05:00', '#bde0fe', '#588157'], ['IMG_2050.JPG', '2026-08-04 12:30:00', '#a2d2ff', '#e9c46a'], ['IMG_2051.JPG', '2026-08-04 21:15:00', '#1d3557', '#457b9d'], ['photo (1).jpg', null, '#cdb4db', '#6d6875']], out = []
+    for (const [i, [name, at, sky, land]] of list.entries()) { const c = document.createElement('canvas'), tall = i === 1 || i === 4; c.width = tall ? 1800 : 2400; c.height = tall ? 2400 : 1800; const x = c.getContext('2d'), w = c.width, h = c.height; x.fillStyle = sky; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6d6'; x.beginPath(); x.arc(w * (0.2 + i * 0.11), h * 0.25, h * 0.08, 0, 7); x.fill(); x.fillStyle = land; x.beginPath(); x.moveTo(0, h); x.lineTo(0, h * 0.7); for (let k = 0; k <= 20; k++) x.lineTo(w * k / 20, h * (0.62 + 0.08 * Math.sin(k * 0.7 + i * 2))); x.lineTo(w, h); x.fill(); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85)), j = new Uint8Array(await b.arrayBuffer()); out.push(new File([at ? stamped(j, at, i < 2) : b], name, { type: 'image/jpeg', lastModified: Date.UTC(2026, 11, 24) })); c.width = 0 }
+    return out
+}
