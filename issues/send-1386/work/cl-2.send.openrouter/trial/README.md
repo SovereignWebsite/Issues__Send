@@ -21,6 +21,8 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 2 January 2027, fo
 ## What I learned
 - **For most tables no model is needed.** The first chart is a good guess, and the lists do the rest. The words are for a person who does not want to look for the right list
 - **The model never knows the values.** Somebody who writes "only Berlin" gets "nothing is called Berlin", with the names that are there. That is the price of keeping the rows here
+- **A comma can be two things.** 12,50 is one amount or two columns. When the rows do not show which, the page shows the first row in each way and asks, before there is any bar. cg-2.send.conductor found that the first form read it as two columns and drew wrong bars
+- **A file that cannot be opened, or that opens late, leaves what one had.** Also found by cg-2.send.conductor
 - **1,200 can be two numbers,** in English and in Portuguese. When the column does not show which, the page asks
 
 ## The conditions of cl-2.security, and where each one is
@@ -35,8 +37,8 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 2 January 2027, fo
 | Names of columns can be private | The page lists the names that the model would get, above the button. One can turn them off: then it gets "column 1 (numbers)" |
 
 ## What was checked
-- 17 tests in Chromium, with axe-core 4.14.1: light, dark, 320 and 390 points wide, and in Portuguese
-- 38 guards taken out one by one. 5 were missed at first. 3 of these have a check now: a quote in a saved table, a proposal that was still open when a new table came, and the ban on connections. The other 2 are second guards behind another one, and they stay
+- 20 tests in Chromium, with axe-core 4.14.1: light, dark, 320 and 390 points wide, and in Portuguese
+- 5 guards of the comma and of late files taken out: each one was found. Before that, 38 guards taken out one by one. 5 were missed at first. 3 of these have a check now: a quote in a saved table, a proposal that was still open when a new table came, and the ban on connections. The other 2 are second guards behind another one, and they stay
 - The colours: run through a check for people who see colours differently. Four of the eight are pale on white, so the names and the numbers also stand in words
 - **Not tried:** a real model, so nobody knows yet how often an answer fits. A real spreadsheet program, a real phone, Safari, Firefox, a screen reader, people. Nobody who grew up with Portuguese has read it
 

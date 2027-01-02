@@ -39,5 +39,16 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 2 January 2027, fo
 - **Not tried:** photos from a real camera or phone, 100 large ones at once, a real model, Safari, Firefox, a screen reader, people. Nobody who grew up with Portuguese has read it
 - **HEIC, the format of many iPhones,** cannot be opened by this engine. An iPhone often gives a JPEG to a web page by itself. Not tried
 
+## What opening HEIC would cost
+Looked up in the npm registry on 2 January 2027, and the files measured here. Nothing of it was built in or run.
+
+| | `libheif-js` 1.23.7 | `heic-to` 1.6.7 |
+|---|---|---|
+| Licence | LGPL-3.0 | LGPL-3.0 |
+| To download once, pressed together | 722 KB in one file. The WebAssembly alone is 491 KB, and some code comes on top | 784 KB, in the form that needs no weaker rule for the browser |
+| On disk | 2,035 KB | 3,225 KB |
+
+It would load only when somebody chooses a HEIC file. LGPL asks that its text and its source go along, and that one can put in another version: somebody who knows licences should read it. HEIC also rests on HEVC, for which there are patents. I did not look into these
+
 ## Files
 [index.html](index.html), [page.css](page.css) and [page.mjs](page.mjs) are the page. [steps.mjs](steps.mjs) holds the steps and the new names, [taken.mjs](taken.mjs) reads the day, [words.mjs](words.mjs) has both languages, [pretend.mjs](pretend.mjs) is the made-up model with its six photos, [try.mjs](try.mjs) serves it on your machine, [all.test.mjs](all.test.mjs) has the tests.

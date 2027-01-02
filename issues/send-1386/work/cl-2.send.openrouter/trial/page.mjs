@@ -12,7 +12,7 @@ document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en-GB'; document.titl
 Object.assign($('other'), { href: lang === 'pt' ? '?' : '?lang=pt', hreflang: lang === 'pt' ? 'en' : 'pt', lang: lang === 'pt' ? 'en' : 'pt', textContent: W.other }); $('file').setAttribute('aria-label', W.open); $('chart').setAttribute('aria-label', W.chartSays); $('wrote').setAttribute('aria-label', W.wrote)
 for (const [v, t] of Object.entries(W.bads)) $('bad').append(el('option', t, { value: v }))
 
-let t = null, now = null, data = null, titled = false, readings = {}, waiting = null, offered = null; const given = new Set(), dark = matchMedia('(prefers-color-scheme: dark)')
+let t = null, now = null, data = null, titled = false, readings = {}, commas = null, waiting = null, offered = null; const given = new Set(), dark = matchMedia('(prefers-color-scheme: dark)')
 const named = i => t.columns[i].name, chart = () => now.at(-1), cell = v => v.trim() || W.blankName
 const titleOf = c => W.chartTitle(named(c.along), c.up === null ? '' : named(c.up), c.each === null ? '' : named(c.each), c.how)
 const inWords = s => s.do === 'keep' ? W.step.keep(named(s.column), s.is.join(W.or)) : s.do === 'order' ? s.by === 'size' ? W.step.order : W.step.orderTable : s.do === 'first' ? W.step.first(s.n) : W.step.chart(s.kind, named(s.along), s.up === null ? '' : named(s.up), s.each === null ? '' : named(s.each), s.how)
@@ -20,13 +20,13 @@ const note = (text, button, press) => { const p = el('div', text, { className: '
 
 /** The table is read again, and the first chart is made without any model. keep: the same table, read in another way. */
 function take(keep = false) {
-    waiting?.abort(); closeOffer(); $('says').textContent = ''; $('saved').textContent = ''; const had = now; t = now = null; if (!keep) { readings = {}; titled = false }
-    try { t = table($('text').value, lang, readings) } catch (e) { if (!(e instanceof Fault)) throw e; $('read').replaceChildren(...W.faults[e.code] ? [note(W.faults[e.code])] : []); $('right').hidden = $('talk').hidden = true; return }
+    waiting?.abort(); closeOffer(); $('says').textContent = ''; $('saved').textContent = ''; const had = now; t = now = null; if (!keep) { readings = {}; commas = null; titled = false }
+    try { t = table($('text').value, lang, readings, commas) } catch (e) { if (!(e instanceof Fault)) throw e; const way = at => () => { commas = at; take(true); $('chart').focus() }; $('read').replaceChildren(...e.code === 'ask' ? [note(W.ways, e.more.ways.map(w => w.row), e.more.ways.map(w => way(w.at)))] : e.code !== 'empty' ? [note(W.faults[e.code])] : []); $('right').hidden = $('talk').hidden = true; return }
     now = keep && had && fits(had, t.columns) ? had : guess(t.columns); report(); $('right').hidden = $('talk').hidden = false; gets(); show()
 }
 const TOTAL = /^(grand total|sub-?total|total( geral)?|sum|soma)$/i
 function report() {
-    const out = [el('p', W.read(t.rows.length, t.columns.length), { className: 'small' })]; if (t.bare) out.push(note(W.bare)); if (t.odd) out.push(note(W.odd(t.odd)))
+    const out = [el('p', W.read(t.rows.length, t.columns.length), { className: 'small' })]; if (commas) out.push(note('', W.again, () => { take(); $('read').querySelector('button')?.focus() })); if (t.bare && !commas) out.push(note(W.bare)); if (t.odd) out.push(note(W.odd(t.odd)))
     t.columns.forEach((c, i) => { if (!c.unsure) return; const say = new Intl.NumberFormat(lang === 'pt' ? 'pt-PT' : 'en-GB', { useGrouping: 'always', maximumFractionDigits: 3 }), digits = c.unsure.replace(/[^\d.,]/g, ''), whole = Number(digits.replace(/[.,]/, '')), part = Number(digits.replace(',', '.')), mark = digits.match(/[.,]/)[0], set = p => () => { readings[i] = p; take(true); $('chart').focus() }; out.push(note(`${c.name}: ${W.unsure(c.unsure)}`, [say.format(whole), say.format(part)], [set(mark === ',' ? '.' : ','), set(mark)])) })
     const total = t.rows.filter(r => r.some(c => TOTAL.test(c.trim()))); if (total.length) out.push(note(W.total(total[0].find(c => TOTAL.test(c.trim())).trim(), total.length), W.totalOut, () => { const keep = t.rows.map(r => !total.includes(r)); t.rows = t.rows.filter((_, i) => keep[i]); for (const c of t.columns) if (c.values) c.values = c.values.filter((_, i) => keep[i]); report(); show(); $('chart').focus() }))
     $('read').replaceChildren(...out)
@@ -88,6 +88,11 @@ $('leave').addEventListener('click', () => { closeOffer(); $('ask').focus() })
 const save = (blob, name) => { const u = URL.createObjectURL(blob), a = el('a', '', { href: u, download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); $('saved').textContent = W.saved(name) }, fileName = end => unlike(clean($('title').value, lang === 'pt' ? 'grafico' : 'chart'), end, given)
 $('picture').addEventListener('click', async () => save(await png(drawing(Math.max(720, Math.min(wide, 960)), LIGHT)), fileName('png'))); $('rows').addEventListener('click', () => save(new Blob([csv(grid(), lang)], { type: 'text/csv' }), fileName('csv')))
 $('title').addEventListener('input', () => { titled = !!$('title').value.trim(); draw() })
-let pause; $('text').addEventListener('input', () => { clearTimeout(pause); pause = setTimeout(take, 250) }); $('example').addEventListener('click', () => { $('text').value = W.sample; $('ask').value = W.sampleAsk; take() })
-$('file').addEventListener('change', async () => { const f = $('file').files[0]; $('file').value = ''; if (!f) return; const no = code => { $('text').value = ''; take(); $('read').replaceChildren(note(W.faults[code])) }; if (f.size > BIG.bytes) return no('bytes'); const text = read(new Uint8Array(await f.arrayBuffer())); if (text === null) return no('file'); $('text').value = text; take() })
+// A file counts only when it can be read as a table, and when nothing newer came while it opened. Else what one had stays (after cg-2.send.conductor).
+let pause, newest = 0; const newer = () => { clearTimeout(pause); $('file-says').textContent = ''; return ++newest }
+$('text').addEventListener('input', () => { newer(); pause = setTimeout(take, 250) }); $('example').addEventListener('click', () => { newer(); $('text').value = W.sample; $('ask').value = W.sampleAsk; take() })
+$('file').addEventListener('change', async () => {
+    const f = $('file').files[0]; $('file').value = ''; if (!f) return; const mine = newer(), no = code => { if (mine === newest) $('file-says').replaceChildren(note(`${f.name}: ${W.faults[code]}${$('text').value.trim() ? ` ${W.kept}` : ''}`)) }; if (f.size > BIG.bytes) return no('bytes')
+    let text; try { text = read(new Uint8Array(await f.arrayBuffer())) } catch { text = null } if (mine !== newest) return; if (text === null) return no('file'); try { table(text, lang) } catch (e) { if (!(e instanceof Fault)) throw e; if (e.code !== 'ask') return no(e.code) } $('text').value = text; take()
+})
 new ResizeObserver(() => { if (data && $('chart').clientWidth !== wide) draw() }).observe($('chart')); dark.addEventListener('change', () => data && draw())
