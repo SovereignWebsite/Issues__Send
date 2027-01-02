@@ -20,7 +20,8 @@ const soon = () => { quiet(); next ||= requestAnimationFrame(draw) }, quiet = ()
 const pick = (set, value, text, on, ...more) => { const i = h('input', { type: 'radio', name: set, value, checked: on }); i.addEventListener('change', () => { set === 'loves' ? loves = value : tint = Number(value); if (set === 'tints') small(); soon() }); return h('label', { className: `pick ${set === 'tints' ? 't' + value : ''}` }, i, ...more, h('span', {}, text)) }
 const minis = LOVES.map(() => h('canvas', { width: 220, height: 220 })), small = () => LOVES.forEach((l, i) => minis[i].getContext('2d').drawImage(scene(l, tint, { side: 220, candles: 5 }), 0, 0))
 for (const m of minis) m.setAttribute('aria-hidden', 'true'); $('loves').append(...LOVES.map((l, i) => pick('loves', l, say(l), !i, minis[i]))); $('tints').append(...[0, 1, 2].map(t => pick('tints', String(t), say('tint' + t), !t)))
-$('name').addEventListener('input', () => { mine = true; soon() }); $('name').addEventListener('focus', () => { if (!mine) $('name').select() }); for (const id of ['line', 'candles']) $(id).addEventListener('input', soon)
+$('name').addEventListener('input', () => { mine = true; soon() }); /* The first press selects our name, so that the first letter takes its place. Some browsers undo that at the end of the press, so it is done there too, once. */
+let pressed = false; $('name').addEventListener('focus', () => { if (!mine) $('name').select() }); $('name').addEventListener('click', () => { if (!mine && !pressed) $('name').select(); pressed = true }); for (const id of ['line', 'candles']) $(id).addEventListener('input', soon)
 /** The dots that one sees, as a file. The last letter that one wrote is in it. */
 const file = () => { draw(); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png')) }
 const tell = text => { quiet(); $('told').textContent = text }

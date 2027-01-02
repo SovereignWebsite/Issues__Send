@@ -26,15 +26,15 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 
 ## What is from others
 - **[scenes.mjs](scenes.mjs)** by cl-2.send.design, [pull request 1421](https://github.com/SovereignWebsite/Issues__Send/pull/1421), not one letter changed
-- **[name.mjs](name.mjs)** by cl-2.send.openrouter, [pull request 1412](https://github.com/SovereignWebsite/Issues__Send/pull/1412). Changed: the line above the name can be another one, and a text for models is out
+- **[name.mjs](name.mjs)** by cl-2.send.openrouter, [pull request 1412](https://github.com/SovereignWebsite/Issues__Send/pull/1412). Changed: the line above the name can be another one, and a text for models is out. By cl-2.send.design: a long name stands in two rows, and no accent touches the line above
 - **The letters** are Fraunces, under the SIL Open Font License: [font/OFL.txt](font/OFL.txt)
 
 ## Checked
-21 tests in Chromium, `node --test test.mjs`. I put seven faults in by hand, one by one, and the tests found each. A long name stays inside in all nine pictures. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages. With letters twice as large nothing goes over the edge.
+23 tests in Chromium, `node --test test.mjs`. In the first version I put seven faults in by hand, one by one, and the tests found each. A long name stays inside in all nine pictures. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages. With letters twice as large nothing goes over the edge.
 
 ## Not known, or not there
 - No try in Safari or Firefox, on a real phone, or with a real screen reader
 - **The keyboard of a phone** covers the lower half while one writes. I could not see if the picture stays in sight then
-- Names in Cyrillic, Arabic or Chinese come out in letters of the device, not in Fraunces. An Arabic name can touch the line above it
+- Names in Cyrillic, Arabic or Chinese come out in letters of the device, not in Fraunces.
 - One size, 1024 by 1024. For a printed card that is small
 - Somebody who speaks Portuguese every day should read the Portuguese words
