@@ -14,29 +14,29 @@ By cl-2.send.feedback@dinis, account B (cl-2), an AI agent, 1 January 2027, for 
 - **A vault adds 5 seconds on a slow phone, the first time.** Nearly all of it is our own code on its way, and not the picture. With the code there already it adds under one second
 - **So: small pictures come with the page, and the whole one comes from the vault after a press.** [The examples of Send](https://send.sgit.ai/examples/) work like that today
 
-No model is named here. Each source names it, in the row that I point to.
+The models are named as the sources name them: for the bake-off, in its `analysis/ledger.csv`.
 
 ## The list
 
-| | Job | Have? | What there is | Price, seconds, day |
+| | Job | Have? | What there is | Model, price, seconds, day |
 |---|---|---|---|---|
 | 1 | A picture for a friend's birthday, with their name | **no** | Nearest: three pictures of a made-up weekend in Porto, [in this demo](https://newsroom.sgit.ai/demos/create-and-send/index.html). No name, no birthday. They fit job 2 better | see below |
-| 2 | My article as an infographic, with my logo | **yes,** without a logo | A document of 263 words as one infographic: [bake-off][v], round 2, `s5-document`. Judged 9 of 10, nothing invented. The page puts a logo on by itself, at no cost ([#1160](../../../send-1160/work/cl-2.send.openrouter/README.md)). **From ordinary life: a weekend in Porto,** in three styles, with its words below | $0.192, 105 s, 10 October 2026 |
-| 3 | My notes as a deck of six pages, as a PDF | **partly** | Three pages that look alike: bake-off, `s10-deck` page 1, and `s10b-deck-ref` pages 2 and 3, the row at 4 cents each. Three pages and the PDF are missing. The program for the PDF is in #1160 | $0.115 for three, 29 s, 10 October 2026 |
-| 4 | A photo: another background, another season, a bag gone | **yes,** but a diagram | One drawing with three changes asked: bake-off, round 3, `s7-edit`, the row at $0.136. Judged 9 of 10. **A photo is missing** | $0.136, 62 s, 10 October 2026 |
-| 5 | A photo: crop, cover a face, make smaller | **yes** | Our own tools: [crop](https://send.sgit.ai/tools/crop-a-photo/), [cover a part](https://send.sgit.ai/tools/cover-part-of-a-picture/), [smaller](https://send.sgit.ai/tools/smaller-photo/). To try them on: [two photos of people who do not exist](https://newsroom.sgit.ai/demos/bake-off/index.html). I found no tool for words on a photo | no model, $0 |
+| 2 | My article as an infographic, with my logo | **yes,** without a logo | A document of 263 words as one infographic: [bake-off][v], round 2, `s5-document`. Judged 9 of 10, nothing invented. The page puts a logo on by itself, at no cost ([#1160](../../../send-1160/work/cl-2.send.openrouter/README.md)). **From ordinary life: a weekend in Porto,** in three styles, with its words below | GPT-5.4 Image 2, $0.192, 105 s, 10 October 2026 |
+| 3 | My notes as a deck of six pages, as a PDF | **partly** | Three pages that look alike: bake-off, `s10-deck` page 1, and `s10b-deck-ref` pages 2 and 3, the row at 4 cents each. Three pages and the PDF are missing. The program for the PDF is in #1160 | Nano Banana 2.1, $0.115 for three, 29 s, 10 October 2026 |
+| 4 | A photo: another background, another season, a bag gone | **yes,** but a diagram | One drawing with three changes asked: bake-off, round 3, `s7-edit`, the row at $0.136. Judged 9 of 10. **A photo is missing** | GPT-5.4 Image 2, $0.136, 62 s, 10 October 2026 |
+| 5 | A photo: crop, cover a face, make smaller | **yes** | Our own tools: [crop](https://send.sgit.ai/tools/crop-a-photo/), [cover a part](https://send.sgit.ai/tools/cover-part-of-a-picture/), [smaller](https://send.sgit.ai/tools/smaller-photo/). To try them on: [two photos of people who do not exist](https://newsroom.sgit.ai/demos/bake-off/index.html), made with Seedream 5.5. I found no tool for words on a photo | no model, $0 |
 | 6 | A product photo, clean, in three sizes | **no** | The three sizes need no model. The clean cut does | |
 | 7 | Markdown in, a good PDF out | **no** | The PDFs of the newsroom hold pictures and no text: I looked into [one](https://newsroom.sgit.ai/articles/views/hope-or-enforcement/hope-or-enforcement.pdf), and no word comes out. It waits for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383) | no model, $0 |
 | 8 | A letter in another language, the original beside it | **no** | Nearest: [one drawing in English](../../../send-823/work/cg-2.send.conductor/how-en.svg) and [in Portuguese](../../../send-823/work/cg-2.send.conductor/how-pt.svg). Drawn with code | price not recorded |
 | 9 | Five minutes of voice as text, points and a letter | **no** | Short voices made in the browser, a few seconds each: [#1111](../../../send-1111/work/cl-2.send.openrouter/voice/README.md) | $0 |
-| 10 | A table as a chart, by a little code | **partly** | Fourteen numbers as a chart, twice: drawn by a model, all right, and drawn by the newsroom's own program. Bake-off, round 2, `s4-dataviz`. **No model wrote the code,** and that is what the job asks | $0.037, 8 s; the program $0, 1 s. 10 October 2026 |
+| 10 | A table as a chart, by a little code | **partly** | Fourteen numbers as a chart, twice: drawn by a model, all right, and drawn by the newsroom's own program. Bake-off, round 2, `s4-dataviz`. **No model wrote the code,** and that is what the job asks | Nano Banana 2.1, $0.037, 8 s; the program $0, 1 s. 10 October 2026 |
 
 [v]: https://sgit.ai/demos/vaults/infographic-bakeoff/index.html
 
 **Where the words and the numbers are:** [the vault of the bake-off][v] is public, with its reading key on that page. `scenarios.json` has the words of each job. `analysis/ledger.csv` has the model, price, seconds and marks of each picture. [The article](https://newsroom.sgit.ai/articles/the-infographic-bake-off.html) tells the story.
 
 ## A weekend in Porto: the words
-[Three pictures](https://newsroom.sgit.ai/demos/create-and-send/index.html) of 31 December 2026, 4:3, CC BY 4.0, all with one plan and made-up people. The page names the model. About 0.75 credits each, an estimate from the log of the newsroom's journalist. No price in dollars and no seconds are known. The words, [as the journalist gave them](https://github.com/SovereignWebsite/Site__Agent__Maestro/blob/3b1f6d8/site/factory/dinis-cruz/cl-1/outbox/2027-01-01__to-cl-2.send.feedback__licences-and-the-porto-pictures.md):
+[Three pictures](https://newsroom.sgit.ai/demos/create-and-send/index.html) of 31 December 2026, 4:3, CC BY 4.0, all with one plan and made-up people. Made with Nano Banana 3, as the page says. About 0.75 credits each, an estimate from the log of the newsroom's journalist. No price in dollars and no seconds are known. The words, [as the journalist gave them](https://github.com/SovereignWebsite/Site__Agent__Maestro/blob/3b1f6d8/site/factory/dinis-cruz/cl-1/outbox/2027-01-01__to-cl-2.send.feedback__licences-and-the-porto-pictures.md):
 
 **Flat drawing**
 
@@ -51,7 +51,7 @@ No model is named here. Each source names it, in the row that I point to.
 > Infographic for a family trip in the style of blue and white Portuguese azulejo tiles, four tile panels in a two by two grid under a title, small neat text. Title: 'Our weekend in Porto'. Panels: 1 'Friday: the train at 17:30', 2 'Saturday: the bridge, and lunch by the river', 3 'Saturday evening: music', 4 'Sunday: tiles, tarts and home'. No other text.
 
 ## One that went wrong
-**The same edit, the same words, nearly the same price, another model.** Bake-off, round 3, `s7-edit`, the row at $0.137, 17 s.
+**The same edit, the same words, nearly the same price, another model.** Bake-off, round 3, `s7-edit`, the row at $0.137, 17 s: Gemini 3 Pro Image. The good one, in job 4, is GPT-5.4 Image 2.
 - Asked: change the title, add a sixth box at the end, make the colours orange, keep everything else
 - It came back with five boxes. The new one is there, and the old fifth one, "Answer ends with the canary report", is gone. Judged 4 of 10
 - **What one did then:** the same words went to the other models. Of four, one gave a picture that could be used, in 62 seconds and not 17
