@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm'
 
 const tasks={
     'smaller-photo':['make a photo smaller','foto menor','resize photos','comprimir fotografia','shrink photo','redimensionar foto'],
-    'crop-a-photo':['crop a photo','cropping a photo','cortar uma fotografia','cortar uma foto','rotate a photo','rodar fotografia'],
+    'crop-a-photo':['crop a photo','crop photos','cropping a photo','cortar uma fotografia','cortar uma foto','rotate a photo','rodar fotografia'],
     'cover-part-of-a-picture':['blur faces','cover a face','cobrir uma cara','blur a face','tapar matrícula','tapar matricula'],
     'photo-data':['remove photo gps','tirar localização','gps','apagar metadados']
 }
@@ -31,6 +31,12 @@ function search(dir,lang){
 for(const lang of ['en','pt']){
     const before=search(process.argv[2],lang),after=search(process.argv[3],lang)
     const singular=lang==='pt'?'1 ferramenta':'1 tool'
+    const all=after('')
+    assert.equal(all[0].length,14)
+    assert.equal(all[1],'')
+    if(lang==='pt')assert.deepEqual(before('crop photos')[0],['cover-part-of-a-picture','see-inside'])
+    assert.deepEqual(after('crop photos'),[['crop-a-photo'],singular])
+    assert.deepEqual(after(''),all,'Clearing restores the original order and status')
     let old=0,total=0,missing=0
     for(const [path,phrases] of Object.entries(tasks))for(const phrase of phrases){
         const [hits,words]=before(phrase)
