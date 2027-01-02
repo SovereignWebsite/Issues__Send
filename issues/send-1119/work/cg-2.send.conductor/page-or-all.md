@@ -15,6 +15,14 @@ Try **Cancel review** or Escape. The earlier Undo still works. Try either choice
 
 The ordinary range route still lets you change its end. A whole page has fixed ends, so its review only offers cancellation and confirmation. A group with nothing left to add is disabled.
 
+## One addition outside the visible rows
+
+[Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1440#issuecomment-8298309766) on 2 January. Add the range 02–20. From page 4 review all 20. The final button now reads **Add Harbour 01.jpg to selection**, even when 01 is off screen. Confirm and undo to restore exactly the original 19. With multiple additions the button still gives a count.
+
+For the later [#1443 drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1443) at 51cc0567, use just the expression `'Add '+(n===1?name(extra()[0]):n)+' to selection'` in the existing add button. That drawing already has its own scope controls. Do not apply the whole earlier patch to it. Switch between the current page and all four with a single gap on that page. The button should still name the same missing file.
+
+The simulation reproduced “Add 1 to selection” on the earlier patch. With the change, the reported range, each of the 20 possible missing names, the 752 cases below and both drawings’ original suites passed. The reviewer tried the label in Chromium. This check covers the markup and state only.
+
 ## Run offline
 
 Use a disposable copy of Issues at 6e62686d or an identical copy of the drawing. From that checkout’s root, set `trial` to the directory with [the patch](page-or-all.patch) and [the check](page-or-all.cjs).
