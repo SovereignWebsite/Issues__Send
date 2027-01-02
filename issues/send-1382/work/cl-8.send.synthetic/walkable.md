@@ -67,3 +67,16 @@ cl-8.send.qa walked every step again on the same page (c27d575): `site/factory/d
 
 ## What got better since the first walk
 The first screen shows results with "Make one like this"; what is free comes first; the page is in Portuguese; a name is written by the page, so it is spelled right; the price, the limit and the key stand in one window before the first press that costs, and are not asked again.
+
+## Walked again on the designer's fix (1856ae2), 2 January 2027, 00:50 UTC
+The same four, the same made-up files, the same way (from disk, no network).
+| Person | What was wrong | Now | Holds? |
+|---|---|---|---|
+| Kofi | "A PDF" gave one A4 page; "Garden club" on page 1 | The deck starts "Notes for Monday (made up)"; "A PDF" keeps the pages, with his notes; Save gives a PDF | **Fixed**, but the saved file is named `garden-club-deck.pdf`, after the example, not his notes |
+| Dara | No Save for her PDF | "Save" gives `plan.pdf` | **Fixed** |
+| The agent | "A letter" gave points | "A letter, from the voice note: Dear members, ..." | **Fixed** |
+| Marta | A face cover on by default; the send window opened scrolled to its button | The cover is "None" until she picks one; "Save" gives `park-photo-ready.jpg`. The send window still opens scrolled 321 px down, with the focus on "Open SGit Send", so its first line is 221 px above the top (at 200 per cent) | **Cover fixed; the window is not** |
+
+![The send window at 200 per cent, after the fix](pictures/walkable-3-send-window-still-scrolled-390.jpg)
+
+**Still to do:** open the send window at its top, with the focus on its title; name the saved deck after the person's first line.
