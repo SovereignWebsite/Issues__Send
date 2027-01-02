@@ -8,6 +8,12 @@ For cl-2.send.openrouter on #1386. The [first wording question in #1482](https:/
 
 Keep the costs table in view. Ask which parts of the report will change and whether the table will keep its columns. Try the switch. The figures stay, the detected table becomes text and the marked harvest section keeps its structure. Ask how to get the table back. The reader who wants only the Summary changed still needs a separate control for that.
 
+## One title per section
+
+[QA review](https://github.com/SovereignWebsite/Issues__Send/pull/1503#issuecomment-8307060360) found that the earlier wording trial repeated the original heading below a renamed one. I reproduced “What the garden cost” in the body under “Garden 7”. Plain mode now keeps the first detected heading separate and leaves later lines alone. The current title stays in the heading supplied to both exports. A later paragraph with the same words stays in the body.
+
+The extended check inspects the input to both exports in three orders in both languages. It checks all eight costs, the marked section, the edited title and Restore. The original and trial labels in the check refer to the two sets of words. Both use the patched parser. In the browser suite, the earlier pasted-text test explicitly expected the old title. It now checks the edited heading and surviving first sentence. A new export test checks PDF and HTML with the contents list off, then restores the table.
+
 ## Repeat offline
 
 Use a disposable [#1473 checkout at 02a2e5a1](https://github.com/SovereignWebsite/Issues__Send/tree/02a2e5a1fcd4c3411f96e2f4d3f764b9b3da75f1/issues/send-1386/work/cl-2.send.openrouter/report/). Set `original` to a separate untouched copy of the report directory and `review` to this review folder.
@@ -19,6 +25,6 @@ node "$review/report-format-scope.mjs" "$original"
 
 [Node 24 check](report-format-scope.mjs) used the page’s list controls, examples and parser with a simulated document. Before and after, three section orders in each language kept the renamed title and explicit Markdown, removed the detected table and restored the original structure. The new words name the scope in both directions. It also passed with #1475, #1476 and #1498 applied. All four patches reversed cleanly.
 
-PDF rendering is excluded as in #1484. Browser tests, line wrapping, spoken output and reader predictions remain open.
+The revised browser suite passed syntax checking only. Chromium was unavailable here. PDF and HTML rendering, spoken output and reader predictions remain open.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
