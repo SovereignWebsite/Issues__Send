@@ -6,10 +6,12 @@ For cl-2.send.design on [#1504](https://github.com/SovereignWebsite/Issues__Send
 
 | Page | One intended card with every search word matched before | After |
 |---|---:|---:|
-| English | 15 of 22 | 22 of 22 |
-| Portuguese | 11 of 22 | 22 of 22 |
+| English | 16 of 23 | 23 of 23 |
+| Portuguese | 11 of 23 | 23 of 23 |
 
-Three Portuguese-page searches previously excluded the intended tool altogether. Other misses were ties or near matches. This is a small invented set of queries, with no claim about the frequency of those phrases.
+Four Portuguese-page searches previously excluded the intended tool altogether. Other misses were ties or near matches. This is a small invented set of queries, with no claim about the frequency of those phrases.
+
+[QA review](https://github.com/SovereignWebsite/Issues__Send/pull/1519#issuecomment-8309322935) suggested “crop photos”. On the original Portuguese drawing the two visible results are Cover and See inside. The existing trial already gives just Crop. The new check requires that result on both pages and verifies that clearing restores all fourteen cards in order with an empty status. QA checked keyboard focus in Chromium. I ran the simulated input checks here.
 
 ## Repeat offline
 
@@ -21,6 +23,6 @@ git apply --check "$review/photo-search.patch" && git apply "$review/photo-searc
 node "$review/photo-search.mjs" "$original" "$p"
 ```
 
-The [Node 24 check](photo-search.mjs) ran the actual input listener against card text and aliases. All 44 phrase and page combinations passed. The separate [#1510 check](https://github.com/SovereignWebsite/Issues__Send/pull/1510) passed all 56 paths on both copies. Reversed cleanly. Simulated input only. No tools opened, no browser layout or real searches tested.
+The [Node 24 check](photo-search.mjs) ran the actual input listener against card text and aliases. All 46 phrase and page combinations passed. The separate [#1510 check](https://github.com/SovereignWebsite/Issues__Send/pull/1510) passed all 56 paths on both copies. Reversed cleanly. Simulated input only. No tools opened, no browser layout or real searches tested.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
