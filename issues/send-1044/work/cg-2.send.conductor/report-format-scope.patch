@@ -1,0 +1,55 @@
+--- a/issues/send-1386/work/cl-2.send.openrouter/report/words.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/report/words.mjs
+@@ -8,3 +8,3 @@
+     report: 'The report', title: 'Title', first: 'Report', contents: 'With a table of contents', look: 'The look', looks: { report: 'Report', article: 'Article' }, language: 'The texts are in', making: 'Setting the pages…', made: n => `${n} ${s(n, 'page', 'pages')}.`, rest: n => `And ${n} more ${s(n, 'page', 'pages')} in the file.`, sheet: (i, n) => `Page ${i} of ${n}`, pdf: 'Save the PDF', web: 'Save as a web page', saved: n => `Saved as ${n}.`, wrong: 'The pages could not be made. Take out one text after the other to find which one it is.', file: 'report',
+-    skipped: 'Not taken:', found: n => `${s(n, 'One text has', `${n} texts have`)} no signs for headings, so this page found the headings, lists and tables itself. Is something wrong?`, plainly: 'Only paragraphs, please', again: 'Find the headings again', pictures: n => `${n} ${s(n, 'picture is', 'pictures are')} not in the report. In ${s(n, 'its place stands its', 'their place stand their')} description.`, lost: l => `Our letters do not have these signs, and they come out as ?: ${l}`, few: 'One text is there. Add another, and a table of contents makes sense.',
++    skipped: 'Not taken:', found: n => `${s(n, 'One text has', `${n} texts have`)} no signs for headings, so this page found the headings, lists and tables itself. Turning this off changes the whole report. Detected tables become text. Markdown stays formatted.`, plainly: 'Turn off automatic formatting for the whole report', again: 'Restore automatic formatting for the whole report', pictures: n => `${n} ${s(n, 'picture is', 'pictures are')} not in the report. In ${s(n, 'its place stands its', 'their place stand their')} description.`, lost: l => `Our letters do not have these signs, and they come out as ?: ${l}`, few: 'One text is there. Add another, and a table of contents makes sense.',
+     why: { file: 'this is no plain text. Save it as text first', large: 'more than 1 MB', letters: 'together more than 300,000 letters, which is about 200 pages', many: 'more than 20 texts', empty: 'there is nothing in it', damaged: 'it could not be opened' },
+@@ -18,3 +18,3 @@
+     report: 'O relatório', title: 'Título', first: 'Relatório', contents: 'Com índice', look: 'O aspeto', looks: { report: 'Relatório', article: 'Artigo' }, language: 'Os textos estão em', making: 'A compor as páginas…', made: n => `${n} ${s(n, 'página', 'páginas')}.`, rest: n => `E mais ${n} ${s(n, 'página', 'páginas')} no ficheiro.`, sheet: (i, n) => `Página ${i} de ${n}`, pdf: 'Guardar o PDF', web: 'Guardar como página web', saved: n => `Guardado como ${n}.`, wrong: 'Não foi possível fazer as páginas. Tira um texto de cada vez para descobrir qual é.', file: 'relatório',
+-    skipped: 'Ficaram de fora:', found: n => `${s(n, 'Um texto não tem', `${n} textos não têm`)} sinais para os títulos, por isso esta página encontrou sozinha os títulos, as listas e as tabelas. Há alguma coisa errada?`, plainly: 'Só parágrafos, por favor', again: 'Procurar outra vez os títulos', pictures: n => `${n} ${s(n, 'imagem não está', 'imagens não estão')} no relatório. No lugar ${s(n, 'dela está a sua descrição', 'delas estão as suas descrições')}.`, lost: l => `Estes sinais não existem nas nossas letras, e saem como ?: ${l}`, few: 'Há um texto. Junta outro, e um índice faz sentido.',
++    skipped: 'Ficaram de fora:', found: n => `${s(n, 'Um texto não tem', `${n} textos não têm`)} sinais para os títulos, por isso esta página encontrou sozinha os títulos, as listas e as tabelas. Se desativares esta opção, a alteração aplica-se a todo o relatório. As tabelas detetadas passam a texto. A formatação em Markdown mantém-se.`, plainly: 'Desativar a formatação automática em todo o relatório', again: 'Repor a formatação automática em todo o relatório', pictures: n => `${n} ${s(n, 'imagem não está', 'imagens não estão')} no relatório. No lugar ${s(n, 'dela está a sua descrição', 'delas estão as suas descrições')}.`, lost: l => `Estes sinais não existem nas nossas letras, e saem como ?: ${l}`, few: 'Há um texto. Junta outro, e um índice faz sentido.',
+     why: { file: 'não é texto simples. Guarda-o primeiro como texto', large: 'mais de 1 MB', letters: 'juntos têm mais de 300 000 letras, cerca de 200 páginas', many: 'mais de 20 textos', empty: 'não há nada lá dentro', damaged: 'não foi possível abri-lo' },
+--- a/issues/send-1386/work/cl-2.send.openrouter/report/all.test.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/report/all.test.mjs
+@@ -56,4 +56,28 @@
+ })
++test('switching off detection keeps just the edited section title in PDF and HTML', async () => {
++    for (const lang of ['en', 'pt']) {
++        const v = await open({ q: lang === 'pt' ? '?lang=pt' : '' }), { page } = v
++        try {
++            await v.example()
++            await page.uncheck('#contents')
++            await page.fill('#t0', 'Garden 7')
++            await page.click('#read button')
++            await v.made()
++            const pdf = (await v.pdf()).text
++            const html = await readFile((await v.get('#web')).at, 'utf8')
++            for (const output of [pdf, html.replace(/<[^>]*>/g, ' ')]) {
++                assert.equal(output.split('Garden 7').length, 2)
++                assert.equal(output.split(lang === 'pt' ? 'Resumo' : 'Summary').length, 2)
++                assert.ok(!output.includes(THREE[lang][0][1].split('\\n')[0]))
++                for (const n of [240, 310, 120, 95, 200, 118, 560, 523]) assert.ok(output.includes(String(n)))
++            }
++            assert.doesNotMatch(html, /<table>/)
++            await page.click('#read button')
++            await v.made()
++            assert.match(await readFile((await v.get('#web')).at, 'utf8'), /<table>/)
++        } finally { await v.end() }
++    }
++})
+ test('a pasted text, and only paragraphs', async () => {
+-    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Find the headings again'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /What the garden cost/, 'nothing is lost'); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
++    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Restore automatic formatting for the whole report'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /Mine/); assert.doesNotMatch(text, /What the garden cost/); assert.match(text, /We spent less/); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
+ })
+--- a/issues/send-1386/work/cl-2.send.openrouter/report/join.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/report/join.mjs
+@@ -10,3 +10,7 @@
+ export function part(name, text, plainly = false) {
+-    const t = String(text).replace(/\r\n?/g, '\n'), signs = plainly ? null : withSigns(t); let tokens = marked.lexer(signs ?? t), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
++    const t = String(text).replace(/\r\n?/g, '\n'), detected = withSigns(t), signs = plainly ? null : detected
++    // The first detected heading is the section title in both modes. Leave every later line untouched in plain mode.
++    const firstLine = plainly && detected?.startsWith('# ') ? detected.split('\n', 1)[0] : null
++    const source = firstLine ? t.replace(/^\s*[^\n]+/, () => firstLine) : signs ?? t
++    let tokens = marked.lexer(source), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
+     if (tokens[first]?.type === 'heading') { title = short(textOf(tokens[first].tokens)); if (title) tokens = tokens.slice(first + 1) }
