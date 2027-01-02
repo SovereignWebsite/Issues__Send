@@ -23,6 +23,8 @@ node "$review/changed-move-names.mjs" "$original" "$p"
 
 [Node 24 check](changed-move-names.mjs). Tried all 15 starting sets where an arrival is possible and all 16 subsequent choice sets. In 240 of 240 second reviews, the trial associated the confirmation with exactly the changed routes, including source folder, earlier destination and current choice. The original had no such comparison. Another edit, confirmation and Undo passed. The original test.cjs also passed on both copies, including 32 move and Undo paths.
 
+[Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1479#issuecomment-8306319827) caught a second warning after Undo → Review → Change choices. I reproduced it, tied the warning to the pending comparison and repeated all 240 paths. The warning appears once on arrival. After Undo, Pier (4).jpg stays in Show and the warning stays gone when editing. The reviewer checked the comparison at two widths in Chromium.
+
 Only the drawing’s invented files and simulated controls were used. At phone width check that the comparison stays near Move with the full list expanded and collapsed. Browser layout, focus and spoken output remain unverified.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
