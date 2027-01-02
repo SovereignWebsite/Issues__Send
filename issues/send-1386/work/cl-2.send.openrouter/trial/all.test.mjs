@@ -113,3 +113,6 @@ test('a month without amounts stays in a line as a gap, and the numbers say how 
     assert.deepEqual(line.names, ['Jan', 'Feb', 'Mar']); assert.deepEqual(line.series[0].values, [100, null, 30], 'what is not there is not nought')
 })
 test('on the page the row count is that of the chart', { timeout: 20000 }, async () => { const v = await open(); await v.paste(SALES); assert.equal(await v.page.locator('#numbers summary').textContent(), 'Check all 3 chart rows'); await v.end() })
+test('each column of the saved numbers says what it measures, in both languages', { timeout: 20000 }, async () => {
+    for (const [q, text] of [['', '\uFEFFMonth,Market (Sum of Sales),Online (Sum of Sales)\r\n'], ['?lang=pt', '\uFEFFMonth;Market (Soma de Sales);Online (Soma de Sales)\r\n']]) { const v = await open({ q }); await v.paste(SALES); await v.page.selectOption('#c-each', '1'); const got = (await v.get('#rows')).body.toString(); assert.ok(got.startsWith(text), got.slice(0, 90)); assert.doesNotMatch(await v.page.locator('#table').textContent(), /Market \(/, 'the table on the page stays short'); await v.end() }
+})

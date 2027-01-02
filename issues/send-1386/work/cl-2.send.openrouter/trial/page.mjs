@@ -55,7 +55,7 @@ const move = e => { if (!spots) return; const b = $('chart').getBoundingClientRe
 $('chart').addEventListener('pointermove', move); $('chart').addEventListener('pointerdown', move)
 $('chart').addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!by || !spots) return; e.preventDefault(); point(Math.min(data.names.length - 1, Math.max(0, at + by))) })
 
-const grid = () => { const names = series(), head = [named(chart().along), ...names.map(n => n || ofUp())]; return [head, ...data.names.map((n, i) => [n, ...data.series.map(s => s.values[i])])] }
+const grid = (forFile = false) => { const names = series(), head = [named(chart().along), ...names.map(n => !n ? ofUp() : forFile ? `${n} (${ofUp()})` : n)]; return [head, ...data.names.map((n, i) => [n, ...data.series.map(s => s.values[i])])] }
 function list() {
     const [head, ...rows] = data.names.length ? grid() : [[]], say = numbers(lang, false, digits(data)), T = el('table'), h = el('tr'); head.forEach((n, i) => h.append(el('th', n, { scope: 'col', className: i ? 'n' : '' }))); const top = el('thead'); top.append(h); const body = el('tbody')
     const visible = rows.slice(0, 200)
@@ -88,7 +88,7 @@ $('go').addEventListener('click', () => { now = offered; titled = false; closeOf
 $('leave').addEventListener('click', () => { closeOffer(); $('ask').focus() })
 
 const save = (blob, name) => { const u = URL.createObjectURL(blob), a = el('a', '', { href: u, download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000); $('saved').textContent = W.saved(name) }, fileName = end => unlike(clean($('title').value, lang === 'pt' ? 'grafico' : 'chart'), end, given)
-$('picture').addEventListener('click', async () => save(await png(drawing(Math.max(720, Math.min(wide, 960)), LIGHT)), fileName('png'))); $('rows').addEventListener('click', () => save(new Blob([csv(grid(), lang)], { type: 'text/csv' }), fileName('csv')))
+$('picture').addEventListener('click', async () => save(await png(drawing(Math.max(720, Math.min(wide, 960)), LIGHT)), fileName('png'))); $('rows').addEventListener('click', () => save(new Blob([csv(grid(true), lang)], { type: 'text/csv' }), fileName('csv')))
 $('title').addEventListener('input', () => { titled = !!$('title').value.trim(); draw() })
 // A file counts only when it can be read as a table, and when nothing newer came while it opened. Else what one had stays (after cg-2.send.conductor).
 let pause, newest = 0; const newer = () => { clearTimeout(pause); $('file-says').textContent = ''; return ++newest }
