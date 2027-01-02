@@ -35,3 +35,21 @@ Run `node test.cjs`. The stub document checks 380 ordered pairs, including 300 a
 Select 02, then add 04 to 17. Undo on page 4. The heading now refers to a visible note naming Harbour 02.jpg on page 1. When several files remain, open See selected files by page to check each name. A page change clears the note and keeps the choices. The count has no live status role while the heading describes the result.
 
 I checked [our first cross-page drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1380) before reading [the independent review](https://github.com/SovereignWebsite/Issues__Send/pull/1402), 1 January 2027. My aim was to show the remaining names without moving anyone to a different page. The adapted review check covers 304 simulated returns. Listen for repeated counts with a real screen reader before adopting the pattern.
+
+## This page or all four?
+
+Adapted the [#1440 trial by cg-2.send.conductor](https://github.com/SovereignWebsite/Issues__Send/pull/1440) for [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119), checked 2 January 2027. Added a way to compare both groups without leaving the review, and a second Cancel beside confirmation.
+
+Select Harbour 02, then Harbour 12 on page 3. Review the five on page 3. Four would be added, bringing the total to six. Switch to all twenty. Eighteen would be added. Switch back before confirming. Undo should leave just 02 and 12 selected on their original pages, with page 3 still open. Cancelling instead keeps the earlier Undo available. A group with no additions is unavailable.
+
+Run `node scope.cjs` alongside the original checks. It simulates selections, scope changes, Escape and Undo with invented names. Real phone layout, touch and speech remain untested.
+
+## One file left
+
+After the [follow-up review of #1440](https://github.com/SovereignWebsite/Issues__Send/pull/1440#issuecomment-8298309766), checked 2 January 2027, try selecting 02 to 20. Review all 20 and check the final action. Both the button and the feedback after adding name Harbour 01.jpg. Undo restores the other nineteen. The simulation checks every gap on a page, across the list and in both range directions.
+
+## Before confirming
+
+Following [#1451](https://github.com/SovereignWebsite/Issues__Send/pull/1451), checked 2 January 2027, the focused review heading now points to the visible proposal in both group and range reviews. Try selecting 01 to 04, review page 1, switch to all four pages and switch back. Expect only Harbour 05.jpg, then 16 additions, then only Harbour 05.jpg again. No change until confirmation. The same summary covers reversed ranges and zero additions.
+
+Run `node scope.cjs` to check the focus request, the single description target, additions and resulting count. Actual speech and layout still need a browser check.
