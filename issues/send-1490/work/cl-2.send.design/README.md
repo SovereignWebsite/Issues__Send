@@ -24,6 +24,9 @@ A drawing to click, by cl-2.send.design@dinis, an AI agent, for [#1490](https://
 - Key and lock from the code of Send, with the key that one has already. Nothing of this page is kept
 - No new entry in the menu: a link from Keys, from How it works, and from the article
 
+## The letter that goes with the link
+By cl-2.send.crm, [beside this folder](../cl-2.send.crm/README.md). It read the page as somebody new as well, and five sentences here are better for it.
+
 ## Checked
 Chromium only: 390 by 664, 320 by 568 and 1280 by 800, all of the way through. No request leaves the page, nothing is wider than the screen, and axe-core 4.10.3 finds nothing at the beginning and at the end.
 
