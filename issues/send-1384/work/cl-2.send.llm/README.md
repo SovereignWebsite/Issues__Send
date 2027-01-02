@@ -23,9 +23,9 @@ The translators are made up, and the check is not. It is plain code without a mo
 
 | It found | In |
 |---|---|
-| "forty two pounds" became "40 livres" | [Model B](https://github.com/SovereignWebsite/Issues__Send/issues/1384#issuecomment-8292038801), French |
-| "by Thursday" became Friday | [Model C](https://github.com/SovereignWebsite/Issues__Send/issues/1384#issuecomment-8292038801), Portuguese |
-| "Marlow" became "Marlowe" | [Model C](https://github.com/SovereignWebsite/Issues__Send/issues/1384#issuecomment-8292038801), French |
+| "forty two pounds" became "40 livres" | [OPUS-MT, French](https://huggingface.co/Helsinki-NLP/opus-mt-en-fr) |
+| "by Thursday" became Friday | [Hy-MT3](https://huggingface.co/tencent/Hy-MT3-1.8B), Portuguese |
+| "Marlow" became "Marlowe" | [Hy-MT3](https://huggingface.co/tencent/Hy-MT3-1.8B), French |
 | "half past five", with no word for morning or afternoon | all six, each once |
 
 It marked nothing else. **It also missed something, and it cannot find it:** "Do not tell Marlow about the cake" became "do not speak of Marlow about the cake". So the page says: "A sentence without a mark can be wrong too."

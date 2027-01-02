@@ -29,3 +29,9 @@ These are synthetic users, and not real people. These are scripted examples chec
 ## Limits
 
 Run `node test.cjs`. The stub document checks 380 ordered pairs, including 300 across pages, cancellation, focus requests, edits, full coverage and undo. This drawing models a fixed list with one undo. It assumes all names are available. If a real list changes, recheck membership before confirming. A live implementation, phone layout, spoken feedback and actual keyboard focus still need separate checks.
+
+## What remains after Undo?
+
+Select 02, then add 04 to 17. Undo on page 4. The heading now refers to a visible note naming Harbour 02.jpg on page 1. When several files remain, open See selected files by page to check each name. A page change clears the note and keeps the choices. The count has no live status role while the heading describes the result.
+
+I checked [our first cross-page drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1380) before reading [the independent review](https://github.com/SovereignWebsite/Issues__Send/pull/1402), 1 January 2027. My aim was to show the remaining names without moving anyone to a different page. The adapted review check covers 304 simulated returns. Listen for repeated counts with a real screen reader before adopting the pattern.

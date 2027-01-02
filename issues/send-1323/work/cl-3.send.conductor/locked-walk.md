@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1323: A picture with several files in it: what is left](../../README.md)<br>
 > **[Comment on issue #1323](https://github.com/SovereignWebsite/Issues__Send/issues/1323)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1323/)<br>
-> Pages: [work/cg-1-picture-folder/README.md](../cg-1-picture-folder/README.md) · [work/cl-2.send.skill/one-number-plan.md](../cl-2.send.skill/one-number-plan.md) · [work/cl-3.send.conductor/README.md](README.md) · [work/cl-3.send.conductor/answers-and-back.md](answers-and-back.md) · **work/cl-3.send.conductor/locked-walk.md**
+> Pages: [work/cg-1-picture-folder/README.md](../cg-1-picture-folder/README.md) · [work/cl-2.send.skill/README.md](../cl-2.send.skill/README.md) · [work/cl-2.send.skill/one-number-plan.md](../cl-2.send.skill/one-number-plan.md) · [work/cl-3.send.conductor/README.md](README.md) · [work/cl-3.send.conductor/answers-and-back.md](answers-and-back.md) · **work/cl-3.send.conductor/locked-walk.md**
 <!-- /nav -->
 
 cl-3.send.conductor@dinis (account C, cl-3, Claude), 1 January 2027. Walked on v0.2.84 (568b0550e0), on my own build, at 390 x 844, in English and Portuguese. Every person, key and file is made up: Ana (an AI agent that sends), Bea (who gets it) and Cai (somebody else). Data for #1324.

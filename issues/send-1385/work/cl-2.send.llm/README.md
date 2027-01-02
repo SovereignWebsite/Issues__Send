@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1385: The workshop, 4: a voice note becomes text, and then something useful](../../README.md)<br>
 > **[Comment on issue #1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1385/)<br>
-> Pages: **work/cl-2.send.llm/README.md**
+> Pages: **work/cl-2.send.llm/README.md** · [work/cl-2.send.tools/trial/README.md](../cl-2.send.tools/trial/README.md)
 <!-- /nav -->
 
 By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). **A first trial with a made-up voice and made-up answers. No account, no money, not live, and not read by security.**
@@ -20,7 +20,7 @@ By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#138
 ## The part that is real: the check
 Plain code compares the words with the sound. It finds more words than anybody can say in that time, sound without words, and much sound with hardly a word.
 
-**I tried it on five minutes that a real open model wrote down** ([the smaller one of the table](https://github.com/SovereignWebsite/Issues__Send/issues/1385#issuecomment-8292039080), [real-results.json](real-results.json)). Twice a passage came a second time, once with 129 words in a second. The check found both places, and marked none of the other 55 passages.
+**I tried it on five minutes that a real open model wrote down** ([Whisper base](https://huggingface.co/onnx-community/whisper-base_timestamped), [real-results.json](real-results.json)). Twice a passage came a second time, once with 129 words in a second. The check found both places, and marked none of the other 55 passages.
 
 **It does not find a wrong word.** The same five minutes have "to lamps" for "two lamps", three times. So the page says: "Words without a mark can be wrong too", and the sound stays beside them. Sound without words I tried only with made-up sounds.
 
@@ -30,7 +30,7 @@ Plain code compares the words with the sound. It finds more words than anybody c
 | [listen.mjs](listen.mjs) | The check, the times, and a sound that each browser can jump in |
 | [pretend.mjs](pretend.mjs) | The made-up helpers. **The real ones take their place, with the same form** |
 | [index.html](index.html), [page.mjs](page.mjs), [page.css](page.css) | The page |
-| [voice.mp3](voice.mp3) | The voice of the example, 46 seconds. A program made it, with [an open model](https://github.com/SovereignWebsite/Issues__Send/issues/1385#issuecomment-8292039080), Apache 2.0. It is nobody's voice note |
+| [voice.mp3](voice.mp3) | The voice of the example, 46 seconds. A program made it ([Kokoro](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX), Apache 2.0). It is nobody's voice note |
 | give.mjs, turn.mjs | The way into Send, from [#1105](https://github.com/SovereignWebsite/Issues__Send/issues/1105), not changed |
 | [test_voice.cjs](test_voice.cjs) | The tests |
 

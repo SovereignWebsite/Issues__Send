@@ -18,8 +18,8 @@ const save = async (p, what) => { const [d] = await Promise.all([p.waitForEvent(
 const tests = {
     async 'the check against 60 real results of open models: it finds the wrong sum, the wrong day and the changed name, and marks nothing else'() {
         const { check } = await mod('check'), R = JSON.parse(fs.readFileSync(path.join(DIR, 'real-results.json'))), got = []
-        for (const k of ['apt', 'afr', 'bpt', 'bfr', 'cpt', 'cfr']) R[k].forEach((r, i) => { for (const f of check(R.source[i], r, { from: 'en', to: k.slice(-2), keep: ['Tilda', 'Otto', 'Marlow'] })) got.push([k, i, f.kind, f.was, f.is].filter(x => x !== undefined).join(' ')) })
-        assert.deepEqual(got, ['apt 1 clock', 'afr 1 clock', 'bpt 1 clock', 'bfr 1 clock', 'bfr 4 number 42 40', 'cpt 1 clock', 'cpt 6 day Thursday sexta', 'cfr 1 clock', 'cfr 8 name Marlow'])
+        for (const k of ['mozpt', 'mozfr', 'opuspt', 'opusfr', 'hypt', 'hyfr']) R[k].forEach((r, i) => { for (const f of check(R.source[i], r, { from: 'en', to: k.slice(-2), keep: ['Tilda', 'Otto', 'Marlow'] })) got.push([k, i, f.kind, f.was, f.is].filter(x => x !== undefined).join(' ')) })
+        assert.deepEqual(got, ['mozpt 1 clock', 'mozfr 1 clock', 'opuspt 1 clock', 'opusfr 1 clock', 'opusfr 4 number 42 40', 'hypt 1 clock', 'hypt 6 day Thursday sexta', 'hyfr 1 clock', 'hyfr 8 name Marlow'])
     },
     async 'numbers in words and digits, in three languages; what has two meanings makes no mark'() {
         const { numbers, check, names } = await mod('check'), n = (t, l) => numbers(t, l).sure, c = (a, b, to = 'fr', from = 'en', keep = []) => check(a, b, { from, to, keep }).map(f => f.kind)

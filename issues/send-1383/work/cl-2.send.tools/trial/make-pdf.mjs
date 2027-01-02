@@ -5,8 +5,8 @@ const PDFDocument = kit.default ?? globalThis.PDFDocument          // the file a
 
 export const LOOKS = {
     letter: { name: 'Letter', body: 'serif', head: 'serif', size: 11, lead: 1.5, margin: [72, 76, 76, 76] },
-    report: { name: 'Report', body: 'sans', head: 'sans', size: 10.5, lead: 1.5, margin: [72, 64, 72, 64], band: true },
-    article: { name: 'Article', body: 'serif', head: 'sans', size: 10.5, lead: 1.55, margin: [72, 68, 76, 158] },
+    report: { name: 'Report', body: 'sans', head: 'sans', size: 11, lead: 1.5, margin: [72, 64, 72, 64], band: true },
+    article: { name: 'Article', body: 'serif', head: 'sans', size: 10.5, lead: 1.55, margin: [72, 113, 76, 113] },
 }
 export const SETS = ['latin', 'latin-ext', 'greek', 'cyrillic'], FAMILY = { serif: 'page-serif', sans: 'page-sans', code: 'page-code' }
 const STYLES = { '': '400-normal', b: '700-normal', i: '400-italic', bi: '700-italic' }
@@ -27,7 +27,7 @@ export const textOf = tokens => (tokens ?? []).map(t => t.tokens ? textOf(t.toke
  * words: the few words that the page itself puts in, in the language of the document.
  */
 export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', colour = '#1f5f8b', size = 'A4', logo = null, fontFile, picture = () => null, words = { picture: 'Picture', done: 'done', open: 'not done' }, date = new Date() }) {
-    const L = LOOKS[look], [top, right, bottom, left] = L.margin, ink = '#1b1b1b', grey = '#595959', main = readable(colour), onColour = contrast(colour, '#ffffff') >= 4.5 ? '#ffffff' : contrast(colour, ink) >= 4.5 ? ink : '#ffffff', fill = onColour === '#ffffff' && contrast(colour, '#ffffff') < 4.5 ? main : colour
+    const L = LOOKS[look], [top, right, bottom, left] = L.margin, ink = '#1b1b1b', grey = '#595959', main = look === 'letter' ? ink : readable(colour), onColour = contrast(colour, '#ffffff') >= 4.5 ? '#ffffff' : contrast(colour, ink) >= 4.5 ? ink : '#ffffff', fill = onColour === '#ffffff' && contrast(colour, '#ffffff') < 4.5 ? main : colour
     const firstHeading = tokens.find(t => t.type === 'heading'), name = title || textOf(firstHeading?.tokens) || 'Document'
     const doc = new PDFDocument({ size, margins: { top: 0, right: 0, bottom: 0, left: 0 }, autoFirstPage: false, bufferPages: true, pdfVersion: '1.7', subset: 'PDF/UA', tagged: true, lang, displayTitle: true, info: { Title: name, CreationDate: date, Producer: 'Send', Creator: 'Send' } })
     const parts = [], done = new Promise((ok, no) => { doc.on('data', c => parts.push(c)); doc.on('end', ok); doc.on('error', no) })
@@ -68,7 +68,7 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
         if (t.type === 'link') { const href = safe(t.href); return inline(t.tokens, { ...now, href }) }
         if (t.type === 'image') return [{ ...now, style: add('i'), text: `[${words.picture}: ${t.text || t.href}]` }]
         if (t.tokens) return inline(t.tokens, now)
-        return [{ ...now, text: plain(t.text ?? t.raw).replace(/\s*\n\s*/g, ' ') }]
+        return [{ ...now, text: plain(t.text ?? t.raw).replace(/\s*\n\s*/g, now.hard ? '\n' : ' ') }]
     })
     /** Pieces become lines that fit a width. Each line is a list of { text, font, size, x, w, href, strike }. */
     const lay = (pieces, width, size, keep = false) => {
@@ -113,18 +113,19 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
         return line * 2.2
     }
     const blocks = { heading(t, parent, x, w, o) {
-        const depth = level = Math.min(t.depth, level + 1), size = L.size * [2.25, 1.55, 1.22, 1.05, 1, 1][depth - 1], runs = inline(t.tokens, { style: 'b', family: L.head }), lines = even(runs, w, size), h = size * 1.22, first = depth === 1 && !titled
-        const text = textOf(t.tokens); if (!first) { y += depth === 1 ? size * .9 : size * (y > top ? 1 : 0); room(h * lines.length + size * .35 + begins(o?.next ?? [], w)) }
-        if (first && L.band && doc.bufferedPageRange().count === 1 && y === top && parent === root) { const high = Math.max(132, h * lines.length + 84); art(() => box(0, 0, doc.page.width, high, fill)); mark(high / 2); y = high - h * lines.length - 30; const e = at(parent, 'H1'); for (const line of lines) { drawLine(e, line, x, y, onColour); y += h } e.end(); y = high + 26 }
-        else { const e = at(parent, `H${depth}`); if (first) mark(); for (const line of lines) { drawLine(e, line, x, y, depth < 3 ? main : ink); y += h } e.end(); if (first) { art(() => stroke([[x, y + 7], [x + (look === 'article' ? 44 : w), y + 7]], look === 'article' ? 3 : .8, main)); y += 20 } else y += size * .35 }
+        const depth = level = Math.min(t.depth, level + 1), letter = look === 'letter', size = L.size * (letter ? [1.12, 1.06, 1, 1, 1, 1] : [2.25, 1.55, 1.22, 1.05, 1, 1])[depth - 1], runs = inline(t.tokens, { style: 'b', family: L.head }), first = depth === 1 && !titled, h = size * 1.22
+        const lines = even(runs, first && look === 'article' ? w + 56 : first && L.band && logo ? w - 130 : w, size)
+        const text = textOf(t.tokens); if (!first || (letter && y > top)) { y += letter ? size * .6 : depth === 1 ? size * .9 : size * (y > top ? 1 : 0); room(h * lines.length + size * .35 + begins(o?.next ?? [], w)) }
+        if (first && L.band && doc.bufferedPageRange().count === 1 && y === top && parent === root) { const high = Math.max(88, h * lines.length + 56); art(() => box(0, 0, doc.page.width, high, fill)); mark(high / 2); y = (high - h * lines.length) / 2; const e = at(parent, 'H1'); for (const line of lines) { drawLine(e, line, x, y, onColour); y += h } e.end(); y = high + 26 }
+        else { const e = at(parent, `H${depth}`); if (first && !letter) mark(); for (const line of lines) { drawLine(e, line, x, y, depth < 3 ? main : ink); y += h } e.end(); if (first && !letter) { art(() => stroke([[x, y + 7], [x + (look === 'article' ? 44 : w), y + 7]], look === 'article' ? 3 : .8, main)); y += 20 } else y += size * (letter ? 1 : .35) }
         titled ||= depth === 1; while (marks.length >= depth) marks.pop(); marks.push((marks.at(-1) ?? doc.outline).addItem(text || name))
     }, paragraph(t, parent, x, w, o = {}) {
         const only = t.tokens?.filter(k => !(k.type === 'text' && !k.text.trim())); if (only?.length && only.every(k => k.type === 'image')) { for (const k of only) blocks.picture(k, parent, x, w); return }
-        const e = at(parent, 'P'); flow(e, lay(inline(t.tokens ?? [t]), w, L.size), x, L.size, L.lead, o.colour, o.before); e.end(); y += o.tight ? L.size * .15 : gap
+        const e = at(parent, 'P'); flow(e, lay(inline(t.tokens ?? [t], o.hard ? { style: '', family: L.body, hard: true } : undefined), w, L.size).map(l => o.right && l.length ? l.map(q => ({ ...q, x: q.x + w - l.at(-1).x - l.at(-1).w })) : l), x, L.size, L.lead, o.colour, o.before); e.end(); y += o.tight ? L.size * .15 : gap
     }, text(t, parent, x, w, o) { blocks.paragraph(t, parent, x, w, { ...o, tight: true }) }, picture(t, parent, x, w) {
         const p = picture(t.href); if (!p) return blocks.paragraph({ tokens: [{ type: 'em', tokens: [{ type: 'text', text: `[${words.picture}: ${t.text || t.href}]` }] }] }, parent, x, w)
-        let pw = Math.min(w, p.width * .75), ph = pw * p.height / p.width; const most = Math.min(430, floor() - top); if (ph > most) { pw *= most / ph; ph = most } room(ph + 4)
-        const e = at(parent, 'Figure', { alt: t.text || words.picture, bbox: [x, y, x + pw, y + ph], placement: 'Block' }); e.add(() => paint(p, x, y, pw, ph)); e.end(); y += ph + gap * 1.2
+        let pw = Math.min(w, p.width * .75), ph = pw * p.height / p.width; const most = Math.min(430, floor() - top); if (ph > most) { pw *= most / ph; ph = most } if (y > top) y += gap * .9; room(ph + 4)
+        const e = at(parent, 'Figure', { alt: t.text || words.picture, bbox: [x, y, x + pw, y + ph], placement: 'Block' }); e.add(() => paint(p, x, y, pw, ph)); e.end(); y += ph + gap * 1.9
     }, list(t, parent, x, w, o = {}) {
         const e = at(parent, 'L'), n = t.ordered ? Number(t.start) || 1 : 0, size = L.size, step = t.ordered ? doc.font(`${L.body}//latin`).fontSize(size).widthOfString(`${n + t.items.length - 1}.`) + 8 : 16
         t.items.forEach((item, i) => {
@@ -161,12 +162,19 @@ export async function makePdf({ tokens, title, lang = 'en-GB', look = 'report', 
     /** The logo, once, at the top of the first page. It is a picture with a description like any other. */
     const mark = middle => { if (!logo) return; const most = middle ? [110, 44] : [150, 48], k = Math.min(most[0] / logo.width, most[1] / logo.height), lw = logo.width * k, lh = logo.height * k, x = middle ? doc.page.width - right - lw : left, t = middle ? 28 : 36; if (middle) art(() => box(x - 8, t - 8, lw + 16, lh + 16, '#ffffff', 5)); const e = at(root, 'Figure', { alt: logo.alt || 'Logo', bbox: [x, t, x + lw, t + lh], placement: 'Block' }); e.add(() => paint(logo, x, t, lw, lh)); e.end() }
 
+    /** A letter: what stands above its subject is who writes, and then, on the right, the place and the date. With nothing there, the room stays free. Above the name at the end is room to sign. */
+    const letter = all => {
+        const some = all.filter(t => t.type !== 'space' && t.type !== 'def'), at = some.findIndex(t => t.type === 'heading'), above = at > 0 && some.slice(0, at).every(t => t.type === 'paragraph') ? some.slice(0, at) : [], rest = some.slice(above.length), w = W()
+        above.forEach((t, i) => { if (i === 1) y += L.size * 1.5; blocks.paragraph(t, root, left, w, { hard: true, right: i > 0 }) }); y += above.length ? L.size * 2 : at === 0 ? 96 : 0
+        const end = rest.at(-1), before = rest.at(-2), signs = end?.type === 'paragraph' && before?.type === 'paragraph' && textOf(end.tokens).length < 80 && /,\s*$/.test(textOf(before.tokens)); each(signs ? rest.slice(0, -2) : rest, root, left, w)
+        if (signs) { room(L.size * L.lead * 3 + gap + 44); blocks.paragraph(before, root, left, w); y += 40; blocks.paragraph(end, root, left, w, { hard: true }) }
+    }
     newPage(); if (logo && !L.band) y = top + 28
-    if (!firstHeading) { level = 1; if (logo) mark() }          // a page with no heading: the title is in the file, and no heading is made up
-    each(tokens, root, left, W()); root.end()
+    if (!firstHeading || look === 'letter') { if (!firstHeading) level = 1; if (logo) mark() }          // a page with no heading: the title is in the file, and no heading is made up
+    if (look === 'letter') letter(tokens); else each(tokens, root, left, W()); root.end()
     const { count } = doc.bufferedPageRange()
     const foot = (text, atRight) => { const pieces = inFonts(text, L.head, '').map(p => ({ ...p, size: 8.5, w: doc.font(p.font).fontSize(8.5).widthOfString(p.text) })); let x = atRight ? doc.page.width - right - pieces.reduce((n, p) => n + p.w, 0) : left; for (const p of pieces) { put(p, x, doc.page.height - 44, grey); x += p.w } }
-    for (let i = 0; i < count; i++) { turnTo(i); art(() => { if (i) foot(name.length > 70 ? name.slice(0, 68) + '...' : name); foot(`${i + 1} / ${count}`, true) }, 'Pagination') }
+    for (let i = 0; i < count; i++) { turnTo(i); art(() => { if (i) foot(name.length > 70 ? name.slice(0, 68) + '...' : name); if (count > 1 || look !== 'letter') foot(`${i + 1} / ${count}`, true) }, 'Pagination') }
     // PDFKit 0.21 writes a list of the letters in each font that is not complete, and a strict reader minds. The list may be left out, so it is (0.22 does that itself).
     const part = doc.subset; doc.subset = null; for (const f of Object.values(doc._fontFamilies)) f.finalize(); doc.subset = part
     doc.end(); await done
