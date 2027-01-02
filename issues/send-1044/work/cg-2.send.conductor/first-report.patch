@@ -1,0 +1,45 @@
+--- a/issues/send-1383/work/cl-2.send.tools/trial/page.mjs
++++ b/issues/send-1383/work/cl-2.send.tools/trial/page.mjs
+@@ -107,3 +107,24 @@
+ $('open').addEventListener('click', () => $('file').click()); $('picture').addEventListener('click', () => $('picture-file').click()); $('logo').addEventListener('click', () => $('logo-file').click())
+-const openText = async f => { if (f.size > 2e6) { $('says').textContent = say('large'); return } if (may()) await putText(await f.text()) }
++// A pending example or file must still own the editor when its last part arrives.
++let documentTurn = 0
++$('words').addEventListener('input', () => { documentTurn++ })
++async function loadDocument(load, initial = false) {
++    const mine = ++documentTurn, before = $('words').value
++    const current = () => mine === documentTurn && $('words').value === before
++    try {
++        const { text, which, plan } = await load()
++        if (!current()) return
++        if (plan && !pictures.has('plan.png')) pictures.set('plan.png', plan)
++        if (which) { document.querySelector(`[name=look][value=${which}]`).checked = true; dressed() }
++        await putText(text)
++    } catch (e) {
++        if (!current()) return
++        if (initial) return make()
++        $('says').textContent = say('wrong', e.message)
++    }
++}
++const openText = async f => {
++    if (f.size > 2e6) { documentTurn++; $('says').textContent = say('large'); return }
++    if (may()) await loadDocument(async () => ({ text: await f.text() }))
++}
+ const putPicture = async f => {
+@@ -116,4 +137,13 @@
+ for (const ev of ['dragover', 'drop']) $('words').addEventListener(ev, e => { const f = e.dataTransfer?.files?.[0]; if (ev === 'dragover') { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() } else if (f) { e.preventDefault(); f.type.startsWith('image/') ? putPicture(f) : openText(f) } })
+-for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', async () => { if (!may()) return; try { await example(b.dataset.example) } catch (e) { $('says').textContent = say('wrong', e.message) } })
+-async function example(which) { const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.txt`, import.meta.url)); if (!r.ok) throw new Error(r.status); if (which === 'report' && !pictures.has('plan.png')) pictures.set('plan.png', await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob())); document.querySelector(`[name=look][value=${which}]`).checked = true; dressed(); await putText(await r.text()) }
+-example('report').catch(() => make())
++for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', () => { if (may()) return example(b.dataset.example) })
++function example(which, initial = false) {
++    return loadDocument(async () => {
++        const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.txt`, import.meta.url))
++        if (!r.ok) throw new Error(r.status)
++        const text = await r.text()
++        const plan = which === 'report' && !pictures.has('plan.png') ? await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob()) : null
++        return { text, which, plan }
++    }, initial)
++}
++if ($('words').value) make()
++else example('report', true)
