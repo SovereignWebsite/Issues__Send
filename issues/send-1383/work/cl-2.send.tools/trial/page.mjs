@@ -5,10 +5,10 @@ import { makePdf, textOf, chapters } from './make-pdf.mjs'
 import { withSigns } from './plain-text.mjs'
 import { webPage } from './web-page.mjs'
 
-const PT = { trial: 'Um ensaio, ainda não publicado. Tudo acontece neste navegador, e nada é enviado nem guardado.', h1: 'Escreve aqui e recebe um bom PDF', words: 'O teu texto', how: 'Basta um texto simples. Com alguns sinais, és tu que dizes: como', plain: 'O teu texto não tem sinais, por isso esta página encontrou sozinha os títulos, as listas e as tabelas. Há alguma coisa errada?', signsin: 'Escrever os sinais no meu texto', signsoff: 'Só parágrafos, por favor', contents: 'Um índice', open: 'Abrir um ficheiro', picture: 'Pôr uma imagem', try: 'Ou vê um exemplo:', report: 'um relatório', letter: 'uma carta', see: 'É assim que fica', look: 'O aspeto', colour: 'Cor', logo: 'O teu logótipo', nologo: 'Sem o logótipo', size: 'Papel', language: 'O texto está em', pdf: 'Guardar o PDF', send: 'Enviar a alguém', more: 'Mais', html: 'Guardar como página web', md: 'Guardar como Markdown', all: 'Ver as {} páginas', less: 'Ver só a primeira', above: 'Quem escreve, o lugar e a data vão por cima do título.',
+const PT = { keepText: 'Podes guardar o texto em Mais → Guardar como Markdown. As imagens ficam de fora.', trial: 'Um ensaio, ainda não publicado. Tudo acontece neste navegador, e nada é enviado nem guardado.', h1: 'Escreve aqui e recebe um bom PDF', words: 'O teu texto', how: 'Basta um texto simples. Com alguns sinais, és tu que dizes: como', plain: 'O teu texto não tem sinais, por isso esta página encontrou sozinha os títulos, as listas e as tabelas. Há alguma coisa errada?', signsin: 'Escrever os sinais no meu texto', signsoff: 'Só parágrafos, por favor', contents: 'Um índice', open: 'Abrir um ficheiro', picture: 'Pôr uma imagem', try: 'Ou vê um exemplo:', report: 'um relatório', letter: 'uma carta', see: 'É assim que fica', look: 'O aspeto', colour: 'Cor', logo: 'O teu logótipo', nologo: 'Sem o logótipo', size: 'Papel', language: 'O texto está em', pdf: 'Guardar o PDF', send: 'Enviar a alguém', more: 'Mais', html: 'Guardar como página web', md: 'Guardar como Markdown', all: 'Ver as {} páginas', less: 'Ver só a primeira', above: 'Quem escreve, o lugar e a data vão por cima do título.',
     title: 'Markdown entra, um bom PDF sai: um ensaio', Letter: 'Carta', Report: 'Relatório', Article: 'Artigo', page: 'Página {} de {}', pages: '{} páginas', one: '1 página', making: 'A fazer o PDF', wrong: 'Isto não deu: {}', empty: 'Escreve alguma coisa, ou abre um ficheiro.', saved: 'Guardado: {}', lost: 'Estes sinais não existem nas nossas letras, e saem como ?: {}', noalt: 'Esta imagem ainda não diz o que mostra: {}. Escreve-o entre os parênteses retos, para quem não a vê.', missing: 'Esta imagem não está aqui: {}. Usa "Pôr uma imagem". Nada é ido buscar a outro sítio.', replace: 'Isto substitui o que escreveste. Continuar?', say: 'Diz aqui o que a imagem mostra', notimage: 'Este ficheiro não é uma imagem que este navegador saiba ler.', large: 'Este ficheiro é demasiado grande para um texto: mais de 2 MB.', notitle: 'O texto não tem título. Começa a primeira linha com # para o PDF ter um nome.',
     sendsays: 'No Send verdadeiro, este PDF iria agora para a caixa da página inicial, e tu escolhes quem o pode abrir. Este ensaio acaba aqui: nada foi enviado.', done: 'feito', open2: 'por fazer', Picture: 'Imagem', Logo: 'Logótipo', file: 'documento', signs: '# Um título\n## Um título mais pequeno\n\n**forte**, *inclinado*\n\n- um ponto\n- outro ponto\n\n1. primeiro\n2. segundo\n\n> uma citação\n\n[palavras](https://example.org)\n\n| Planta | Quilos |\n|---|--:|\n| Feijão | 31,5 |' }
-const EN = { title: 'Markdown in, a good PDF out: a trial', all: 'See all {} pages', less: 'See only the first', above: 'Who writes, the place and the date go above the title.', Letter: 'Letter', Report: 'Report', Article: 'Article', page: 'Page {} of {}', pages: '{} pages', one: '1 page', making: 'Making the PDF', wrong: 'That did not work: {}', empty: 'Write something, or open a file.', saved: 'Saved: {}', lost: 'Our letters do not have these signs, and they come out as ?: {}', noalt: 'This picture does not say what it shows yet: {}. Write it between the square brackets, for somebody who cannot see it.', missing: 'This picture is not here: {}. Use "Put in a picture". Nothing is fetched from elsewhere.', replace: 'This takes the place of what you wrote. Go on?', say: 'Say here what the picture shows', notimage: 'This file is not a picture that this browser can read.', large: 'This file is too large for a text: more than 2 MB.', notitle: 'The text has no title. Begin the first line with # and the PDF has a name.',
+const EN = { keepText: 'You can still save the text under More → Save as Markdown. Pictures are separate.', title: 'Markdown in, a good PDF out: a trial', all: 'See all {} pages', less: 'See only the first', above: 'Who writes, the place and the date go above the title.', Letter: 'Letter', Report: 'Report', Article: 'Article', page: 'Page {} of {}', pages: '{} pages', one: '1 page', making: 'Making the PDF', wrong: 'That did not work: {}', empty: 'Write something, or open a file.', saved: 'Saved: {}', lost: 'Our letters do not have these signs, and they come out as ?: {}', noalt: 'This picture does not say what it shows yet: {}. Write it between the square brackets, for somebody who cannot see it.', missing: 'This picture is not here: {}. Use "Put in a picture". Nothing is fetched from elsewhere.', replace: 'This takes the place of what you wrote. Go on?', say: 'Say here what the picture shows', notimage: 'This file is not a picture that this browser can read.', large: 'This file is too large for a text: more than 2 MB.', notitle: 'The text has no title. Begin the first line with # and the PDF has a name.',
     sendsays: 'On the real Send, this PDF would now go to the box on the home page, and you choose who can open it. This trial ends here: nothing was sent.', done: 'done', open2: 'not done', Picture: 'Picture', Logo: 'Logo', file: 'document', signs: '# A title\n## A smaller title\n\n**strong**, *slanted*\n\n- a point\n- another point\n\n1. first\n2. second\n\n> words of somebody else\n\n[words](https://example.org)\n\n| Plant | Kilos |\n|---|--:|\n| Beans | 31.5 |' }
 const $ = id => document.getElementById(id), isPt = new URLSearchParams(location.search).get('lang') === 'pt', T = isPt ? PT : EN, say = (k, ...x) => T[k].replace(/\{\}/g, () => x.shift())
 if (isPt) { document.documentElement.lang = 'pt-PT'; for (const e of document.querySelectorAll('[data-t]')) e.textContent = PT[e.dataset.t]; Object.assign($('other'), { href: '?lang=en', textContent: 'English', lang: 'en-GB', hreflang: 'en-GB' }); $('language').value = 'pt-PT' }
@@ -28,13 +28,22 @@ const found = () => plainly ? null : withSigns($('words').value)
 const options = () => ({ tokens: marked.lexer(found() ?? $('words').value), contents: $('contents').checked ? { 'pt-PT': 'Índice', 'es-ES': 'Índice', 'fr-FR': 'Sommaire', 'de-DE': 'Inhalt', 'it-IT': 'Indice' }[$('language').value] ?? 'Contents' : null, lang: $('language').value, look: document.querySelector('[name=look]:checked').value, colour: $('colour').value, size: $('size').value, logo, picture: href => pictures.get(decode(href)) ?? null, words: { picture: say('Picture'), done: say('done'), open: say('open2') } })
 const decode = s => { try { return decodeURIComponent(s) } catch { return s } }
 
+/** The words can be kept without a PDF. What the page said about them stays until somebody changes them. By cg-2.send.conductor, after a note of cg-2.send.design-review. */
+let savedWords = null
+function refreshTextAction(text) {
+    $('md').disabled = !text.trim()
+    if (text !== savedWords) {
+        savedWords = null
+        $('said').textContent = ''
+    }
+}
 async function make() {
-    const mine = ++turn, text = $('words').value; $('said').textContent = ''; if (!text.trim()) { made = null; $('pages').replaceChildren(); $('all').hidden = $('plain').hidden = true; $('notes').replaceChildren(); $('told').textContent = say('empty'); for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = true; return }
+    const mine = ++turn, text = $('words').value; refreshTextAction(text); if (!text.trim()) { made = null; $('pages').replaceChildren(); $('all').hidden = $('plain').hidden = true; $('notes').replaceChildren(); $('told').textContent = say('empty'); for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = true; return }
     try {
-        const o = options(), got = await makePdf({ ...o, fontFile }); if (mine !== turn) return; made = { ...got, options: o }
+        const o = options(), got = await makePdf({ ...o, fontFile }); if (mine !== turn) return; made = { ...got, options: o, source: text }
         await show(got, mine); if (mine !== turn) return; for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = false
         $('plain').hidden = !o.tokens.some(t => ['heading', 'list', 'table'].includes(t.type)) || found() === null; $('contents-l').hidden = o.look === 'letter' || chapters(o.tokens).length < 2; $('told').textContent = got.pages.length === 1 ? say('one') : say('pages', got.pages.length); tell(o, got); little(o, mine)
-    } catch (e) { if (mine !== turn) return; made = null; for (const b of ['pdf', 'send']) $(b).disabled = true; $('told').textContent = say('wrong', e.message) }
+    } catch (e) { if (mine !== turn) return; made = null; for (const b of ['pdf', 'send', 'html']) $(b).disabled = true; $('told').textContent = say('wrong', e.message) + ' ' + say('keepText') }
 }
 function tell(o, got) {
     const notes = [], walk = ts => { for (const t of ts ?? []) { if (t.type === 'image') { if (!o.picture(t.href)) notes.push(say('missing', t.href.slice(0, 80))); else if (!t.text.trim() || t.text === say('say')) notes.push(say('noalt', t.href)) } walk(t.tokens); walk(t.items); for (const c of [...t.header ?? [], ...(t.rows ?? []).flat()]) walk(c.tokens) } }; walk(o.tokens)
@@ -71,16 +80,23 @@ async function little(o, mine) {
 }
 const dressed = () => { document.querySelector('.colour').hidden = document.querySelector('[name=look]:checked').value === 'letter' }          // a letter has no colour but the one in its logo
 $('looks').addEventListener('input', dressed)
-let wait = 0; const soon = (ms = 250) => { clearTimeout(wait); wait = setTimeout(make, ms) }
+let wait = 0; const soon = (ms = 250) => { refreshTextAction($('words').value); clearTimeout(wait); wait = setTimeout(make, ms) }
 $('words').addEventListener('input', () => soon()); for (const id of ['colour', 'size', 'language', 'looks', 'contents']) $(id).addEventListener('input', () => soon(60)); addEventListener('resize', () => soon())
 addEventListener('beforeunload', e => { if ($('words').value !== written) e.preventDefault() })
 
-const name = end => (textOf(made?.options.tokens.find(t => t.type === 'heading')?.tokens).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || say('file')) + end
-const give = (data, type, end) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data], { type })), download: name(end) }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); $('said').textContent = say('saved', a.download) }
+const file = (title, end) => (title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || say('file')) + end, name = end => file(textOf(made?.options.tokens.find(t => t.type === 'heading')?.tokens), end)
+/** The name for the words alone. When the page has not caught up, it comes from the first heading in them, never from an older one. */
+const nameOf = text => made?.source === text ? name('.md') : file(/^#{1,6}[ \t]+(.+)$/m.exec(text)?.[1] ?? '', '.md')
+const give = (data, type, end) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data], { type })), download: end === '.md' ? nameOf(data) : name(end) }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); $('said').textContent = say('saved', a.download) }
 /** What is saved is what stands there now, also when somebody presses before the page has caught up. */
-const now = f => async () => { clearTimeout(wait); await make(); if (made) f() }
+const now = f => async () => { savedWords = null; clearTimeout(wait); await make(); if (made) f() }
 $('pdf').addEventListener('click', now(() => give(made.bytes, 'application/pdf', '.pdf')))
-$('md').addEventListener('click', now(() => { written = $('words').value; give(written, 'text/markdown', '.md') }))
+$('md').addEventListener('click', () => {
+    const text = $('words').value
+    if (!text.trim()) return
+    give(text, 'text/markdown', '.md')
+    savedWords = written = text
+})
 $('html').addEventListener('click', now(() => give(webPage({ ...made.options, title: made.title }), 'text/html', '.html')))
 $('send').addEventListener('click', now(() => { $('said').textContent = say('sendsays') }))
 
