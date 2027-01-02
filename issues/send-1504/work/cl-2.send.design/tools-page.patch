@@ -1,0 +1,227 @@
+diff --git a/tests/test_tools.mjs b/tests/test_tools.mjs
+index 7702e716a..913239fb1 100644
+--- a/tests/test_tools.mjs
++++ b/tests/test_tools.mjs
+@@ -535,10 +535,19 @@ describe('look: the pages', { concurrency: 2, skip: skip('look') }, () => {
+         assert.deepEqual(bad, [])
+     })
+     test('the list leads to each tool and to a secret as a picture; every tool has a way on, one main button first, and its words for a search', async () => {
+-        const { page } = await visitor(); await go(page, '/tools/'); assert.deepEqual(await page.$$eval('.h-links a', a => a.map(x => x.getAttribute('href'))), [...TOOLS.map(t => `/tools/${t}/`), '/secret/share/', 'https://video-recorder.tool.sovereignweb.site/v0.2.2/', 'https://narrated-review.tool.sovereignweb.site/v0.1.1/']);
+-        assert.equal((await page.innerText('main')).split('Nothing that you type or make is sent, nothing is kept, no ads.').length, 2, 'once'); assert.match(await page.innerText('main'), /Switch off the internet\.[\s\S]*Content-Security-Policy/)          // the recorder has an address of its own: a browser gives the camera to a whole site (#416)
++        const { page } = await visitor(); await go(page, '/tools/'); assert.deepEqual((await page.$$eval('#tools li a', a => a.map(x => x.getAttribute('href')))).sort(), ['/secret/share/', ...TOOLS.map(t => `/tools/${t}/`), 'https://video-recorder.tool.sovereignweb.site/v0.2.2/', 'https://narrated-review.tool.sovereignweb.site/v0.1.1/'].sort());
++        assert.equal((await page.innerText('main')).split('nothing is kept, no ads').length, 2, 'once'); assert.match(await page.innerText('main'), /Switch off the internet\.[\s\S]*Content-Security-Policy/)          // the recorder has an address of its own: a browser gives the camera to a whole site (#416)
+         for (const [name, words] of Object.entries({ password: /password generator/i, passphrase: /passphrase generator/i, 'key-pair': /public key and a private key/i, 'read-a-key': /fingerprint/i, uuid: /UUID generator/i, 'photo-data': /EXIF viewer and remover/i, 'smaller-photo': /smaller, in KB or MB/i, 'cover-part-of-a-picture': /black out part of a picture/i, 'crop-a-photo': /crop and turn/i })) { await loaded(page, name + '/'); assert.match(await page.title() + await page.getAttribute('meta[name=description]', 'content'), words); assert.equal(await page.locator({ password: '#as-picture', passphrase: '#as-picture', 'key-pair': '#keep-on-send', 'read-a-key': '#to-send', uuid: '.t-next a[href="/tools/password/"]', 'photo-data': '.t-next a[href="/send/"]', 'smaller-photo': '.t-next a[href="/send/"]', 'cover-part-of-a-picture': '.t-next a[href="/send/"]', 'crop-a-photo': '.t-next a[href="/send/"]' }[name]).count(), 1, name + ': its way on (#415)'); assert.equal(await page.locator('h1').count(), 1); assert.equal(await page.locator('[data-tool] button:not(.secondary):not([data-step]):visible').count(), 1, name + ': one main button') }
+     })
++    for (const [lang, options, asks] of [['', {}, { gps: ['photo-data'], 'Blur a face': ['cover-part-of-a-picture'], 'I want to make a photo smaller': ['smaller-photo'], guid: ['uuid'], 'photo too big': ['smaller-photo'], 'screen recorder': ['v0.2.2'], 'wifi password': ['password', 'passphrase', 'share'] }], ['/pt', { locale: 'pt-PT' }, { 'localização': ['photo-data'], localizacao: ['photo-data'], 'quero cortar uma foto': ['crop-a-photo'], 'foto grande': ['smaller-photo'], 'senha wifi': ['password', 'passphrase', 'share'] }]]) test(`${lang}/tools/: the field finds a tool by other words too, tells how many, and never leaves an empty page (#1504)`, async () => {
++        const v = await visitor({ viewport: { width: 390, height: 664 }, ...options }), { page } = v; await go(page, lang + '/tools/'); await page.locator('#find').waitFor(); const seen = () => page.locator('#tools li:visible a').evaluateAll(a => a.map(x => new URL(x.href).pathname.split('/').filter(Boolean).at(-1))), all = (await seen()).length
++        for (const [words, fits] of Object.entries(asks)) { await page.fill('#find-in', words); assert.deepEqual(await seen(), fits, words); await page.waitForFunction(n => document.getElementById('find-says').textContent.startsWith(`${n} `), fits.length) }
++        assert.equal(await page.locator('#tools section:visible').count(), 1, 'an empty group is not there'); await page.fill('#find-in', 'gps zzzz'); assert.deepEqual(await seen(), ['photo-data']); await page.waitForFunction(pt => document.getElementById('find-says').textContent === (pt ? 'As que mais se aproximam' : 'These come nearest'), !!lang); await page.fill('#find-in', 'zzzz'); assert.equal((await seen()).length, all); await page.waitForFunction(pt => document.getElementById('find-says').textContent.startsWith(pt ? 'Ainda' : 'No tool'), !!lang)
++        await page.fill('#find-in', ''); assert.equal((await seen()).length, all); assert.equal(await page.innerText('#find-says'), ''); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await page.fill('#find-in', 'gps'); await page.press('#find-in', 'Enter'); await page.waitForURL(/photo-data/)
++    })
++    test('/tools/ without JavaScript: every group and every tool, and no field that does nothing (#1504)', async () => {
++        const { page } = await visitor({ javaScriptEnabled: false }); await page.goto(origin + '/tools/'); assert.equal(await page.locator('#tools li:visible').count(), TOOLS.length + 3); assert.equal(await page.locator('#tools section:visible').count(), 4); assert.ok(await page.isHidden('#find'))
++    })
+     test('the menu and the foot lead there, and the row of the menu stays one row at 1160 px in a wide font', async () => {
+         const { page } = await visitor({ viewport: { width: 1160, height: 800 } }); for (const p of ['/', '/tools/', '/tools/password/']) { await go(page, p); await page.evaluate(() => { document.body.style.fontFamily = '"DejaVu Sans"' }); assert.ok(await page.isHidden('.nav-toggle'), p); assert.ok((await page.locator('.sg-header').boundingBox()).height <= 66, p); assert.equal(await page.locator('nav.site a[href="/tools/"]').count(), 2) }
+         assert.match(await page.locator('nav.site .nl.here').innerText(), /^Tools/); assert.equal(await page.locator('nav.site .sub a[href="/tools/"]').textContent(), 'All tools');
+diff --git a/website/assets/tools/find.mjs b/website/assets/tools/find.mjs
+new file mode 100644
+index 000000000..e8b94cc22
+--- /dev/null
++++ b/website/assets/tools/find.mjs
+@@ -0,0 +1,19 @@
++/* find.mjs: the field on /tools/. It shows the tools that fit what somebody types, in the words of the page and in others that people use (data-words). Nothing that is typed leaves the page or is kept. */
++const form = document.getElementById('find'), field = document.getElementById('find-in'), says = document.getElementById('find-says')
++const plain = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
++const tools = [...document.querySelectorAll('#tools li')].map(li => ({ li, words: plain(li.textContent + ' ' + li.dataset.words).split(/[^a-z0-9-]+/) }))
++/** Words that say nothing about a tool: "I want to make a photo smaller" looks for photo and smaller. */
++const EMPTY = new Set('a an the i my of to for in on with and or is it too me you want need can how do from off make tool tools please quero preciso um uma o os as de da do dos das para em no na com e ou meu minha como que me posso fazer ferramenta ferramentas'.split(' '))
++/** "fing" finds fingerprint, and "recorder" finds record. */
++const same = (asked, word) => word.startsWith(asked) || word.length > 4 && asked.startsWith(word)
++/** The tools that fit the most of what is typed, and not only those that fit every word. */
++function look() {
++    const asked = plain(field.value).split(/[^a-z0-9-]+/).filter(w => w && !EMPTY.has(w)), fit = tools.map(t => asked.filter(a => t.words.some(w => same(a, w))).length), most = Math.max(...fit), all = !most, found = fit.filter(n => n === most).length
++    tools.forEach((t, i) => { t.li.hidden = !all && fit[i] < most })
++    for (const s of document.querySelectorAll('#tools section')) s.hidden = !s.querySelector('li:not([hidden])')
++    document.getElementById('tools').classList.toggle('tl-few', !all)
++    says.textContent = !asked.length ? '' : all ? 'No tool for that yet. Here are all of them.' : most < asked.length ? 'These come nearest' : found === 1 ? '1 tool' : `${found} tools`
++}
++field.addEventListener('input', look)
++form.addEventListener('submit', e => { e.preventDefault(); const one = tools.filter(t => !t.li.hidden); if (one.length === 1) one[0].li.querySelector('a').click() })
++form.hidden = false; if (field.value) look()
+diff --git a/website/assets/tools/tools.css b/website/assets/tools/tools.css
+index 73875817f..a44fc5a57 100644
+--- a/website/assets/tools/tools.css
++++ b/website/assets/tools/tools.css
+@@ -157,3 +157,38 @@
+ .t-skies { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+ .t-sky { border-radius: 16px; display: block; height: auto; justify-self: center; max-width: 26rem; width: 100%; }
+ #other-uuid { background: var(--sg-bg); border: 2px solid var(--sg-control-border); border-radius: 12px; color: var(--sg-text-heading); font-size: 1rem; min-height: 48px; padding: 6px 12px; width: 100%; }
++
++/* The list of all tools, /tools/ (Issues__Send #1504): four groups, a picture for each tool, and a field that finds one. */
++.tl-defs { position: absolute; }
++.tl { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
++.tl [hidden], .tl-find[hidden] { display: none; }
++.tl-group { background: var(--sg-tint); border-radius: 20px; display: grid; gap: 8px; align-content: start; padding: 16px; }
++.tl-group h2 { border: 0; font-size: 1.12rem; margin: 0; padding: 0 4px; }
++.tl-group ul { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
++.tl-group a { align-items: center; background: var(--sg-panel); border: 1px solid transparent; border-radius: 14px; color: var(--sg-text-muted); column-gap: 14px; display: grid; grid-template-columns: 84px minmax(0, 1fr); height: 100%; padding: 8px 12px 8px 8px; text-decoration: none; }
++.tl-group a:hover { border-color: var(--sg-accent); }
++.tl-group a:hover b { text-decoration: underline; text-underline-offset: 3px; }
++.tl-group svg { background: var(--sg-ico); border-radius: 9px; display: block; grid-row: 1 / 3; height: auto; width: 100%; }
++.tl-group b { align-self: end; color: var(--sg-text-heading); line-height: 1.25; }
++.tl-group span { align-self: start; font-size: .9rem; line-height: 1.35; }
++.tl-out b::after { color: var(--sg-accent); content: "\00a0\2197"; }
++.tl-note { color: var(--sg-text-muted); font-size: .85rem; line-height: 1.4; margin: 0; padding: 0 4px; }
++.tl-find { display: grid; gap: 6px; grid-template-columns: auto minmax(0, 1fr); }
++.tl-find input { grid-column: 1 / -1; grid-row: 2; }
++html:not([data-theme="day"]) .tl-group svg { background: var(--sg-cream); }
++.tl-find label { color: var(--sg-text-heading); font-weight: 650; }
++.tl-find input { background: var(--sg-panel); border: 2px solid var(--sg-control-border); border-radius: 14px; color: var(--sg-text); font: inherit; font-size: 1.12rem; min-height: 54px; padding: 8px 16px; width: 100%; }
++.tl-find p { color: var(--sg-text-muted); font-size: .95rem; margin: 0; text-align: right; }
++@media (min-width: 620px) and (max-width: 899px) { .tl-group ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
++@media (min-width: 900px) {
++    .tl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
++    .tl-top { align-items: center; column-gap: 32px; grid-template-columns: minmax(0, 1fr) 23rem; }
++    .tl-top h1 { font-size: 2.05rem; }
++    .tl-top .tl-find { grid-column: 2; grid-row: 1 / 3; }
++    .tl-group { padding: 14px; }
++    .tl-photos { grid-column: 1 / -1; }
++    .tl-photos ul { grid-template-columns: repeat(5, minmax(0, 1fr)); }
++    .tl-photos a { align-content: start; gap: 4px; grid-template-columns: minmax(0, 1fr); padding: 8px 8px 12px; }
++    .tl-photos svg { grid-row: auto; margin-bottom: 4px; }
++    .tl-photos b, .tl-photos span { padding: 0 4px; }
++}
+diff --git a/website/lang/pt/tools-list.json b/website/lang/pt/tools-list.json
+index 79568096c..6e5b5d00d 100644
+--- a/website/lang/pt/tools-list.json
++++ b/website/lang/pt/tools-list.json
+@@ -1,31 +1,52 @@
+ {
+  ". It begins with": ". Começa por",
+  ". The page may load its own code, its style and its pictures from our two addresses, and one small frame of ours that counts the visit, which cannot read the page. Your browser refuses every other connection.": ". A página pode carregar o seu próprio código, o seu estilo e as suas imagens dos nossos dois endereços, e uma pequena moldura nossa que conta a visita e não consegue ler a página. O teu navegador recusa todas as outras ligações.",
++ "1 tool": "1 ferramenta",
+  "A long, random one, as you need it": "Comprida, ao acaso, e como precisas dela",
+  "A number, a name or a face, gone for good in the new file": "Um número, um nome ou uma cara, que desaparecem de vez no ficheiro novo",
++ "A number, a name or a face, gone in the new file": "Um número, um nome ou uma cara, fora do ficheiro novo",
+  "A public key to give away, and a private key to keep": "Uma chave pública para dar, e uma chave privada para guardar",
++ "And the time and the phone. See first what is there": "E a hora e o telemóvel. Vê primeiro o que lá está",
++ "Anyone with the picture can read it. Or encrypt it for one person": "Quem tiver a imagem consegue lê-la. Ou encripta-a para uma só pessoa",
+  "At the top of each of these pages stands a rule for your browser,": "No topo de cada uma destas páginas está uma regra para o teu navegador,",
+- "Both recording tools were tested only in Chromium, the basis of Chrome and Edge.": "As duas ferramentas de gravação só foram testadas no Chromium, a base do Chrome e do Edge.",
++ "Cards and video": "Cartões e vídeo",
++ "Check it": "Confirma",
+  "Choose from 1 to 1,000. A name for a thing, not a secret": "Escolhe de 1 a 1000. Um nome para uma coisa, e não um segredo",
++ "Files and notes that it carries behind the drawing": "Ficheiros e notas que leva por trás do desenho",
+  "Files, notes and bytes that it carries behind the drawing": "Ficheiros, notas e bytes que leva por trás do desenho",
+- "For a birthday, the new year or a thank-you, with your message inside the drawing": "Para um aniversário, o ano novo ou um agradecimento, com a tua mensagem dentro do desenho",
++ "For a birthday or a thank-you, with words inside": "Para um aniversário ou um agradecimento, com palavras lá dentro",
++ "For example: blur or GPS": "Por exemplo: desfocar ou GPS",
+  "Free* tools for photos, passwords and keys, send.sgit.ai": "Ferramentas grátis* para fotografias, palavras-passe e chaves, send.sgit.ai",
+- "Get the pictures, with what you said about each, on a site of its own. Tried in Chromium only": "Ficas com as imagens e com o que disseste sobre cada uma, num site próprio. Experimentado só no Chromium",
++ "From 1 to 1,000. A name for a thing, not a secret": "De 1 a 1000. Um nome para uma coisa, e não um segredo",
+  "Keep the part that matters, the right way up": "Fica com a parte que interessa, e direita",
++ "Keys and codes": "Chaves e códigos",
+  "Look at the source.": "Vê o código da página.",
+  "Made in your browser. Nothing that you type or make is sent, nothing is kept, no ads.": "Tudo feito no teu navegador. Nada do que escreves ou fazes é enviado, nada fica guardado, e não há anúncios.",
++ "No tool for that yet. Here are all of them.": "Ainda não temos uma ferramenta para isso. Aqui estão todas.",
++ "Nothing that you type or make is sent, nothing is kept, no ads": "Nada do que escreves ou fazes é enviado, nada fica guardado, e não há anúncios",
++ "Nothing that you type or make on these pages is sent.": "Nada do que escreves ou fazes nestas páginas é enviado.",
+  "One note says that the page was opened and left. It holds which page, and nothing that you type or make. GitHub hosts this site and its code, and sees your internet address, as every host does.": "Uma nota diz que a página foi aberta e fechada. Diz qual foi a página, e nada do que escreves ou fazes. O GitHub aloja este site e o código dele, e vê o teu endereço de internet, como qualquer serviço de alojamento.",
++ "One to give away, and one to keep": "Uma para dar, e uma para guardar",
+  "Open a tool, and then switch the internet off. Everything on the page still works. Copy what you made, close the page, and switch the internet on again.": "Abre uma ferramenta, e depois desliga a internet. Tudo na página continua a funcionar. Copia o que fizeste, fecha a página, e volta a ligar a internet.",
++ "Passwords": "Palavras-passe",
++ "Photos and pictures": "Fotografias e imagens",
+  "Random words that you can say, type and remember": "Palavras ao acaso que consegues dizer, escrever e decorar",
+  "Remove location data from photos, generate a password or passphrase, make a key pair or check a key. Free* in your browser, with no account.": "Tira a localização das fotografias, cria uma palavra-passe, palavras secretas ou um par de chaves, ou verifica uma chave. Grátis* no teu navegador, sem conta.",
+- "Send a password to somebody, sealed in a picture": "Enviar uma palavra-passe a alguém, encriptada numa imagem",
++ "Remove the location of a photo": "Tirar a localização de uma fotografia",
++ "Send a password as a picture": "Enviar uma palavra-passe como imagem",
+  "Switch off the internet.": "Desliga a internet.",
+  "Talk through a screen": "Comentar um ecrã em voz alta",
+  "The place, the time and the phone, taken off": "O lugar, a hora e o telemóvel, fora da fotografia",
++ "The recorders open on their own sites. Tried only in Chromium, the basis of Chrome and Edge.": "Os gravadores abrem em sites próprios. Só foram experimentados no Chromium, a base do Chrome e do Edge.",
+  "The video recorder and the screen walkthrough run on separate sites because a browser gives camera, screen and microphone access to a whole site. Their rule allows these pages no connection, and they count no visit.": "A gravação de vídeo e a apresentação do ecrã ficam em sites separados porque o navegador dá acesso à câmara, ao ecrã e ao microfone a um site inteiro. A regra destas páginas não permite qualquer ligação e as visitas não são contadas.",
++ "These come nearest": "As que mais se aproximam",
+  "Tools for photos, passwords and keys": "Ferramentas para fotografias, palavras-passe e chaves",
++ "Under 1 MB, 500 KB, or a size of your own": "Menos de 1 MB, de 500 KB, ou o tamanho que quiseres",
+  "Under 1 MB, under 500 KB, or a size of your own": "Menos de 1 MB, menos de 500 KB, ou o tamanho que quiseres",
+- "What is it, what is its fingerprint, and are these two the same?": "O que é, qual é a impressão digital, e estas duas são iguais?",
++ "What it is, its fingerprint, and if two are the same": "O que é, a impressão digital, e se duas são iguais",
++ "Words that you can say and remember": "Palavras que consegues dizer e decorar",
+  "You do not have to believe that. Check it:": "Não tens de acreditar. Verifica:",
+- "Your screen, camera and sound, on a site of its own. Tried in Chromium only": "O teu ecrã, a câmara e o som, num site à parte. Testado só no Chromium"
++ "You get pictures, each with the sound of what you said": "Ficas com imagens, cada uma com o som do que disseste",
++ "Your screen, camera and sound": "O teu ecrã, a câmara e o som",
++ "{} tools": "{} ferramentas"
+ }
+diff --git a/website/pages/tools/index.html b/website/pages/tools/index.html
+index 7f7b2e013..27dd7e5ae 100644
+--- a/website/pages/tools/index.html
++++ b/website/pages/tools/index.html
+@@ -7,27 +7,41 @@ api: yes
+ head: <link rel="stylesheet" href="/assets/tools/tools.css">
+ ---
+ <div class="h-wrap t t--wide">
+-<div class="t-top"><h1>Tools for photos, passwords and keys</h1>
+-<p class="h-lead">What do you want to do?</p></div>
+-<ul class="h-links">
+-<li><a href="/tools/photo-data/"><b>See and remove what a photo says</b> <span>The place, the time and the phone, taken off</span></a></li>
+-<li><a href="/tools/see-inside/"><b>See what is inside a picture</b> <span>Files, notes and bytes that it carries behind the drawing</span></a></li>
+-<li><a href="/tools/smaller-photo/"><b>Make a photo smaller</b> <span>Under 1 MB, under 500 KB, or a size of your own</span></a></li>
+-<li><a href="/tools/cover-part-of-a-picture/"><b>Cover a part of a picture</b> <span>A number, a name or a face, gone for good in the new file</span></a></li>
+-<li><a href="/tools/crop-a-photo/"><b>Crop and turn a photo</b> <span>Keep the part that matters, the right way up</span></a></li>
+-<li><a href="/tools/password/"><b>Make a password</b> <span>A long, random one, as you need it</span></a></li>
+-<li><a href="/tools/passphrase/"><b>Make a passphrase</b> <span>Random words that you can say, type and remember</span></a></li>
+-<li><a href="/tools/key-pair/"><b>Make a key pair</b> <span>A public key to give away, and a private key to keep</span></a></li>
+-<li><a href="/tools/read-a-key/"><b>Read a key</b> <span>What is it, what is its fingerprint, and are these two the same?</span></a></li>
+-<li><a href="/tools/uuid/"><b>Make a UUID</b> <span>Choose from 1 to 1,000. A name for a thing, not a secret</span></a></li>
+-<li><a href="/tools/cards/"><b>Make a card</b> <span>For a birthday, the new year or a thank-you, with your message inside the drawing</span></a></li>
+-<li><a href="/secret/share/"><b>Share a secret as a picture</b> <span>Send a password to somebody, sealed in a picture</span></a></li>
+-<li><a href="https://video-recorder.tool.sovereignweb.site/v0.2.2/"><b>Record a video</b> <span>Your screen, camera and sound, on a site of its own. Tried in Chromium only</span></a></li>
+-<li><a href="https://narrated-review.tool.sovereignweb.site/v0.1.1/"><b>Talk through a screen</b> <span>Get the pictures, with what you said about each, on a site of its own. Tried in Chromium only</span></a></li>
++<div class="t-top tl-top"><h1>Tools for photos, passwords and keys</h1>
++<p class="h-lead">Nothing that you type or make on these pages is sent. <a href="#check">Check it</a></p>
++<form class="tl-find" id="find" role="search" hidden><label for="find-in">What do you want to do?</label><input id="find-in" type="search" autocomplete="off" spellcheck="false" placeholder="For example: blur or GPS"><p role="status" id="find-says"></p></form></div>
++<svg class="tl-defs" aria-hidden="true" focusable="false" width="0" height="0"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5fb0d9"/><stop offset=".55" stop-color="#ffd9a8"/><stop offset="1" stop-color="#ff9d7a"/></linearGradient><linearGradient id="dusk" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#15375a"/><stop offset="1" stop-color="#0c7a70"/></linearGradient></defs><symbol id="ph" viewBox="0 0 60 44" preserveAspectRatio="none"><path fill="url(#sky)" d="M0 0h60v44H0z"/><circle cx="43" cy="15" r="6" fill="#fff3c9"/><path d="M0 30 14 15l10 10 8-7 28 20v6H0z" fill="#3b6f8c"/><path d="m14 15 4.3 4.3-4.3 2-4-2z" fill="#eaf4f8"/><path d="M0 36c14-7 24-3 34 0s18 2 26-2v10H0z" fill="#1f8a78"/><path d="M0 41c16-4 30 1 60-2v5H0z" fill="#136455"/></symbol></svg>
++<div class="tl" id="tools">
++<section class="tl-group tl-photos" aria-labelledby="g-photos"><h2 id="g-photos">Photos and pictures</h2>
++<ul>
++<li data-words="place gps exif take off delete metadata geotag geolocation coordinates map where camera date privacy clean strip heic iphone whatsapp picture image foto fotos imagem imagens localização metadados local data telemóvel limpar apagar tirar remover coordenadas mapa onde privacidade"><a href="/tools/photo-data/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="18" y="8" width="66" height="50" rx="4" fill="#fff"/><svg x="20" y="10" width="62" height="46"><use href="#ph" width="62" height="46"/></svg><path d="M88 64S72 48 72 36a16 16 0 0 1 32 0c0 12-16 28-16 28z" fill="#e2502f" stroke="#fff" stroke-width="3"/><circle cx="88" cy="36" r="6" fill="#fff"/><path d="M69 20 107 62" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M69 20 107 62" stroke="#15233c" stroke-width="4" stroke-linecap="round"/></svg><b>Remove the location of a photo</b> <span>And the time and the phone. See first what is there</span></a></li>
++<li data-words="compress resize reduce shrink size kb mb 1mb jpg jpeg email large big heavy attachment upload limit quality file picture image foto fotos imagem imagens comprimir reduzir tamanho diminuir redimensionar leve grande pesada anexo limite qualidade ficheiro"><a href="/tools/smaller-photo/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="8" y="7" width="74" height="56" rx="4" fill="#fff"/><svg x="10" y="9" width="70" height="52"><use href="#ph" width="70" height="52"/></svg><rect x="84" y="40" width="30" height="23" rx="3" fill="#fff"/><svg x="86" y="42" width="26" height="19"><use href="#ph" width="26" height="19"/></svg><path d="M90 12v18m0 0-7-7m7 7 7-7" fill="none" stroke="#15233c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Make a photo smaller</b> <span>Under 1 MB, 500 KB, or a size of your own</span></a></li>
++<li data-words="blur censor redact hide black bar out pixelate mask mosaic face number plate licence license signature address screenshot photo image foto fotos imagem imagens esconder ocultar desfocar censurar rasurar pixelizar rosto cara matrícula morada assinatura tapar"><a href="/tools/cover-part-of-a-picture/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="21" y="6" width="78" height="64" rx="6" fill="#fff"/><path d="M25 10h70v56H25z" fill="#cfe6ee"/><path d="M33 66c2-17 12-20 27-20s25 3 27 20z" fill="#e2683c"/><path d="M44 30a16 17 0 0 1 32 0v10H44z" fill="#5a3a22"/><circle cx="60" cy="33" r="13" fill="#f2c9a5"/><rect x="39" y="25" width="42" height="13" rx="2" fill="#15233c"/></svg><b>Cover a part of a picture</b> <span>A number, a name or a face, gone in the new file</span></a></li>
++<li data-words="cut trim rotate edit square sideways upside down profile picture image foto fotos imagem imagens cortar recortar rodar girar virar quadrado lado contrário perfil"><a href="/tools/crop-a-photo/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g opacity=".4"><rect x="12" y="7" width="96" height="62" rx="4" fill="#fff"/><svg x="14" y="9" width="92" height="58"><use href="#ph" width="92" height="58"/></svg></g><svg x="36" y="17" width="48" height="42" viewBox="22 8 48 42"><use href="#ph" width="92" height="58"/></svg><path d="M36 17h48v42H36z" fill="none" stroke="#fff" stroke-width="2"/><path d="M32 27V13h14M88 27V13H74M32 49v14h14M88 49v14H74" fill="none" stroke="#15233c" stroke-width="5"/></svg><b>Crop and turn a photo</b> <span>Keep the part that matters, the right way up</span></a></li>
++<li data-words="hidden data files zip png chunks bytes inspect extract archive attached photo image foto fotos imagem imagens escondido ficheiro ficheiros arquivo arquivos anexo dentro extrair oculto"><a href="/tools/see-inside/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g transform="rotate(9 84 40)"><rect x="66" y="12" width="40" height="50" rx="4" fill="#fff"/><rect x="72" y="20" width="26" height="5" rx="2.5" fill="#5b6ee1"/><rect x="72" y="30" width="20" height="5" rx="2.5" fill="#c3cbe0"/><rect x="72" y="39" width="26" height="5" rx="2.5" fill="#c3cbe0"/></g><g transform="rotate(4 70 40)"><rect x="52" y="10" width="42" height="52" rx="4" fill="#ffd98c"/></g><rect x="12" y="12" width="60" height="50" rx="4" fill="#fff"/><svg x="14" y="14" width="56" height="46"><use href="#ph" width="56" height="46"/></svg><circle cx="52" cy="44" r="13" fill="#fff" fill-opacity=".75" stroke="#15233c" stroke-width="4"/><path d="m62 54 10 11" stroke="#15233c" stroke-width="6" stroke-linecap="round"/></svg><b>See what is inside a picture</b> <span>Files and notes that it carries behind the drawing</span></a></li>
++</ul></section>
++<section class="tl-group tl-passwords" aria-labelledby="g-passwords"><h2 id="g-passwords">Passwords</h2>
++<ul>
++<li data-words="generator generate strong random secure new letters passwort wifi wi-fi pin login password nova letras gerar gerador forte aleatória senha segura"><a href="/tools/password/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="8" y="22" width="104" height="32" rx="9" fill="#fff" stroke="#15233c" stroke-width="3"/><g fill="#0b766c"><path d="M25 31v14M18.9 34.5l12.2 7M18.9 41.5l12.2-7" stroke="#0b766c" stroke-width="3.5" stroke-linecap="round"/><path d="M45 31v14M38.9 34.5l12.2 7M38.9 41.5l12.2-7" stroke="#0b766c" stroke-width="3.5" stroke-linecap="round"/><path d="M65 31v14M58.9 34.5l12.2 7M58.9 41.5l12.2-7" stroke="#e2683c" stroke-width="3.5" stroke-linecap="round"/><path d="M85 31v14M78.9 34.5l12.2 7M78.9 41.5l12.2-7" stroke="#0b766c" stroke-width="3.5" stroke-linecap="round"/></g><path d="M101 30v16" stroke="#15233c" stroke-width="3"/></svg><b>Make a password</b> <span>A long, random one, as you need it</span></a></li>
++<li data-words="words diceware memorable generate generator strong easy remember backup password wifi wi-fi frase palavras memorizar lembrar gerar senha fácil"><a href="/tools/passphrase/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g stroke="#fff" stroke-width="3"><rect x="8" y="12" width="48" height="23" rx="11" fill="#e2683c"/><rect x="62" y="12" width="50" height="23" rx="11" fill="#0f9c8c"/><rect x="8" y="42" width="58" height="23" rx="11" fill="#5b6ee1"/><rect x="72" y="42" width="40" height="23" rx="11" fill="#d69a1c"/></g><g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 24h24"/><path d="M75 24h24"/><path d="M21 54h32"/><path d="M84 54h16"/></g></svg><b>Make a passphrase</b> <span>Words that you can say and remember</span></a></li>
++<li data-words="share secret hide image encrypt credentials login api key message safe private partilhar segredo enviar encriptar cifrar criptografar mensagem seguro senha wifi wi-fi"><a href="/secret/share/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="16" y="8" width="88" height="60" rx="6" fill="#fff"/><svg x="18" y="10" width="84" height="56"><use href="#ph" width="84" height="56"/></svg><rect x="27" y="25" width="66" height="26" rx="8" fill="#fff" stroke="#15233c" stroke-width="3"/><path d="M40 32v12M35 35l10 6M35 41l10-6M60 32v12M55 35l10 6M55 41l10-6M80 32v12M75 35l10 6M75 41l10-6" fill="none" stroke="#0b766c" stroke-width="3" stroke-linecap="round"/></svg><b>Send a password as a picture</b> <span>Anyone with the picture can read it. Or encrypt it for one person</span></a></li>
++</ul></section>
++<section class="tl-group tl-keys" aria-labelledby="g-keys"><h2 id="g-keys">Keys and codes</h2>
++<ul>
++<li data-words="rsa ecdsa pem public private pki encrypt encryption sign signature generate criptografia cifrar criptografar encriptar assinar assinatura pública privada gerar"><a href="/tools/key-pair/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g transform="translate(14 14) scale(1.5)"><path d="M13 13V8a6 6 0 0 1 12 0v3" fill="none" stroke="#0b6b61" stroke-width="4" stroke-linecap="round"/><rect y="12" width="22" height="18" rx="4" fill="#0f9c8c"/><circle cx="11" cy="20" r="2.6" fill="#fff"/><path d="M10 20h2v5h-2z" fill="#fff"/></g><g transform="translate(62 26) scale(1.15)"><path d="M16 8h26v6h-3v5h-5v-5h-4v5h-5v-5h-9z" fill="#0b6b61"/><circle cx="11" cy="11" r="11" fill="#0f9c8c"/><circle cx="11" cy="11" r="4" fill="#fff"/></g></svg><b>Make a key pair</b> <span>One to give away, and one to keep</span></a></li>
++<li data-words="pem check compare fingerprint verify inspect decode jwk ssh openssh same match impressão digital comparar verificar ler mesma igual"><a href="/tools/read-a-key/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g transform="translate(10 20) scale(1.5)"><path d="M16 8h26v6h-3v5h-5v-5h-4v5h-5v-5h-9z" fill="#a8431f"/><circle cx="11" cy="11" r="11" fill="#e2683c"/><circle cx="11" cy="11" r="4" fill="#fff"/></g><circle cx="76" cy="40" r="19" fill="#fff" fill-opacity=".92" stroke="#15233c" stroke-width="4"/><path d="m90 54 14 14" stroke="#15233c" stroke-width="7" stroke-linecap="round"/><rect x="66" y="33" width="20" height="4" rx="2" fill="#e2683c"/><rect x="66" y="41" width="14" height="4" rx="2" fill="#e2683c"/></svg><b>Read a key</b> <span>What it is, its fingerprint, and if two are the same</span></a></li>
++<li data-words="guid guids uuids id identifier unique random generator v4 v7 number identificador único aleatório número gerar código"><a href="/tools/uuid/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g transform="translate(0 7)"><rect x="12" width="96" height="17" rx="5" fill="#fff"/><circle cx="22" cy="8.5" r="4" fill="#0f9c8c"/><rect x="31" y="6" width="24" height="5" rx="2.5" fill="#33415f"/><rect x="59" y="6" width="12" height="5" rx="2.5" fill="#33415f"/><rect x="75" y="6" width="26" height="5" rx="2.5" fill="#33415f"/></g><g transform="translate(0 29)"><rect x="12" width="96" height="17" rx="5" fill="#fff"/><circle cx="22" cy="8.5" r="4" fill="#e2683c"/><rect x="31" y="6" width="24" height="5" rx="2.5" fill="#33415f"/><rect x="59" y="6" width="12" height="5" rx="2.5" fill="#33415f"/><rect x="75" y="6" width="26" height="5" rx="2.5" fill="#33415f"/></g><g transform="translate(0 51)"><rect x="12" width="96" height="17" rx="5" fill="#fff"/><circle cx="22" cy="8.5" r="4" fill="#5b6ee1"/><rect x="31" y="6" width="24" height="5" rx="2.5" fill="#33415f"/><rect x="59" y="6" width="12" height="5" rx="2.5" fill="#33415f"/><rect x="75" y="6" width="26" height="5" rx="2.5" fill="#33415f"/></g></svg><b>Make a UUID</b> <span>From 1 to 1,000. A name for a thing, not a secret</span></a></li>
++</ul></section>
++<section class="tl-group tl-make" aria-labelledby="g-make"><h2 id="g-make">Cards and video</h2>
++<ul>
++<li data-words="greeting invitation christmas thank you present gift postcard new year congratulations good luck happy cartão aniversário ano anos novo natal convite obrigado agradecer parabéns boa sorte presente postal"><a href="/tools/cards/"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="26" y="8" width="68" height="60" rx="6" fill="#fff"/><path d="M30 12h60v52H30z" fill="#ffe2d2"/><path d="M40 58h40V44a5 5 0 0 0-5-5H45a5 5 0 0 0-5 5z" fill="#e2683c"/><path d="M40 47c5 5 8 5 10 0 3 5 7 5 10 0 3 5 7 5 10 0 2 5 6 5 10 0v-3a5 5 0 0 0-5-5H45a5 5 0 0 0-5 5z" fill="#fff"/><path d="M50 39V28m10 11V28m10 11V28" stroke="#0f9c8c" stroke-width="3.5"/><path d="M50 18c4 5 3 8 0 8s-4-3 0-8zm10 0c4 5 3 8 0 8s-4-3 0-8zm10 0c4 5 3 8 0 8s-4-3 0-8z" fill="#f6a623"/></svg><b>Make a card</b> <span>For a birthday or a thank-you, with words inside</span></a></li>
++<li data-words="screen recording recorder capture record webcam loom demo microphone film selfie tutorial voice gravar ecrã tela gravação câmara som voz filme vídeo"><a href="https://video-recorder.tool.sovereignweb.site/v0.2.2/" class="tl-out"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><rect x="14" y="7" width="92" height="56" rx="7" fill="#15233c"/><path d="M20 13h80v44H20z" fill="url(#dusk)"/><rect x="27" y="20" width="34" height="6" rx="3" fill="#fff"/><rect x="27" y="31" width="24" height="5" rx="2.5" fill="#8fd8cf"/><circle cx="82" cy="42" r="14" fill="#fff"/><circle cx="82" cy="39" r="6" fill="#f2c9a5"/><path d="M72 52a10 9 0 0 1 20 0 14 14 0 0 1-20 0z" fill="#e2683c"/><circle cx="31" cy="48" r="6" fill="#ff4a3d" stroke="#fff" stroke-width="2"/><path d="M46 69h28" stroke="#15233c" stroke-width="5" stroke-linecap="round"/></svg><b>Record a video</b> <span>Your screen, camera and sound</span></a></li>
++<li data-words="review feedback narrate voice screenshots walkthrough bug explain presentation report issue voz capturas explicar comentar rever relatar erro apresentação"><a href="https://narrated-review.tool.sovereignweb.site/v0.1.1/" class="tl-out"><svg viewBox="0 0 120 76" aria-hidden="true" focusable="false"><g fill="#fff"><rect x="10" y="8" width="42" height="27" rx="4"/><rect x="10" y="41" width="42" height="27" rx="4"/></g><path d="M13 11h36v21H13z" fill="url(#dusk)"/><path d="M13 44h36v21H13z" fill="#ffd98c"/><rect x="18" y="17" width="18" height="4" rx="2" fill="#fff"/><rect x="18" y="50" width="22" height="4" rx="2" fill="#a8431f"/><path d="M64 18.5v6M64 47.5v14" stroke="#15233c" stroke-width="4.5" stroke-linecap="round"/><path d="M72 13.5v16M72 50.5v8" stroke="#15233c" stroke-width="4.5" stroke-linecap="round"/><path d="M80 10.5v22M80 45.5v18" stroke="#0f9c8c" stroke-width="4.5" stroke-linecap="round"/><path d="M88 15.5v12M88 43.5v22" stroke="#0f9c8c" stroke-width="4.5" stroke-linecap="round"/><path d="M96 12.5v18M96 49.5v10" stroke="#15233c" stroke-width="4.5" stroke-linecap="round"/><path d="M104 18.5v6M104 51.5v6" stroke="#15233c" stroke-width="4.5" stroke-linecap="round"/></svg><b>Talk through a screen</b> <span>You get pictures, each with the sound of what you said</span></a></li>
+ </ul>
+-<p>Both recording tools were tested only in Chromium, the basis of Chrome and Edge.</p>
++<p class="tl-note">The recorders open on their own sites. Tried only in Chromium, the basis of Chrome and Edge.</p></section>
++</div>
+ <section class="t-how">
+-<h2 id="check">Made in your browser. Nothing that you type or make is sent, nothing is kept, no ads.</h2>
++<h2 id="check">Nothing that you type or make is sent, nothing is kept, no ads</h2>
+ <p>You do not have to believe that. Check it:</p>
+ <ul>
+ <li><strong>Switch off the internet.</strong> Open a tool, and then switch the internet off. Everything on the page still works. Copy what you made, close the page, and switch the internet on again.</li>
+@@ -37,3 +51,4 @@ head: <link rel="stylesheet" href="/assets/tools/tools.css">
+ <p>One note says that the page was opened and left. It holds which page, and nothing that you type or make. GitHub hosts this site and its code, and sees your internet address, as every host does.</p>
+ </section>
+ </div>
++<script type="module" src="/assets/tools/find.mjs"></script>
