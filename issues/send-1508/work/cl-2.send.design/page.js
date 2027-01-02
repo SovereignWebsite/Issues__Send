@@ -7,7 +7,7 @@ import { padlock, contactCard, letterbox, envelope, face as round, tile, TONES, 
 
 const ask = new URLSearchParams(location.search), lang = ask.get('lang') === 'pt' || (!ask.get('lang') && /^pt/i.test(navigator.language)) ? 'pt' : 'en', W = WORDS[lang]
 let way = Object.hasOwn(WAYS, ask.get('words') ?? '') ? ask.get('words') : 'mix'
-const t = (k, n) => (SAY[lang][way][k] ?? k.split('.').reduce((o, x) => o[x], W)).replaceAll('{n}', n ?? ''), PIC = { card: contactCard, letterbox, padlock }
+const t = (k, n) => (SAY[lang][way][k] ?? k.split('.').reduce((o, x) => o[x], W)).replaceAll('{n}', n ?? '').replaceAll('{a}', () => SAY[lang][way].anew), PIC = { card: contactCard, letterbox, padlock }
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'svg') e.innerHTML = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); e.append(...kids.flat(Infinity).filter(x => x != null && x !== false)); return e }          // svg comes from art.js only
 document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en'; document.title = t('title')
 const $ = id => document.getElementById(id); $('h').textContent = t('title'); $('note').textContent = t('note'); $('again').textContent = t('again'); $('other').textContent = t('other'); const there = () => { $('other').href = `?lang=${lang === 'pt' ? 'en' : 'pt'}&words=${way}` }; there(); $('other').lang = lang === 'pt' ? 'en' : 'pt-PT'
@@ -59,7 +59,7 @@ async function send(me) {
 const dragged = (id, name) => ({ draggable: 'true', 'data-pic': id, role: 'img', 'aria-label': name, ondragstart: e => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'copy' } })
 const card = (look, name, more = {}) => el('div', { class: 'card', 'data-colour': look.colour, ...more }, el('span', { svg: PIC[WAYS[way].pic](look), style: 'display:contents' }), el('b', { translate: 'no' }, name))
 const face = look => el('span', { class: 'face', 'data-colour': look.colour, svg: round(look) })
-const attached = f => { const url = FILES.get(f.key)?.url; return [el('span', { class: 'file' }, f.name), url && el('img', { src: url, alt: '', onload: e => { const s = e.target.closest('.talk'); if (s) s.scrollTop = s.scrollHeight } })] }
+const attached = f => { const url = FILES.get(f.key)?.url; return [el('span', { class: 'file' }, f.name), url && el('img', { src: url, alt: '', onload: e => { const s = e.target.closest('.talk'); if (s && !s.querySelector('.keep:last-child')) s.scrollTop = s.scrollHeight } })] }
 
 function keyView(me) {
   me.card ??= pic({ kind: 'key', from: me }); const n = rest(me).name, b = el('button', { type: 'button', class: 'main', onclick: () => { copy(me, me.card, 'key'); note(me, 'gaveKey'); draw(me); me.el.querySelector('.give .main').focus({ preventScroll: true }) } }, me.pressed === 'key' ? t('copied') : t('copy'))
@@ -84,7 +84,11 @@ function talkView(me) {
   // somebody new, in the order of the article "Here is my key, write me something": who it was, write, your key, open
   if (fresh) return [head, el('div', { class: 'first' }, el('div', { class: 'keyline' }, card(c.card, c.name), el('div', {}, el('p', {}, t('isKey', c.name)), el('p', { class: 'soft' }, t('added', c.name)), sure(c), undo())), write, el('div', { class: 'mykey' }, face(shows(me)), el('p', {}, t('along', c.name))),
     el('div', { class: 'got' }, el('div', { class: 'row' }, el('p', {}, el('b', {}, t('answerT', c.name)), el('br'), t('answerP')), el('button', { type: 'button', onclick: () => paste(me) }, t('paste')))))]
-  return [head, el('ol', { class: 'talk', tabindex: '0', 'aria-label': c.name }, c.talk.map(line)), write]
+  // once for each person, where there is something to lose: after the first message that one opened
+  const firstOpened = c.talk.find(m => m.kind === 'theirs'); if (firstOpened && !me.copyAt) { me.copyAt = firstOpened.id; me.copy = 'ask' }
+  const answer = how => () => { me.copy = how; draw(me); me.el.querySelector('textarea').focus({ preventScroll: true }) }
+  const keep = m => m.id === me.copyAt && m.kind === 'theirs' && me.copy !== 'later' && el('li', { class: 'keep' }, el('p', {}, t(me.copy === 'kept' ? 'kept' : 'lostS')), me.copy === 'ask' && el('div', { class: 'row' }, el('button', { type: 'button', onclick: answer('kept') }, t('keep')), el('button', { type: 'button', class: 'quiet', onclick: answer('later') }, t('later'))))
+  return [head, el('ol', { class: 'talk', tabindex: '0', 'aria-label': c.name }, c.talk.map(m => [line(m), keep(m)])), write]
 }
 const lastOf = c => { const m = c.talk.at(-1); return m.kind === 'key' ? t('canWrite', c.name) : m.text || m.files[0]?.name }
 
@@ -96,7 +100,7 @@ function draw(me) {
   me.el.replaceChildren(el('div', { class: 'top' }, me.pair && face(shows(me)), el('b', { translate: 'no' }, me.name), me.pair && (me.view !== 'key' ? el('button', { type: 'button', onclick: () => { me.view = 'key'; me.notice = null; me.pressed = null; draw(me) } }, t('yours')) : me.people.length > 0 && el('button', { type: 'button', class: 'tolist', onclick: () => { me.view = 'list'; draw(me) } }, t('people')))),
     me.pair ? el('div', { class: 'in' + (me.view === 'talk' ? ' talking' : me.view === 'list' ? ' listing' : '') }, side, el('div', { class: 'pane' }, me.view === 'talk' ? talkView(me) : keyView(me))) : el('div', { class: 'give' }, el('p', { role: 'status' }, t('making'))),
     me.notice ? el('div', { class: 'notice', role: 'status' }, el('p', {}, me.notice), el('button', { type: 'button', onclick: () => { me.notice = null; draw(me) } }, t('close'))) : '', el('div', { class: 'over' }, t('dropHere')))
-  const s = scroll === 'talk' && me.el.querySelector('.talk'); if (s) { s.scrollTop = s.scrollHeight }
+  const s = scroll === 'talk' && me.el.querySelector('.talk'); if (s) { s.scrollTop = s.scrollHeight; const k = s.querySelector('.keep:last-child'); if (k) s.scrollTop = Math.min(s.scrollTop, k.previousElementSibling.getBoundingClientRect().top - s.getBoundingClientRect().top + s.scrollTop - 8) }          // the message that one just opened stays in sight
   const on = new Set([7, 8, 11, 12, 21]); for (const p of ALL) if (p.id === now || innerWidth > 799) for (const n of p.view !== 'talk' ? [1, 6, 15, 19, ...p.look ? [13] : []] : p.at.talk.length === 1 ? [16, 17, 20] : [5, 10, 20]) on.add(n)
   $('tasks').querySelector('ul').replaceChildren(...[...on].sort((a, b) => a - b).map(n => el('li', {}, el('b', {}, n), ' ', t('task.' + n))))
   for (const p of ALL) p.el.classList.toggle('now', p.id === now)
