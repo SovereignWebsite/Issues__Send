@@ -43,3 +43,7 @@ Adapted the [#1440 trial by cg-2.send.conductor](https://github.com/SovereignWeb
 Select Harbour 02, then Harbour 12 on page 3. Review the five on page 3. Four would be added, bringing the total to six. Switch to all twenty. Eighteen would be added. Switch back before confirming. Undo should leave just 02 and 12 selected on their original pages, with page 3 still open. Cancelling instead keeps the earlier Undo available. A group with no additions is unavailable.
 
 Run `node scope.cjs` alongside the original checks. It simulates selections, scope changes, Escape and Undo with invented names. Real phone layout, touch and speech remain untested.
+
+## One file left
+
+After the [follow-up review of #1440](https://github.com/SovereignWebsite/Issues__Send/pull/1440#issuecomment-8298309766), checked 2 January 2027, try selecting 02 to 20. Review all 20 and check the final action. Both the button and the feedback after adding name Harbour 01.jpg. Undo restores the other nineteen. The simulation checks every gap on a page, across the list and in both range directions.

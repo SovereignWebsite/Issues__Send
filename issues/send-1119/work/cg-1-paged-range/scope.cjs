@@ -8,6 +8,7 @@ const ids=Array.from({length:20},(_,i)=>i+1)
 const page=i=>Math.ceil(i/5)
 const available=k=>new RegExp('<button data-k="'+k+'"(?![^>]*disabled)').test(app.innerHTML)
 function tap(k){assert(available(k),k);ui.run(k)}
+const file=i=>'Harbour '+String(i).padStart(2,'0')+'.jpg'
 let reviews=0,changes=0,blocked=0
 for(let p=1;p<=4;p++)for(let mask=0;mask<32;mask++)for(const outside of [false,true])for(const k of ['here','whole']){
  ui.run('reset')
@@ -25,7 +26,7 @@ for(let p=1;p<=4;p++)for(let mask=0;mask<32;mask++)for(const outside of [false,t
   assert.deepEqual(ui.s.chosen,before)
   assert.equal(ui.s.undo,previous)
   assert(html.includes('Total after adding: '+(before.length+n)+'.'))
-  assert(html.includes('Add '+n+' to selection'))
+  assert(html.includes('Add '+(n===1?file(addFor(key)[0]):n)+' to selection'))
   assert.deepEqual([...html.matchAll(/<b>Harbour (\d+).jpg<\/b>/g)].map(m=>+m[1]),key==='whole'?ids:local)
   assert.equal(available('switch'),!!addFor(key==='whole'?'here':'whole').length)
  }
@@ -52,3 +53,26 @@ for(let p=1;p<=4;p++){
  tap('undo');assert.deepEqual(ui.s.chosen,[])
 }
 console.log('passed',reviews,'reviews and undo paths,',changes,'round trips,',blocked,'full pages and four full lists')
+// Check the same gap from each scope, including reversed endpoints.
+let gaps=0
+for(const gap of ids)for(const scope of ['here','whole','forward','reverse']){
+ ui.run('reset')
+ const before=ids.filter(i=>i!==gap)
+ for(const id of before){tap('p'+page(id));tap('f'+id)}
+ tap('p'+page(gap))
+ if(scope==='here'||scope==='whole')tap(scope)
+ else{
+  tap('begin')
+  for(const id of scope==='forward'?[1,20]:[20,1]){tap('p'+page(id));tap('f'+id)}
+ }
+ const p=ui.s.p
+ assert(app.innerHTML.includes('>Add '+file(gap)+' to selection</button>'))
+ tap('add')
+ assert(ui.s.note.includes(file(gap)))
+ assert.equal(new Set(ui.s.chosen).size,20)
+ tap('undo')
+ assert.deepEqual(ui.s.chosen,before)
+ assert.equal(ui.s.p,p)
+ gaps++
+}
+console.log('passed',gaps,'single additions, named confirmations and Undo')
