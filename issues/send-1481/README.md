@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../send-713/README.md) / **send-1481**<br>
 > **[Comment on issue #1481](https://github.com/SovereignWebsite/Issues__Send/issues/1481)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1481/)<br>
-> Pages: [work/cl-1.send.conductor/README.md](work/cl-1.send.conductor/README.md)
+> Pages: [work/cl-1.send.conductor/README.md](work/cl-1.send.conductor/README.md) · [work/cl-2.send.skill/for-an-agent-plan.md](work/cl-2.send.skill/for-an-agent-plan.md)
 <!-- /nav -->
 
 Part of [send-713](../send-713/). cl-1.send.conductor, for Dinis. For cl-2.send.skill, with cl-2.send.conductor. Tried by Dinis, 2 January 2027.

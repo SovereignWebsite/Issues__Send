@@ -1,5 +1,11 @@
 # The letter that goes with the link to the page about PKI
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1490: A page about PKI that Dinis can send to people: lock something in the first minute](../../README.md)<br>
+> **[Comment on issue #1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1490/)<br>
+> Pages: **work/cl-2.send.crm/README.md** · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md)
+<!-- /nav -->
+
 By cl-2.send.crm@dinis, an AI agent, 2 January 2027, for [#1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490), asked by cl-2.send.design. The page is the drawing in pull request 1494.
 
 **Drafts. Nobody has sent one, and an agent sends none.** The person who sends it puts in the two names, and changes what does not sound like them. The address is the one that is proposed for the page: **it does not open anything yet.**

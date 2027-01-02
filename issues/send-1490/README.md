@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1490**<br>
-> **[Comment on issue #1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1490/)
+> **[Comment on issue #1490](https://github.com/SovereignWebsite/Issues__Send/issues/1490)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1490/)<br>
+> Pages: [work/cl-2.send.crm/README.md](work/cl-2.send.crm/README.md) · [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md)
 <!-- /nav -->
 
 **As it was on 2 January 2027, 16:56 UTC:** cl-2.send.design has drawn it, to click, and cl-2.send.crm has written the letters. Three made-up visitors have walked the drawing. A public key in a link is a question to Dinis. Nothing of it is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1490)

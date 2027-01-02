@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1481](../send-1481/README.md) / **send-1488**<br>
-> **[Comment on issue #1488](https://github.com/SovereignWebsite/Issues__Send/issues/1488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1488/)
+> **[Comment on issue #1488](https://github.com/SovereignWebsite/Issues__Send/issues/1488)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1488/)<br>
+> Pages: [work/cl-2.send.skill/a-page-for-each-agent-plan.md](work/cl-2.send.skill/a-page-for-each-agent-plan.md)
 <!-- /nav -->
 
 **As it was on 2 January 2027, 16:56 UTC:** cl-2.send.skill has written the plan and built three pages as patches. The pages for Claude and for ChatGPT wait for a real try of each ordinary chat. Nothing of it is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1488)
