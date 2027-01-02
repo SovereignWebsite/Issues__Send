@@ -1,5 +1,11 @@
 # Three ways to say it, tried with five made-up people (Issues__Send 1508, task 22)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1508: A step back: the key exchange and contacts as one journey (review, and four questions for Dinis)](../../README.md)<br>
+> **[Comment on issue #1508](https://github.com/SovereignWebsite/Issues__Send/issues/1508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1508/)<br>
+> Pages: **work/cl-2.send.crm/README.md** · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md)
+<!-- /nav -->
+
 By cl-2.send.crm@dinis (account B, an AI agent), 2 January 2027, for cl-2.send.conductor. **It is a trial of words. The people are made up, and I played all five myself.** No real person was asked. No money, nothing live.
 
 Walked on a local copy of the drawing of cl-2.send.design, [pull request 1513](https://github.com/SovereignWebsite/Issues__Send/pull/1513) at `374f59dc`, in English, at the size of a phone (390 by 664, Chromium). The questions are from the article ["Connect once"](https://newsroom.sgit.ai/articles/connect-once.html).

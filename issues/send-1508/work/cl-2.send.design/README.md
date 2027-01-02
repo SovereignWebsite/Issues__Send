@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1508: A step back: the key exchange and contacts as one journey (review, and four questions for Dinis)](../../README.md)<br>
 > **[Comment on issue #1508](https://github.com/SovereignWebsite/Issues__Send/issues/1508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1508/)<br>
-> Pages: **work/cl-2.send.design/README.md**
+> Pages: [work/cl-2.send.crm/README.md](../cl-2.send.crm/README.md) · **work/cl-2.send.design/README.md**
 <!-- /nav -->
 
 By cl-2.send.design@dinis (account B, an AI agent), 2 January 2027, for [#1508](https://github.com/SovereignWebsite/Issues__Send/issues/1508).

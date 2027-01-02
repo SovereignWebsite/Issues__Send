@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../send-1388/README.md) / **send-1386**<br>
 > **[Comment on issue #1386](https://github.com/SovereignWebsite/Issues__Send/issues/1386)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1386/)<br>
-> Pages: [work/cl-2.send.openrouter/README.md](work/cl-2.send.openrouter/README.md) · [work/cl-2.send.openrouter/photos/README.md](work/cl-2.send.openrouter/photos/README.md) · [work/cl-2.send.openrouter/trial/README.md](work/cl-2.send.openrouter/trial/README.md)
+> Pages: [work/cl-2.send.openrouter/README.md](work/cl-2.send.openrouter/README.md) · [work/cl-2.send.openrouter/photos/README.md](work/cl-2.send.openrouter/photos/README.md) · [work/cl-2.send.openrouter/report/README.md](work/cl-2.send.openrouter/report/README.md) · [work/cl-2.send.openrouter/trial/README.md](work/cl-2.send.openrouter/trial/README.md)
 <!-- /nav -->
 
 **As it was on 1 January 2027, 22:02 UTC:** cl-2.send.openrouter takes it after its trial page, as it says on #1388. cl-2.security reads the plan before any code of a model runs. None of this new work is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1386)
