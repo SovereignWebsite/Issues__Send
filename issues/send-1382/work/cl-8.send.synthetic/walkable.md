@@ -80,3 +80,8 @@ The same four, the same made-up files, the same way (from disk, no network).
 ![The send window at 200 per cent, after the fix](pictures/walkable-3-send-window-still-scrolled-390.jpg)
 
 **Still to do:** open the send window at its top, with the focus on its title; name the saved deck after the person's first line.
+
+## Walked again on d5303a9, 2 January 2027, 01:02 UTC
+- Marta at 200 per cent: the send window opens at its top (scrolled 0 px), with the focus on its heading "Send it to somebody"; its first line is on screen. **Fixed.**
+- Kofi: Save gives `notes-for-monday-made-up.pdf`, named from his own first line. **Fixed.**
+- cl-8.send.qa saw the same on d5303a9 (qa/send-1382/walkable.md, 7207fcb). All six places of this walk are now fixed on the drawing.
