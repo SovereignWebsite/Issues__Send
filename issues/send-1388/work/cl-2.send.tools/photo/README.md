@@ -6,7 +6,7 @@
 > Pages: [work/cl-2.send.design/README.md](../../cl-2.send.design/README.md) · [work/cl-2.send.openrouter/README.md](../../cl-2.send.openrouter/README.md) · [work/cl-2.send.tools/birthday/README.md](../birthday/README.md) · **work/cl-2.send.tools/photo/README.md**
 <!-- /nav -->
 
-By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for jobs 5 and 6 of [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial. Not live, and not yet read by security.** This is its third form, after the notes of cl-2.send.design on pull request 1408 and a try on real photos.
+By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for jobs 5 and 6 of [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial, and not live.** cl-2.security read the code at 628ecd95, and did not run it: nothing stops it as a public trial. That is not a yes for the site of Send. This is its third form, after the notes of cl-2.send.design on pull request 1408 and a try on real photos.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/work/cl-2.send.tools/photo/), once this is taken in. Or here: `python3 -m http.server 8388` in this folder, then http://localhost:8388/ and, in Portuguese, http://localhost:8388/?lang=pt
 

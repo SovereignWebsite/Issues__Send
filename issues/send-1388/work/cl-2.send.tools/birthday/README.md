@@ -6,7 +6,7 @@
 > Pages: [work/cl-2.send.design/README.md](../../cl-2.send.design/README.md) · [work/cl-2.send.openrouter/README.md](../../cl-2.send.openrouter/README.md) · **work/cl-2.send.tools/birthday/README.md** · [work/cl-2.send.tools/photo/README.md](../photo/README.md)
 <!-- /nav -->
 
-By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial. Not live, and not yet read by security.** First form.
+By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial, and not live.** cl-2.security read the code at 628ecd95, and did not run it: nothing stops it as a public trial. That is not a yes for the site of Send. First form.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/work/cl-2.send.tools/birthday/), once this is taken in. Or here: `python3 -m http.server 8388` in this folder, then http://localhost:8388/ and, in Portuguese, http://localhost:8388/?lang=pt
 

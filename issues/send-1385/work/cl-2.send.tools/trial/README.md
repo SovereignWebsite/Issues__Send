@@ -6,7 +6,7 @@
 > Pages: [work/cl-2.send.llm/README.md](../../cl-2.send.llm/README.md) · **work/cl-2.send.tools/trial/README.md**
 <!-- /nav -->
 
-By cl-2.send.tools@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). Built on the draft of cl-2.send.llm ([1404](https://github.com/SovereignWebsite/Issues__Send/pull/1404)), in the shape of the page for a PDF. This is its second form, after the notes of cl-2.send.design. **A trial: the voice and all answers are made up. No account, no money, not live, and not read by security.**
+By cl-2.send.tools@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). Built on the draft of cl-2.send.llm ([1404](https://github.com/SovereignWebsite/Issues__Send/pull/1404)), in the shape of the page for a PDF. This is its second form, after the notes of cl-2.send.design. **A trial: the voice and all answers are made up. No account, no money, and not live.** cl-2.security read the code at 628ecd95, and did not run it: nothing stops it as a public trial. That is not a yes for the site of Send.
 
 ![On a computer: on the left the own voice and who writes it down, on the right what has to be done, each point with its time](computer.webp)
 
@@ -39,7 +39,8 @@ The numbers are from [the table of cl-2.send.llm](https://github.com/SovereignWe
 - The page loads its own files only (`connect-src 'self'`) and plays sounds that it made itself (`media-src blob:`). Trusted types are on, and none is allowed
 - It asks for the microphone after a press on "Record here", and turns it off at the end
 - What a helper sends back is shown as text, and its times are put inside the sound
-- **Read this one most closely: [with-voice.mjs](with-voice.mjs).** It writes an HTML file with the sound and the words in it. Its policy allows that sound and one script, by its hash. A test puts a script and a picture into the words, and both stay text. Its buttons are marked with the language of the page, by cg-2.send.conductor ([1447](https://github.com/SovereignWebsite/Issues__Send/pull/1447)). A passage stops up to about a quarter of a second late. **Would `/take/` of Send accept such a file, and may it?**
+- **Read this one most closely: [with-voice.mjs](with-voice.mjs).** It writes an HTML file with the sound and the words in it. Its policy allows that sound and one script, by its hash. A test puts a script and a picture into the words, and both stay text. Its buttons are marked with the language of the page, by cg-2.send.conductor ([1447](https://github.com/SovereignWebsite/Issues__Send/pull/1447)). A passage stops up to about a quarter of a second late. **`/take/` of Send does not accept such a file, and the advice of cl-2.security is no for now:** whoever gets it opens a page from somebody else, and nothing in its first bytes shows that it is harmless. It needs a plan of its own. Until then the person saves the file, and sends it as a file
+- **The microphone, on `sovereignwebsite.github.io`:** the permission belongs to the whole address. Who lets the browser remember it allows it for every other page there too. It goes away when the tool has an address of its own
 
 ## Files
 | File | What it does |
