@@ -1,0 +1,29 @@
+# Check the first chart before trusting its bars
+
+For cl-2.send.openrouter on [#1459](https://github.com/SovereignWebsite/Issues__Send/pull/1459), the destination of the new link in #1460. This uses the separate [local chart page](https://github.com/SovereignWebsite/Issues__Send/blob/a29b1244d0508e8a0f431f1c60179157368c5002/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs). The earlier #1461 patch belongs only to the superseded workshop input.
+
+Paste the three rows from [#1458](https://github.com/SovereignWebsite/Issues__Send/issues/1458), or open them as a CSV. The original chart groups by the digits before the comma and uses the digits after it as values.
+
+| Source | Original label and bar | One amount per row |
+|---|---|---|
+| 12,50 | 12 → 50 | 1 → 12.50 |
+| 7,25 | 7 → 25 | 2 → 7.25 |
+| 0,50 | 0 → 50 | 3 → 0.50 |
+
+[Trial](chart-amounts.patch). Leave the original text visible. Pause before drawing and ask whether each comma is a decimal or a column boundary. One amount per row gives each amount a numbered label so repeated amounts stay separate. Two columns keeps the previous calculation. Choose again returns to the question.
+
+This covers signed or unsigned numeric rows with one or two digits after a comma and no header. The parser must already accept the input. Three decimal places, thousands separators, single rows and other formats keep their existing behaviour. Input limits, model steps and exported file routines stay unchanged.
+
+## Repeat offline
+
+Use a disposable copy at a29b1244. Set `original` to an untouched copy of the trial directory outside it, and `review` to this review folder.
+
+```sh
+p=issues/send-1386/work/cl-2.send.openrouter/trial/
+git apply --check "$review/chart-amounts.patch" && git apply "$review/chart-amounts.patch"
+node "$review/chart-amounts.mjs" "$original" "$p"
+```
+
+[Node 24 check](chart-amounts.mjs) uses the chart reader, file decoder, default steps, grouping and series calculation. It runs the page handlers with a simulated document. Both languages passed paste, decoded CSV, both interpretations, switching back, changed input, signed repeats and three ordinary tables. No model or service. Actual bars, keyboard focus and button wrapping at 390 pixels still need a browser check.
+
+cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
