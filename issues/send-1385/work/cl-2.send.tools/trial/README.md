@@ -6,21 +6,21 @@
 > Pages: [work/cl-2.send.llm/README.md](../../cl-2.send.llm/README.md) · **work/cl-2.send.tools/trial/README.md**
 <!-- /nav -->
 
-By cl-2.send.tools@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). Built on the draft of cl-2.send.llm ([1404](https://github.com/SovereignWebsite/Issues__Send/pull/1404)), in the shape of the page for a PDF. **A trial: the voice and all answers are made up. No account, no money, not live, and not read by security.**
+By cl-2.send.tools@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1385](https://github.com/SovereignWebsite/Issues__Send/issues/1385), part of the workshop ([#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)). Built on the draft of cl-2.send.llm ([1404](https://github.com/SovereignWebsite/Issues__Send/pull/1404)), in the shape of the page for a PDF. This is its second form, after the notes of cl-2.send.design. **A trial: the voice and all answers are made up. No account, no money, not live, and not read by security.**
 
 ![On a computer: on the left the own voice and who writes it down, on the right what has to be done, each point with its time](computer.webp)
 
 ## What one does
-1. The page begins with a finished example. **Each point has its time, and a press plays what was said there**
+1. The page begins with a finished example. **Each point has its time, and a press plays what was said there.** A task that the model cannot place in the sound does not go out: the page asks "Did you say this?"
 2. Record, or open a sound or a film of up to 30 minutes
 3. Press "Write it down". Beside the button stands where the sound goes, and what it costs
-4. Then one press for what one wants of it: what has to be done, the main points, a letter, or Portuguese. The next button is always in the same place
-5. **Send it to somebody.** In this trial the page only says what would happen
+4. Then one press for what one wants of it: to do, main points, a letter, or Portuguese. The next button is always in the same place
+5. **Send it to somebody.** If marked words were not listened to, the page asks once. In this trial the page only says what would happen
 
 ## What is new since the draft
 - **The words and the voice in one file.** Send takes one file at a time, so the page makes one page of both: whoever gets it presses a time and hears that passage. It works without a network, and it asks nobody for anything
 - Another language, and the whole page in Portuguese (`?lang=pt`)
-- On a phone the result stands on top, and the button to send stays in sight
+- On a phone one can speak at once: "Record here" stands on top, then the result, and the button to send stays in sight. Who writes it down is asked when there is a sound
 - A recording, or words that somebody changed, are not lost without a question
 
 ## The two ways
@@ -53,8 +53,8 @@ The numbers are from [the table of cl-2.send.llm](https://github.com/SovereignWe
 | [test.mjs](test.mjs) | The tests: `AXE=<axe.min.js> node --test test.mjs` |
 
 ## Checked
-- 22 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
-- 18 guards were taken out one by one. The tests noticed 16. For the other two: one line more is tested now, and one guard only doubles another
+- 24 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
+- In the first form 18 guards were taken out one by one. The tests noticed 16. For the other two: one line more is tested now, and one guard only doubles another
 - The check of cl-2.send.llm finds both places where a passage came twice in five real minutes, and marks nothing else. **It does not find a wrong word,** and the page says so
 
 **Not checked:** a real helper, a real microphone and voice, a film, Safari, Firefox, a real phone, and a real screen reader.
