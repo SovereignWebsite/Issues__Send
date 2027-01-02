@@ -1,0 +1,85 @@
+--- a/issues/send-1119/work/cg-1-paged-range/index.html
++++ b/issues/send-1119/work/cg-1-paged-range/index.html
+@@ -53,11 +53,12 @@
+ const ids=Array.from({length:20},(_,i)=>i+1)
+ const page=i=>Math.ceil(i/5)
+ const name=i=>'Harbour '+String(i).padStart(2,'0')+'.jpg'
+-function fresh(){return {p:1,chosen:[],undo:null,mode:'list',a:0,b:0,note:''}}
++function fresh(){return {p:1,chosen:[],undo:null,mode:'list',scope:'',a:0,b:0,note:''}}
+ let s=fresh()
+ const range=()=>ids.filter(i=>i>=Math.min(s.a,s.b)&&i<=Math.max(s.a,s.b))
+ const extra=()=>range().filter(i=>!s.chosen.includes(i))
+ function finish(note=''){
++ s.scope=''
+  s.a=s.b=0
+  s.mode='list'
+  s.note=note
+@@ -80,9 +81,9 @@
+ function act(k){
+  const i=Number(k.slice(1))
+  if(k==='reset'){s=fresh();return}
+- if(k==='cancel'&&s.mode!=='list'){finish('Range cancelled. Your selection is unchanged.');return}
++ if(k==='cancel'&&s.mode!=='list'){finish((s.scope?'Review':'Range')+' cancelled. Your selection is unchanged.');return}
+  if(s.mode==='review'){
+-  if(k==='edit'){s.b=0;s.mode='end'}
++  if(k==='edit'&&!s.scope){s.b=0;s.mode='end'}
+   if(k==='add'&&extra().length){
+    const add=extra()
+    s.undo=s.chosen
+@@ -93,6 +94,16 @@
+  }
+  if(/^p[1-4]$/.test(k)){s.p=i;s.note='';return}
+  if(s.mode==='list'){
++  if(k==='whole'||k==='here'){
++   const target=ids.filter(i=>k==='whole'||page(i)===s.p)
++   if(target.every(i=>s.chosen.includes(i)))return
++   s.scope=k
++   s.a=target[0]
++   s.b=target.at(-1)
++   s.note=''
++   s.mode='review'
++   return
++  }
+   if(k==='begin'){s.mode='start';s.note='';return}
+   if(k==='undo'&&s.undo){
+    s.chosen=s.undo;s.undo=null;finish(restored());return
+@@ -122,13 +133,19 @@
+   }).join('')
+   const n=extra().length, outside=selected+n-range().length
+   const totalPages=Math.abs(page(s.a)-page(s.b))+1
+-  return top+title('Check '+range().length+' files on '+totalPages+(totalPages===1?' page':' pages'))+
+-   '<p>'+name(s.a)+' to '+name(s.b)+'. Review includes both ends and every file between them.</p>'+
+-   '<div class="slip"><b>'+n+' to add · '+(range().length-n)+' already selected</b><p>'+'Already selected outside the range: '+outside+'. Total after adding: '+(selected+n)+'.</p></div>'+
+-   '<div class="row">'+button('edit','Change end')+button('cancel','Cancel range')+'</div>'+group+
+-   (n?button('add','Add '+n+' to selection',primary):'<p>All these files are already selected.</p>')+button('back','Back to review summary')
++  const scope=s.scope==='here'?'Check all 5 on page '+s.p:'Check all 20 across 4 pages'
++  return top+title(s.scope?scope:'Check '+range().length+' files on '+totalPages+(totalPages===1?' page':' pages'))+
++   '<p>'+name(s.a)+' to '+name(s.b)+'. '+(s.scope?'Your previous choices stay selected.':'Review includes both ends and every file between them.')+'</p>'+
++   '<div class="slip"><b>'+n+' to add · '+(range().length-n)+' already selected</b><p>'+(s.scope==='whole'?'':(s.scope==='here'?'Already selected on other pages: ':'Already selected outside the range: ')+outside+'. ')+'Total after adding: '+(selected+n)+'.</p></div>'+
++   '<div class="row">'+(s.scope?button('cancel','Cancel review'):button('edit','Change end')+button('cancel','Cancel range'))+'</div>'+group+
++   (n?button('add','Add '+(n===1?name(extra()[0]):n)+' to selection',primary):'<p>All these files are already selected.</p>')+button('back','Back to review summary')
+  }
+  const list=s.mode==='list',starting=s.mode==='start'
++ const remaining=ids.filter(i=>page(i)===s.p&&!has(i)).length
++ const bulk=list?'<div class="row" role="group" aria-label="Review before selecting">'+
++  button('here','All 5 on page '+s.p+' · '+remaining+' to add',remaining?'':'disabled')+
++  button('whole','All 20 across 4 pages · '+(ids.length-selected)+' to add',selected===ids.length?'disabled':'')+
++  '</div>':''
+  const pages=[1,2,3,4].map(p=>{
+   const part=ids.filter(i=>page(i)===p)
+   const track='<span class="track" aria-hidden="true">'+part.map(i=>'<i class="'+(has(i)?'on':'')+'"></i>').join('')+'</span>'
+@@ -139,12 +156,12 @@
+   return button('f'+i,'<b>'+name(i)+'</b><span>'+cue+'</span>',list?'aria-pressed="'+has(i)+'"':i===s.a?'aria-disabled="true"':'')
+  }).join('')
+  return '<section class="panel">'+top+title(list?'Select files':starting?'Choose the first file':'Choose the other end')+
+-  '<p>'+(list?'Choose one file at a time or make a range across pages.':starting?'Choose a file on any page. Nothing changes until you confirm.':'Start: '+name(s.a)+' on page '+page(s.a)+'. Choose another file on any page to review.')+'</p>'+
++  '<p>'+(list?'Choose one file or review a group before adding it.':starting?'Choose a file on any page. Nothing changes until you confirm.':'Start: '+name(s.a)+' on page '+page(s.a)+'. Choose another file on any page to review.')+'</p>'+
+   '<b'+(s.note?'':' role="status"')+'>'+selected+' of 20 selected · '+s.chosen.filter(i=>page(i)!==s.p).length+' on other pages</b>'+
+   (s.note?'<p class="slip" id="feedback">'+s.note+'</p>':'')+
+   (list?selectionDetails():'')+
+   '<div class="row">'+(list?button('begin','Select a range',primary)+(s.undo?button('undo','Undo last selection'):''):button('cancel','Cancel range'))+'</div></section>'+
+-  '<div class="pages" aria-label="Pages" role="group">'+pages+'</div><section class="files"><h2>Page '+s.p+'</h2>'+rows+'</section>'+button('reset','Reset example')
++  '<div class="pages" aria-label="Pages" role="group">'+pages+'</div><section class="files"><h2>Page '+s.p+'</h2>'+bulk+rows+'</section>'+button('reset','Reset example')
+ }
+ const app=document.getElementById('app')
+ function run(k){
