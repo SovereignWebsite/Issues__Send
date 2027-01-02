@@ -1,5 +1,5 @@
 // Node 24. Two file arguments: original and patched with-voice.mjs.
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { runInNewContext } from 'node:vm'
 import assert from 'node:assert/strict'
@@ -63,11 +63,67 @@ function examine(html, data, patched) {
         player.currentTime=line.to-.01
         events.timeupdate()
         assert(player.playing)
+        // Model a late timeupdate as well as the boundary case below.
+        if(index===0){
+            player.currentTime=line.to+.2
+            events.timeupdate()
+            assert(!player.playing)
+            assert.equal(player.currentTime,1.2)
+            events.click({target:{closest:()=>({dataset})}})
+        }
         player.currentTime=line.to
         events.timeupdate()
         assert(!player.playing)
     }
     return wrong
+}
+// The optional local page observes the actual audio element. The generated
+// document, its script and its policy remain unchanged in each frame.
+function observe(frame) {
+    const doc=frame.contentDocument
+    const audio=doc.querySelector('audio')
+    const report=frame.previousElementSibling
+    let stage='start'
+    doc.addEventListener('click',event=>{
+        const button=event.target.closest('button')
+        if(!button)return
+        if(button.dataset.from==='1') {
+            stage='last'
+            report.textContent='Wait until the last passage ends.'
+        } else if(stage==='ready') {
+            stage='replaying'
+            report.textContent='Waiting for the first passage to pause.'
+        } else {
+            stage='start'
+            report.textContent='Start again with 0:01.'
+        }
+    })
+    audio.addEventListener('ended',()=>{
+        if(stage!=='last')return
+        stage='ready'
+        report.textContent='Now press Shift+Tab, then Space on 0:00.'
+    })
+    audio.addEventListener('pause',()=>{
+        if(stage!=='replaying')return
+        const stop=audio.currentTime
+        const delta=(stop-1)*1000
+        report.textContent='Paused at '+stop.toFixed(6)+' s. Target 1.000 s. Difference '+
+            (delta>0?'+':'')+delta.toFixed(3)+' ms. Repeat from 0:01.'
+        stage='start'
+    })
+    audio.addEventListener('error',()=>{report.textContent='Audio unavailable. No reading.'})
+}
+function fixture(a,b) {
+    const frame=(label,html)=>'<h2>'+label+'</h2><p role="status">Start at 0:01.</p>'+
+        '<iframe title="'+label+'" width="100%" height="340" srcdoc="'+
+        html.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')+'"></iframe>'
+    return '<!doctype html><html lang="en"><meta charset="utf-8"><title>Check the replay stop</title>'+
+        '<h1>Check the replay stop</h1><p>In each copy, Tab to 0:01 and press Enter. '+
+        'Wait for the prompt above the frame. Press Shift+Tab and Space to replay 0:00. '+
+        'Leave the player controls alone. The sound is three seconds of silence.</p>'+
+        frame('Original',a)+frame('Language trial',b)+
+        '<script>window.addEventListener("load",()=>document.querySelectorAll("iframe").forEach('+
+        observe.toString()+'))</script></html>'
 }
 for(const lang of ['pt-PT','en-GB'])for(const langText of ['en-GB','pt-PT','']){
     const pt=lang==='pt-PT'
@@ -78,6 +134,9 @@ for(const lang of ['pt-PT','en-GB'])for(const langText of ['en-GB','pt-PT','']){
     const a=await (await original(data)).text()
     const b=await (await trial(data)).text()
     assert.equal(b.replaceAll('type="button" lang="'+lang+'"','type="button"'),a)
+    if(process.argv[4]==='--replay' && pt && langText==='en-GB'){
+        writeFileSync('replay.html',fixture(a,b),{flag:'wx'})
+    }
     const old=examine(a,data,false), current=examine(b,data,true)
     assert.equal(old,lang===langText?0:2)
     assert.equal(current,0)
