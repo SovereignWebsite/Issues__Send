@@ -12,10 +12,10 @@ index 8913c678e9..047818886d 100644
    {"file": "letters_way", "part": "all", "seconds": 70, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
 diff --git a/tests/test_one_agent.mjs b/tests/test_one_agent.mjs
 new file mode 100644
-index 0000000000..26cd5dd21c
+index 0000000000..ef1d64ab5f
 --- /dev/null
 +++ b/tests/test_one_agent.mjs
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,37 @@
 +/* test_one_agent.mjs: /use/with-your-agent/your-key/, and a page of the same make for each agent that has one (Issues__Send #1488). What the button and the box do is tested with their own code. Every key is made up. */
 +import { test, before, after, describe } from 'node:test'
 +import assert from 'node:assert/strict'
@@ -33,16 +33,17 @@ index 0000000000..26cd5dd21c
 +        for (const name of Object.keys(PAGES)) { const text = await source(name), all = rows(text), top = text.slice(text.indexOf('\n# '), text.indexOf('\n## ')); assert.ok(all.length >= 2)
 +            for (const [where, says] of all) assert.match(says, new RegExp(`^(Yes|No), tried on ${DAY}$|^Not tried yet$`), `${name}: ${where}`)
 +            for (const [, where, day] of top.matchAll(new RegExp(String.raw`Works in ([^*(]+?)\**\s+\((${DAY})\)`, 'g'))) assert.ok(all.some(([w, says]) => w === where && says === `Yes, tried on ${day}`), `${name}: ${where}`)
-+            assert.equal(/Works in/.test(top), all.some(([, says]) => /^Yes/.test(says)), name) }
++            const only = /Tried only in ([^*(]+?)\.\n/.exec(top)?.[1]; if (only) assert.deepEqual(all.filter(([, says]) => says !== 'Not tried yet').map(([w]) => w), [only], name)
++            assert.equal(/Works in|Tried only in/.test(top), all.some(([, says]) => /^Yes/.test(says)), name) }
 +    })
 +    test('all of them ask the same of a person: the words to copy and the warnings are the same', async () => {
-+        const same = text => text.split('\n').filter(l => /^> |^\*\*(It cannot|Save)|^Your key is in|data-agent|download/.test(l)), first = same(await source('your-key')); assert.equal(first.length, 7)
++        const same = text => text.split('\n').filter(l => /^> |^\*\*(It cannot|Save)|^Your key is in|^Not sure|data-agent|download/.test(l)), first = same(await source('your-key')); assert.equal(first.length, 8)
 +        for (const name of Object.keys(PAGES)) assert.deepEqual(same(await source(name)), first, name)
 +    })
 +    for (const [lang, options] of [['', {}], ['/pt', { locale: 'pt-PT' }]]) for (const [name, its] of Object.entries(PAGES)) test(`${lang}${AT}${name}/: read.py from us, the words to copy, plain links, no logo`, async () => {
-+        const v = await M.visitor({ clipboard: true, viewport: { width: 390, height: 664 }, ...options }), { page } = v; await M.go(page, lang + AT + name + '/')
++        const v = await M.visitor({ clipboard: true, viewport: { width: 390, height: 664 }, ...options }), { page } = v; await v.context.addInitScript(() => { try { localStorage.setItem('send.sgit.ai.first.test', '1') } catch { /* the empty page before */ } }); await M.go(page, lang + AT + name + '/')
 +        const button = page.locator('main [data-agent=copy] button').first(); await button.waitFor({ timeout: M.WAIT }); await page.locator('main [data-agent=answer] textarea').waitFor({ timeout: M.WAIT })
-+        assert.ok(await button.evaluate(e => e.getBoundingClientRect().bottom + scrollY <= innerHeight), 'the button is on the first screen, whole')
++        await page.waitForSelector('#first-line', { timeout: M.WAIT }); assert.ok(await button.evaluate(e => e.getBoundingClientRect().bottom + scrollY <= document.querySelector('#first-line').getBoundingClientRect().top), 'the button is on the first screen, whole, and above the line about your key')
 +        if (lang) for (const part of ['copy', 'answer']) assert.doesNotMatch(await page.locator(`main [data-agent=${part}]`).innerText(), /\b(the|what|here)\b/i, 'in Portuguese too')
 +        const out = await page.locator('main a[href^="http"]').evaluateAll(all => all.map(a => [a.getAttribute('href'), a.rel, a.target])); assert.deepEqual(out, its ? [[its[2], 'noopener noreferrer', '_blank']] : [], 'no words and no key in the address (security)')
 +        const got = await M.saved(page, () => page.locator('main a[download]').click()); assert.equal(got.name, 'read.py'); assert.deepEqual(got.body, await readFile(path.join(M.WWW, 'agents/read/read.py')))
@@ -82,10 +83,10 @@ index 113d398ffa..364dd1d585 100644
  }
 diff --git a/website/lang/pt/use-one-agent.json b/website/lang/pt/use-one-agent.json
 new file mode 100644
-index 0000000000..9dcd424ae0
+index 0000000000..1703e10e10
 --- /dev/null
 +++ b/website/lang/pt/use-one-agent.json
-@@ -0,0 +1,37 @@
+@@ -0,0 +1,38 @@
 +{
 + "/ Give your key to an AI agent": "/ Dá a tua chave a um agente de IA",
 + "1. Copy the words": "1. Copia as palavras",
@@ -106,6 +107,7 @@ index 0000000000..9dcd424ae0
 + "It may ask you before it runs a command. That is good.": "Pode perguntar-te antes de correr um comando. Ainda bem.",
 + "More to ask of an agent that runs on a computer, like a password that only you can open:": "Mais para pedir a um agente que corre num computador, como uma palavra-passe que só tu consegues abrir:",
 + "Never give your agent a program that came with a picture, or from whoever sent you the picture.": "Nunca dês ao teu agente um programa que veio com uma imagem, ou de quem te enviou a imagem.",
++ "Not sure about yours? Ask it: \"Can you run a command here?\"": "Não sabes se o teu consegue? Pergunta-lhe: \"Consegues correr um comando aqui?\"",
 + "Not tried yet": "Ainda não experimentado",
 + "Others": "Outros",
 + "Save our program that opens it, too:": "Guarda também o nosso programa que a abre:",
@@ -115,10 +117,10 @@ index 0000000000..9dcd424ae0
 + "Then it cannot make a key, and it should say so.": "Então não pode fazer uma chave, e deve dizê-lo.",
 + "This box needs JavaScript.": "Esta caixa precisa de JavaScript.",
 + "This button needs JavaScript.": "Este botão precisa de JavaScript.",
++ "Tried only in Claude Code, on Linux.": "Só foi experimentado no Claude Code, em Linux.",
 + "What your agent reads and makes, the company behind it may see too.": "O que o teu agente lê e faz, a empresa por trás dele também o pode ver.",
 + "When the chat ends, its key may be gone. Then it cannot open the picture any more, and you begin again with step 1.": "Quando o chat acabar, a chave dele pode desaparecer. Então já não consegue abrir a imagem, e recomeças no passo 1.",
 + "Where it was tried": "Onde foi experimentado",
-+ "Works in Claude Code, on Linux (2 January 2027). Others: not tried yet. Not sure about yours? Ask it: \"Can you run a command here?\"": "Funciona no Claude Code, em Linux (2 de janeiro de 2027). Outros: ainda não experimentados. Não sabes se o teu consegue? Pergunta-lhe: \"Consegues correr um comando aqui?\"",
 + "Yes, tried on 2 January 2027": "Sim, experimentado a 2 de janeiro de 2027",
 + "Your agent makes two keys. It keeps the one that opens, and gives you the one that encrypts. So only its key can open what you send it.": "O teu agente faz duas chaves. Fica com a que abre, e dá-te a que encripta. Assim, só a chave dele abre o que lhe enviares.",
 + "Your key is in them already, and it is not secret.": "A tua chave já lá está, e não é secreta."
@@ -172,10 +174,10 @@ index 5eb50e8726..4db69809ce 100644
  **The company that runs your agent may see all that it reads and makes.** Do it yourself for a real secret.
 diff --git a/website/pages/use/with-your-agent/your-key/index.md b/website/pages/use/with-your-agent/your-key/index.md
 new file mode 100644
-index 0000000000..28e1d1f07c
+index 0000000000..25ebe0981d
 --- /dev/null
 +++ b/website/pages/use/with-your-agent/your-key/index.md
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,56 @@
 +---
 +title: Give your key to an AI agent
 +description: Copy the words with your key in them, paste them into your agent, and get a key back from it. Then you can send it a picture that only its key can open.
@@ -186,11 +188,13 @@ index 0000000000..28e1d1f07c
 +
 +Your agent makes two keys. It keeps the one that opens, and gives you the one that encrypts. So only its key can open what you send it.
 +
-+**It has to run commands.** Works in Claude Code, on Linux (2 January 2027). Others: not tried yet. Not sure about yours? Ask it: "Can you run a command here?"
++**It has to run commands.** Tried only in Claude Code, on Linux.
 +
 +## 1. Copy the words {#copy}
 +
 +<div data-agent="copy"><p>This button needs JavaScript.</p></div>
++
++Not sure about yours? Ask it: "Can you run a command here?"
 +
 +Your key is in them already, and it is not secret. **What your agent reads and makes, the company behind it may see too.** Do it yourself for a real secret.
 +

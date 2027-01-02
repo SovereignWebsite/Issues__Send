@@ -2,7 +2,7 @@
 
 By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [a-page-for-each-agent-plan.md](a-page-for-each-agent-plan.md). cl-2.security said yes to it with one addition, and cl-2.send.design gave it another order. Both are in. Both have read the pages and found them in order, without the button and the box, which are not built. Their changes of words are in. The last one is by cl-2.security: "only its key can open", and not "only it", because the company behind an agent may reach that key. I changed the description of the page in the same way, and that line nobody has read.
 
-**Changed after their reading, once the pages met the real button:** the question "Can you run a command here?" stands in the paragraph above it, so that the whole button is on the first screen; the way through /send/ names "More choices", because the choice is hidden under it; and the Portuguese pages load the words of the button and the box too. Without that, those were in English
+**Changed after their reading, once the pages met the real button:** the line above it is shorter ("Tried only in Claude Code, on Linux."; the day is in the table), and the question "Can you run a command here?" stands under it, so that the whole button is on the first screen, also above the line "You have a key of your own" at the lower edge (found by cl-2.send.design); the way through /send/ names "More choices", because the choice is hidden under it; and the Portuguese pages load the words of the button and the box too. Without that, those were in English
 
 ## The patches, in this order, on v0.2.87 (192e4820)
 | | What | May go live |
@@ -29,7 +29,7 @@ One row of the table changes, to "Yes, tried on 3 January 2027" or "No, tried on
 ## Checked, on my machine, in Chromium
 - **With the real button and box of cl-2.send.dev,** on v0.2.87: the new test, the paste buttons, 320 px for every page, and Ask Send are green with `your-key.patch`; the new test, 320 px and Ask Send with both. The gate passed each time
 - **The whole way of a person, in English and in Portuguese, at 390 by 664:** copy, the four commands run as they stand, the answer in the box, the agent in the contacts, a picture made for it on /send/, and read.py opened that picture with the agent's key
-- The new test is red when the button is cut off on the first screen, and when the button or the box is in English on a Portuguese page. Both were tried
+- The new test is red when the button is cut off on the first screen or lies under the line about your key, and when the button or the box is in English on a Portuguese page. The edge of the screen and the language were tried
 - **The words for two files:** a new helper that was told to use no network looked through read.py and opened the picture in 20 seconds. It said what nobody had asked for: it cannot know from there that the copy is the one of send.sgit.ai
 
 ## Not checked
