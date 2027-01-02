@@ -15,17 +15,17 @@ for(const trial of [false,true]){
     const {BOTH}=await import(pathToFileURL(join(dir,'words.mjs')).href)
     const src=readFileSync(join(dir,'page.mjs'),'utf8')
     assert.equal(createHash('sha256').update(src).digest('hex'),trial?
-        'a4e6ea66252aaf3e1b0c9b0511caf36d530758e025ee594a925083bc5fa1cbbf':
+        '37750cae135689ef9594f1445e736f10991730e301b42faf12360b3c3abca9a2':
         '64ca823dc0ad06ddd2a91579feb94b4bed9ad3e71bc4ab2561fda8fef440017f')
     const part=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b,src.indexOf(a)))
     const js=part('let photos =','/** Small pictures')+part('function report()', 'const step =')+
-        part("$('make').addEventListener('click'", "$('halt').addEventListener")+
+        part("$('make').addEventListener('click'", "$('save').addEventListener")+
         part("$('file').addEventListener('change'",'\n')+
         '\nglobalThis.state=()=>({photos,skipped,ready})'
     for(const [lang,W] of Object.entries(BOTH)){
         function setup(){
             const nodes={},actions={},gate=Promise.withResolvers()
-            const $=id=>nodes[id]??={hidden:false,addEventListener(k,f){actions[id]=f},focus(){},replaceChildren(){}}
+            const $=id=>nodes[id]??={hidden:false,addEventListener(k,f){actions[id]=f},focus(){},children:[],replaceChildren(...rows){this.children=rows}}
             const env={$,W,AbortController,START:[],six:()=>gate.promise,
                 el:()=>({append(){}}),choices(){},thumbs(){},offer(){},
                 LIMITS:{files:100,bytes:100,all:1000,easy:400,side:100,source:400},
@@ -59,6 +59,21 @@ for(const trial of [false,true]){
         delayed.resolve(new ArrayBuffer(1));await previous
         assert.deepEqual(z.names(),samples.map(f=>f.name))
         if(trial){
+            const again=setup()
+            await again.env.take(samples)
+            const rows=()=>again.$('list').children.length
+            assert.equal(rows(),6)
+            const nextExample=again.actions.example()
+            assert.equal(rows(),0,'old rows still signal readiness')
+            again.gate.resolve(samples)
+            await nextExample
+            assert.equal(rows(),6)
+            const making=again.actions.make()
+            again.actions.halt()
+            await making
+            assert.equal(again.$('news').textContent,W.stopped)
+            assert.equal(again.env.state().ready,null)
+            assert(again.$('save').hidden)
             const failed=setup()
             failed.gate.reject(Error('fixture'))
             await failed.actions.example()
