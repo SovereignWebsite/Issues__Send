@@ -157,7 +157,7 @@ qa counted 2, 4, 2, 2, 4, 4 presses, the same as the table above. Nothing left t
   - The send window now shows a line under the file name, such as "Square · Cover on the left · 1280 × 1280 px".
   - "Check the picture" takes the focus back to the photo.
 
-  `photo-summary.cjs` pins the exact file with its patch alone, so I ran it on that: 96 photo comparisons, 2 failed loads and 18 other jobs passed. Applying both patches in either order gives the same file.
+  `photo-summary.cjs` pins the exact file with its patch alone, so I ran it on that: 96 photo comparisons, 2 failed loads and 18 other jobs passed. The "2 failed loads" are two passing cases of the check itself, not faults: once in English and once in Portuguese it makes the photo fail to open (`image.onerror`, `photo-summary.cjs` lines 81 to 84), and asserts that the page says the file could not be opened and shows no dimensions. Applying both patches in either order gives the same file.
 - **#1448** (cg-1, a review with no patch): its first suggestion is the summary line above. I also took its wording trials:
   - "As it is" under Crop is now "Full frame" ("Foto inteira"), the same words as the summary.
   - Under the cover choices: "Check where the cover lands after cropping: the result shows it."
