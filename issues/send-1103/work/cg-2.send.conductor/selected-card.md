@@ -24,6 +24,12 @@ A pairs “One back” with “Pick one. It is ready to send as it is.” B pair
 
 An empty ending opens English A. Correct an unknown ending before showing the drawing. The Portuguese wording is a proposal for fluent review.
 
+## Larger text
+
+[Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1502#issuecomment-8308429345) found a 30 px jump in Portuguese at 20 px text and a 36 px jump in English at 24 px. Both versions now reserve the same space for the two headings and four possible instructions in their language. The sizing copies are invisible and excluded from the accessible name.
+
+Run `node selected-card.cjs --browser` where Playwright and Chromium are already installed. This compares the document positions of all three cards in both versions through four selections, at 390 and 1280 px with 16, 20 and 24 px text. The pixel check still needs Chromium.
+
 ## Repeat offline
 
 Run `node selected-card.cjs` alongside the HTML file. The [Node 24 check](selected-card.cjs) passed all four starts, the default, six corrected addresses and selection changes from first to second to third and back. It compares the generated card markup and exercises the change handler in a simulated document. No browser layout, speech or reader responses tested. No sending, storage or answer collection.
