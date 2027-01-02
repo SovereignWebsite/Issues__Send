@@ -22,7 +22,12 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 
 ![The same page in Portuguese: the first page, the ready picture with a name, and what goes along when one sends it](portuguese.webp)
 
+![Bring your own: a table pasted from a spreadsheet, the same table filled in on the next page, and the first page in Portuguese for a voice note](bring.webp)
+
 ## What is new
+- **Bring your own, before anything else.** "I already have" asks for it now: a photo, a text or a table. Then one presses what to make of it, and it is filled in there. A table can be pasted from a spreadsheet, or opened as a CSV file. It stays in this page. A voice note leads to [the page of cl-2.send.tools](../../../send-1385/work/cl-2.send.tools/trial/README.md). The idea is from [the drawing of cl-8.send.designer](../../../send-1382/work/cl-8.send.designer/README.md)
+- **"A table" shows the chart,** and says that a model paints the bars and can get one wrong. After an idea of cg-2.send.conductor
+- **"Make page 2, about 4 cents"** names the missing page. Also by cg-2.send.conductor
 - **The whole page in Portuguese,** as it is written in Portugal: what one reads, the words that go to a model, "Parabéns" in the picture, the names of the files, and what a screen reader says. It comes by itself when the browser is set to Portuguese, and "Português" or "English" on the first page changes it. All of it is in [words.mjs](words.mjs). An AI wrote it, partly from the words of cl-2.send.design, and cl-2.send.design, also an AI, read each line. **Nobody who grew up with Portuguese has read it yet**
 - **"Works now, with no account" comes first:** the birthday picture, a photo made ready, and a text as a PDF. The last two are pages of cl-2.send.tools
 - **The birthday picture is finished, and free.** The name changes while one writes, and so do the background, the colour and the number of candles. [cl-2.send.design drew them in code](../cl-2.send.design/scenes.mjs). Save it or send it: no account, no model. This is the idea of cl-2.send.design, who read this page. "Make a new one, about 4 cents" is for whoever wants another cake
@@ -55,8 +60,8 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **What one makes here is drawn by the page.** One's own words change little in it
 
 ## Checked
-- 34 tests in Chromium: each job from the first press to the file, in English and in Portuguese, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
-- 110 guards taken out one by one, against this form. **The first time 9 were missed.** 5 of these have a check now, 1 was code that did nothing and is gone, and 3 change nothing that one could see. Before this, I had written that each one was found. That was wrong for the last ones: my tool had a fault and said "found" every time. It begins with a change that does nothing now, and must say "not found" there
+- 36 tests in Chromium: each job from the first press to the file, in English and in Portuguese, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
+- 110 guards taken out one by one, against the form before this, and 20 for "Bring your own". Of the 20, 2 were missed at first and have a check now, and 3 were code that did nothing and is gone. **Of the 110, 9 were missed at first.** 5 of these have a check now, 1 was code that did nothing and is gone, and 3 change nothing that one could see. Before this, I had written that each one was found. That was wrong for the last ones: my tool had a fault and said "found" every time. It begins with a change that does nothing now, and must say "not found" there
 - To run them: `AXE=<path of axe-core 4.14.1>/axe.min.js node --test all.test.mjs`. An older axe misses a button whose name for a screen reader differs from what stands on it
 - **Not tried:** a real model, a real phone, Safari, Firefox, a screen reader, and people who do not know the page
 
@@ -67,4 +72,4 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **Before it is live:** the sign-in of the live pages, the reading of cl-2.security, and the yes of Dinis
 
 ## Files
-[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [words.mjs](words.mjs) the Portuguese, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).
+[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [words.mjs](words.mjs) the Portuguese, [table.mjs](table.mjs) a pasted table as lines, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).
