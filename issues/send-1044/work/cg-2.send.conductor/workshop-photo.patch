@@ -1,0 +1,44 @@
+--- a/issues/send-1388/work/cl-2.send.openrouter/page.mjs
++++ b/issues/send-1388/work/cl-2.send.openrouter/page.mjs
+@@ -64,3 +64,3 @@
+     const fits = x => (!have || x.need === have), mine = { photo: photo && !photo.ours, text: brought.text.trim() }[have], none = EXAMPLES.filter(e => e.job === 'card' && fits(e)), works = WORKS.filter(w => fits(w) && !w.price), paid = WORKS.filter(w => fits(w) && w.price && !free), here = EXAMPLES.filter(e => e.job !== 'card' && fits(e) && !free), next = COMING.filter(c => fits(c) && !free)
+-    put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { textTurn++; have = have === id ? null : id; tell(''); bring(); start() })), toggle('Only free', free, () => { free = !free; start() }))
++    put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { textTurn++; photoTurn++; have = have === id ? null : id; tell(''); bring(); start() })), toggle('Only free', free, () => { free = !free; start() }))
+     const card = e => el('article', { id: `like-${e.id}` }, showing(e, true), el('h3', {}, button(e.title, () => like(e))), el('p', {}, b(price(e))), el('p', { className: 'small' }, ...e.from ? [`By ${model(e.model).name}. `, away('Where it is from', e.from), ', ', licence()] : ['Drawn by this page']))
+@@ -79,3 +79,3 @@
+ // A later file, edit, input choice or job takes precedence over an unfinished read.
+-let textTurn = 0
++let textTurn = 0, photoTurn = 0
+ async function openText(file) {
+@@ -109,5 +109,5 @@
+ }
+-function home(go = true) { if (go) where(null); $('bench').hidden = $('bar').hidden = true; $('start').hidden = false; scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
++function home(go = true) { photoTurn++; if (go) where(null); $('bench').hidden = $('bar').hidden = true; $('start').hidden = false; scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
+ function goTo() { const e = EXAMPLES.find(e => e.id === new URL(location).searchParams.get('job')); if (!e || !like(e, false)) home(false) }
+-function take(j, by) { const other = j !== job; job = j; if (by || other) chosen = by ?? usual(j); forms(); say() }
++function take(j, by) { photoTurn++; const other = j !== job; job = j; if (by || other) chosen = by ?? usual(j); forms(); say() }
+ /** The choices write the words. Words of one's own are not thrown away without a question. */
+@@ -146,4 +146,21 @@
+ async function takePhoto(file) {
+-    if (!file || busy) return; if (file.size > LARGE) return tell('This file is larger than 40 MB.'); if (!about(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) return tell('This is no PNG, JPEG or WebP.')
+-    try { const seen = await createImageBitmap(file), less = Math.min(1, SIDE / Math.max(seen.width, seen.height)), c = el('canvas', { width: Math.max(1, Math.round(seen.width * less)), height: Math.max(1, Math.round(seen.height * less)) }); c.getContext('2d').drawImage(seen, 0, 0, c.width, c.height); seen.close(); const blob = await new Promise(ok => c.toBlob(ok, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92)); if (!blob) throw new Error('empty'); tell(''); usePhoto(blob, 'Your photo', false) } catch { tell('This browser cannot open that photo. Save it as JPEG first.') }
++    if (!file || busy) return
++    const turn = ++photoTurn
++    if (file.size > LARGE) return tell('This file is larger than 40 MB.')
++    try {
++        const header = new Uint8Array(await file.slice(0, 16).arrayBuffer())
++        if (turn !== photoTurn) return
++        if (!about(header)) return tell('This is no PNG, JPEG or WebP.')
++        const seen = await createImageBitmap(file)
++        if (turn !== photoTurn) { seen.close(); return }
++        const less = Math.min(1, SIDE / Math.max(seen.width, seen.height))
++        const c = el('canvas', { width: Math.max(1, Math.round(seen.width * less)), height: Math.max(1, Math.round(seen.height * less)) })
++        try { c.getContext('2d').drawImage(seen, 0, 0, c.width, c.height) } finally { seen.close() }
++        const blob = await new Promise(ok => c.toBlob(ok, file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.92))
++        if (turn !== photoTurn) return
++        if (!blob) throw new Error('empty')
++        tell(''); usePhoto(blob, 'Your photo', false)
++    } catch {
++        if (turn === photoTurn) tell('This browser cannot open that photo. Save it as JPEG first.')
++    }
+ }
