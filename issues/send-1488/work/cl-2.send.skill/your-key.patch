@@ -12,11 +12,11 @@ index 8913c678e9..047818886d 100644
    {"file": "letters_way", "part": "all", "seconds": 70, "about": "letters the whole way, as the trial's try.cjs went it: two browsers and an agent (Issues__Send #574)"},
 diff --git a/tests/test_one_agent.mjs b/tests/test_one_agent.mjs
 new file mode 100644
-index 0000000000..5e39f0d02f
+index 0000000000..26cd5dd21c
 --- /dev/null
 +++ b/tests/test_one_agent.mjs
-@@ -0,0 +1,33 @@
-+/* test_one_agent.mjs: /use/with-your-agent/your-key/, and a page of the same make for each agent that has one (Issues__Send #1488). The button and the box in it are tested with their own code. Every key is made up. */
+@@ -0,0 +1,36 @@
++/* test_one_agent.mjs: /use/with-your-agent/your-key/, and a page of the same make for each agent that has one (Issues__Send #1488). What the button and the box do is tested with their own code. Every key is made up. */
 +import { test, before, after, describe } from 'node:test'
 +import assert from 'node:assert/strict'
 +import { existsSync } from 'node:fs'
@@ -41,12 +41,15 @@ index 0000000000..5e39f0d02f
 +    })
 +    for (const [lang, options] of [['', {}], ['/pt', { locale: 'pt-PT' }]]) for (const [name, its] of Object.entries(PAGES)) test(`${lang}${AT}${name}/: read.py from us, the words to copy, plain links, no logo`, async () => {
 +        const v = await M.visitor({ clipboard: true, viewport: { width: 390, height: 664 }, ...options }), { page } = v; await M.go(page, lang + AT + name + '/')
++        const button = page.locator('main [data-agent=copy] button').first(); await button.waitFor({ timeout: M.WAIT }); await page.locator('main [data-agent=answer] textarea').waitFor({ timeout: M.WAIT })
++        assert.ok(await button.evaluate(e => e.getBoundingClientRect().bottom + scrollY <= innerHeight), 'the button is on the first screen, whole')
++        if (lang) for (const part of ['copy', 'answer']) assert.doesNotMatch(await page.locator(`main [data-agent=${part}]`).innerText(), /\b(the|what|here)\b/i, 'in Portuguese too')
 +        const out = await page.locator('main a[href^="http"]').evaluateAll(all => all.map(a => [a.getAttribute('href'), a.rel, a.target])); assert.deepEqual(out, its ? [[its[2], 'noopener noreferrer', '_blank']] : [], 'no words and no key in the address (security)')
 +        const got = await M.saved(page, () => page.locator('main a[download]').click()); assert.equal(got.name, 'read.py'); assert.deepEqual(got.body, await readFile(path.join(M.WWW, 'agents/read/read.py')))
 +        const words = page.locator('main blockquote'); assert.equal(await words.count(), 1); await page.locator('main blockquote + .row-actions button').click(); await page.waitForFunction(() => document.querySelector('main blockquote + .row-actions [role=status]').textContent); assert.equal(await page.evaluate(() => navigator.clipboard.readText()), (await words.innerText()).trim())
 +        const said = await page.locator('main').innerText(); assert.match(said, lang ? /Nunca dês ao teu agente um programa que veio com uma imagem/ : /Never give your agent a program that came with a picture/); if (its) assert.match(said, new RegExp(lang ? `A ${its[1]} não a fez, nem a aprovou` : `${its[1]} did not make it, and has not approved it`)); assert.equal(await page.locator('main img').count(), 0, 'no logo')
 +        for (const part of ['copy', 'answer']) assert.equal(await page.locator(`main [data-agent=${part}]`).count(), 1)
-+        assert.ok(await page.locator('main [data-agent=copy]').evaluate(e => e.getBoundingClientRect().top + scrollY < innerHeight), 'the first step is on the first screen'); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await M.noFault(page, `one-agent-${name}${lang.replace('/', '-')}`); assert.deepEqual(v.faults, []); await v.context.close()
++        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await M.noFault(page, `one-agent-${name}${lang.replace('/', '-')}`); assert.deepEqual(v.faults, []); await v.context.close()
 +    })
 +})
 diff --git a/website/assets/copy-quote.js b/website/assets/copy-quote.js
@@ -62,14 +65,14 @@ index 532407cba5..ab471e8399 100644
  for (const from of document.querySelectorAll('main h2, main blockquote')) {
      if (from.matches('h2')) { part = from.id; continue }
 diff --git a/website/lang/pages.json b/website/lang/pages.json
-index 113d398ffa..ef97fcec76 100644
+index 113d398ffa..364dd1d585 100644
 --- a/website/lang/pages.json
 +++ b/website/lang/pages.json
 @@ -82,9 +82,10 @@
    "/examples/": ["every-*", "examples", "vault-files", "shared-examples"],
    "/use/chat-licence/": ["every-*", "use-chat-licence", "use-with-agent"],
    "/use/with-your-agent/": ["every-*", "use-with-agent"],
-+  "/use/with-your-agent/your-key/": ["every-*", "use-with-agent", "use-one-agent"],
++  "/use/with-your-agent/your-key/": ["every-*", "use-with-agent", "use-one-agent", "shared*", "open-people"],
    "/skills/": ["every-*", "use-with-agent", "skills"],
    "/use/agents/picture/": ["every-*", "agents-common", "use-agents-steps", "agents-picture"]
   },
@@ -79,16 +82,16 @@ index 113d398ffa..ef97fcec76 100644
  }
 diff --git a/website/lang/pt/use-one-agent.json b/website/lang/pt/use-one-agent.json
 new file mode 100644
-index 0000000000..e5362014d7
+index 0000000000..9dcd424ae0
 --- /dev/null
 +++ b/website/lang/pt/use-one-agent.json
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,37 @@
 +{
 + "/ Give your key to an AI agent": "/ Dá a tua chave a um agente de IA",
 + "1. Copy the words": "1. Copia as palavras",
 + "2. Paste them into a new chat": "2. Cola-as num chat novo",
 + "3. Bring its answer here": "3. Traz para aqui a resposta dele",
-+ ": choose \"Only one person, who gave you their key\", then your agent, and save the picture.": ": escolhe \"Só uma pessoa, que te deu a sua chave\", depois o teu agente, e guarda a imagem.",
++ ": under \"More choices\", choose \"Only one person, who gave you their key\", then your agent, and save the picture.": ": em \"Mais escolhas\", escolhe \"Só uma pessoa, que te deu a sua chave\", depois o teu agente, e guarda a imagem.",
 + "Agent": "Agente",
 + "Claude Code, on Linux": "Claude Code, em Linux",
 + "Copy the words with your key in them, paste them into your agent, and get a key back from it. Then you can send it a picture that only its key can open.": "Copia as palavras com a tua chave, cola-as no teu agente, e recebe a chave dele. Depois podes enviar-lhe uma imagem que só a chave dele abre.",
@@ -103,7 +106,6 @@ index 0000000000..e5362014d7
 + "It may ask you before it runs a command. That is good.": "Pode perguntar-te antes de correr um comando. Ainda bem.",
 + "More to ask of an agent that runs on a computer, like a password that only you can open:": "Mais para pedir a um agente que corre num computador, como uma palavra-passe que só tu consegues abrir:",
 + "Never give your agent a program that came with a picture, or from whoever sent you the picture.": "Nunca dês ao teu agente um programa que veio com uma imagem, ou de quem te enviou a imagem.",
-+ "Not sure about yours? Ask it: \"Can you run a command here?\"": "Não sabes se o teu consegue? Pergunta-lhe: \"Consegues correr um comando aqui?\"",
 + "Not tried yet": "Ainda não experimentado",
 + "Others": "Outros",
 + "Save our program that opens it, too:": "Guarda também o nosso programa que a abre:",
@@ -116,7 +118,7 @@ index 0000000000..e5362014d7
 + "What your agent reads and makes, the company behind it may see too.": "O que o teu agente lê e faz, a empresa por trás dele também o pode ver.",
 + "When the chat ends, its key may be gone. Then it cannot open the picture any more, and you begin again with step 1.": "Quando o chat acabar, a chave dele pode desaparecer. Então já não consegue abrir a imagem, e recomeças no passo 1.",
 + "Where it was tried": "Onde foi experimentado",
-+ "Works in Claude Code, on Linux (2 January 2027). Others: not tried yet.": "Funciona no Claude Code, em Linux (2 de janeiro de 2027). Outros: ainda não experimentados.",
++ "Works in Claude Code, on Linux (2 January 2027). Others: not tried yet. Not sure about yours? Ask it: \"Can you run a command here?\"": "Funciona no Claude Code, em Linux (2 de janeiro de 2027). Outros: ainda não experimentados. Não sabes se o teu consegue? Pergunta-lhe: \"Consegues correr um comando aqui?\"",
 + "Yes, tried on 2 January 2027": "Sim, experimentado a 2 de janeiro de 2027",
 + "Your agent makes two keys. It keeps the one that opens, and gives you the one that encrypts. So only its key can open what you send it.": "O teu agente faz duas chaves. Fica com a que abre, e dá-te a que encripta. Assim, só a chave dele abre o que lhe enviares.",
 + "Your key is in them already, and it is not secret.": "A tua chave já lá está, e não é secreta."
@@ -170,10 +172,10 @@ index 5eb50e8726..4db69809ce 100644
  **The company that runs your agent may see all that it reads and makes.** Do it yourself for a real secret.
 diff --git a/website/pages/use/with-your-agent/your-key/index.md b/website/pages/use/with-your-agent/your-key/index.md
 new file mode 100644
-index 0000000000..1829b426a9
+index 0000000000..28e1d1f07c
 --- /dev/null
 +++ b/website/pages/use/with-your-agent/your-key/index.md
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,54 @@
 +---
 +title: Give your key to an AI agent
 +description: Copy the words with your key in them, paste them into your agent, and get a key back from it. Then you can send it a picture that only its key can open.
@@ -184,9 +186,7 @@ index 0000000000..1829b426a9
 +
 +Your agent makes two keys. It keeps the one that opens, and gives you the one that encrypts. So only its key can open what you send it.
 +
-+**It has to run commands.** Works in Claude Code, on Linux (2 January 2027). Others: not tried yet.
-+
-+Not sure about yours? Ask it: "Can you run a command here?"
++**It has to run commands.** Works in Claude Code, on Linux (2 January 2027). Others: not tried yet. Not sure about yours? Ask it: "Can you run a command here?"
 +
 +## 1. Copy the words {#copy}
 +
@@ -206,7 +206,7 @@ index 0000000000..1829b426a9
 +
 +## Then ask it to read a picture {#read}
 +
-+[Send something](/send/): choose "Only one person, who gave you their key", then your agent, and save the picture.
++[Send something](/send/): under "More choices", choose "Only one person, who gave you their key", then your agent, and save the picture.
 +
 +Save our program that opens it, too:
 +
