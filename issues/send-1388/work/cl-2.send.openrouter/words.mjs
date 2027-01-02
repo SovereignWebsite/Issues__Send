@@ -53,6 +53,10 @@ Three steps, drawn|Três passos, desenhados
 A scene, drawn by hand|Uma cena, desenhada à mão
 Notes as a deck|Notas em diapositivos
 Numbers as a chart|Números num gráfico
+Many photos: new names, another size|Muitas fotos: novos nomes, outro tamanho
+Six small photos, each with its number.|Seis fotos pequenas, cada uma com o seu número.
+Several texts as one report|Vários textos num só relatório
+Three sheets, and beside them one report with a table of contents.|Três folhas, e ao lado um só relatório com índice.
 Your photo: crop it, hide a face|A tua foto: cortar, tapar uma cara
 Your text as a PDF|O teu texto em PDF
 A letter in another language, beside the original|Uma carta noutra língua, ao lado do original
