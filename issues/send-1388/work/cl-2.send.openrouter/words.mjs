@@ -15,6 +15,7 @@ A text|Um texto
 A voice note|Uma mensagem de voz
 A table|Uma tabela
 Only free|Só grátis
+With this photo|Com esta foto
 Works now, with no account|Já funciona, sem conta
 With your own account at OpenRouter|Com a tua conta na OpenRouter
 Free|Grátis
