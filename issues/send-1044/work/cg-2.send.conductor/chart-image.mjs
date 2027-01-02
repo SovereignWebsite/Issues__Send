@@ -36,8 +36,14 @@ for(const trial of [false,true]){
         env.spots=runInNewContext('drawing(390,LIGHT)',env)
         assert.equal(html.includes('aria-describedby="image-hint"'),trial)
         if(trial){
-            assert.match(W.picture,/PNG/)
-            assert.match(W.imageHint,/CSV/)
+            for(const [id,format] of [['picture','PNG'],['rows','CSV']]){
+                const tag=html.match(new RegExp('<button [^>]*id="'+id+'"[^>]*>'))[0]
+                assert(tag.includes('aria-describedby="image-hint"'))
+                assert(tag.includes('data-w="'+id+'"'))
+                assert.equal(W[id],(pt?'Guardar ':'Save ')+format)
+            }
+            assert.match(W.imageHint,pt?/PNG.*destaque.*CSV.*todas as linhas/:/PNG.*highlight.*CSV.*every chart row/)
+            assert.match(W.more(1),/CSV/)
             assert(html.includes('id="image-hint" data-w="imageHint"'))
             assert(src.includes("'numbers', 'image-hint'"))
         }
@@ -60,7 +66,10 @@ for(const trial of [false,true]){
         if(engine)for(const shot of shots)assert(shot.equals(shots[0]))
         actions.rows()
         const rows=await files.csv.text()
-        assert(rows.includes('980')&&rows.includes('720'))
+        const exported=rows.trim().split(/\r?\n/).slice(1).map(r=>r.split(pt?';':','))
+        assert.equal(exported.length,5)
+        assert.deepEqual(exported.map(r=>r[0]),Array.from(data.names))
+        assert.deepEqual(exported[1].slice(1),['980','720'])
         console.log(lang,W.picture,engine?'three identical PNGs':'three identical plans','and CSV values verified')
     }
 }
