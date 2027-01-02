@@ -148,11 +148,20 @@ function fields(){
  (s.error?'<p role="alert">'+t('Add a title and whole numbers from 0 to 999.','Indica um título e números inteiros entre 0 e 999.')+'</p>':'')+
  btn('update',t('Update sample · Free','Atualizar exemplo · Grátis'))+info('Update the sample before making a version.','Atualiza o exemplo antes de criar uma versão.')+'</aside>'
 }
+function paused(){
+ if(s.paused==null)return ''
+ const v='V'+(s.paused+1)
+ const next=local(s.job)?t('Keep this edit for free, then send.','Guarda esta edição grátis e depois envia.'):
+  20-s.spent>=3?t('Choose a price to make a new version.','Escolhe um preço para criar outra versão.'):
+  t('No finish fits the balance. Choose a saved version below to send it instead. This replaces your edit.','O saldo não chega. Escolhe uma versão guardada abaixo para a enviar. A edição será substituída.')
+ return '<p class="wash noPrint" id="edited" tabindex="-1">'+
+  t('Nothing sent. You edited '+v+'. The original is unchanged. ','Nada enviado. Editaste '+v+'. A versão original continua igual. ')+next+'</p>'
+}
 function offer(){
- if(local(s.job))return '<aside><h2>'+t('Free · No account','Grátis · Sem conta')+'</h2>'+info('This example stays in your browser.','Este exemplo fica no teu navegador.')+btn('make0',t('Keep version · Free','Guardar versão · Grátis'),'go')+'</aside>'
+ if(local(s.job))return '<aside><h2>'+t('Free · No account','Grátis · Sem conta')+'</h2>'+info('This example stays in your browser.','Este exemplo fica no teu navegador.')+paused()+btn('make0',t('Keep version · Free','Guardar versão · Grátis'),'go')+'</aside>'
  return '<aside><h2>'+t('Choose a finish','Escolhe um estilo')+'</h2>'+
  '<b>'+money(20-s.spent)+t(' left',' disponíveis')+'</b>'+info('In a real run the model would receive these sample inputs. Here nothing leaves the page. Prices and times are fictional.','Num pedido real o modelo receberia estes dados. Aqui nada sai da página. Preços e tempos fictícios.')+
- '<div class="two">'+[0,1].map(i=>{
+ (20-s.spent>=3?paused():'')+'<div class="two">'+[0,1].map(i=>{
  const cost=i?7:3
  return '<article><b>'+t(i?'Cool':'Warm',i?'Frio':'Quente')+'</b><small>'+(i?'Mist · 8 s':'Dune · 3 s')+'</small>'+
  art(s.job,s.title,s.values,i,s.slide)+btn('make'+i,t('Make','Criar')+' · '+money(cost),'go',cost>20-s.spent?'disabled':'')+
@@ -166,8 +175,9 @@ function desk(){
  const versions=s.history.map((x,i)=>btn('v'+i,'V'+(i+1)+' · '+esc(x.title)+' · '+job(x.job)+' · '+money(x.cost),'','aria-pressed="'+(i===s.at)+'"')).join('')
  const output='<section class="preview box"><h2 class="noPrint">'+(saved?t('Version ','Versão ')+(s.at+1):t('Free preview','Pré-visualização grátis'))+'</h2>'+current+pages+
  btn('send',t('Send it to somebody','Enviar a alguém'),'go',saved?'':'disabled')+
- (!saved?info('Keep or make a version first.','Guarda ou cria uma versão primeiro.'):'')+
+ (!saved&&s.paused==null?info('Keep or make a version first.','Guarda ou cria uma versão primeiro.'):'')+
  (s.job===1?btn('print',t('Print / Save PDF','Imprimir / Guardar PDF')):'')+
+ (!local(s.job)&&20-s.spent<3?paused():'')+
  (versions?'<h2>'+t('Versions','Versões')+'</h2><div class="row">'+versions+'</div>':'')+'</section>'
  const next=[2,4,5,1,9,8,3,6,7,0].filter(j=>j!==s.job)
  return '<main><p class="k noPrint">'+t('Workshop','Oficina')+' / '+money(20-s.spent)+t(' left of 20p',' de 20p disponíveis')+'</p><h1 class="noPrint" tabindex="-1">'+job(s.job)+'</h1><div class="desk">'+fields()+output+offer()+'</div>'+
@@ -185,6 +195,7 @@ function view(){
  return top+(s.mode==='gallery'?gallery():desk())
 }
 function act(k,input){
+ s.paused=null
  if(k==='reset'){s=blank();return}
  if(k==='pt'&&!input){s.pt=!s.pt;return}
  if(k==='gallery'){s.mode='gallery';s.error=false;return}
@@ -203,7 +214,10 @@ function act(k,input){
   const title=input.title.trim()
   if(!title||title.length>28||!input.numbers.every(x=>/^[0-9]{1,3}$/.test(x))){s.error=true;return}
   const values=input.numbers.map(Number)
-  if(title!==s.title||values.some((x,j)=>x!==s.values[j])){s.at=-1;s.title=title;s.values=values;s.slide=0}
+  if(title!==s.title||values.some((x,j)=>x!==s.values[j])){
+   if(k==='send'&&s.at>=0)s.paused=s.at
+   s.at=-1;s.title=title;s.values=values;s.slide=0
+  }
   s.error=false
  }
  if(k==='pt')s.pt=!s.pt
@@ -231,6 +245,11 @@ document.addEventListener('click',e=>{
   numbers:s.values.map((n,i)=>document.getElementById('n'+i)?.value??String(n))
  }:null
  act(k,input)
+ if(s.paused!=null){
+  paint()
+  app.querySelector('#edited').focus()
+  return
+ }
  if(input&&s.error){
   const old=app.querySelector('[role="alert"]')
   if(!old){

@@ -10,6 +10,14 @@ One fictional exhibition, ten ways to tell its story. Offline AI design simulati
 
 [Workshop drawing #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382) · [Ten jobs #1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)
 
+## Sending after an edit
+
+In response to [#1441](https://github.com/SovereignWebsite/Issues__Send/pull/1441), checked 2 January 2027. Keep a version, change a field and go straight to Send. The explanation names the untouched version. Tab to keep the edit for free, choose a price or return to saved work when the balance is too low. Selecting an earlier version replaces the edit. No simulated spend until you choose a priced finish.
+
+Run `node edited.cjs` for simulated returns with changed titles and available number fields in both languages. Check actual keyboard focus, speech and phone layout separately.
+
+## Try the drawing
+
 Open index.html locally. Choose a finished example. The edit and printable page come first and use no account. Try the table, change the numbers to 4, 0 and 19 and update the sample. Try six slides, then the letter. The total should stay at 23. Choose a finish to add a version. Go back to any saved version before opening the handover.
 
 ## Design decisions
