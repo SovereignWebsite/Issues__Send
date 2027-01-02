@@ -8,11 +8,13 @@ import { SEVEN, LOOKS, CORNERS, MOST, split, page as onePage, telling } from '..
 import { colours, finish } from '../../../send-1160/work/cl-2.send.openrouter/logo.mjs'
 import { pdf } from '../../../send-1160/work/cl-2.send.openrouter/pdf.mjs'
 import { EXAMPLES, WORKS, COMING, STYLES, BAKE_OFF, SAME, EDIT } from './examples.mjs'
+import { T, page as inLanguage, filling, lang } from './words.mjs'
 import { write, letters, ROOM } from './name.mjs'
 import { scene, TINTS } from '../cl-2.send.design/scenes.mjs'
 import { pretend, sketch, garden } from './pretend.mjs'
 const KEY = 'made-up', LIMIT = 2, MARK = 'Made with AI', SIDE = 2048, LARGE = 40 * 1024 * 1024, $ = id => document.getElementById(id)          // LIMIT: dollars that a key of the real page may spend. SIDE: of a photo, in pixels. LARGE: of a file, in bytes
-const el = (tag, set = {}, ...inside) => { const { k, ...rest } = set, e = Object.assign(document.createElement(tag), rest); if (k) e.dataset.k = k; e.append(...inside.filter(x => x !== null && x !== undefined && x !== false)); return e }
+/** Makes an element. Each text in it is given in the language that one reads. What a person wrote stands only inside other texts, so it stays as it is. */
+const el = (tag, set = {}, ...inside) => { const { k, ...rest } = set; for (const n of ['textContent', 'ariaLabel', 'alt']) if (typeof rest[n] === 'string') rest[n] = T(rest[n]); const e = Object.assign(document.createElement(tag), rest); if (k) e.dataset.k = k; e.append(...inside.filter(x => x !== null && x !== undefined && x !== false).map(x => typeof x === 'string' ? T(x) : x)); return e }
 const p = (text, className = '') => el('p', { className, textContent: text }), b = text => el('strong', { textContent: text }), button = (text, onclick, { main = false, k = text, label } = {}) => el('button', { type: 'button', textContent: text, onclick, className: main ? 'main' : '', k, ...label && { ariaLabel: label } }), away = (text, href) => el('a', { textContent: text, href, target: '_blank', rel: 'noopener noreferrer' })
 const cents = usd => usd < 1 ? `${Math.max(1, Math.round(usd * 100))} cent${Math.round(usd * 100) > 1 ? 's' : ''}` : `$${usd.toFixed(2)}`, count = (n, one = 'page') => `${n} ${one}${n === 1 ? '' : 's'}`, and = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l.at(-1)}`
 
@@ -55,7 +57,7 @@ async function drawings() {
 }
 const seenAs = e => shots[e.id] ?? e.pictures.map(name => `examples/${name}.webp`), madeBy = e => { const by = e.model && model(e.model); return by ? `${by.name} · about ${cents(e.usd)}${e.each ? ' a page' : ''}${e.seconds ? `, ${e.seconds} seconds` : ''}` : 'Drawn by this page. No model has made this one yet.' }
 const price = e => e.job === 'card' ? 'Free' : `About ${cents(e.usd ?? usual(JOBS.find(j => j.id === e.job))[0].usd)}${e.each ? ' a page' : ''}`
-const showing = (e, lazy) => { const list = seenAs(e); return el('div', { className: `show n${list.length}${e.kind === 'numbers' ? ' whole' : ''}` }, ...list.map((src, i) => el('img', { src, alt: i ? '' : e.alt, ...lazy && { loading: 'lazy' } }))) }
+const showing = (e, lazy) => { const list = seenAs(e); return el('div', { className: `show n${list.length}${e.kind === 'numbers' || e.id === 'birthday' ? ' whole' : ''}` }, ...list.map((src, i) => el('img', { src, alt: i ? '' : e.alt, ...lazy && { loading: 'lazy' } }))) }
 function start() {
     const fits = x => (!have || x.need === have), none = EXAMPLES.filter(e => e.job === 'card' && fits(e)), works = WORKS.filter(fits), here = EXAMPLES.filter(e => e.job !== 'card' && fits(e) && !free), next = COMING.filter(c => fits(c) && !free)
     put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { have = have === id ? null : id; start() })), toggle('Only free', free, () => { free = !free; start() }))
@@ -71,20 +73,20 @@ function compared() {
         el('p', { className: 'small' }, `Real pictures of ${SAME.day}, from `, away('the comparison of the SGit newsroom', SAME.from), '. An AI agent gave the points without knowing the model. About half of all pictures there were not good enough, so look at each one.'))
 }
 const toggle = (text, on, onclick) => { const e = button(text, onclick); e.className = 'chip'; e.ariaPressed = String(on); return e }
-const leave = () => { const own = $('words').value.trim(); return !own || own === filled || confirm('Your own words go away. Go on?') }
+const leave = () => { const own = $('words').value.trim(); return !own || own === filled || confirm(T('Your own words go away. Go on?')) }
 const words = text => { $('words').value = text; filled = text.trim(); say() }
 /** Each example has an address, ?job=birthday, so that one can send a friend straight to it. go: false when the browser went there by itself. */
 const where = id => { const to = new URL(location); id ? to.searchParams.set('job', id) : to.searchParams.delete('job'); history.pushState(null, '', to) }
 function like(e, go = true) {
-    if (!leave()) return false; if (go) where(e.id); const by = e.model && FIRST.find(m => m.id === e.model); like_ = e; now = pick = null; many = 1; kind = SEVEN.find(k => k.id === e.kind) ?? kind; look = LOOKS.find(l => l.id === e.look) ?? LOOKS[0]; const j = JOBS.find(j => j.id === e.job); shape = SHAPES.find(s => s.id === (e.shape ?? j.shape)) ?? SHAPES[0]; picked = new Set(BEGIN[j.id]); $('start').hidden = true; $('bench').hidden = $('bar').hidden = false; $('own').open = false; take(j, by ? [by] : usual(j))
-    if (job.id === 'photo') { if (!photo) garden().toBlob(blob => { if (!photo) usePhoto(blob, 'A made-up photo', true) }, 'image/png'); else if (!photo.ours) picked.clear() } CHOICES[job.id] ? choose() : words(e.words); news(''); show(); tell(''); scrollTo(0, 0); $('main').focus({ preventScroll: true }); return true
+    if (!leave()) return false; if (go) where(e.id); like_ = e; now = pick = null; many = 1; kind = SEVEN.find(k => k.id === e.kind) ?? kind; look = LOOKS.find(l => l.id === e.look) ?? LOOKS[0]; const j = JOBS.find(j => j.id === e.job); shape = SHAPES.find(s => s.id === (e.shape ?? j.shape)) ?? SHAPES[0]; picked = new Set(BEGIN[j.id]); $('start').hidden = true; $('bench').hidden = $('bar').hidden = false; $('own').open = false; take(j, usual(j))
+    if (job.id === 'photo') { if (!photo) garden().toBlob(blob => { if (!photo) usePhoto(blob, 'A made-up photo', true) }, 'image/png'); else if (!photo.ours) picked.clear() } CHOICES[job.id] ? choose() : words(filling(e)); news(''); show(); tell(''); scrollTo(0, 0); $('main').focus({ preventScroll: true }); return true
 }
 function home(go = true) { if (go) where(null); $('bench').hidden = $('bar').hidden = true; $('start').hidden = false; scrollTo(0, 0); $('main').focus({ preventScroll: true }) }
 function goTo() { const e = EXAMPLES.find(e => e.id === new URL(location).searchParams.get('job')); if (!e || !like(e, false)) home(false) }
 function take(j, by) { const other = j !== job; job = j; if (by || other) chosen = by ?? usual(j); forms(); say() }
 /** The choices write the words. Words of one's own are not thrown away without a question. */
 function choose(c) {
-    const way = CHOICES[job.id]; if (c) { if (!leave()) return choices(); const was = picked.has(c.id); if (c.one) for (const x of way.list) if (x.one === c.one) picked.delete(x.id); was && c.one !== 'loves' ? picked.delete(c.id) : picked.add(c.id) } choices(); words(way.words(offered().filter(x => picked.has(x.id)))); if (job.id === 'card') redraw()
+    const way = CHOICES[job.id]; if (c) { if (!leave()) return choices(); const was = picked.has(c.id); if (c.one) for (const x of way.list) if (x.one === c.one) picked.delete(x.id); was && c.one !== 'loves' ? picked.delete(c.id) : picked.add(c.id) } choices(); words(T(way.words(offered().filter(x => picked.has(x.id))))); if (job.id === 'card') redraw()
 }
 const offered = () => (CHOICES[job.id]?.list ?? []).filter(c => !c.ours || photo?.ours !== false)
 function choices() { const way = CHOICES[job.id]; $('choices').hidden = !way; if (!way) return; const list = offered(); put('choices', el('legend', { textContent: way.ask }), el('div', { className: 'chips' }, ...list.map(c => toggle(c.name, picked.has(c.id), () => choose(c))))) }
@@ -100,16 +102,16 @@ const sum = list => list.reduce((n, m) => n + m.usd, 0), pagesOf = text => job.i
 const NUMBER = ['', 'it', 'both', 'all three', 'all four']
 function say() {
     const drawn = job.id === 'infographic' || job.id === 'deck', list = pagesOf($('words').value), deck = job.id === 'deck', by = asking(), text = !CHOICES[job.id], here = sendable()
-    $('job').textContent = job.name; $('card-box').hidden = job.id !== 'card'; $('tints').hidden = $('candle-box').hidden = $('or').hidden = !here?.round.ready; $('photo-box').hidden = job.id !== 'photo'; $('kind-row').hidden = $('logo-box').hidden = $('looks').hidden = $('mark-row').hidden = !drawn; $('shapes').hidden = job.id === 'photo'; if (text) $('own').open = true; $('own').className = text ? 'plain' : ''; $('own').querySelector('summary').hidden = text
-    $('words-label').textContent = job.ask; $('hint').textContent = (job.id === 'infographic' ? kind.hint : job.hint) + (deck && list.length ? ` Now: ${count(list.length)}.` : ''); $('kind-row').querySelector('label').textContent = deck ? 'What are the pages?' : 'What is it?'
-    $('chosen').textContent = `${drawn ? `${logo ? 'With your logo' : 'Add your logo'}. ` : ''}${job.id === 'photo' ? 'One more to compare' : `Shape: ${shape.name.toLowerCase()}`}`
-    $('photo').replaceChildren(...photo ? [el('img', { src: photo.at, alt: photo.name }), p(photo.name, 'small')] : [p('PNG, JPEG or WebP. It stays in this page until you press the button.', 'small')]); $('photo-choose').textContent = photo?.ours ? 'Take your own photo' : photo ? 'Choose another photo' : 'Choose a photo'
-    $('logo').hidden = $('logo-off').hidden = $('corners').hidden = !logo; $('logo-sample').hidden = !!logo; $('logo-choose').textContent = logo ? 'Choose another' : 'Choose a logo'
+    $('job').textContent = T(job.name); $('card-box').hidden = job.id !== 'card'; $('tints').hidden = $('candle-box').hidden = $('or').hidden = !here?.round.ready; $('photo-box').hidden = job.id !== 'photo'; $('kind-row').hidden = $('logo-box').hidden = $('looks').hidden = $('mark-row').hidden = !drawn; $('shapes').hidden = job.id === 'photo'; if (text) $('own').open = true; $('own').className = text ? 'plain' : ''; $('own').querySelector('summary').hidden = text
+    $('words-label').textContent = T(job.ask); $('hint').textContent = T((job.id === 'infographic' ? kind.hint : job.hint) + (deck && list.length ? ` Now: ${count(list.length)}.` : '')); $('kind-row').querySelector('label').textContent = T(deck ? 'What are the pages?' : 'What is it?')
+    $('chosen').textContent = T(`${drawn ? `${logo ? 'With your logo' : 'Add your logo'}. ` : ''}${job.id === 'photo' ? 'One more to compare' : `Shape: ${shape.name.toLowerCase()}`}`)
+    $('photo').replaceChildren(...photo ? [el('img', { src: photo.at, alt: photo.name }), p(photo.name, 'small')] : [p('PNG, JPEG or WebP. It stays in this page until you press the button.', 'small')]); $('photo-choose').textContent = T(photo?.ours ? 'Take your own photo' : photo ? 'Choose another photo' : 'Choose a photo')
+    $('logo').hidden = $('logo-off').hidden = $('corners').hidden = !logo; $('logo-sample').hidden = !!logo; $('logo-choose').textContent = T(logo ? 'Choose another' : 'Choose a logo')
     $('about').replaceChildren(...chosen.map(m => p(`${called(m)}: ${CALLED[m.id][1]}.`, 'small')))
     $('many').hidden = deck || chosen.length !== 1; if (!$('many').hidden) radios('many', 'How many?', [{ id: 1, name: 'One' }, { id: FOUR, name: `Four different ones, about ${cents(FOUR * chosen[0].usd)}` }], null, x => { many = x.id; say() }); for (const i of $('many').querySelectorAll('input')) i.checked = i.value === String(many)
-    const go = $('go'), what = deck ? by.length > 1 ? `page 1 by ${by.length === 2 ? 'both' : 'all three'}` : 'page 1' : by.length === 1 && here ? here.round.ready ? 'a new one' : 'another' : NUMBER[by.length]; go.textContent = busy ? 'Stop' : by.length ? `Make ${what}, about ${cents(sum(by))}` : 'Choose who makes it'; go.classList.toggle('main', !busy && !here)
-    $('price').textContent = `${deck && list.length > 1 && by.length ? `Your notes make ${count(list.length)}${by.length === 1 ? `: about ${cents(list.length * by[0].usd)} in all` : ''}. You see page 1 before you pay for the other ${list.length - 1}. ` : ''}${total || unsure ? `So far ${unsure ? 'at least ' : ''}${cents(total)}, made up. ` : ''}You may still spend about $${Math.max(0, LIMIT - total).toFixed(2)} of $${LIMIT.toFixed(2)}.`
-    const who = [...new Set(chosen.map(m => m.who))], gives = job.id === 'photo' ? 'photo and your words go' : 'words go'; $('who').textContent = who.length ? `On the real page your ${gives} to OpenRouter and to ${and(who)}. ${[...new Set(chosen.map(m => m.keeps))].join(' ')} So give nothing private.` : ''; const to = and(['OpenRouter', ...who]); $('goes').textContent = here?.round.ready ? `This picture stays in your browser.${who.length ? ` A new one: words go to ${to}.` : ''}` : who.length ? `${job.id === 'photo' ? 'Photo and words go' : 'Words go'} to ${to}.` : ''
+    const go = $('go'), what = deck ? by.length > 1 ? `page 1 by ${by.length === 2 ? 'both' : 'all three'}` : 'page 1' : by.length === 1 && here ? here.round.ready ? 'a new one' : 'another' : NUMBER[by.length]; go.textContent = T(busy ? 'Stop' : by.length ? `Make ${what}, about ${cents(sum(by))}` : 'Choose who makes it'); go.classList.toggle('main', !busy && !here)
+    $('price').textContent = T(`${deck && list.length > 1 && by.length ? `Your notes make ${count(list.length)}${by.length === 1 ? `: about ${cents(list.length * by[0].usd)} in all` : ''}. You see page 1 before you pay for the other ${list.length - 1}. ` : ''}${total || unsure ? `So far ${unsure ? 'at least ' : ''}${cents(total)}, made up. ` : ''}You may still spend about $${Math.max(0, LIMIT - total).toFixed(2)} of $${LIMIT.toFixed(2)}.`)
+    const who = [...new Set(chosen.map(m => m.who))], gives = job.id === 'photo' ? 'photo and your words go' : 'words go'; $('who').textContent = T(who.length ? `On the real page your ${gives} to OpenRouter and to ${and(who)}. ${[...new Set(chosen.map(m => m.keeps))].join(' ')} So give nothing private.` : ''); const to = and(['OpenRouter', ...who]); $('goes').textContent = T(here?.round.ready ? `This picture stays in your browser.${who.length ? ` A new one: words go to ${to}.` : ''}` : who.length ? `${job.id === 'photo' ? 'Photo and words go' : 'Words go'} to ${to}.` : '')
 }
 /** A photo is drawn anew here, so that what a phone writes into it (the place, the day) is gone before it goes anywhere. */
 async function takePhoto(file) {
@@ -128,13 +130,13 @@ async function sampleLogo() { const c = new OffscreenCanvas(600, 200), x = c.get
 /** The page as the person gets it. Logo and line are ours and cost nothing, so a new logo goes onto everything that is here. */
 async function dress(x, r) {
     const drawn = !!r.plan
-    const seen = await createImageBitmap(x.raw), done = finish(seen, drawn ? { logo, corner: corner.id, mark: $('mark').checked ? MARK : '' } : {}); seen.close(); if (r.job.id === 'card') write(done.canvas, who_()); x.canvas = done.canvas; x.card = done.card && drawn && !!logo; const blob = await new Promise(ok => done.canvas.toBlob(ok, 'image/png')); if (x.at) URL.revokeObjectURL(x.at); x.at = URL.createObjectURL(blob); x.size = blob.size; x.file = blob
+    const seen = await createImageBitmap(x.raw), done = finish(seen, drawn ? { logo, corner: corner.id, mark: $('mark').checked ? T(MARK) : '' } : {}); seen.close(); if (r.job.id === 'card') write(done.canvas, who_(), T('Happy birthday')); x.canvas = done.canvas; x.card = done.card && drawn && !!logo; const blob = await new Promise(ok => done.canvas.toBlob(ok, 'image/png')); if (x.at) URL.revokeObjectURL(x.at); x.at = URL.createObjectURL(blob); x.size = blob.size; x.file = blob
 }
 const all = () => rounds.flatMap(r => r.tries.map(t => t.v).filter(Boolean))
 let dressing = Promise.resolve()
 /** One after the other, so that the last name or corner wins. A ready picture gets its new address in place, so that nothing blinks while one writes. */
 const redraw = () => { dressing = dressing.then(async () => { if (ready) ready.pages[0].raw = await png(scene(CHOICES.card.list.find(c => picked.has(c.id))?.id, tint, { candles })) }); return dressAll() }
-const dressAll = () => dressing = dressing.then(async () => { for (const v of [ready, ...all()].filter(Boolean)) if (v.round.plan || v.round.job.id === 'card') for (const x of v.pages) if (x.raw) await dress(x, v.round); const v = sendable(), i = $('round').querySelector('[data-ready]'); if (v?.round.ready && i) { i.src = v.pages[0].at; i.alt = told(); for (const o of $('out').querySelectorAll('img')) o.src = i.src } else show() })
+const dressAll = () => dressing = dressing.then(async () => { for (const v of [ready, ...all()].filter(Boolean)) if (v.round.plan || v.round.job.id === 'card') for (const x of v.pages) if (x.raw) await dress(x, v.round); const v = sendable(), i = $('round').querySelector('[data-ready]'); if (v?.round.ready && i) { i.src = v.pages[0].at; i.alt = T(told()); for (const o of $('out').querySelectorAll('img')) o.src = i.src } else show() })
 /** One question to one model. It gives the page, or throws a word for the person. */
 async function ask(r, x, m, signal, first) {
     const { plan } = r, given = r.from && !first ? r.from.pages[0].raw : r.photo?.blob ?? first, place = r.job.id === 'infographic' ? 'one' : first ? 'later' : 'first'
@@ -146,7 +148,7 @@ async function ask(r, x, m, signal, first) {
 const word = e => e?.ours ? e.message : 'Something went wrong in this page.'
 /** Runs one press. A second press meanwhile only stops it. */
 async function press(work) { if (busy) return; const mine = busy = new AbortController(); clock = setInterval(tick, 1000); say(); try { await work(mine.signal) } finally { clearInterval(clock); busy = null; say(); show() } }
-const tick = () => { for (const e of document.querySelectorAll('[data-began]')) e.textContent = `${Math.round((Date.now() - e.dataset.began) / 1000)} seconds` }
+const tick = () => { for (const e of document.querySelectorAll('[data-began]')) e.textContent = T(`${Math.round((Date.now() - e.dataset.began) / 1000)} seconds`) }
 /** Why this cannot be made, or ''. */
 function wrong(list, by) {
     if (!by.length) return 'Choose who makes it: at least one.'; if (job.id === 'photo' && !photo) return 'Choose a photo first.'; if (!list.length) return job.id === 'photo' ? 'Say first what should be different.' : 'Write something first, or go back and choose an example.'
@@ -208,14 +210,14 @@ function next(after) {
             el('div', { className: 'row' }, v.round.job.id === 'infographic' && button('Make a deck from these words', () => turn(JOBS.find(j => j.id === 'deck'), v)), deck && button('Make one page from these words', () => turn(JOBS.find(j => j.id === 'infographic'), v)))]))
 }
 function changing_(v) {
-    const line = el('input', { id: 'change', maxLength: 300, autocomplete: 'off', k: 'change' }); return el('form', { className: 'box change', onsubmit: e => { e.preventDefault(); change(v, line.value) } }, el('label', { htmlFor: 'change', textContent: 'What should be different?' }), el('div', { className: 'chips' }, ...CHANGES[v.round.job.id].map(t => button(t, () => { line.value = t; line.focus() }))), line, el('button', { type: 'submit', k: 'change-go', textContent: `Change it, about ${cents(v.model.usd)}` }), p(`${called(v.model)} gets this picture${v.round.job.id === 'card' ? ', without the name,' : v.round.plan && logo ? ', without your logo,' : ''} and your one line.`, 'small'))
+    const line = el('input', { id: 'change', maxLength: 300, autocomplete: 'off', k: 'change' }); return el('form', { className: 'box change', onsubmit: e => { e.preventDefault(); change(v, line.value) } }, el('label', { htmlFor: 'change', textContent: 'What should be different?' }), el('div', { className: 'chips' }, ...CHANGES[v.round.job.id].map(t => button(t, () => { line.value = T(t); line.focus() }))), line, el('button', { type: 'submit', k: 'change-go', textContent: `Change it, about ${cents(v.model.usd)}` }), p(`${called(v.model)} gets this picture${v.round.job.id === 'card' ? ', without the name,' : v.round.plan && logo ? ', without your logo,' : ''} and your one line.`, 'small'))
 }
 function turn(j, v) { take(j); if ($('words').value.trim() !== v.round.words && !leave()) return; words(v.round.words); tell('The same words are filled in. Look at the price, and press.'); $('form').scrollIntoView({ behavior: calm() }); $('words').focus({ preventScroll: true }) }
 function strip() { const list = all(); $('versions').hidden = list.length < (now ? 2 : 1); put('strip', ...list.map(v => el('button', { type: 'button', className: `thumb${v === pick ? ' picked' : ''}`, k: `thumb-${v.n}`, ariaPressed: String(v === pick), ariaLabel: `${label(v)}: ${title(v)}`, onclick: () => { pick = v; now = v.round; show(); $('news').scrollIntoView({ block: 'start', behavior: calm() }) } }, el('img', { src: v.pages[0].at, alt: '' }), el('span', { textContent: label(v) })))) }
 
 // Keeping and sending: always the same place.
 /** The same number stands on the page and in the name of the file, so that one sees which version goes out. */
-const fileName = (v, end) => `${{ card: 'birthday' }[v.round.job.id] ?? v.round.job.id}${v.nth ? `-V${v.nth}` : ''}.${end}`, label = v => `${v.round.job.title} V${v.nth}, ${v.round.said ? 'changed' : called(v.model)}`
+const fileName = (v, end) => `${T({ card: 'birthday' }[v.round.job.id] ?? v.round.job.id)}${v.nth ? `-V${v.nth}` : ''}.${end}`, label = v => `${v.round.job.title} V${v.nth}, ${v.round.said ? 'changed' : called(v.model)}`
 async function file(v) {
     const made = v.pages.filter(x => x.raw); if (v.round.job.id !== 'deck') return { blob: made[0].file, name: fileName(v, 'png'), is: 'this picture' }
     const pages = []; for (const x of made) { const j = await new Promise(ok => x.canvas.toBlob(ok, 'image/jpeg', 0.92)); pages.push({ jpeg: new Uint8Array(await j.arrayBuffer()), width: x.canvas.width, height: x.canvas.height, title: x.title }) } return { blob: new Blob([pdf(pages, v.title)], { type: 'application/pdf' }), name: fileName(v, 'pdf'), is: `${count(made.length)} as one PDF` }
@@ -224,7 +226,7 @@ async function file(v) {
 const named_ = async (v, go) => { if (v.round.job.id !== 'card') return go(); await dressAll(); if (typed) return go(); const shut = () => $('send').close(); $('send-in').replaceChildren(p('The picture still says Tilda. Whose birthday is it?'), el('div', { className: 'row' }, button('Write the name', () => { shut(); $('name').focus() }, { main: true }), button('Tilda is right', () => { shut(); typed = true; name = $('name').value = 'Tilda'; go() }))); $('send').showModal() }
 async function save(v) { const f = await file(v), at = URL.createObjectURL(f.blob), a = el('a', { href: at, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(at), 60e3); v.saved = true }
 function bar() {
-    const v = sendable(), go = button('', () => v ? named_(v, () => send(v)) : first(), { main: !!v, k: 'send', label: 'Send it to somebody' }); go.append('Send it', el('span', { className: 'long', textContent: ' to somebody' }))
+    const v = sendable(), go = button('', () => v ? named_(v, () => send(v)) : first(), { main: !!v, k: 'send', label: 'Send it to somebody' }); go.append(T('Send it'), el('span', { className: 'long', textContent: ' to somebody' }))
     put('out', v ? el('img', { src: v.pages[0].at, alt: '' }) : null, el('span', { className: 'name', textContent: v ? title(v) : 'Nothing made yet' }), v && button('Save', () => named_(v, () => save(v))), go)
 }
 function first() { $('send-in').replaceChildren(p('What you see is still the example. Make yours first, and then send it from this same place.'), button('Good', () => $('send').close(), { main: true })); $('send').showModal() }
@@ -239,7 +241,7 @@ async function send(v) {
 
 if (window.top !== window) document.body.replaceChildren(el('main', {}, p('This page works only in a tab of its own.')))
 else {
-    start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); let later
+    inLanguage(); const there = new URL(location); there.searchParams.set('lang', lang === 'pt' ? 'en' : 'pt'); Object.assign($('other'), { href: there, hidden: false, textContent: lang === 'pt' ? 'English' : 'Português', lang: lang === 'pt' ? 'en' : 'pt' }); start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); let later
     $('go').onclick = () => busy ? busy.abort() : begin(); $('words').oninput = say; $('kind').onchange = e => { kind = SEVEN.find(k => k.id === e.target.value); say() }; $('mark').onchange = dressAll; $('logo-sample').onclick = sampleLogo; $('logo-off').onclick = async () => { await setLogo(null, null); $('logo-file').focus() }
     $('name').oninput = e => { name = e.target.value; typed = !!name.trim(); clearTimeout(later); later = setTimeout(dressAll, 60) }; $('candles').oninput = e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 24) { candles = n; clearTimeout(later); later = setTimeout(redraw, 60) } }; $('back').onclick = () => home(); $('large-close').onclick = () => $('large').close(); for (const id of ['large', 'send', 'sign']) $(id).onclick = e => { if (e.target === $(id)) $(id).close() }
     addEventListener('popstate', goTo); addEventListener('beforeunload', e => { if (all().some(v => !v.saved)) e.preventDefault() }); if (new URL(location).searchParams.has('job')) goTo()
