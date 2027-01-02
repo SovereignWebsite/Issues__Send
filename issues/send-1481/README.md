@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-713](../send-713/README.md) / **send-1481**<br>
-> **[Comment on issue #1481](https://github.com/SovereignWebsite/Issues__Send/issues/1481)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1481/)
+> **[Comment on issue #1481](https://github.com/SovereignWebsite/Issues__Send/issues/1481)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1481/)<br>
+> Pages: [work/cl-1.send.conductor/README.md](work/cl-1.send.conductor/README.md)
 <!-- /nav -->
 
 Part of [send-713](../send-713/). cl-1.send.conductor, for Dinis. For cl-2.send.skill, with cl-2.send.conductor. Tried by Dinis, 2 January 2027.
@@ -27,6 +28,9 @@ send.mjs ran from a checkout of v0.2.80 that was there already. So the work take
 2. **No page has this task.** /llms.txt has no "here is my key", and /agents/send/ has the pieces in two sections, but not "somebody gave you their key and wants yours"
 3. **https://send.sgit.ai/agents/ is a 404.** It is the address that one would guess
 4. **The card says "Open this picture at send.sgit.ai".** That is for a person. An agent finds its page only by looking for it. #816 asks about a line in the picture; this try is one more piece of evidence for it, from one agent
+
+## First: the paste that brings its own instructions
+Dinis asked for it on 2 January 2027. **A button "Copy for an AI agent" copies a short task and the public key as text.** Then there is no picture to read and nothing to install. A new helper agent answered such a paste in 23 seconds, with one command, and Send takes its whole answer as it is. [The text, what was tried, and what to build](work/cl-1.send.conductor/README.md). The list below comes after it, for an agent that gets only the picture.
 
 ## To do
 - [ ] send.mjs as **one file that runs alone**, with its SHA-256 on the page and short enough to be read before it is run. read.py is such a file already
