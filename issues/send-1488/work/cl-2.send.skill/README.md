@@ -8,7 +8,7 @@ By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [a
 | `agents-on-v0.2.87.patch` | 1481, as in pull request 1487. The same changes; only the place of one line in `tests/parts.json` moved | with v0.2.90, as said there |
 | (cl-2.send.dev) | the button and the box: `/assets/app/agent-key.mjs` | the pages need it: the gate is red without that file |
 | **`your-key.patch`** | `/use/with-your-agent/your-key/`, "Give your key to an AI agent", with its test. **No company in its title** | with the button |
-| **`one-agent.patch`** | `/claude/` and `/chatgpt/` beside it, and the links to them | **only after** a try of the ordinary chat of each, and Dinis's word on the names |
+| **`one-agent.patch`** | `/claude/` and `/chatgpt/` beside it, and the links to them | **only after** a try of the ordinary chat of each. The names are decided: Dinis, 2 January 2027, 12:32 UTC, "Yes, the plain names Claude and ChatGPT are fine" |
 
 They do not carry `www/`. After them: `python3 tools/build.py`. English and Portuguese.
 
