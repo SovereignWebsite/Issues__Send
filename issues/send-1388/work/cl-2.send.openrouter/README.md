@@ -42,7 +42,7 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **"I already have"** and **"Only free"** on the first page. What nobody can use yet stands below as "Comes next"
 - **The bar says that the ready picture stays in the browser,** and only for a new one do words go to a company
 - **A weekend in Porto** is the example of an infographic, and it stands in three styles below
-- **The page can stand without the pictures of the comparison of models.** Nobody has said their licence yet. `BAKE_OFF = false` in examples.mjs takes them all off, and the page draws a deck of its own instead
+- **The pictures of the newsroom are CC BY 4.0,** and the page names the source and the licence beside each. For the comparison of models, Dinis said so on 2 January 2027; the newsroom says it of all its content. `BAKE_OFF = false` in examples.mjs would still take the comparison off
 - **The press with its price is always in sight,** also on a computer
 - **A deck says what it costs in all** before page 1 is made
 - **The file carries its version:** `birthday-V2.png` is the one that the page calls V2
@@ -64,7 +64,7 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **What one makes here is drawn by the page.** One's own words change little in it
 
 ## Checked
-- 43 tests in Chromium: each job from the first press to the file, in English and in Portuguese, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
+- 44 tests in Chromium: each job from the first press to the file, in English and in Portuguese, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
 - 110 guards taken out one by one, against the form before this, and 20 for "Bring your own". Of the 20, 2 were missed at first and have a check now, and 3 were code that did nothing and is gone. **Of the 110, 9 were missed at first.** 5 of these have a check now, 1 was code that did nothing and is gone, and 3 change nothing that one could see. Before this, I had written that each one was found. That was wrong for the last ones: my tool had a fault and said "found" every time. It begins with a change that does nothing now, and must say "not found" there
 - To run them: `AXE=<path of axe-core 4.14.1>/axe.min.js node --test all.test.mjs`. An older axe misses a button whose name for a screen reader differs from what stands on it
 - **Not tried:** a real model, a real phone, Safari, Firefox, a screen reader, and people who do not know the page

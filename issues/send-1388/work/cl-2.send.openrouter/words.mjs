@@ -20,6 +20,7 @@ Works now, with no account|Já funciona, sem conta
 With your own account at OpenRouter|Com a tua conta na OpenRouter
 Free|Grátis
 Drawn by this page|Desenhado por esta página
+CC BY 4.0|CC BY 4.0
 Where it is from|De onde vem
 A page of its own|Uma página própria
 Comes next|O que vem a seguir
@@ -35,7 +36,7 @@ watercolour|aguarela
 blue and white tiles|azulejos
 The people are made up.|As pessoas são inventadas.
 From the SGit newsroom|Da redação da SGit
-, CC BY 4.0.|, CC BY 4.0.
+. We only made them smaller.|. Só as tornámos mais pequenas.
 Who draws better? The same request, twice|Quem desenha melhor? O mesmo pedido, duas vezes
 And when something has to change?|E quando é preciso mudar alguma coisa?
 A title, five boxes with exact words, and arrows between them.|Um título, cinco caixas com palavras exatas, e setas entre elas.
@@ -46,7 +47,7 @@ The diagram before the change|O diagrama antes da mudança
 The diagram after the change|O diagrama depois da mudança
 , after|, depois
 the comparison of the SGit newsroom|a comparação da redação da SGit
-. An AI agent gave the points without knowing the model. About half of all pictures there were not good enough, so look at each one.|. Um agente de IA deu os pontos sem saber qual era o modelo. Cerca de metade das imagens não era suficientemente boa, por isso olha bem para cada uma.
+. We only made them smaller. An AI agent gave the points without knowing the model. About half of all pictures there were not good enough, so look at each one.|. Só as tornámos mais pequenas. Um agente de IA deu os pontos sem saber qual era o modelo. Cerca de metade das imagens não era suficientemente boa, por isso olha bem para cada uma.
 A birthday picture|Uma imagem de anos
 A photo: another season|Uma foto: outra estação
 A weekend as an infographic|Um fim de semana numa infografia
