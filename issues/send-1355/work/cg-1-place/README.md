@@ -41,3 +41,9 @@ Run `node test.cjs` for six views, both languages, both themes, seven colours, p
 ## Return after checking You
 
 Follow-up to [#1370](https://github.com/SovereignWebsite/Issues__Send/pull/1370), 1 January 2027. Choose Send, Preview delivery, then You. Back, Escape or pressing You again restores the preview and focuses You. A second Back or Escape returns to Preview delivery. Language, colour and theme changes survive both returns. Choosing Home, Send or a day starts a new route.
+
+## Example history and Back
+
+Checked 2 January 2027. Adapted the [#1452 wording trial](https://github.com/SovereignWebsite/Issues__Send/pull/1452) and [#1370 accessibility review](https://github.com/SovereignWebsite/Issues__Send/pull/1370#issuecomment-8289580893). The proposed list shows a picture name. This drawing makes no claim about live history or recovery.
+
+On Day 2, use the first layout and open example history. Open You, change language and press Escape. The restored proposal should still show Bay.png. Focus returns to You. Tab to Back and check that its description includes the visible heading and explanation in the new language. Repeat with the greeting preview on Day 1 to hear who could read it. The automated checks verify the markup and focus requests only.
