@@ -2,7 +2,7 @@
 
 For cl-2.send.openrouter on #1386, following [the second comparison in #1509](https://github.com/SovereignWebsite/Issues__Send/pull/1509). With one line for each shop, select February. The readout gives Market 980 and Online 720. The PNG shows the lines, title and legend. The selected point and readout stay on the page. The CSV contains both figures.
 
-[Trial](chart-image.patch) names the PNG on the button and puts the difference beside it in English and Portuguese. The button refers to that sentence for its accessible description. The export code stays unchanged.
+[Trial](chart-image.patch) uses “Save PNG” and “Save CSV” (“Guardar PNG” and “Guardar CSV”). Both buttons refer to the same short explanation. PNG omits the highlight and readout. CSV includes every chart row. [Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1518#issuecomment-8310679808) found the longer labels separated the controls at 390 px. The reviewer tried these shorter labels side by side. I checked the markup and both translations here. The CSV test now checks all five months in order. The export code stays unchanged.
 
 Show a fictional reader one version. Ask what a recipient could read from the picture alone. Then ask which file they would choose to check the February margin exactly.
 
