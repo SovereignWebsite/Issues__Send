@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto'
 for(const trial of [false,true]){
     const html=readFileSync(join(process.argv[trial?3:2],'index.html'),'utf8')
     assert.equal(createHash('sha256').update(html).digest('hex'),trial?
-        '609f8c2dec0427863f3c7015365f88c3139b992fd0e74557acb4a0f661e4a38b':
+        '1e73d7175722e5488efb89d1a504c4957e32402bc075c62768de20fd91ee28e9':
         '1b339a311abb2827798579b9261424de6db207e7b8fd9f50567abbf137de4405')
     const app={querySelector:()=>({focus(){}})},events={}
     const doc={getElementById:()=>app,addEventListener:(k,f)=>events[k]=f}
@@ -31,6 +31,7 @@ for(const trial of [false,true]){
         assert(!app.innerHTML.includes('new-names'))
         const before=ui.plan()
         press('arrive')
+        assert(app.innerHTML.includes('A file arrived in Show'))
         const shelf=ui.state.shelf.slice()
         assert(!app.innerHTML.includes('data-action="confirm"'))
         set(end);press('review')
@@ -55,6 +56,11 @@ for(const trial of [false,true]){
         assert.deepEqual(ui.state.batch,after.filter(f=>!f.stay))
         assert(!app.innerHTML.includes('new-names'))
         press('undo')
+        assert.deepEqual(ui.state.shelf,shelf)
+        press('review')
+        assert(!app.innerHTML.includes('new-names'))
+        press('edit')
+        assert.equal(app.innerHTML.includes('A file arrived in Show'),!trial,'old arrival after Undo')
         assert.deepEqual(ui.state.shelf,shelf)
         press('review')
         assert(!app.innerHTML.includes('new-names'))
