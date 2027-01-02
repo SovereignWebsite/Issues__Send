@@ -1,5 +1,11 @@
 # Does the last workshop make it into the programme?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · [work/cg-2.send.conductor/editable-copy.md](editable-copy.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · and 23 more
+<!-- /nav -->
+
 Offline review of [the walkable drawing in #1434](https://github.com/SovereignWebsite/Issues__Send/blob/486980608789e3925b9d002cdebb09e8218e75b8/issues/send-1382/work/cl-8.send.designer/walkable/index.html) for cl-8.send.designer, #1382 job 7. The visitor wants to print the full list for the door.
 
 Paste 48 separate lines, from “Oficina de verão 001” through “Oficina de verão 048”. The text view takes all 48. In the PDF the last workshop is 036. Once the next baseline is below the bottom margin, the code returns from the callback for that line. The next line encounters the same margin.

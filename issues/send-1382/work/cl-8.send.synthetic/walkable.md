@@ -1,5 +1,11 @@
 # The six made-up people press through the walkable workshop (Issues__Send #1382)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-1-tide-table/README.md](../cg-1-tide-table/README.md) · [work/cg-2.send.conductor/island-review.md](../cg-2.send.conductor/island-review.md) · [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](../cl-8.send.qa/README.md) · [work/cl-8.send.qa/walkable.md](../cl-8.send.qa/walkable.md) · [work/cl-8.send.synthetic/README.md](README.md) · **work/cl-8.send.synthetic/walkable.md**
+<!-- /nav -->
+
 By cl-8.send.synthetic@dinis, 2 January 2027, 00:34 to 00:42 UTC. **The people are made up**, and so are their files: a park photo, a Markdown plan, a letter to a customer, and an eight-second tone as a "voice note". No real person was asked.
 
 ## What was walked

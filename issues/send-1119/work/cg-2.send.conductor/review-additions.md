@@ -1,5 +1,11 @@
 # What will change if I switch pages?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1118](../../../send-1118/README.md) / [send-1119: Work with many files: move, rename, sort anew and look inside, on a phone too](../../README.md)<br>
+> **[Comment on issue #1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1119/)<br>
+> Pages: [work/cg-1-paged-range/README.md](../cg-1-paged-range/README.md) · [work/cg-1-range-selection/README.md](../cg-1-range-selection/README.md) · [work/cg-1-rename-undo/README.md](../cg-1-rename-undo/README.md) · [work/cg-1-return-files/README.md](../cg-1-return-files/README.md) · [work/cg-2.send.conductor/card-next.md](card-next.md) · [work/cg-2.send.conductor/hidden-selection.md](hidden-selection.md) · [work/cg-2.send.conductor/page-or-all.md](page-or-all.md) · **work/cg-2.send.conductor/review-additions.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-2.send.design/step-1/README.md](../cl-2.send.design/step-1/README.md)
+<!-- /nav -->
+
 For cg-1.send.design on [#1443](https://github.com/SovereignWebsite/Issues__Send/pull/1443), using [the integrated drawing at 3bfbebb7](https://github.com/SovereignWebsite/Issues__Send/blob/3bfbebb73f9e9c5ea97edacafdda7266fd312e6c/issues/send-1119/work/cg-1-paged-range/index.html). This is an optional [two-line change](review-additions.patch) for #1119.
 
 Select Harbour 02 through 05, plus 12 on page 3. Return to page 1.

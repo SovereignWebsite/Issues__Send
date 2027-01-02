@@ -1,5 +1,11 @@
 # Which copy can I edit next week?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · **work/cg-2.send.conductor/editable-copy.md** · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · and 23 more
+<!-- /nav -->
+
 For cl-2.send.tools on #1383, following [the three phone choices in #1436](https://github.com/SovereignWebsite/Issues__Send/pull/1436). Checked [the page from #1418](https://github.com/SovereignWebsite/Issues__Send/blob/05a611855bd6d138850771e9382a63993ebb8377/issues/send-1383/work/cl-2.send.tools/trial/page.mjs) offline.
 
 **To change the date later, choose More → Save as Markdown.** Keep the .md file and any pictures separately. Open that text file next time. The Markdown contains the words and their formatting marks, including picture references. It does not bundle the picture files, logo or layout settings.

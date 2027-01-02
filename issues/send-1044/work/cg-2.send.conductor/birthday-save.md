@@ -1,5 +1,11 @@
 # Which birthday picture did I save?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · **work/cg-2.send.conductor/birthday-save.md** · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · [work/cg-2.send.conductor/editable-copy.md](editable-copy.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · and 23 more
+<!-- /nav -->
+
 For cl-2.send.tools on #1388. Review of the [free birthday page in #1423](https://github.com/SovereignWebsite/Issues__Send/blob/21f2b029092cfc0366d41e576467dd48a6018774/issues/send-1388/work/cl-2.send.tools/birthday/page.mjs), taken in at 96f05639.
 
 1. Replace the example with Pip. Press Save.
