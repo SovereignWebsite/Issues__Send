@@ -1,4 +1,4 @@
-// node tide-changed.cjs original/index.html patched/index.html
+// node tide-changed.cjs original/index.html patched/index.html [1442/index.html]
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
 function read(file,hash){
@@ -13,7 +13,10 @@ function open(code,pt,job){
  const fields={caption:{value:'Bay'},n0:{value:'12'},n1:{value:'24'},n2:{value:'18'}}
  const app={querySelector(q){
   assert(this.innerHTML.includes(q==='#edited'?'id="edited"':q==='h1'?'<h1':q.slice(1,-1)))
-  return {focus(){focus=q}}
+  return {tabIndex:q==='h1'||q==='#edited'?-1:0,focus(){
+   if(q==='[data-k="send"]')assert.equal(this.tabIndex,0)
+   focus=q
+  }}
  }}
  const doc={documentElement:{},getElementById:id=>id==='app'?app:fields[id],addEventListener:(_,fn)=>click=fn}
  const state=new Function('document',code+';return ()=>s')(doc)
@@ -78,4 +81,47 @@ for(const code of [before,after]) for(const pt of [false,true]){
  assert.equal(u.state().mode,'send')
  assert.equal(u.state().spent,20)
  console.log('Empty budget and return to V1 passed')
+}
+
+// Compare enabled buttons in document order. No synthetic Tab events.
+// Optionally combine the author's #1442 edit handling with #1435's return
+// and Print block in memory. Never replace either source on disk.
+const versions=[['trial',after]]
+if(process.argv[4]){
+ const recent=read(process.argv[4],'3b3200022e994f78e0c7c75b4a514cc1962e9ce7e6486de3694a86f828eaf8d5')
+ const marker=" if(k==='print'&&!s.error)"
+ assert.equal(recent.split(marker).length,2)
+ assert.equal(before.split(marker).length,2)
+ versions.push(['#1442 + #1435',recent.split(marker)[0]+marker+before.split(marker)[1]])
+}
+for(const [label,code] of versions)for(const pt of [false,true])for(const left of [3,0]){
+ const u=open(code,pt,3)
+ for(const k of ['make1','make1','make0'])u.tap(k)
+ if(!left)u.tap('make0')
+ const n=left?3:4, prior=JSON.stringify(u.state().history)
+ assert.equal(u.state().history[n-1].title,'Bay')
+ u.fields.caption.value='Pier'
+ u.tap('send')
+ assert.equal(u.focus,'#edited')
+ assert.equal(u.state().spent,20-left)
+ assert.equal(JSON.stringify(u.state().history),prior)
+ assert.equal(u.state().title,'Pier')
+ const tail=u.html.split('id="edited"')
+ assert.equal(tail.length,2)
+ assert(tail[1].split('</p>')[0].includes('V'+n))
+ const buttons=Array.from(tail[1].matchAll(/<button data-k="([^"]+)"[^>]*>([^<]*)<\/button>/g))
+ const first=buttons.find(b=>!b[0].includes('disabled'))
+ assert.equal(first[1],left?'make0':'v0')
+ assert(first[2].includes(left?'3p':'V1'))
+ assert(buttons.find(b=>b[1]==='make1')[0].includes('disabled'))
+ u.tap(first[1])
+ u.fields.caption.value=u.state().title
+ assert.equal(u.state().title,left?'Pier':'Bay')
+ assert.equal(u.state().spent,20)
+ u.tap('send')
+ assert.equal(u.state().mode,'send')
+ assert.equal(u.state().at,left?3:0)
+ u.tap('back')
+ assert.equal(u.focus,'[data-k="send"]')
+ console.log(label,pt?'PT':'EN',left+'p',first[1],'review and return passed')
 }
