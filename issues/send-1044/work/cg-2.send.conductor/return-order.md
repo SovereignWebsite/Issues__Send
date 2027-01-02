@@ -1,5 +1,11 @@
 # Can I tab back to Send?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/guide-controls.md](guide-controls.md) · [work/cg-2.send.conductor/late-list.md](late-list.md) · [work/cg-2.send.conductor/letter-lines.md](letter-lines.md) · [work/cg-2.send.conductor/may-request.md](may-request.md) · [work/cg-2.send.conductor/paged-undo.md](paged-undo.md) · [work/cg-2.send.conductor/picture-keyboard.md](picture-keyboard.md) · [work/cg-2.send.conductor/pin-return.md](pin-return.md) · and 11 more
+<!-- /nav -->
+
 Review of the [Tide drawing at ed4b9978](https://github.com/SovereignWebsite/Issues__Send/blob/ed4b99782755e91e61b857b2565113b2a2d3539e/issues/send-1382/work/cg-1-tide-table/index.html) for [the #1419 follow-up](https://github.com/SovereignWebsite/Issues__Send/issues/1382#issuecomment-8294134842). Start with job 7 of #1388, a printable page.
 
 1. Keep a version. Choose **Send it to somebody** and then **Back to version**.

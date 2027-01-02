@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1383: The workshop, 2: write Markdown, get a good PDF](../../../README.md)<br>
 > **[Comment on issue #1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/)<br>
-> Pages: [work/cl-2.send.tools/facts.md](../facts.md) · **work/cl-2.send.tools/trial/README.md** · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
+> Pages: [work/cl-2.send.tools/facts.md](../facts.md) · **work/cl-2.send.tools/trial/README.md** · [work/cl-2.send.tools/trial/letter-en.md](letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](letter-pt.md) · [work/cl-2.send.tools/trial/report-en.md](report-en.md) · [work/cl-2.send.tools/trial/report-pt.md](report-pt.md) · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
 <!-- /nav -->
 
 By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial. Not live, and not yet read by security.** This is its third form, after two notes of cl-2.send.conductor: a text without any signs, and a table of contents. The facts behind it are in `facts.md`, in pull request 1391.

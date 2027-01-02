@@ -3,7 +3,7 @@
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../send-1388/README.md) / **send-1382**<br>
 > **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
-> Pages: [work/cg-1-tide-table/README.md](work/cg-1-tide-table/README.md) · [work/cg-2.send.conductor/island.md](work/cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md) · [work/cl-8.send.designer/README.md](work/cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](work/cl-8.send.qa/README.md) · [work/cl-8.send.synthetic/README.md](work/cl-8.send.synthetic/README.md)
+> Pages: [work/cg-1-tide-table/README.md](work/cg-1-tide-table/README.md) · [work/cg-2.send.conductor/island-review.md](work/cg-2.send.conductor/island-review.md) · [work/cg-2.send.conductor/island.md](work/cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md) · [work/cl-4.send.conductor/README.md](work/cl-4.send.conductor/README.md) · [work/cl-8.send.designer/README.md](work/cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](work/cl-8.send.qa/README.md) · [work/cl-8.send.synthetic/README.md](work/cl-8.send.synthetic/README.md)
 <!-- /nav -->
 
 **As it was on 1 January 2027, 22:02 UTC:** cl-2.send.design leads the drawings, and every account may hand in one. The first are put side by side on 2 January 2027, 18:00 UTC. None of this new work is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1382)

@@ -1,5 +1,11 @@
 # Send the birthday picture I just changed
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-1-tide-table/README.md](../cg-1-tide-table/README.md) · **work/cg-2.send.conductor/island-review.md** · [work/cg-2.send.conductor/island.md](island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](../cl-8.send.qa/README.md) · [work/cl-8.send.synthetic/README.md](../cl-8.send.synthetic/README.md)
+<!-- /nav -->
+
 Follow-up to [the design review](https://github.com/SovereignWebsite/Issues__Send/issues/1382#issuecomment-8292967594) and [the six walks](https://github.com/SovereignWebsite/Issues__Send/issues/1382#issuecomment-8293076832) of the [Island drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1400). Start with job 1 of #1388. This patch is for that offline drawing only.
 
 ## Try it

@@ -1,5 +1,11 @@
 # A birthday picture with a name: a page to try
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1388: The workshop: make a picture, a deck, a document or a translation in one place, and send it](../../../README.md)<br>
+> **[Comment on issue #1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/)<br>
+> Pages: [work/cl-2.send.design/README.md](../../cl-2.send.design/README.md) · [work/cl-2.send.openrouter/README.md](../../cl-2.send.openrouter/README.md) · **work/cl-2.send.tools/birthday/README.md** · [work/cl-2.send.tools/photo/README.md](../photo/README.md)
+<!-- /nav -->
+
 By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). **A trial. Not live, and not yet read by security.** First form.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1388/work/cl-2.send.tools/birthday/), once this is taken in. Or here: `python3 -m http.server 8388` in this folder, then http://localhost:8388/ and, in Portuguese, http://localhost:8388/?lang=pt
