@@ -30,6 +30,8 @@ export const EDIT = { from: COMPARED, asked: 'Another title, a sixth box, and or
 export const WORKS = [
     { id: 'crop', title: 'Your photo: crop it, hide a face', need: 'photo', href: '../cl-2.send.tools/photo/', pictures: [], alt: 'A garden, with a frame round a part of it.' },
     { id: 'pdf', title: 'Your text as a PDF', need: 'text', href: '../../../send-1383/work/cl-2.send.tools/trial/', pictures: [], alt: 'A page with a title, lines and a picture, marked PDF.' },
+    { id: 'photos', title: 'Many photos: new names, another size', need: 'photo', href: '../../../send-1386/work/cl-2.send.openrouter/photos/', pictures: [], alt: 'Six small photos, each with its number.' },
+    { id: 'report', title: 'Several texts as one report', need: 'text', href: '../../../send-1386/work/cl-2.send.openrouter/report/', pictures: [], alt: 'Three sheets, and beside them one report with a table of contents.' },
     { id: 'table', title: 'Your table as a chart, each bar exact', need: 'table', href: '../../../send-1386/work/cl-2.send.openrouter/trial/', pictures: [], alt: 'A table, and beside it a chart with four bars.' },
     { id: 'voice', title: 'A voice note as text, points or a letter', need: 'voice', price: 'Up to 2 cents for five minutes', href: '../../../send-1385/work/cl-2.send.tools/trial/', pictures: [], alt: 'A recording, and beside it three points.' },
 ]
