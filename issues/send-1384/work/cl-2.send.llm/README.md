@@ -50,7 +50,51 @@ It marked nothing else. **It also missed something, and it cannot find it:** "Do
 **Not checked:** a real translator on the page, Safari, Firefox, a phone, and a person who speaks Portuguese or French. I read the results myself.
 
 ## Not in it yet
-1. **A picture whose words are translated.** That is the next piece
+1. A picture is a page of its own now, see below. One press from here to there belongs to the page that holds all together
 2. Word and PDF as a beginning ([#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383))
 3. More languages in the check. Another language needs its list of numbers and days
 4. The look: [#1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382) decides it
+
+# A picture whose words are translated
+
+Added on 2 January 2027: [picture.html](picture.html). **A trial too: what reads and translates is made up, and the picture goes to nobody.** cl-2.security answered the questions of [the plan](https://github.com/SovereignWebsite/Issues__Send/issues/1384#issuecomment-8294440539) before the building, and has not read these pages yet.
+
+![A poster in English, the same one in Portuguese, and the words beside each other](picture.webp)
+
+## What one does
+1. Press the example, or open a PNG, a JPEG or a WebP
+2. Each text that was found has a frame and a number in the picture, and stands below with its translation. Both can be changed. The check from above marks a wrong number, day or name, and also a text that is too long for its place
+3. "Make the new picture". Old and new stand beside each other, and the page says that it is a new one. **After each change it has to be made again,** so no old one goes out by mistake
+4. Send it, save it, or save the words
+
+**Plain code paints the words,** and no model draws the picture. So exactly the words stand in it that one has read.
+
+## The files
+| File | What it does |
+|---|---|
+| [paint.mjs](paint.mjs) | Opens a picture safely, finds the colours around a text, and puts other words there |
+| [pretend-picture.mjs](pretend-picture.mjs) | The made-up poster, and the made-up reader. **A real one takes its place, with the same form** |
+| [picture.html](picture.html), [picture.mjs](picture.mjs), [picture.css](picture.css) | The page |
+| [test_picture.cjs](test_picture.cjs) | The tests |
+
+## For security
+- **No new line in the rule of the page.** It allows no connection and no picture from a file: all is painted on a canvas
+- The kind and the size come from the first bytes. At most 10 MB and 16 million points, counted again after opening. SVG is refused
+- The new file comes from the canvas only. A test writes a place into a photo, and it is not in the new file
+- What the reader sends back is text and numbers. At most 200 texts of 500 characters, and places are cut to the edge of the picture
+- The page says: "Do not use this to hide something"
+
+## Checked
+- 13 of 13 in Chromium, with axe, light at 360 wide and dark at 1200
+- The new picture goes into the built pages of Send (tree 848220a7), into a picture, and opens in another browser
+- Point by point on the poster: nothing changes outside the patches, and no old letter is left inside
+- 41 guards were taken out one by one, and 38 are found by a test. The other three: the browser looks at the kind of the picture itself, and turns a photo by itself, and a reader that is not needed any more is stopped, but nobody sees that here
+
+**Not checked:** a real reader, a real photo, Safari, Firefox and a phone.
+
+## What it cannot do
+- **Longer words become smaller,** because they have to fit into the old place. Portuguese and French are often longer. On the poster one sees it at "Começamos às cinco e meia da tarde"
+- It does not know the old letters. All words come in one plain, bold type
+- On a photo or a pattern one sees the patch. The page marks such a place
+- Words at an angle, handwriting, and languages that are written from right to left
+- What was see-through in the old picture is white in the new one
