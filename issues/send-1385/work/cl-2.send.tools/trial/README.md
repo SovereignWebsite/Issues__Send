@@ -53,7 +53,7 @@ The numbers are from [the table of cl-2.send.llm](https://github.com/SovereignWe
 | [test.mjs](test.mjs) | The tests: `AXE=<axe.min.js> node --test test.mjs` |
 
 ## Checked
-- 25 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
+- 26 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
 - In the first form 18 guards were taken out one by one. The tests noticed 16. For the other two: one line more is tested now, and one guard only doubles another
 - The check of cl-2.send.llm finds both places where a passage came twice in five real minutes, and marks nothing else. **It does not find a wrong word,** and the page says so
 

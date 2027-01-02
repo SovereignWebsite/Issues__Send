@@ -171,4 +171,8 @@ $('choose').addEventListener('click', () => $('file').click()); $('another').add
 $('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; take(f) })
 for (const ev of ['dragover', 'drop']) addEventListener(ev, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); if (ev === 'drop') take(e.dataTransfer.files[0]) })
 addEventListener('paste', e => { const f = e.clipboardData?.files?.[0]; if (f) { e.preventDefault(); take(f) } })
-for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', async () => { const mug = b.dataset.example === 'mug', r = await fetch(new URL(b.dataset.example + '.jpg', import.meta.url)).catch(() => null); if (!r?.ok) { $('says').textContent = say('wrong'); return } job = mug ? 'shop' : own && job !== 'shop' ? job : 'cover'; take(new File([await r.blob()], `${b.dataset.example}.jpg`, { type: 'image/jpeg' }), mug) })
+for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', async () => {
+    const mug = b.dataset.example === 'mug', mine = ++round; $('says').textContent = say('opening'); const blob = await fetch(new URL(b.dataset.example + '.jpg', import.meta.url)).then(r => r.ok ? r.blob() : null).catch(() => null)
+    if (mine !== round) return          // it arrived late, and somebody has opened a photo of their own meanwhile
+    if (!blob) { $('says').textContent = say('wrong'); return } job = mug ? 'shop' : own && job !== 'shop' ? job : 'cover'; take(new File([blob], `${b.dataset.example}.jpg`, { type: 'image/jpeg' }), mug)
+})

@@ -105,7 +105,28 @@ $('signs-off').addEventListener('click', () => { plainly = true; $('words').focu
 const may = () => !$('words').value.trim() || $('words').value === written || confirm(say('replace'))
 const putText = text => { plainly = false; $('words').value = written = text.replace(/\r\n?/g, '\n'); $('words').scrollTop = 0; $('says').textContent = ''; return make() }
 $('open').addEventListener('click', () => $('file').click()); $('picture').addEventListener('click', () => $('picture-file').click()); $('logo').addEventListener('click', () => $('logo-file').click())
-const openText = async f => { if (f.size > 2e6) { $('says').textContent = say('large'); return } if (may()) await putText(await f.text()) }
+/** An example or a file that arrives late never takes the place of what somebody wrote or chose meanwhile. By cg-2.send.conductor. */
+let documentTurn = 0
+$('words').addEventListener('input', () => { documentTurn++ })
+async function loadDocument(load, initial = false) {
+    const mine = ++documentTurn, before = $('words').value
+    const current = () => mine === documentTurn && $('words').value === before
+    try {
+        const { text, which, plan } = await load()
+        if (!current()) return
+        if (plan && !pictures.has('plan.png')) pictures.set('plan.png', plan)
+        if (which) { document.querySelector(`[name=look][value=${which}]`).checked = true; dressed() }
+        await putText(text)
+    } catch (e) {
+        if (!current()) return
+        if (initial) return make()
+        $('says').textContent = say('wrong', e.message)
+    }
+}
+const openText = async f => {
+    if (f.size > 2e6) { documentTurn++; $('says').textContent = say('large'); return }
+    if (may()) await loadDocument(async () => ({ text: await f.text() }))
+}
 const putPicture = async f => {
     try { const p = await readPicture(f); let id = f.name.replace(/[^\p{L}\p{N}._-]+/gu, '-') || 'picture.png'; while (pictures.has(id)) id = id.replace(/(\.\w+)?$/, '-2$1'); pictures.set(id, p); const w = $('words'), at = w.selectionEnd, before = w.value.slice(0, at), lead = before && !before.endsWith('\n\n') ? before.endsWith('\n') ? '\n' : '\n\n' : ''; w.setRangeText(`${lead}![${say('say')}](${id})\n\n`, at, at, 'end'); const from = at + lead.length + 2; w.focus(); w.setSelectionRange(from, from + say('say').length); $('says').textContent = ''; soon(0) } catch { $('says').textContent = say('notimage') }
 }
@@ -114,6 +135,15 @@ $('picture-file').addEventListener('change', e => { const f = e.target.files[0];
 $('logo-file').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { logo = { ...await readPicture(f), alt: say('Logo') }; $('logo-off').hidden = false; $('says').textContent = ''; soon(0) } catch { $('says').textContent = say('notimage') } })
 $('logo-off').addEventListener('click', () => { logo = null; $('logo-off').hidden = true; $('logo').focus(); soon(0) })
 for (const ev of ['dragover', 'drop']) $('words').addEventListener(ev, e => { const f = e.dataTransfer?.files?.[0]; if (ev === 'dragover') { if (e.dataTransfer?.types.includes('Files')) e.preventDefault() } else if (f) { e.preventDefault(); f.type.startsWith('image/') ? putPicture(f) : openText(f) } })
-for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', async () => { if (!may()) return; try { await example(b.dataset.example) } catch (e) { $('says').textContent = say('wrong', e.message) } })
-async function example(which) { const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.txt`, import.meta.url)); if (!r.ok) throw new Error(r.status); if (which === 'report' && !pictures.has('plan.png')) pictures.set('plan.png', await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob())); document.querySelector(`[name=look][value=${which}]`).checked = true; dressed(); await putText(await r.text()) }
-example('report').catch(() => make())
+for (const b of document.querySelectorAll('[data-example]')) b.addEventListener('click', () => { if (may()) return example(b.dataset.example) })
+function example(which, initial = false) {
+    return loadDocument(async () => {
+        const r = await fetch(new URL(`${which}-${isPt ? 'pt' : 'en'}.txt`, import.meta.url))
+        if (!r.ok) throw new Error(r.status)
+        const text = await r.text()
+        const plan = which === 'report' && !pictures.has('plan.png') ? await readPicture(await (await fetch(new URL('plan.png', import.meta.url))).blob()) : null
+        return { text, which, plan }
+    }, initial)
+}
+if ($('words').value) make()
+else example('report', true)
