@@ -20,6 +20,33 @@ function tap(k){
 }
 const ids=Array.from({length:20},(_,i)=>i+1)
 const at=i=>Math.ceil(i/5)
+const addText=()=>app.innerHTML.match(/<button data-k="add"[^>]*>([^<]+)<\/button>/)?.[1]
+const addLabel=gaps=>'Add '+(gaps.length===1?'Harbour '+String(gaps[0]).padStart(2,'0')+'.jpg':gaps.length)+' to selection'
+function verifyOne(gap){
+  tap('whole')
+  assert.equal(addText(),addLabel([gap]))
+  const prior=state().chosen.slice()
+  if(button('switch')){
+    tap('switch')
+    assert.equal(addText(),addLabel([gap]))
+    tap('switch')
+    assert.equal(addText(),addLabel([gap]))
+  }
+  tap('add')
+  assert.deepEqual(state().chosen,prior.concat(gap))
+  tap('undo')
+  assert.deepEqual(state().chosen,prior)
+}
+// The reviewer arrived at page 4 via the range 02 to 20.
+tap('begin');tap('f2');tap('p4');tap('f20');tap('add')
+verifyOne(1)
+for(const gap of ids){
+  tap('reset')
+  for(const i of ids) if(i!==gap){tap('p'+at(i));tap('f'+i)}
+  tap('p'+at(gap))
+  verifyOne(gap)
+}
+console.log('02–20 and all 20 single missing names, confirmation and Undo passed')
 let reviews=0, full=0
 for(const p of [1,2,3,4]){
   const here=ids.filter(i=>at(i)===p)
@@ -37,6 +64,7 @@ for(const p of [1,2,3,4]){
       const undo=state().undo
       tap(key)
       assert.equal(focus,'h1')
+      assert.equal(addText(),addLabel(missing))
       assert.ok(!button('edit')&&!button('here')&&!button('whole'))
       assert.ok(app.innerHTML.includes(key==='here'?'Check all 5 on page '+p:'Check all 20 across 4 pages'))
       assert.ok(app.innerHTML.includes('Total after adding: '+expected.length+'.'))
