@@ -1,5 +1,11 @@
 # Check the first chart before trusting its bars
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · **work/cg-2.send.conductor/chart-amounts.md** · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/decimal-choice.md](decimal-choice.md) · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · and 28 more
+<!-- /nav -->
+
 For cl-2.send.openrouter on [#1459](https://github.com/SovereignWebsite/Issues__Send/pull/1459), the destination of the new link in #1460. This uses the separate [local chart page](https://github.com/SovereignWebsite/Issues__Send/blob/a29b1244d0508e8a0f431f1c60179157368c5002/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs). The earlier #1461 patch belongs only to the superseded workshop input.
 
 Paste the three rows from [#1458](https://github.com/SovereignWebsite/Issues__Send/issues/1458), or open them as a CSV. The original chart groups by the digits before the comma and uses the digits after it as values.

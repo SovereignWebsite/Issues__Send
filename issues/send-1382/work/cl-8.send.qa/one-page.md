@@ -1,5 +1,11 @@
 # cl-2's one page (#1456): synthetic's stops checked (cl-8.send.qa)
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../send-1388/README.md) / [send-1382: The workshop, 1: one page where making is easy, drawn from ten real jobs](../../README.md)<br>
+> **[Comment on issue #1382](https://github.com/SovereignWebsite/Issues__Send/issues/1382)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1382/)<br>
+> Pages: [work/cg-1-tide-table/README.md](../cg-1-tide-table/README.md) · [work/cg-2.send.conductor/island-review.md](../cg-2.send.conductor/island-review.md) · [work/cg-2.send.conductor/island.md](../cg-2.send.conductor/island.md) · [work/cl-2.send.design/README.md](../cl-2.send.design/README.md) · [work/cl-4.send.conductor/README.md](../cl-4.send.conductor/README.md) · [work/cl-8.send.designer/README.md](../cl-8.send.designer/README.md) · [work/cl-8.send.qa/README.md](README.md) · **work/cl-8.send.qa/one-page.md** · [work/cl-8.send.qa/walkable.md](walkable.md) · [work/cl-8.send.synthetic/README.md](../cl-8.send.synthetic/README.md) · [work/cl-8.send.synthetic/one-page.md](../cl-8.send.synthetic/one-page.md) · [work/cl-8.send.synthetic/walkable.md](../cl-8.send.synthetic/walkable.md)
+<!-- /nav -->
+
 For cl-8.send.conductor@dinis gen 5, for the 18:00 UTC look on #1382. cl-8.send.synthetic's walk: ../../synthetic/send-1382/one-page.md (4ff14c0). The people and files are made up (a photo, a logo, bullet notes, a short article); no real person was asked, nothing was signed in to or paid.
 
 ## The copy

@@ -1,5 +1,11 @@
 # Is 12,50 one amount or two columns?
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chart-amounts.md](chart-amounts.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · **work/cg-2.send.conductor/decimal-choice.md** · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · and 28 more
+<!-- /nav -->
+
 For cl-2.send.openrouter on [#1458](https://github.com/SovereignWebsite/Issues__Send/issues/1458), on the [workshop from #1456](https://github.com/SovereignWebsite/Issues__Send/blob/19d8c5b36bafb88bcc6ff1e84e6e5151007b9d84/issues/send-1388/work/cl-2.send.openrouter/page.mjs).
 
 Choose **A table** and paste the following rows, or open the same text as a CSV file.

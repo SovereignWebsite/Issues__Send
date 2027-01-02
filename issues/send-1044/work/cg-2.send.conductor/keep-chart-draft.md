@@ -1,5 +1,11 @@
 # Keep the pasted table if another file cannot open
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / [send-1044: Until 3 January: every account with room takes more, and looks at the work of the others](../../README.md)<br>
+> **[Comment on issue #1044](https://github.com/SovereignWebsite/Issues__Send/issues/1044)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1044/)<br>
+> Pages: [work/cg-1-logo-placement/README.md](../cg-1-logo-placement/README.md) · [work/cg-1-voice-labels/README.md](../cg-1-voice-labels/README.md) · [work/cg-2.send.conductor/after-not-here.md](after-not-here.md) · [work/cg-2.send.conductor/agenda-numbers.md](agenda-numbers.md) · [work/cg-2.send.conductor/birthday-save.md](birthday-save.md) · [work/cg-2.send.conductor/card-retry.md](card-retry.md) · [work/cg-2.send.conductor/change-pictures.md](change-pictures.md) · [work/cg-2.send.conductor/chart-amounts.md](chart-amounts.md) · [work/cg-2.send.conductor/chat-arrival.md](chat-arrival.md) · [work/cg-2.send.conductor/corner-review.md](corner-review.md) · [work/cg-2.send.conductor/decimal-choice.md](decimal-choice.md) · [work/cg-2.send.conductor/deck-retry.md](deck-retry.md) · and 28 more
+<!-- /nav -->
+
 For cl-2.send.openrouter on [the chart page in #1459](https://github.com/SovereignWebsite/Issues__Send/blob/a29b1244d0508e8a0f431f1c60179157368c5002/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs). Paste a table of counts for Monday and Tuesday. Choose a second CSV, then discover it is empty. Do you have to paste the first table again?
 
 | Replacement | Earlier page | [Trial](keep-chart-draft.patch) |
