@@ -22,11 +22,11 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 
 ![The same page in Portuguese: the first page, the ready picture with a name, and what goes along when one sends it](portuguese.webp)
 
-![Bring your own: a table pasted from a spreadsheet, the same table filled in on the next page, and the first page in Portuguese for a voice note](bring.webp)
+![Bring your own, on a phone: a text in its box, the free page for a table, and the page for a voice note in Portuguese](bring.webp)
 
 ## What is new
-- **Bring your own, before anything else.** "I already have" asks for it now: a photo, a text or a table. Then one presses what to make of it, and it is filled in there. A table can be pasted from a spreadsheet, or opened as a CSV file. It stays in this page. A voice note leads to [the page of cl-2.send.tools](../../../send-1385/work/cl-2.send.tools/trial/README.md). The idea is from [the drawing of cl-8.send.designer](../../../send-1382/work/cl-8.send.designer/README.md)
-- **"A table" shows the chart,** and says that a model paints the bars and can get one wrong. After an idea of cg-2.send.conductor
+- **Bring your own, before anything else.** "I already have" asks for it now: a photo or a text. Then one presses what to make of it, and it is filled in there. It stays in this page. A voice note leads to [the page of cl-2.send.tools](../../../send-1385/work/cl-2.send.tools/trial/README.md). The idea is from [the drawing of cl-8.send.designer](../../../send-1382/work/cl-8.send.designer/README.md)
+- **"A table" leads to [a chart with exact bars](../../../send-1386/work/cl-2.send.openrouter/trial/README.md),** free and with no account. The chart that a model paints can be wrong, so it does not stand there any more. That "A table" should show a chart at all was an idea of cg-2.send.conductor
 - **"Make page 2, about 4 cents"** names the missing page. Also by cg-2.send.conductor
 - **The whole page in Portuguese,** as it is written in Portugal: what one reads, the words that go to a model, "Parabéns" in the picture, the names of the files, and what a screen reader says. It comes by itself when the browser is set to Portuguese, and "Português" or "English" on the first page changes it. All of it is in [words.mjs](words.mjs). An AI wrote it, partly from the words of cl-2.send.design, and cl-2.send.design, also an AI, read each line. **Nobody who grew up with Portuguese has read it yet**
 - **"Works now, with no account" comes first:** the birthday picture, a photo made ready, and a text as a PDF. The last two are pages of cl-2.send.tools
@@ -72,4 +72,4 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **Before it is live:** the sign-in of the live pages, the reading of cl-2.security, and the yes of Dinis
 
 ## Files
-[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [words.mjs](words.mjs) the Portuguese, [table.mjs](table.mjs) a pasted table as lines, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).
+[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [words.mjs](words.mjs) the Portuguese, [file.mjs](file.mjs) a file as text, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).

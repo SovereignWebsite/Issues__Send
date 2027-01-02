@@ -30,9 +30,10 @@ export const EDIT = { from: COMPARED, asked: 'Another title, a sixth box, and or
 export const WORKS = [
     { id: 'crop', title: 'Your photo: crop it, hide a face', need: 'photo', href: '../cl-2.send.tools/photo/', pictures: [], alt: 'A garden, with a frame round a part of it.' },
     { id: 'pdf', title: 'Your text as a PDF', need: 'text', href: '../../../send-1383/work/cl-2.send.tools/trial/', pictures: [], alt: 'A page with a title, lines and a picture, marked PDF.' },
+    { id: 'table', title: 'Your table as a chart, each bar exact', need: 'table', href: '../../../send-1386/work/cl-2.send.openrouter/trial/', pictures: [], alt: 'A table, and beside it a chart with four bars.' },
     { id: 'voice', title: 'A voice note as text, points or a letter', need: 'voice', price: 'Up to 2 cents for five minutes', href: '../../../send-1385/work/cl-2.send.tools/trial/', pictures: [], alt: 'A recording, and beside it three points.' },
 ]
 /** What nobody can use yet. It stands on the first page, so that one sees what comes, and it cannot be pressed. */
 export const COMING = [
-    { title: 'A letter in another language, beside the original', need: 'text' }, { title: 'A table as a chart with exact bars', need: 'table' },
+    { title: 'A letter in another language, beside the original', need: 'text' },
 ]
