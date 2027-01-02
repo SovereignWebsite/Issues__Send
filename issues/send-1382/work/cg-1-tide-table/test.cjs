@@ -68,9 +68,15 @@ for(const invalid of ['-1','1000','','0.5']){
 }
 let click,printed=0,focus
 const inputs={caption:{value:'Test'},n0:{value:'8'},n1:{value:'9'},n2:{value:'10'}}
-const app={querySelector(q){return {focus(){focus=q}}}}
+const app={querySelector(q){
+ assert(this.innerHTML.includes(q==='h1'?'<h1':q.slice(1,-1)))
+ return {tabIndex:q==='h1'?-1:0,focus(){
+  if(q!=='h1')assert.equal(this.tabIndex,0)
+  focus=q
+ }}
+}}
 const doc={documentElement:{},getElementById:id=>id==='app'?app:inputs[id],addEventListener:(name,cb)=>click=cb}
-new Function('document','window',code)(doc,{print(){printed++}})
+new Function('document','window',code)(doc,{print(){assert.equal(focus,'[data-k="print"]');printed++}})
 for(const k of ['job1','update','print','make0','send','back']){
  assert(app.innerHTML.includes('data-k="'+k+'"'))
  click({target:{closest:()=>({dataset:{k}})}})
@@ -79,3 +85,24 @@ assert.equal(printed,1)
 assert.equal(focus,'[data-k="send"]')
 assert(app.innerHTML.includes('27 visits'))
 console.log('passed 20 bilingual routes,',transitions,'transforms, versions, six slides, limit, invalid entries, escaping, simulated print and focus')
+function press(k){
+ assert(app.innerHTML.includes('data-k="'+k+'"'))
+ focus=null
+ click({target:{closest:()=>({dataset:{k}})}})
+ assert(focus)
+}
+for(let lang=0;lang<2;lang++)for(let job=0;job<10;job++){
+ press('reset')
+ if(lang)press('pt')
+ press('job'+job)
+ press('make0')
+ for(let pass=0;pass<2;pass++){
+  if(job===1)press('print')
+  press('send')
+  assert.equal(focus,'h1')
+  press('back')
+  assert.equal(focus,'[data-k="send"]')
+ }
+}
+assert.equal(printed,5)
+console.log('passed 40 repeat returns and 5 print focus checks using a stub document')
