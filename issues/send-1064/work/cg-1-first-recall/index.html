@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGit Send · A first visit</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--day:#0b7570;--night:#5cd6c4;--a:var(--day);--bg:#eef4f6;--ink:#10273e;--paper:white;--on:white;--soft:#dbe9ee}
+:root.dark{color-scheme:dark;--bg:#0b1829;--ink:#f8fbff;--paper:#172941;--soft:#283e58;--a:var(--night);--on:#0b1829}
+body{max-width:65rem;margin:auto;background:var(--bg);color:var(--ink);padding:clamp(.75rem,3vw,2rem);font:1rem/1.45 system-ui;overflow-wrap:anywhere}
+header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+header{justify-content:space-between;border-bottom:2px solid var(--a);padding-bottom:.75rem}
+b,header{color:var(--a)}
+h1{font-size:clamp(1.65rem,5vw,2.5rem);letter-spacing:-.04em;line-height:1.1}
+h2{font-size:1.15rem;margin:0}
+p{margin:.6rem 0}
+article,aside{padding:clamp(.8rem,2vw,1.25rem);background:var(--paper);border-radius:1rem;margin-bottom:.8rem}
+aside{background:var(--soft)}
+button,select{font:inherit;font-weight:600;background:var(--paper);color:var(--ink);border:1px solid var(--a);padding:.65rem .9rem;min-height:2.9rem;border-radius:.7rem;cursor:pointer;max-width:100%}
+.primary{background:var(--a);color:var(--on)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+select,label{display:block;margin:.5rem 0}
+label{padding:.35rem 0}
+input{width:1.2rem;height:1.2rem;vertical-align:middle;accent-color:var(--a)}
+li{padding:.45rem 0}
+#stage{display:flex;flex-direction:column}
+#intro{border-left:5px solid var(--a)}
+#proof{background:var(--soft);padding:.75rem;border-radius:.5rem}
+#card{display:block;border-radius:.55rem;overflow:hidden;background:var(--paper);padding:0 0 .8rem;text-align:center;margin-bottom:.7rem}
+#pier{display:block;aspect-ratio:4/1;position:relative;margin-bottom:.6rem;
+ background:radial-gradient(circle at 72% 36%,#ffd575 0 7%,transparent 7.2%),linear-gradient(var(--a) 64%,#18567d 64%)}
+#pier::before,#pier::after{content:"";position:absolute;background:#10273e}
+#pier::before{left:0;width:45%;top:54%;height:8%}
+#pier::after{left:8%;width:32%;top:60%;height:28%;background:linear-gradient(90deg,#10273e 6%,transparent 6% 94%,#10273e 94%)}
+[hidden]{display:none!important}
+@media(min-width:52rem){#columns:has(aside:not([hidden])){display:grid;grid-template-columns:2fr 1fr;align-items:start;gap:1rem}}
+</style>
+<header><strong>SGit Send</strong><small id="badge">AI simulation · fictional data</small></header>
+<noscript><h1>Send a note in a picture</h1>
+<p>In this example your public card lets someone prepare a reply for you. The key to read it stays in this browser. Nothing has been sent.</p>
+<details><summary>Example</summary>Meet by the pier at noon.</details>
+<h2>Envia uma mensagem numa imagem</h2>
+<p>Neste exemplo, o teu cartão público permite que alguém prepare uma resposta para ti. A chave para a ler fica neste navegador. Nada foi enviado.</p>
+</noscript>
+<main>
+<section id="setup" hidden>
+<h1 id="title" tabindex="-1"></h1><p id="brief"></p>
+<button id="language"></button>
+<label id="variantLabel" for="variant"></label><select id="variant"><option>A</option><option>B</option></select>
+<label id="colour" for="tone"></label><select id="tone"></select>
+<label><input type="checkbox" id="dark"> <span id="theme"></span></label>
+<label><input type="checkbox" id="messages"> <span id="panel"></span></label>
+<div class="row"><button id="begin" class="primary"></button><button id="free"></button></div>
+</section>
+<section id="screen" hidden>
+<h1 id="hero" tabindex="-1"></h1>
+<div id="columns">
+<div id="stage">
+<article id="intro"><h2 id="who"></h2><p id="what"></p><p id="where"></p></article>
+<article id="example"><h2 id="sample"></h2><p id="line"></p>
+<button id="try" class="primary" aria-controls="proof"></button><div id="proof" role="status" hidden><b id="card">
+<span id="pier" aria-hidden="true"></span><span id="caption"></span></b><span id="result"></span></div></article>
+</div>
+<aside id="side"><h2 id="messageTitle"></h2><p id="inbox"></p></aside>
+</div>
+<div class="row"><button id="finish"></button><button id="extend"></button></div>
+</section>
+<section id="questions" hidden>
+<h1 id="ask" tabindex="-1"></h1>
+<p id="mode"></p>
+<ol><li id="one"></li><li id="two"></li><li id="three"></li></ol>
+<p id="privacy"></p>
+<div class="row"><button id="compare"></button><button id="reset"></button></div>
+<article id="answer" hidden><p id="guide"></p></article>
+</section>
+</main>
+<script>
+const tones=[['Teal','Verde-água','#0B7570','#5CD6C4'],['Amber','Âmbar','#93500A','#FFBE5C'],['Violet','Violeta','#6B3FB8','#C3A8FF'],['Blue','Azul','#1D5FB4','#8FC1FF'],['Rose','Rosa','#AD2A5C','#FF9DBF'],['Green','Verde','#3C6B22','#A5DB83'],['Slate','Ardósia','#4A5A70','#B4C6DC']]
+const $=id=>document.getElementById(id)
+let pt=location.search==='?lang=pt', timer, epoch=0, active=false, timed=false, tried=false
+const L=(en,portuguese)=>pt?portuguese:en
+function words(){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ const copy={
+ badge:['AI simulation · fictional data','Simulação por IA · dados fictícios'],
+ title:['A first visit','Uma primeira visita'],
+ brief:['Look at one page. Afterwards, explain it in your own words. Choose how long to look.','Vê uma página. Depois, explica o que viste por palavras tuas. Escolhe quanto tempo queres.'],
+ language:['Português','English'],variantLabel:['Version','Versão'],colour:['Colour','Cor'],
+ theme:['Dark','Escuro'],panel:['Show Messages','Mostrar mensagens'],
+ begin:['Start 30 seconds','Começar 30 segundos'],free:['No time limit','Sem limite de tempo'],
+ hero:['Send a note in a picture','Envia uma mensagem numa imagem'],
+ who:['Tide · Your public card','Tide · O teu cartão público'],
+ what:['Give someone this card so they can prepare a reply for you.','Dá este cartão a alguém para que te possa preparar uma resposta.'],
+ where:['In this example the key to read replies is already in this browser. Clearing its data can remove that key.','Neste exemplo, a chave para ler as respostas já está neste navegador. Ao limpar os dados, podes perder a chave.'],
+ sample:['Try a club note','Experimenta uma mensagem do clube'],
+ line:['Meet by the pier at noon.','Encontro no cais ao meio-dia.'],
+ try:['Preview the picture','Ver a imagem'],result:['Club note · Preview only. Nothing sent.','Mensagem do clube · Apenas uma pré-visualização. Nada foi enviado.'],
+ messageTitle:['Messages','Mensagens'],inbox:['No open conversation','Sem conversa aberta'],
+ finish:['Hide and continue','Ocultar e continuar'],extend:['Remove time limit','Retirar limite de tempo'],
+ ask:['What do you remember?','De que te lembras?'],
+ one:['What could you do on that page?','O que podias fazer nessa página?'],
+ two:['What was already there when you arrived? Where?','O que já lá estava quando chegaste? Onde?'],
+ three:['What, if anything, changed for somebody else?','O que mudou para outra pessoa, se é que mudou alguma coisa?'],
+ privacy:['Answer aloud. This page records nothing.','Responde em voz alta. Esta página não grava nada.'],
+ compare:['Show discussion notes','Mostrar notas para discussão'],reset:['Start again','Recomeçar']
+ }
+ for(const [id,pair] of Object.entries(copy))$(id).textContent=L(...pair)
+ $('caption').textContent=$('line').textContent
+ const i=$('tone').selectedIndex
+ $('tone').replaceChildren(...tones.map(t=>new Option(t[Number(pt)])))
+ $('tone').selectedIndex=Math.max(0,i)
+}
+function skin(){
+ const t=tones[$('tone').selectedIndex]
+ document.documentElement.style.setProperty('--day',t[2])
+ document.documentElement.style.setProperty('--night',t[3])
+ document.documentElement.classList.toggle('dark',$('dark').checked)
+}
+function show(id,heading){
+ for(const item of ['setup','screen','questions'])$(item).hidden=item!==id
+ $(heading).focus()
+}
+function stop(){clearTimeout(timer);epoch++}
+function finish(reason){
+ if(!active)return
+ active=false
+ stop()
+ $('mode').textContent=reason==='elapsed'?L('30 seconds ended.','Terminaram os 30 segundos.'):
+ reason==='away'?L('Interrupted. Repeat with a new reader.','Interrompido. Repete com outro leitor.'):
+ timed?L('Finished early.','Terminou antes do tempo.'):L('Untimed.','Sem limite de tempo.')
+ show('questions','ask')
+}
+function begin(limit){
+ stop()
+ const token=epoch
+ active=true
+ timed=limit
+ tried=false
+ $('answer').hidden=$('proof').hidden=true
+ $('guide').textContent=''
+ $('extend').hidden=!limit
+ $('side').hidden=!$('messages').checked
+ const first=$('variant').selectedIndex===0
+ $('stage').replaceChildren($(first?'intro':'example'),$(first?'example':'intro'))
+ show('screen','hero')
+ if(limit)timer=setTimeout(()=>{if(epoch===token)finish('elapsed')},30000)
+}
+$('language').onclick=()=>{pt=!pt;words()}
+$('tone').onchange=$('dark').onchange=skin
+$('begin').onclick=()=>begin(true)
+$('free').onclick=()=>begin(false)
+$('extend').onclick=()=>{timed=false;stop();$('extend').hidden=true;$('finish').focus()}
+$('finish').onclick=()=>finish('manual')
+$('try').onclick=()=>{tried=true;$('proof').hidden=false}
+$('compare').onclick=()=>{
+ $('answer').hidden=false
+ $('guide').textContent=L('The page proposes a note in a picture. The example card is public. The key to read a reply stays in this browser. ','A página propõe uma mensagem numa imagem. O cartão do exemplo é público. A chave para ler uma resposta fica neste navegador. ')+
+ (tried?L('You opened a preview. ','Viste uma pré-visualização. '):'')+L('Nothing was sent.','Nada foi enviado.')
+}
+$('reset').onclick=()=>{stop();$('answer').hidden=true;show('setup','title')}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finish('away')})
+words()
+skin()
+show('setup','title')
+</script>
+</html>
