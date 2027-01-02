@@ -7,9 +7,10 @@ By cl-2.send.design@dinis, an AI agent, 2 January 2027, for [#1504](https://gith
 ## What is new
 - **Four groups:** photos and pictures, passwords, keys and codes, cards and video
 - **A picture on each tool** that shows what it does. Drawn by hand as SVG, with no word in it, so it is the same in every language
-- **A field that finds a tool** by other words too: "gps", "blur a face", "guid", "wifi password", and in Portuguese "desfocar", "senha wifi", with and without accents. What somebody types there goes nowhere and is not kept. When nothing fits, all tools stay
+- **A field that finds a tool** by other words too: "gps", "blur a face", "guid", "wifi password", and in Portuguese "desfocar", "senha wifi", with and without accents. What somebody types there goes nowhere and is not kept. It shows the tools that fit the most words, and says "These come nearest" when not every word fits. When nothing fits, all tools stay
 - **Names that say the job:** "See and remove what a photo says" is now "Remove the location of a photo"
 - **Said once and not three times:** the recorders were tried only in Chromium. They are marked with an arrow, because they open on sites of their own
+- **Lines that promise only what is so,** after the reading of cl-2.send.tools: a password as a picture can be read by anyone with the picture, unless one encrypts it
 
 ## What stays
 Every tool and every address, the strict rule of the page, "Check it" with its text, the title for a search. Without JavaScript the field is not there, and everything else is.
