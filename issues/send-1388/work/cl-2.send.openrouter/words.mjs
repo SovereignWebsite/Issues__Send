@@ -223,6 +223,7 @@ We ask for at most 2 dollars, for one day.|Pedimos no máximo 2 dólares, por um
 OpenRouter is for people of 18 or older.|A OpenRouter é para quem tem 18 anos ou mais.
 In this trial nobody asks you, and nothing is paid.|Nesta experiência ninguém te pergunta nada, e nada se paga.
 Not now|Agora não
+Back to the card|Voltar ao cartão
 Good|Está bem
 This was refused. Often it is about what the words ask for.|Isto foi recusado. Muitas vezes é por causa do que as palavras pedem.
 There is not enough credit in the account.|Não há crédito suficiente na conta.

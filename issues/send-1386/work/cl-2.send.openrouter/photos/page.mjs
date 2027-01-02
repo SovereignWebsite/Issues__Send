@@ -16,11 +16,21 @@ let photos = [], out = [], now = START, skipped = [], large = [], agreed = false
 const note = (text, button, press) => { const p = el('div', text, { className: 'note' }); if (button) { const r = el('div', undefined, { className: 'row' }); r.append(el('button', button, { type: 'button', onclick: press })); p.append(r) } return p }
 
 /** Counted first, by what each file says about itself. Nothing is opened as a picture before that. */
-async function take(files) {
-    const mine = ++turn; waiting?.abort(); working?.abort(); offer(null); photos = []; skipped = []; large = []; agreed = false; now = START; $('says').textContent = ''; $('read').textContent = W.reading; let all = 0
+async function take(files = null) {
+    const mine = ++turn; waiting?.abort(); forget(); working = null; offer(null); photos = []; out = []; skipped = []; large = []; agreed = false; now = START; $('says').textContent = ''; $('read').textContent = W.reading; let all = 0
+    $('right').hidden = $('talk').hidden = true
+    $('halt').hidden = true
+    $('list').replaceChildren()
+    // Reserve the example's turn at the click, before the six pictures are prepared.
+    if (files === null) {
+        try { files = await six() }
+        catch { if (mine === turn) $('read').textContent = W.exampleFailed; return }
+        if (mine !== turn) return
+        $('ask').value = W.sampleAsk
+    }
     for (const f of files) {
         const no = why => skipped.push(`${f.name}: ${W.why[why]}`); if (photos.length + large.length >= LIMITS.files) { no('many'); continue } if (f.size > LIMITS.bytes) { no('large'); continue } if (all + f.size > LIMITS.all) { no('all'); continue }
-        let b, h; try { b = new Uint8Array(await f.arrayBuffer()); h = head(b) } catch (e) { no(e instanceof Trouble ? e.code : 'damaged'); continue } if (mine !== turn) return
+        let b, h; try { b = new Uint8Array(await f.arrayBuffer()); h = head(b) } catch (e) { if (mine !== turn) return; no(e instanceof Trouble ? e.code : 'damaged'); continue } if (mine !== turn) return
         if (h.moves) { no('moves'); continue } if (!(h.width > 0 && h.height > 0)) { no('damaged'); continue } const dots = h.width * h.height; if (dots > LIMITS.source || Math.max(h.width, h.height) > LIMITS.side) { no('dots'); continue } all += f.size
         const t = taken(b), side = t.side, p = { file: f, name: f.name, kind: h.kind, width: side ? h.height : h.width, height: side ? h.width : h.height, at: t.at, said: t.at, place: t.place, seen: el('canvas', undefined, { width: 1, height: 1, ariaHidden: 'true' }) }; (dots > LIMITS.easy ? large : photos).push(p)
     }
@@ -63,10 +73,11 @@ $('go').addEventListener('click', () => { now = [...now.filter(s => !offered.som
 $('make').addEventListener('click', async () => {
     const stop = working = new AbortController(), list = out, done = [], lost = []; $('make').hidden = true; $('halt').hidden = false; $('halt').focus()
     for (const [i, o] of list.entries()) { $('news').textContent = W.making(i + 1, list.length); let pic; try { pic = await open(o.photo.file, undefined, agreed); const got = await make(pic, { width: o.width, height: o.height }, { type: TYPES[o.kind], quality: 0.85 }); done.push({ name: o.name, bytes: new Uint8Array(await got.blob.arrayBuffer()), type: got.blob.type }) } catch (e) { lost.push(`${o.photo.name}: ${W.why[e.code] ?? W.why.damaged}`) } finally { pic?.close() } if (stop.signal.aborted) break }
+    if (working !== stop) return
     $('halt').hidden = true; if (stop.signal.aborted) { if (working === stop) { working = null; $('make').hidden = false; $('news').textContent = W.stopped; $('make').focus() } return } working = null
     $('news').textContent = `${done.length ? W.done(done.length, weight(done.reduce((n, d) => n + d.bytes.length, 0))) : ''}${lost.length ? ` ${W.still(lost.length)} ${lost.slice(0, 5).join(' · ')}` : ''}`; if (!done.length) { $('make').hidden = false; return } ready = done; $('save').textContent = W.save(done.length); $('save').hidden = false; $('save').focus()
 })
 $('halt').addEventListener('click', () => working?.abort())
 $('save').addEventListener('click', () => { const one = ready.length === 1, blob = one ? new Blob([ready[0].bytes], { type: ready[0].type }) : zip(ready), name = one ? ready[0].name : unlike(clean(part('text')?.is ?? '', W.zip), 'zip', given), u = URL.createObjectURL(blob); el('a', '', { href: u, download: name }).click(); setTimeout(() => URL.revokeObjectURL(u), 10000); $('news').textContent = W.saved(name) })
-$('file').addEventListener('change', () => { const f = [...$('file').files]; $('file').value = ''; if (f.length) take(f) }); $('example').addEventListener('click', async () => { $('read').textContent = W.reading; $('ask').value = W.sampleAsk; take(await six()) })
+$('file').addEventListener('change', () => { const f = [...$('file').files]; $('file').value = ''; if (f.length) take(f) }); $('example').addEventListener('click', () => take())
 addEventListener('dragover', e => { e.preventDefault(); document.querySelector('main').classList.add('over') }); addEventListener('dragleave', e => { if (!e.relatedTarget) document.querySelector('main').classList.remove('over') }); addEventListener('drop', e => { e.preventDefault(); document.querySelector('main').classList.remove('over'); const f = [...e.dataTransfer?.files ?? []]; if (f.length) take(f) })

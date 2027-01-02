@@ -59,3 +59,9 @@ test('a phone, the dark, Portuguese, and axe', async () => {
         if (axe) { const s = await page.context().newCDPSession(page); await s.send('Runtime.evaluate', { expression: axe }); const r = await s.send('Runtime.evaluate', { expression: 'axe.run().then(r=>JSON.stringify(r.violations.map(v=>[v.id,v.nodes.map(n=>n.target.join())])))', awaitPromise: true, returnByValue: true }); assert.deepEqual(JSON.parse(r.result.value), [], JSON.stringify(o)) } await v.end()
     }
 })
+test('photos chosen while the example is still being made are the ones that stay', { timeout: 30000 }, async () => {
+    const v = await open(), { page } = v, b = await v.photo(60, 40)
+    await page.evaluate(() => { const old = HTMLCanvasElement.prototype.toBlob; HTMLCanvasElement.prototype.toBlob = function (k, ...a) { return old.call(this, x => setTimeout(() => k(x), 250), ...a) } })
+    await page.click('#example'); await v.give([{ name: 'blue.jpg', mimeType: 'image/jpeg', buffer: b }, { name: 'yellow.jpg', mimeType: 'image/jpeg', buffer: b }])
+    await page.waitForFunction(() => document.querySelectorAll('#list li').length === 2); await page.waitForTimeout(3500); assert.deepEqual(await v.names(), ['blue.jpg', 'yellow.jpg']); await v.end()
+})

@@ -38,7 +38,7 @@ function show() {
     $('chips').replaceChildren(...now.filter(s => s.do === 'keep').map(s => { const b = el('button', `${W.filter(named(s.column), s.is.join(W.or))} `, { type: 'button', onclick: () => { now = now.filter(x => x !== s); show(); $('chart').focus() } }); b.append(el('b', W.undo)); return b }))
     const notes = [], lost = now.filter(s => s.do === 'keep'); if (!data.kept && lost.length) { const s = lost.find(s => !t.rows.some(r => s.is.some(v => v.trim().toLowerCase() === r[s.column].trim().toLowerCase()))) ?? lost[0], there = [...new Set(t.rows.map(r => cell(r[s.column])))]; notes.push(note(`${W.no(s.is.join(W.or))} ${W.there(`${there.slice(0, 8).join(', ')}${there.length > 8 ? '…' : ''}`)}`)) } else if (!data.names.length) notes.push(note(W.noRows))
     if (data.blank && data.names.length) notes.push(note(W.blank(data.blank, named(c.up)))); if (data.cut) notes.push(note(W.cut(data.names.length, data.all))); $('notes').replaceChildren(...notes)
-    for (const id of ['picture', 'rows', 'numbers']) $(id).hidden = !data.names.length; draw(); list(); choices()
+    for (const id of ['picture', 'rows', 'numbers', 'image-hint']) $(id).hidden = !data.names.length; draw(); list(); choices()
 }
 const series = () => data.series.map(s => s.rest ? W.other2(s.rest) : s.name === null ? '' : cell(s.name)), ofUp = () => { const c = chart(); return c.how === 'count' ? W.rowsUp : W.of[c.how](named(c.up)) }
 const drawing = (width, look) => plan(data, { width, title: $('title').value.trim() || titleOf(chart()), names: series(), look, lang, up: data.series.length > 1 || chart().how !== 'sum' ? ofUp() : '' })
@@ -58,7 +58,9 @@ $('chart').addEventListener('keydown', e => { const by = { ArrowRight: 1, ArrowD
 const grid = () => { const names = series(), head = [named(chart().along), ...names.map(n => n || ofUp())]; return [head, ...data.names.map((n, i) => [n, ...data.series.map(s => s.values[i])])] }
 function list() {
     const [head, ...rows] = data.names.length ? grid() : [[]], say = numbers(lang, false, digits(data)), T = el('table'), h = el('tr'); head.forEach((n, i) => h.append(el('th', n, { scope: 'col', className: i ? 'n' : '' }))); const top = el('thead'); top.append(h); const body = el('tbody')
-    for (const r of rows.slice(0, 200)) { const tr = el('tr'); r.forEach((v, i) => tr.append(i ? el('td', v === null ? '' : say(v), { className: 'n' }) : el('th', v, { scope: 'row' }))); body.append(tr) } T.append(top, body); $('table').replaceChildren(T, ...rows.length > 200 ? [el('p', W.more(rows.length - 200))] : [])
+    const visible = rows.slice(0, 200)
+    $('numbers').querySelector('summary').textContent = rows.length ? W.checkRows(visible.length, rows.length) : W.numbers
+    for (const r of visible) { const tr = el('tr'); r.forEach((v, i) => tr.append(i ? el('td', v === null ? '' : say(v), { className: 'n' }) : el('th', v, { scope: 'row' }))); body.append(tr) } T.append(top, body); $('table').replaceChildren(T, ...rows.length > visible.length ? [el('p', W.more(rows.length - visible.length))] : [])
 }
 
 function choices() {

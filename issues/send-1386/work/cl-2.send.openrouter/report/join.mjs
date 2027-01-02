@@ -8,7 +8,11 @@ const each = (tokens, f) => { for (const t of tokens ?? []) { f(t); each(t.token
 
 /** One text: { title, tokens, words, heads, pictures, found }. found: the text had no signs, so its headings, lists and tables were found by plain rules. plainly: do not look for them. */
 export function part(name, text, plainly = false) {
-    const t = String(text).replace(/\r\n?/g, '\n'), signs = plainly ? null : withSigns(t); let tokens = marked.lexer(signs ?? t), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
+    const t = String(text).replace(/\r\n?/g, '\n'), detected = withSigns(t), signs = plainly ? null : detected
+    // The first detected heading is the section title in both modes. Leave every later line untouched in plain mode.
+    const firstLine = plainly && detected?.startsWith('# ') ? detected.split('\n', 1)[0] : null
+    const source = firstLine ? t.replace(/^\s*[^\n]+/, () => firstLine) : signs ?? t
+    let tokens = marked.lexer(source), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
     if (tokens[first]?.type === 'heading') { title = short(textOf(tokens[first].tokens)); if (title) tokens = tokens.slice(first + 1) }
     let heads = 0, pictures = 0, least = 6; each(tokens, x => { if (x.type === 'heading') { heads++; least = Math.min(least, x.depth) } if (x.type === 'image') pictures++ }); const down = list => list?.map(x => ({ ...x, ...x.type === 'heading' && { depth: Math.min(6, x.depth - least + 3) }, ...x.tokens && x.type !== 'heading' && { tokens: down(x.tokens) }, ...x.items && { items: down(x.items) } }))
     const all = signs ?? t; return { title: title || short(name.replace(/\.[^.]{1,8}$/, '')) || name, tokens: down(tokens), words: all.match(/[\p{L}\p{N}][\p{L}\p{N}'’.,-]*/gu)?.length ?? 0, heads, pictures, found: signs !== null && tokens.some(x => ['heading', 'list', 'table'].includes(x.type)) }
