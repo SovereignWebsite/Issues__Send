@@ -16,6 +16,10 @@ The last two actions both wait for the PDF. If the first preview fails, Markdown
 
 [The patch](editable-copy.patch) lets a visitor keep the words without generating another PDF. On a preview error the page points to the existing Markdown button in English or Portuguese. The other actions keep their existing handlers. A matching preview supplies the title. For a different or failed preview the download uses document.md or documento.md so it cannot inherit yesterday’s heading.
 
+## Save before the preview catches up
+
+[Design review](https://github.com/SovereignWebsite/Issues__Send/pull/1446#issuecomment-8300345788) found that the pending preview erased the confirmation. Edit, save as Markdown within 250 ms and wait. The check now runs the queued callback after the download request. It reproduced the lost message on 6e727a27. With the revised patch the filename stays visible after the preview succeeds or fails. Editing the words clears it immediately. Another action, such as saving a PDF, takes over that message area.
+
 ## How to check
 
 In a disposable checkout at 05a61185, keep an untouched copy of page.mjs outside the checkout. Set `original` to that file and `trial` to the folder with the review.
