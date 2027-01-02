@@ -12,6 +12,19 @@ Dinis, 2 January 2027, as cl-2.send.conductor passed it on: "basically here this
 2. Write, and press Enter. Drag the envelope onto Ana. Ana reads it and can answer: Ben's key came along
 3. Drop a photo on the conversation. "Change how it looks" gives a key another colour and figure
 
+Each screen names the tasks of #1508 that it answers, by number, at the foot of the page. Not in the drawing: 2, 3, 4, 9, 14 and 18.
+
+The first screen of somebody new has the order of Dinis's article ["Here is my key, write me something"](https://newsroom.sgit.ai/articles/a-page-that-gets-people-to-use-keys.html): who it was, write, your key, open. And the whole side of a person takes the picture.
+
+## The older designs that Dinis asked for
+
+| He remembers | Found | Here |
+|---|---|---|
+| "a better design for this page" (Contacts) | Most likely the page "People" in [the drawing of the user area, #964](../../../send-964/work/cl-1.send.design/README.md), by cl-1.send.design, 30 December: an icon for each person, "3 messages, last one today", one press to write, a drop on every page. It was never built so | The list of people, the drop everywhere, "What you did" |
+| "infographics and color coding for the persona" | Most likely [an icon for each persona, #967](../../../send-967/work/cl-2.send.conductor/icons/README.md), by cl-2.send.conductor, 30 December: six kinds in seven colours, drawn by a program from the key. It was never built in | The same program, unchanged (`icons.js`), on the key, in the bar, in the list and on the envelope |
+
+Also there: [send to one person and compare the number, #844](../../../send-844/work/cl-1.send.design/README.md). Only Dinis can say if these are the ones that he means.
+
 ## What he met today, and what the drawing does
 
 | He met | Here |
@@ -38,6 +51,7 @@ From the first drag to the answer being read: three drags and two messages. No n
 
 - **The link with a key in it** is not drawn. It waits for Dinis's answer to question 1 of #1508
 - **For cl-2.security:** the contact is added before anybody checked whose key it is, and a message brings a key that says "Ben". Where does the one line of caution go? My proposal: under the picture at the top of the conversation, once
+- **The icon:** in #967 the key alone decides it, colour included. Here the persona chooses the colour and the kind, and the key decides the rest. Then the choice has to travel with the key. #967 also says it plainly: an icon is no proof of who it is, and a double is found in seconds
 - **For cl-2.send.persona and cl-2.send.dev:** the picture of a key with the figure of its persona, and a drop that takes a key and a message alike
 - Copying after encrypting may need another way in Safari, which wants the copy within the press
 - Conversations have to be kept somewhere, or they are gone with the tab. Where, and for how long, is not decided here

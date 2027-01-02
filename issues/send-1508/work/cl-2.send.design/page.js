@@ -2,21 +2,22 @@
  * In this drawing a picture that is dragged or copied carries a number that only this page knows. On Send the picture itself carries the key or the message. */
 import { WORDS } from './words.js'
 import { makePair, lock, open } from './keys.js'
-import { figure, envelope, TONES, FIGURES } from './art.js'
+import { padlock, envelope, face as round, tile, TONES, KINDS } from './art.js'
 
 const ask = new URLSearchParams(location.search), lang = ask.get('lang') === 'pt' || (!ask.get('lang') && /^pt/i.test(navigator.language)) ? 'pt' : 'en', W = WORDS[lang]
 const t = (k, n) => (k.split('.').reduce((o, x) => o[x], W)).replaceAll('{n}', n ?? '')
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'svg') e.innerHTML = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); e.append(...kids.flat(Infinity).filter(x => x != null && x !== false)); return e }          // svg comes from art.js only
 document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en'; document.title = t('title')
 const $ = id => document.getElementById(id); $('h').textContent = t('title'); $('note').textContent = t('note'); $('again').textContent = t('again'); $('other').textContent = t('other'); $('other').href = `?lang=${lang === 'pt' ? 'en' : 'pt'}`; $('other').lang = lang === 'pt' ? 'en' : 'pt-PT'
+$('tasks').querySelector('summary').textContent = t('tasks'); $('side').setAttribute('aria-label', t('tasks')); $('tasks').open = innerWidth > 1100 && innerHeight > 820
 $('again').addEventListener('click', () => location.reload())
 
 const PICS = new Map(); let count = 0, copied = null, now = 'ana'
 const pic = p => { const id = `send-drawing-${++count}`; PICS.set(id, p); return id }
 const clock = () => new Date().toLocaleTimeString(lang === 'pt' ? 'pt-PT' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
-const persona = (id, name, colour, shape) => ({ id, name, colour, shape, pair: null, people: [], did: [], at: null, view: 'key', notice: null, look: false, loose: [], pressed: null })
-const ALL = [persona('ana', 'Ana', 'teal', 'padlock'), persona('ben', 'Ben', 'orange', 'cat')], rest = me => ALL.find(p => p !== me)
-const shows = p => ({ hash: p.pair.hash, colour: p.colour, shape: p.shape })
+const persona = (id, name, colour, kind) => ({ id, name, colour, kind, pair: null, people: [], did: [], at: null, view: 'key', notice: null, look: false, loose: [], pressed: null })
+const ALL = [persona('ana', 'Ana', 'teal', 'creature'), persona('ben', 'Ben', 'amber', 'creature')], rest = me => ALL.find(p => p !== me)
+const shows = p => ({ hash: p.pair.hash, colour: p.colour, kind: p.kind })
 const note = (me, what, n) => { me.did.unshift({ at: clock(), text: t('did.' + what, n) }); me.did.length = Math.min(me.did.length, 6) }
 
 /* What came in: a key or a message, from a drop or a paste. It is taken wherever one is. */
@@ -50,28 +51,33 @@ async function send(me) {
 
 /* The pictures */
 const dragged = (id, name) => ({ draggable: 'true', 'data-pic': id, role: 'img', 'aria-label': name, ondragstart: e => { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'copy' } })
-const card = (look, name, more = {}) => el('div', { class: 'card', 'data-colour': look.colour, ...more }, el('span', { svg: figure(look), style: 'display:contents' }), el('b', { translate: 'no' }, name))
-const face = look => el('span', { class: 'face', 'data-colour': look.colour, svg: figure(look) })
+const card = (look, name, more = {}) => el('div', { class: 'card', 'data-colour': look.colour, ...more }, el('span', { svg: padlock(look), style: 'display:contents' }), el('b', { translate: 'no' }, name))
+const face = look => el('span', { class: 'face', 'data-colour': look.colour, svg: round(look) })
 const attached = f => { const url = FILES.get(f.key)?.url; return [el('span', { class: 'file' }, f.name), url && el('img', { src: url, alt: '', onload: e => { const s = e.target.closest('.talk'); if (s) s.scrollTop = s.scrollHeight } })] }
 
 function keyView(me) {
   me.card ??= pic({ kind: 'key', from: me }); const n = rest(me).name, b = el('button', { type: 'button', class: 'main', onclick: () => { copy(me, me.card, 'key'); note(me, 'gaveKey'); draw(me); me.el.querySelector('.give .main').focus({ preventScroll: true }) } }, me.pressed === 'key' ? t('copied') : t('copy'))
   return el('div', { class: 'give' }, el('h2', {}, t('keyT')), el('p', {}, t('keyP')), card(shows(me), me.name, dragged(me.card, t('keyOf', me.name))), el('div', { class: 'row' }, b), el('p', { class: 'soft wide' }, t('drag', n)),
     el('button', { type: 'button', class: 'quiet', 'aria-expanded': String(me.look), onclick: () => { me.look = !me.look; draw(me) } }, t('look')),
-    me.look && el('div', { class: 'look' }, el('fieldset', {}, el('legend', {}, t('colour')), Object.keys(TONES).map(c => el('button', { type: 'button', class: 'dot', 'data-colour': c, 'aria-label': t('colours.' + c), 'aria-pressed': String(c === me.colour), onclick: () => { me.colour = c; draw(me); me.el.querySelector(`.dot[data-colour=${c}]`).focus() } }))), el('fieldset', {}, el('legend', {}, t('figure')), FIGURES.map(s => el('button', { type: 'button', class: 'fig', 'data-fig': s, 'aria-label': t('figures.' + s), 'aria-pressed': String(s === me.shape), svg: figure({ ...shows(me), shape: s }), onclick: () => { me.shape = s; draw(me); me.el.querySelector(`[data-fig=${s}]`).focus() } })))),
+    me.look && el('div', { class: 'look' }, el('fieldset', {}, el('legend', {}, t('colour')), TONES.map(c => el('button', { type: 'button', class: 'dot', 'data-colour': c, 'aria-label': t('colours.' + c), 'aria-pressed': String(c === me.colour), onclick: () => { me.colour = c; draw(me); me.el.querySelector(`.dot[data-colour=${c}]`).focus() } }))), el('fieldset', {}, el('legend', {}, t('figure')), KINDS.map(s => el('button', { type: 'button', class: 'fig', 'data-fig': s, 'aria-label': t('figures.' + s), 'aria-pressed': String(s === me.kind), svg: tile({ ...shows(me), kind: s }), onclick: () => { me.kind = s; draw(me); me.el.querySelector(`[data-fig=${s}]`).focus() } })))),
     el('div', { class: 'got' }, el('div', { class: 'row' }, el('p', {}, el('b', {}, t('gotT')), el('br'), t('gotP')), el('button', { type: 'button', onclick: () => paste(me) }, t('paste')))))
 }
 const paste = me => copied ? take(me, copied) : tell(me, t('empty'))
 
 function talkView(me) {
   const c = me.at, last = c.talk.at(-1)
-  const line = m => m.kind === 'key' ? el('li', { class: 'keyline' }, card(c.card, c.name), el('div', {}, el('p', {}, m.came === 'key' ? t('added', c.name) : t('cameWith', c.name)), m === last && el('p', { class: 'soft' }, t('canWrite', c.name)), c.talk.length < 3 && el('button', { type: 'button', class: 'quiet', onclick: () => { me.people = me.people.filter(x => x !== c); me.view = 'key'; note(me, 'undone', c.name); draw(me) } }, t('undo'))))
+  const line = m => m.kind === 'key' ? el('li', { class: 'keyline' }, card(c.card, c.name), el('div', {}, el('p', {}, m.came === 'key' ? t('added', c.name) : t('cameWith', c.name)), c.talk.length < 3 && undo()))
     : el('li', { class: m.kind }, el('div', { class: 'say' }, m.text, m.files.map(attached)), m.kind === 'mine' && el('div', { class: m === last ? 'env' : 'env was' }, el('div', { class: 'pic', ...dragged(m.id, t('forN', c.name)), svg: envelope(c.card) }), el('div', {}, el('p', {}, t('carry', c.name)), m === last && el('button', { type: 'button', 'data-copy': m.id, onclick: () => { copy(me, m.id, m.id); note(me, 'copied', c.name); draw(me); me.el.querySelector('[data-copy]').focus({ preventScroll: true }) } }, me.pressed === m.id ? t('carried', c.name) : t('copyAgain')))))
   const box = el('textarea', { id: me.id + '-box', rows: 1, maxlength: 400, placeholder: t('write', c.name), oninput: e => { c.text = e.target.value }, onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(me) } } }); box.value = c.text
+  const fresh = c.talk.length === 1, undo = () => el('button', { type: 'button', class: 'quiet', onclick: () => { me.people = me.people.filter(x => x !== c); me.view = 'key'; note(me, 'undone', c.name); draw(me) } }, t('undo'))
   const pick = el('input', { type: 'file', multiple: true, hidden: true, onchange: e => files(me, e.target.files) })
-  return [el('div', { class: 'head' }, el('button', { type: 'button', class: 'quiet goback', onclick: () => { me.view = 'list'; draw(me) } }, '‹ ', t('back')), face(c.card), el('h2', { translate: 'no' }, c.name)), el('ol', { class: 'talk', tabindex: '0', 'aria-label': c.name }, c.talk.map(line)),
-    el('div', { class: 'box' }, c.files.length > 0 && el('div', { class: 'files' }, c.files.map(f => el('span', {}, f.name, el('button', { type: 'button', 'aria-label': `${t('remove')}: ${f.name}`, onclick: () => { c.files = c.files.filter(x => x !== f); draw(me) } }, '×')))), el('label', { for: me.id + '-box' }, t('write', c.name)), pick,
-      el('div', { class: 'line' }, el('button', { type: 'button', class: 'plus', 'aria-label': t('attach'), title: t('attach'), onclick: () => pick.click() }, '+'), box, el('button', { type: 'button', class: 'main send', onclick: () => send(me) }, t('send'))))]
+  const head = el('div', { class: 'head' }, el('button', { type: 'button', class: 'quiet goback', onclick: () => { me.view = 'list'; draw(me) } }, '‹ ', t('back')), face(c.card), el('h2', { translate: 'no' }, c.name))
+  const write = el('div', { class: 'box' }, c.files.length > 0 && el('div', { class: 'files' }, c.files.map(f => el('span', {}, f.name, el('button', { type: 'button', 'aria-label': `${t('remove')}: ${f.name}`, onclick: () => { c.files = c.files.filter(x => x !== f); draw(me) } }, '×')))), el('label', { for: me.id + '-box' }, t('write', c.name)), pick,
+      el('div', { class: 'line' }, el('button', { type: 'button', class: 'plus', 'aria-label': t('attach'), title: t('attach'), onclick: () => pick.click() }, '+'), box, el('button', { type: 'button', class: 'main send', onclick: () => send(me) }, t('send'))))
+  // somebody new, in the order of the article "Here is my key, write me something": who it was, write, your key, open
+  if (fresh) return [head, el('div', { class: 'first' }, el('div', { class: 'keyline' }, card(c.card, c.name), el('div', {}, el('p', {}, t('isKey', c.name)), el('p', { class: 'soft' }, t('added', c.name)), undo())), write, el('div', { class: 'mykey' }, face(shows(me)), el('p', {}, t('along', c.name))),
+    el('div', { class: 'got' }, el('div', { class: 'row' }, el('p', {}, el('b', {}, t('answerT', c.name)), el('br'), t('answerP')), el('button', { type: 'button', onclick: () => paste(me) }, t('paste')))))]
+  return [head, el('ol', { class: 'talk', tabindex: '0', 'aria-label': c.name }, c.talk.map(line)), write]
 }
 const lastOf = c => { const m = c.talk.at(-1); return m.kind === 'key' ? t('canWrite', c.name) : m.text || m.files[0]?.name }
 
@@ -83,7 +89,9 @@ function draw(me) {
   me.el.replaceChildren(el('div', { class: 'top' }, me.pair && face(shows(me)), el('b', { translate: 'no' }, me.name), me.pair && (me.view !== 'key' ? el('button', { type: 'button', onclick: () => { me.view = 'key'; me.notice = null; me.pressed = null; draw(me) } }, t('yours')) : me.people.length > 0 && el('button', { type: 'button', class: 'tolist', onclick: () => { me.view = 'list'; draw(me) } }, t('people')))),
     me.pair ? el('div', { class: 'in' + (me.view === 'talk' ? ' talking' : me.view === 'list' ? ' listing' : '') }, side, el('div', { class: 'pane' }, me.view === 'talk' ? talkView(me) : keyView(me))) : el('div', { class: 'give' }, el('p', { role: 'status' }, t('making'))),
     me.notice ? el('div', { class: 'notice', role: 'status' }, el('p', {}, me.notice), el('button', { type: 'button', onclick: () => { me.notice = null; draw(me) } }, t('close'))) : '', el('div', { class: 'over' }, t('dropHere')))
-  if (scroll === 'talk') { const s = me.el.querySelector('.talk'); s.scrollTop = s.scrollHeight }
+  const s = scroll === 'talk' && me.el.querySelector('.talk'); if (s) { s.scrollTop = s.scrollHeight }
+  const on = new Set([7, 8, 11, 12]); for (const p of ALL) if (p.id === now || innerWidth > 799) for (const n of p.view !== 'talk' ? [1, 6, 15, 19, ...p.look ? [13] : []] : p.at.talk.length === 1 ? [16, 17, 20] : [5, 10, 20]) on.add(n)
+  $('tasks').querySelector('ul').replaceChildren(...[...on].sort((a, b) => a - b).map(n => el('li', {}, el('b', {}, n), ' ', t('task.' + n))))
   for (const p of ALL) p.el.classList.toggle('now', p.id === now)
   $('tabs').replaceChildren(...ALL.map(p => el('button', { type: 'button', 'data-colour': p.colour, 'aria-pressed': String(p.id === now), 'aria-label': t('show', p.name), onclick: () => { now = p.id; draw(p) } }, p.name)))
 }

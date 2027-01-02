@@ -1,17 +1,19 @@
-/* art.js: the key of a persona as a picture, and a message as a picture. The pattern comes from the number of the key, the colour and the figure from the persona. */
-export const TONES = { teal: ['#0f9c8c', '#0b5f56', '#9df2e1', '#dff6f1'], orange: ['#e2683c', '#9a3f1a', '#ffd9c2', '#fdeae1'], blue: ['#5b6ee1', '#37469f', '#d3daff', '#e9ecfd'], rose: ['#c0477f', '#822450', '#ffd0e4', '#fbe7f0'], amber: ['#cf9216', '#7d5606', '#ffe9b3', '#fdf3da'], green: ['#3f8f3a', '#265f22', '#cdf3c5', '#e6f5e3'] }
-export const FIGURES = ['padlock', 'cat', 'fish', 'house']
-const clip = { padlock: '<rect x="10" y="56" width="100" height="72" rx="18"/>', cat: '<path d="M10 74 16 36l24 18h40l24-18 6 38v34a20 20 0 0 1-20 20H30a20 20 0 0 1-20-20z"/>', fish: '<path d="M6 92c12-30 36-40 58-40 20 0 32 12 42 26l18-18v64l-18-18c-10 14-22 24-42 24-22 0-46-10-58-38z"/>', house: '<path d="M60 24 116 72h-10v46a10 10 0 0 1-10 10H24a10 10 0 0 1-10-10V72H4z"/>' }
-const face = (x, y, r, dark) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${dark}"/><circle cx="${x - r * .36}" cy="${y - r * .18}" r="${r * .13}" fill="#fff"/><circle cx="${x + r * .36}" cy="${y - r * .18}" r="${r * .13}" fill="#fff"/><path d="M${x - r * .42} ${y + r * .2}Q${x} ${y + r * .68} ${x + r * .42} ${y + r * .2}" fill="none" stroke="#fff" stroke-width="${r * .14}" stroke-linecap="round"/>`
+/* art.js: the key of a persona as a picture, and a message as a picture. The icon is the one of Issues__Send #967, drawn from the key by cl-2.send.conductor's program (icons.js, unchanged). */
+import { icon, drawing, COLOURS, FAMILIES } from './icons.js'
+export const TONES = Object.keys(COLOURS), KINDS = Object.keys(FAMILIES)
+/** 16 bytes of the key, with the colour and the kind that the persona chose. */
+const id = ({ hash, colour, kind }) => { const b = hash.slice(0, 16); b[0] = TONES.indexOf(colour); b[1] = 1; b[15] = KINDS.indexOf(kind); return b }
+export const face = p => icon(id(p), { round: true })
+export const tile = p => icon(id(p))
 let n = 0
-/** The figure, drawn in a box of 130 by 132. */
-export function figure({ hash, colour, shape }) {
-  const [main, dark, light] = TONES[colour], id = 'c' + ++n; let cells = ''
-  for (let i = 0; i < 15 * 13; i++) if (hash[(i * 7 >> 3) % 32] >> (i * 5 & 7) & 1) cells += `<rect x="${4 + i % 15 * 8}" y="${24 + (i / 15 | 0) * 8}" width="6.6" height="6.6" rx="1.4"/>`
-  return `<svg viewBox="0 0 130 132" aria-hidden="true" focusable="false"><clipPath id="${id}">${clip[shape]}</clipPath>${shape === 'padlock' ? `<path d="M78 62V34a21 21 0 0 1 42 0v10" fill="none" stroke="${dark}" stroke-width="13" stroke-linecap="round"/>` : ''}<g clip-path="url(#${id})"><path d="M0 0h130v132H0z" fill="${main}"/><g fill="${light}" opacity=".55">${cells}</g></g>${face(60, 92, 20, dark)}</svg>`
+const seal = (p, x, y, size) => { const c = 'seal' + ++n; return `<clipPath id="${c}"><rect width="64" height="64" rx="18"/></clipPath><g transform="translate(${x} ${y}) scale(${size / 64})"><g clip-path="url(#${c})">${drawing(id(p))}</g></g>` }
+/** The open padlock that one gives away, with the icon of its persona on it. */
+export function padlock(p) {
+  const [own, deep, light] = COLOURS[p.colour]
+  return `<svg viewBox="0 0 150 150" aria-hidden="true" focusable="false"><path d="M96 66V36a23 23 0 0 1 46 0v10" fill="none" stroke="${deep}" stroke-width="13" stroke-linecap="round"/><rect x="8" y="56" width="114" height="92" rx="22" fill="${own}"/><rect x="25" y="62" width="80" height="80" rx="24" fill="${light}"/>${seal(p, 29, 66, 72)}</svg>`
 }
-/** A closed envelope in the colour of the one who can open it. */
+/** A closed envelope in the colour of the one who can open it, with their icon as the seal. */
 export function envelope(p) {
-  const [main, dark, light] = TONES[p.colour]
-  return `<svg viewBox="0 0 150 104" aria-hidden="true" focusable="false"><rect x="3" y="3" width="144" height="98" rx="12" fill="${main}"/><path d="M8 94 58 48M142 94 92 48" stroke="${dark}" stroke-width="5"/><path d="M7 10 66 60a14 14 0 0 0 18 0L143 10" fill="${light}" fill-opacity=".35" stroke="${dark}" stroke-width="5" stroke-linejoin="round"/>${face(75, 58, 18, dark)}</svg>`
+  const [own, deep, light] = COLOURS[p.colour]
+  return `<svg viewBox="0 0 150 104" aria-hidden="true" focusable="false"><rect x="3" y="3" width="144" height="98" rx="12" fill="${own}"/><path d="M8 94 58 48M142 94 92 48" stroke="${deep}" stroke-width="5"/><path d="M7 10 66 60a14 14 0 0 0 18 0L143 10" fill="${light}" fill-opacity=".4" stroke="${deep}" stroke-width="5" stroke-linejoin="round"/><circle cx="75" cy="56" r="25" fill="${deep}"/>${seal(p, 54, 35, 42)}</svg>`
 }
