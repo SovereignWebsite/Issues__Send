@@ -1,0 +1,23 @@
+// The exchange in the drawing, in three wordings, from both sides. Writes each screen's words, what was in sight, and what was folded.
+import { createRequire } from 'node:module'; import http from 'node:http'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import path from 'node:path'
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'), DIR = process.argv[2], OUT = process.argv[3]; mkdirSync(OUT, { recursive: true })
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }
+const srv = http.createServer((q, r) => { try { let p = path.normalize(new URL(q.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html'; const b = readFileSync(path.join(DIR, p)); r.writeHead(200, { 'content-type': T[path.extname(p)] ?? 'application/octet-stream' }); r.end(b) } catch { r.writeHead(404); r.end() } }); await new Promise(f => srv.listen(0, '127.0.0.1', f))
+const BASE = `http://127.0.0.1:${srv.address().port}`, b = await chromium.launch(), all = {}
+for (const words of (process.argv[4] ?? 'connect,letterbox,key').split(',')) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 664 }, locale: 'en-GB', isMobile: true, hasTouch: true, deviceScaleFactor: 2 }); const outside = []; await ctx.route(u => !u.href.startsWith(BASE), r => { outside.push(r.request().url()); return r.abort() })
+  const p = await ctx.newPage(), faults = []; p.on('pageerror', e => faults.push(e.message)); await p.goto(`${BASE}/?words=${words}&lang=en`); await p.waitForFunction(() => document.querySelectorAll('.win .card').length === 2, null, { timeout: 120000 })
+  const screens = [], win = n => p.locator('.win').nth(n === 'ana' ? 0 : 1), tab = async n => { await p.locator('#tabs button').nth(n === 'ana' ? 0 : 1).click(); await p.evaluate(() => scrollTo(0, 0)) }
+  const shot = async (id, who) => { await p.waitForTimeout(250); const o = await win(who).evaluate(w => { const seen = [], below = [], folded = []; const tw = document.createTreeWalker(w, NodeFilter.SHOW_TEXT); let n; while (n = tw.nextNode()) { const s = n.textContent.replace(/\s+/g, ' ').trim(); if (!s) continue; const d = n.parentElement.closest('details:not([open])'); if (d && !n.parentElement.closest('summary')) { folded.push([d.className, s]); continue } if (!n.parentElement.checkVisibility()) continue; const g = document.createRange(); g.selectNodeContents(n); const r = g.getBoundingClientRect(); if (!r.height) continue; (r.top >= 0 && r.bottom <= innerHeight ? seen : below).push(s) } return { seen, below, folded, label: w.querySelector('textarea')?.placeholder, scroll: scrollY } }); screens.push({ id, who, ...o }); await p.screenshot({ path: `${OUT}/${words}-${screens.length}-${id}.png`, fullPage: true }) }
+  await tab('ana'); await shot('mine', 'ana'); await win('ana').locator('.give .main').click(); await shot('copied', 'ana')
+  await tab('ben'); await shot('mine', 'ben'); await win('ben').locator('.got button').click(); await win('ben').locator('textarea').waitFor(); await p.evaluate(() => scrollTo(0, 0)); await shot('got', 'ben')
+  await win('ben').locator('textarea').fill('Lunch on Friday?'); await win('ben').locator('.send').click(); await win('ben').locator('.mine').waitFor(); await shot('sent', 'ben')
+  await tab('ana'); await win('ana').locator('.got button').click(); await win('ana').locator('.theirs').waitFor(); await shot('read', 'ana')
+  await win('ana').locator('textarea').fill('Yes, at noon.'); await win('ana').locator('.send').click(); await win('ana').locator('.mine').waitFor(); await shot('answered', 'ana')
+  const paste = async (who, id) => p.evaluate(([i, id]) => { const d = new DataTransfer(); d.setData('text/plain', id); document.querySelectorAll('.win')[i].dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })) }, [who === 'ana' ? 0 : 1, id])
+  const last = await win('ana').locator('.mine .pic').last().getAttribute('data-pic'); await tab('ben'); await paste('ben', last); await win('ben').locator('.theirs').waitFor(); await shot('end', 'ben')
+  await paste('ben', await win('ben').locator('.mine .pic').last().getAttribute('data-pic')); await win('ben').locator('.notice').waitFor(); await shot('own-message-again', 'ben')
+  await tab('ana'); await win('ana').locator('.top button').first().click(); await shot('mine-later', 'ana')
+  const numbers = await p.locator('.sure b').evaluateAll(x => x.map(e => e.textContent)); all[words] = { screens, outside, faults }; console.log(words, screens.length, 'screens; outside', outside.length, 'faults', faults.length); await ctx.close()
+}
+writeFileSync(`${OUT}/screens.json`, JSON.stringify(all, null, 1)); await b.close(); srv.close()
