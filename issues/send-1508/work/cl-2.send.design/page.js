@@ -6,7 +6,7 @@ import { makePair, lock, open } from './keys.js'
 import { padlock, contactCard, letterbox, envelope, face as round, tile, TONES, KINDS } from './art.js'
 
 const ask = new URLSearchParams(location.search), lang = ask.get('lang') === 'pt' || (!ask.get('lang') && /^pt/i.test(navigator.language)) ? 'pt' : 'en', W = WORDS[lang]
-let way = Object.hasOwn(WAYS, ask.get('words') ?? '') ? ask.get('words') : 'connect'
+let way = Object.hasOwn(WAYS, ask.get('words') ?? '') ? ask.get('words') : 'mix'
 const t = (k, n) => (SAY[lang][way][k] ?? k.split('.').reduce((o, x) => o[x], W)).replaceAll('{n}', n ?? ''), PIC = { card: contactCard, letterbox, padlock }
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'svg') e.innerHTML = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); e.append(...kids.flat(Infinity).filter(x => x != null && x !== false)); return e }          // svg comes from art.js only
 document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en'; document.title = t('title')
@@ -64,9 +64,10 @@ const attached = f => { const url = FILES.get(f.key)?.url; return [el('span', { 
 function keyView(me) {
   me.card ??= pic({ kind: 'key', from: me }); const n = rest(me).name, b = el('button', { type: 'button', class: 'main', onclick: () => { copy(me, me.card, 'key'); note(me, 'gaveKey'); draw(me); me.el.querySelector('.give .main').focus({ preventScroll: true }) } }, me.pressed === 'key' ? t('copied') : t('copy'))
   return el('div', { class: 'give' }, el('h2', {}, t('keyT')), el('p', {}, t('keyP')), card(shows(me), me.name, dragged(me.card, t('keyOf', me.name))), el('div', { class: 'row' }, b), el('p', { class: 'soft wide' }, t('drag', n)),
-    el('button', { type: 'button', class: 'quiet', 'aria-expanded': String(me.look), onclick: () => { me.look = !me.look; draw(me) } }, t('look')), way === 'connect' && el('details', { class: 'tech' }, el('summary', {}, t('tech')), el('p', {}, t('techP'))),
+    el('button', { type: 'button', class: 'quiet', 'aria-expanded': String(me.look), onclick: () => { me.look = !me.look; draw(me) } }, t('look')),
     me.look && el('div', { class: 'look' }, el('fieldset', {}, el('legend', {}, t('colour')), TONES.map(c => el('button', { type: 'button', class: 'dot', 'data-colour': c, 'aria-label': t('colours.' + c), 'aria-pressed': String(c === me.colour), onclick: () => { me.colour = c; draw(me); me.el.querySelector(`.dot[data-colour=${c}]`).focus() } }))), el('fieldset', {}, el('legend', {}, t('figure')), KINDS.map(s => el('button', { type: 'button', class: 'fig', 'data-fig': s, 'aria-label': t('figures.' + s), 'aria-pressed': String(s === me.kind), svg: tile({ ...shows(me), kind: s }), onclick: () => { me.kind = s; draw(me); me.el.querySelector(`[data-fig=${s}]`).focus() } })))),
-    el('div', { class: 'got' }, el('div', { class: 'row' }, el('p', {}, el('b', {}, t('gotT')), el('br'), t('gotP')), el('button', { type: 'button', onclick: () => paste(me) }, t('paste')))))
+    el('div', { class: 'got' }, el('div', { class: 'row' }, el('p', {}, el('b', {}, t('gotT')), el('br'), t('gotP')), el('button', { type: 'button', onclick: () => paste(me) }, t('paste')))),
+    el('div', { class: 'folds' }, el('details', { class: 'tech' }, el('summary', {}, t('lost')), el('p', {}, t('lostP'))), SAY[lang][way].tech && el('details', { class: 'tech' }, el('summary', {}, t('tech')), el('p', {}, t('techP')))))
 }
 const paste = me => copied ? take(me, copied) : tell(me, t('empty'))
 

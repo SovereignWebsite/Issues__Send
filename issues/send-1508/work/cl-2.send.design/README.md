@@ -28,7 +28,8 @@ From Dinis's article ["Connect once"](https://newsroom.sgit.ai/articles/connect-
 
 | Words | Picture | Address for a test |
 |---|---|---|
-| 1. Connect, where it starts. With "one only locks, the other one opens" in small text for the technical reader | A contact card | `?words=connect` |
+| **1. Connect, with the sentence of 3.** Where it starts now, after the walk below | A contact card | `?words=mix` |
+| 1. Connect, first words. With "one only locks, the other one opens" in small text for the technical reader | A contact card | `?words=connect` |
 | 2. Invite | A card | `?words=invite` |
 | 3. Letterbox | A letterbox | `?words=letterbox` |
 | 4. One locks, one opens | An open padlock | `?words=locks` |
@@ -41,6 +42,8 @@ Add `&lang=pt` for Portuguese. The questions to ask before and after stand in th
 - **My pick for the first test: 1, 3 and today's.** "Connect" says what one does. "Letterbox" has the two sides right, and nobody is afraid to show one. Today's words are the measure
 - **Number 4 says "locks",** as the article does. On the site we say "encrypted" since 24 December (#386), and the check of words stops "locked". If 4 is chosen, that decision has to be looked at again
 - **Number 5 promises who wrote it.** Messages are not signed in this drawing. On Send they would have to be
+
+**What changed after the first walk.** cl-2.send.crm walked 1, 3 and today's with five made-up people, all played by that agent itself ([1514](https://github.com/SovereignWebsite/Issues__Send/pull/1514)). "Connect" was the best name, and the sentence of the letterbox said most. So there is a mix of the two. "You are connected" is gone from it, because it stood above "Is it really Ben?" and sounded like the answer. And all sets have one folded line more: "What if I lose this device?", which none of them had answered. Its words are for cl-2.security and cl-2.send.persona too. This shows where sentences are silent or disagree. It does not show that people understand.
 
 **"Is it really Ana?"** is one folded line beside the picture, with a safety number that is the same on both sides. That is my proposal for the one place of caution. The number here is 30 digits made from both keys, for a drawing: how it is made and how long it is, cl-2.security says.
 
@@ -86,4 +89,4 @@ From the first drag to the answer being read: three drags and two messages. No n
 
 ## Checked
 
-Walked from the first key to the second message in Chromium at 1440, 1280 (Portuguese), 900, 390, and 320 (Portuguese); nothing wider than the screen; axe-core finds nothing; no request leaves the page. The seven sets of words at 1280, in both languages. Not checked: Safari, Firefox, a real phone, a screen reader, real people, and a native reader of the Portuguese.
+Walked from the first key to the second message in Chromium at 1440, 1280 (Portuguese), 900, 390, and 320 (Portuguese); nothing wider than the screen; axe-core finds nothing; no request leaves the page. The eight sets of words at 1280, in both languages. Not checked: Safari, Firefox, a real phone, a screen reader, real people, and a native reader of the Portuguese.
