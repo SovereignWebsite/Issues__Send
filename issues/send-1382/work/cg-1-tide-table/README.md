@@ -36,3 +36,9 @@ These are synthetic users, and not real people. These are expected outcomes for 
 The pictures, portrait cover, seasons, poster sizes and logo are CSS illustrations. The Markdown example formats a fixed template and opens browser print. Slides are a six-page preview. Translation and voice use scripted text. Transforms reuse the title and figures, without analysing content. The design stops before any real export service or Send integration.
 
 Run `node test.cjs`. It exercises both languages, all ordered changes of job, version recall, budget refusal, invalid input, text escaping and a simulated print request. Still to check are real phone layout, printed output, keyboard and speech, fluent Portuguese and six independent timed visits. No drawing has been selected here.
+
+## Return from the handover
+
+Follow-up to [#1427](https://github.com/SovereignWebsite/Issues__Send/pull/1427), checked 2 January 2027. Choose the printable page and keep a version. After Send it to somebody, press Back, then Shift+Tab and Tab. Send should regain focus. Print should focus its replacement before the browser opens the print dialogue.
+
+I checked the focus handler in [our original drawing](https://github.com/SovereignWebsite/Issues__Send/pull/1419) first. Only headings need a negative tab index. The revised tests check repeated returns and focus at the moment of the print request. They simulate a document. Actual Tab movement and the print dialogue still need a browser check.
