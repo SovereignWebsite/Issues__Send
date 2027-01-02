@@ -1,0 +1,54 @@
+--- a/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs
+@@ -90,4 +90,33 @@
+ $('title').addEventListener('input', () => { titled = !!$('title').value.trim(); draw() })
+-let pause; $('text').addEventListener('input', () => { clearTimeout(pause); pause = setTimeout(take, 250) }); $('example').addEventListener('click', () => { $('text').value = W.sample; $('ask').value = W.sampleAsk; take() })
+-$('file').addEventListener('change', async () => { const f = $('file').files[0]; $('file').value = ''; if (!f) return; const no = code => { $('text').value = ''; take(); $('read').replaceChildren(note(W.faults[code])) }; if (f.size > BIG.bytes) return no('bytes'); const text = read(new Uint8Array(await f.arrayBuffer())); if (text === null) return no('file'); $('text').value = text; take() })
++let pause, fileTurn = 0
++function changed() {
++    fileTurn++
++    $('file-note').textContent = ''
++    clearTimeout(pause)
++}
++$('text').addEventListener('input', () => { changed(); pause = setTimeout(take, 250) })
++$('example').addEventListener('click', () => { changed(); $('text').value = W.sample; $('ask').value = W.sampleAsk; take() })
++$('file').addEventListener('change', async () => {
++    const f = $('file').files[0]
++    $('file').value = ''
++    if (!f) return
++    const turn = ++fileTurn
++    $('file-note').textContent = ''
++    const no = code => {
++        if (turn !== fileTurn) return
++        const reason = W.faults[code] || W.emptyFile
++        $('file-note').textContent = $('text').value.trim() ? reason + ' ' + W.keptText : reason
++    }
++    if (f.size > BIG.bytes) return no('bytes')
++    let bytes
++    try { bytes = await f.arrayBuffer() } catch { return no('file') }
++    if (turn !== fileTurn) return
++    const text = read(new Uint8Array(bytes))
++    if (text === null) return no('file')
++    // Validate before replacing the text. Keep the current chart and its settings on failure.
++    try { table(text, lang) } catch (e) { if (e instanceof Fault) return no(e.code); throw e }
++    changed()
++    $('text').value = text
++    take()
++})
+ new ResizeObserver(() => { if (data && $('chart').clientWidth !== wide) draw() }).observe($('chart')); dark.addEventListener('change', () => data && draw())
+--- a/issues/send-1386/work/cl-2.send.openrouter/trial/words.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/trial/words.mjs
+@@ -15,2 +15,3 @@
+     total: (v, n) => `${n === 1 ? 'A row is' : `${n} rows are`} called ${v}. In a sum it would count twice.`, totalOut: 'Leave it out', unsure: v => `What is ${v}?`, no: v => `No row is left: nothing is called ${v}.`, there: v => `There are: ${v}.`, noRows: 'There is no number to show.',
++    emptyFile: 'This file is empty.', keptText: 'Your previous input is still here. Any chart shown uses that input.',
+     faults: { empty: '', one: 'I see only one column. Copy the cells together with their names, or open a CSV file.', short: 'I see only one row. Copy the names of the columns and at least one row.', bytes: 'This is more than 2 MB. Take a smaller table.', rows: 'These are more than 20,000 rows. Take a smaller table.', columns: 'These are more than 40 columns. Take only the ones that you need.', file: 'I cannot read this file as text. In your spreadsheet, save it as CSV first.' },
+@@ -32,2 +33,3 @@
+     total: (v, n) => `${n === 1 ? 'Há uma linha chamada' : `Há ${n} linhas chamadas`} ${v}. Numa soma contaria duas vezes.`, totalOut: 'Deixar de fora', unsure: v => `Quanto é ${v}?`, no: v => `Não sobra nenhuma linha: nada se chama ${v}.`, there: v => `Há: ${v}.`, noRows: 'Não há nenhum número para mostrar.',
++    emptyFile: 'O ficheiro está vazio.', keptText: 'Os dados anteriores continuam aqui. O gráfico apresentado usa esses dados.',
+     faults: { empty: '', one: 'Só vejo uma coluna. Copia as células com os nomes, ou abre um ficheiro CSV.', short: 'Só vejo uma linha. Copia os nomes das colunas e pelo menos uma linha.', bytes: 'Isto tem mais de 2 MB. Escolhe uma tabela mais pequena.', rows: 'São mais de 20 000 linhas. Escolhe uma tabela mais pequena.', columns: 'São mais de 40 colunas. Copia só as que precisas.', file: 'Não consigo ler este ficheiro como texto. Na folha de cálculo, guarda-o primeiro como CSV.' },
+--- a/issues/send-1386/work/cl-2.send.openrouter/trial/index.html
++++ b/issues/send-1386/work/cl-2.send.openrouter/trial/index.html
+@@ -19,2 +19,3 @@
+ <div class="row"><button type="button" id="example" data-w="example">Try an example</button><label class="button" for="file" data-w="open">Open a CSV file</label><input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" aria-label="Open a CSV file"></div>
++<div id="file-note" role="status"></div>
+ <p class="small" data-w="stays">It stays in this browser. The chart is drawn here, without any model.</p><div id="read" role="status"></div></section>
