@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour · Check a move</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--bg:#f4f3ee;--ink:#16323a;--paper:white;--sea:#075e55;--water:#dbefe8;--sand:#ffdf9d;--line:#bbc9c6;--on:white;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10232a;--ink:#f2f7f4;--paper:#19333a;--sea:#98e6cb;--water:#234c48;--sand:#624319;--line:#587776;--on:#142c30;color-scheme:dark}}
+body{margin:0 auto;padding:1rem;max-width:38rem;background:var(--bg);color:var(--ink);font:1rem/1.42 system-ui;overflow-wrap:anywhere}
+header,footer{font-size:.9rem;margin-block:.7rem}
+article,details{background:var(--paper);border:1px solid var(--line);border-radius:1.1rem;padding:1rem;margin-top:.8rem}
+h1{font-size:1.65rem;line-height:1.12;margin:.65rem 0;letter-spacing:-.03em}
+strong,header{color:var(--sea);font-weight:700}
+ol{list-style:none;display:grid;grid-template-columns:repeat(5,1fr);padding:0;gap:.3rem}
+li{text-align:center;border-radius:.45rem;border:1px solid var(--line);padding:.35rem 0;font-variant-numeric:tabular-nums}
+.moved{background:var(--water)}.unknown{background:var(--sand);font-weight:bold}
+button,select,input{font:inherit;font-weight:600;padding:.7rem;border-radius:.7rem;background:var(--paper);border:1px solid var(--sea);color:var(--sea);width:100%;margin:.25rem 0}
+button:first-child{background:var(--sea);color:var(--on)}
+button,summary{cursor:pointer}summary{padding:.6rem 0}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+button:first-child:focus-visible{outline-color:var(--sea)}
+label{display:block;margin-top:.5rem}
+@media(max-width:22em){body{padding:.6rem}article,details{padding:.75rem}}
+</style>
+<header>SGit Send &nbsp; / &nbsp; Your files &nbsp; / &nbsp; Simulation</header>
+<main>
+<article>
+<strong>This browser → Drive · Harbour</strong>
+<h1 id="title" tabindex="-1"></h1>
+<div role="status" id="count"></div>
+<p id="hint"></p>
+<div id="actions"></div>
+<ol id="files" aria-label="Twenty harbour files"></ol>
+<small>✓ Moved &nbsp; ? Check first &nbsp; · Waiting</small>
+</article>
+<details>
+<summary>Set up another trial</summary>
+<label>Lose the reply for file
+<input id="at" type="number" min="1" max="20" value="8"></label>
+<label>What happened on Drive?
+<select id="case">
+<option value="yes">It arrived</option>
+<option value="no">It stayed here</option>
+<option value="delay">It arrived, first check offline</option>
+</select></label>
+<button id="reset">Restart simulation</button>
+</details>
+</main>
+<footer>Made-up files and locations. Nothing is stored or sent.</footer>
+<script>
+const $ = id => document.getElementById(id)
+const names = Array.from({length:20}, (_,i) => 'Pier-'+String(i+1).padStart(2,'0')+'.txt')
+let phase, lost, outcome, drive, checked, writes
+function start(){
+  lost = Math.max(1,Math.min(20,Math.trunc(Number($('at').value))||1))-1
+  $('at').value = lost+1
+  outcome = $('case').value
+  drive = new Set()
+  writes = []
+  checked = 0
+  show('before')
+}
+function put(i){
+  if(drive.has(i)) throw Error('Repeated move')
+  drive.add(i)
+  writes.push(i)
+}
+function interrupt(){
+  for(let i=0;i<lost;i++) put(i)
+  if(outcome!=='no') put(lost)
+  show('unknown')
+}
+function check(){
+  checked++
+  if(outcome==='delay' && checked===1) return show('offline')
+  show(drive.size===20?'done':'known')
+}
+function finish(){
+  names.forEach((_,i)=>{if(!drive.has(i)) put(i)})
+  show('done')
+}
+function undo(){
+  drive.clear()
+  show('back')
+}
+function show(next){
+  phase=next
+  const unsure = phase==='unknown'||phase==='offline'
+  const count = unsure ? lost : drive.size
+  const left = names.length-count-Number(unsure)
+  const file = names[lost]
+  const arrived = drive.has(lost)
+  const actions = $('actions')
+  actions.replaceChildren()
+  function offer(label,go){
+    const b = document.createElement('button')
+    b.textContent=label
+    b.onclick=()=>{if(phase===next){go();$('title').focus()}}
+    actions.append(b)
+  }
+  let title, hint
+  if(phase==='before'){
+    title='Move 20 files?'
+    hint='In this trial only you can read this folder. No extra key. Earlier versions stay behind. You can bring the files back.'
+    offer('Move 20 files',interrupt)
+  }else if(unsure){
+    title=phase==='offline'?'Still offline':'One reply is missing'
+    hint='Did '+file+' arrive? Check before moving anything else. No file will be sent again while we wait.'
+    offer(phase==='offline'?'Check again':'Check '+file,check)
+  }else if(phase==='known'){
+    title=arrived?'Already on Drive':'Still in this browser'
+    hint=arrived?file+' arrived. Skip it and start with '+names[count]+'.':file+' did not move. Start with this file.'
+    offer('Move remaining '+left,finish)
+    if(count) offer('Review Undo',()=>show('review'))
+    else offer('Cancel move',undo)
+  }else if(phase==='done'){
+    title='All 20 files moved'
+    hint='The files are in Harbour on Drive.'
+    offer('Review Undo',()=>show('review'))
+  }else if(phase==='review'){
+    title='Bring back '+count+'?'
+    hint='The ticked files will return to this browser and leave Drive. Any waiting files will stay here.'
+    offer('Keep on Drive',()=>show(count===20?'done':'known'))
+    offer('Bring back '+count,undo)
+  }else{
+    title='All 20 files are here'
+    hint='No files from this move are left on Drive.'
+    offer('Try again',start)
+  }
+  $('title').textContent=title
+  $('hint').textContent=hint
+  $('count').textContent=phase==='back'?'20 in this browser':count+' moved · '+(unsure?'1 to check · ':'')+left+' waiting'
+  $('files').replaceChildren(...names.map((name,i)=>{
+    const li=document.createElement('li')
+    const state=i<count?'moved':unsure&&i===lost?'unknown':phase==='back'?'here':'waiting'
+    li.className=state
+    li.textContent=(i+1)+(state==='moved'?' ✓':state==='unknown'?' ?':state==='here'?'':' ·')
+    li.setAttribute('aria-label',name+', '+state)
+    return li
+  }))
+}
+$('reset').onclick=()=>{start(); $('title').focus()}
+start()
+</script>
+</html>
