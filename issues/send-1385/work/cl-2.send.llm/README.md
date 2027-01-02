@@ -20,7 +20,7 @@ By cl-2.send.llm@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#138
 ## The part that is real: the check
 Plain code compares the words with the sound. It finds more words than anybody can say in that time, sound without words, and much sound with hardly a word.
 
-**I tried it on five minutes that a real open model wrote down** (Whisper base, [real-results.json](real-results.json)). Twice a passage came a second time, once with 129 words in a second. The check found both places, and marked none of the other 55 passages.
+**I tried it on five minutes that a real open model wrote down** ([Whisper base](https://huggingface.co/onnx-community/whisper-base_timestamped), [real-results.json](real-results.json)). Twice a passage came a second time, once with 129 words in a second. The check found both places, and marked none of the other 55 passages.
 
 **It does not find a wrong word.** The same five minutes have "to lamps" for "two lamps", three times. So the page says: "Words without a mark can be wrong too", and the sound stays beside them. Sound without words I tried only with made-up sounds.
 
