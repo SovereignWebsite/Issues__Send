@@ -1,13 +1,32 @@
 // Selection simulation. No real files.
 const assert=require('node:assert/strict')
 const code=require('node:fs').readFileSync(__dirname+'/index.html','utf8').split('<script>')[1].split('</script>')[0]
-const events={},app={querySelector:()=>({focus(){}})}
+let focus,visits=0
+const events={},app={querySelector:q=>({focus(){focus=q}})}
 const doc={getElementById:id=>id==='app'?app:{},addEventListener:(k,f)=>events[k]=f}
 const ui=new Function('document',code+';return {run,get s(){return s}}')(doc)
 const ids=Array.from({length:20},(_,i)=>i+1)
 const page=i=>Math.ceil(i/5)
 const available=k=>new RegExp('<button data-k="'+k+'"(?![^>]*disabled)').test(app.innerHTML)
-function tap(k){assert(available(k),k);ui.run(k)}
+function tap(k){
+ assert(available(k),k)
+ focus=null
+ ui.run(k)
+ const html=app.innerHTML
+ if(ui.s.mode!=='review'){
+  assert(!html.includes('proposal'))
+  return
+ }
+ visits++
+ assert.equal(focus,'h1')
+ assert.match(html,/<h1 [^>]*aria-describedby="proposal"/)
+ assert.equal(html.split('id="proposal"').length,2)
+ const line=html.split('id="proposal">')[1].split('</div>')[0]
+ const {a,b,chosen}=ui.s
+ const missing=ids.filter(i=>i>=Math.min(a,b)&&i<=Math.max(a,b)&&!chosen.includes(i))
+ assert(line.includes((missing.length===1?'Only '+file(missing[0]):missing.length)+' to add ·'))
+ assert(line.includes('Total after adding: '+(chosen.length+missing.length)+'.'))
+}
 const file=i=>'Harbour '+String(i).padStart(2,'0')+'.jpg'
 let reviews=0,changes=0,blocked=0
 for(let p=1;p<=4;p++)for(let mask=0;mask<32;mask++)for(const outside of [false,true])for(const k of ['here','whole']){
@@ -76,3 +95,9 @@ for(const gap of ids)for(const scope of ['here','whole','forward','reverse']){
  gaps++
 }
 console.log('passed',gaps,'single additions, named confirmations and Undo')
+
+// Already selected range. The summary remains available after returning from the bottom.
+ui.run('reset');tap('whole');tap('add');tap('begin');tap('f5');tap('p4');tap('f20')
+assert(!available('add'));tap('back');tap('cancel')
+assert.equal(ui.s.chosen.length,20)
+console.log('passed',visits,'focused reviews with matching additions and totals')

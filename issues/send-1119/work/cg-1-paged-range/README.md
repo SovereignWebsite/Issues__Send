@@ -47,3 +47,9 @@ Run `node scope.cjs` alongside the original checks. It simulates selections, sco
 ## One file left
 
 After the [follow-up review of #1440](https://github.com/SovereignWebsite/Issues__Send/pull/1440#issuecomment-8298309766), checked 2 January 2027, try selecting 02 to 20. Review all 20 and check the final action. Both the button and the feedback after adding name Harbour 01.jpg. Undo restores the other nineteen. The simulation checks every gap on a page, across the list and in both range directions.
+
+## Before confirming
+
+Following [#1451](https://github.com/SovereignWebsite/Issues__Send/pull/1451), checked 2 January 2027, the focused review heading now points to the visible proposal in both group and range reviews. Try selecting 01 to 04, review page 1, switch to all four pages and switch back. Expect only Harbour 05.jpg, then 16 additions, then only Harbour 05.jpg again. No change until confirmation. The same summary covers reversed ranges and zero additions.
+
+Run `node scope.cjs` to check the focus request, the single description target, additions and resulting count. Actual speech and layout still need a browser check.
