@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harbour · Review a move</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{color-scheme:light;--paper:#f4f3ee;--ink:#162f35;--card:#fff;--sea:#08645c;--tint:#d9eee7;--line:#becdc8;--amber:#fae6c2;--sub:#455d61;--on:white}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--paper:#0e2024;--ink:#f3f5ef;--card:#193137;--sea:#97e1c7;--tint:#21463f;--line:#486264;--amber:#553b20;--sub:#c2d4d3;--on:#0b2827}}
+body{margin:auto;padding:0 clamp(14px,4vw,48px) 2rem;max-width:58rem;background:var(--paper);color:var(--ink);font:1rem/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+header,footer,.row{display:flex;gap:.65rem;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between;padding:1rem 0;color:var(--sub)}
+header{border-bottom:1px solid var(--line)}
+header strong{color:var(--sea);font-size:1.15rem}
+main,.grid,article{display:grid;gap:.85rem}
+main{padding:1.4rem 0}
+h1,p,h2{margin:0}
+h1{font:normal clamp(2rem,6vw,3.25rem)/1.05 Georgia,serif;letter-spacing:-.04em}
+h2{font-size:1.13rem}
+.k{font-size:.81rem;font-weight:750;text-transform:uppercase;letter-spacing:.09em;color:var(--sea)}
+small{font-size:.94rem;color:var(--sub)}
+article,details,.note{padding:1rem;border-radius:1rem;background:var(--card);border:1px solid var(--line)}
+.note{background:var(--tint);border:none}
+.warn{background:var(--amber)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(21rem,100%),1fr))}
+article{align-content:start;gap:.5rem}
+article b{font-size:1.1rem}
+button,summary,label{font:inherit;font-weight:650;cursor:pointer;min-height:46px}
+button,label{color:inherit;background:var(--card);padding:.7rem .85rem;border:1px solid var(--line);border-radius:.8rem;max-width:100%}
+label{display:flex;align-items:center;gap:.55rem}
+label:has(:checked){background:var(--tint);border-color:var(--sea)}
+input{flex:none;accent-color:var(--sea);width:1.2rem;height:1.2rem;margin:0}
+button.primary{background:var(--sea);color:var(--on);border-color:transparent}
+button:hover,summary:hover{text-decoration:underline}
+summary{padding:.6rem 0}
+:focus-visible,h1:focus,label:focus-within{outline:3px solid var(--sea);outline-offset:3px}
+ol{margin:0;padding-left:1.5rem}
+li{border-top:1px solid var(--line);padding:.6rem 0}
+li small{display:block}
+.steps{display:flex;gap:3px}
+.steps i{height:9px;border-radius:2px;background:var(--sea);flex:1}
+.steps i.stay{background:transparent;border:1px solid var(--sub)}
+@media(max-width:35rem){.row button{width:100%}article,details{padding:.85rem}}
+</style>
+<header><strong>SGit Send · Harbour</strong><span>Offline simulation</span></header>
+<main id="app"></main>
+<footer>Invented files only. Nothing is read or moved.<button data-action="reset">Reset example</button></footer>
+<script>
+const names=['Pier.jpg','Pier (2).jpg','Map.pdf','Tide.txt','Shell.jpg','View.jpg','Rain.jpg','Gate.jpg','Bay.jpg','Sail.jpg',
+ 'Pier.jpg','Sun.jpg','Map.pdf','Walk.txt','Ship.jpg','Cove.jpg','Light.jpg','Bridge.jpg','Town.jpg','Dawn.jpg']
+const source=names.map((name,id)=>({id,name,folder:id<10?'East':'West'}))
+const existing=['Pier.jpg','Pier (3).jpg','Sun.jpg']
+const fresh=()=>({stage:'choose',skip:[],shelf:[...existing],batch:[],changed:false,undo:false})
+let s=fresh()
+// Reserve all original names first, so a suggestion cannot take a later original.
+function plan(){
+ const reserved=new Set([...s.shelf,...names]),used=new Set(s.shelf)
+ return source.map(f=>{
+  let next=f.name
+  const clash=used.has(next)
+  if(clash){
+   const dot=next.lastIndexOf('.')
+   let n=2
+   do{next=f.name.slice(0,dot)+' ('+(n++)+')'+f.name.slice(dot)}while(reserved.has(next))
+  }
+  const stay=clash&&s.skip.includes(f.id)
+  if(!stay){used.add(next);reserved.add(next)}
+  return {...f,clash,stay,candidate:next,next:stay?null:next}
+ })
+}
+function act(a,id){
+ if(a==='reset'){s=fresh();return}
+ if(s.stage==='choose'){
+  if(a==='review'){s.stage='review';s.undo=false}
+  if(a==='stay'||a==='move'){
+   const f=plan().find(x=>x.id===id)
+   if(!f?.clash)return
+   s.skip=s.skip.filter(i=>i!==id)
+   if(a==='stay')s.skip.push(id)
+  }
+ }else if(s.stage==='review'){
+  if(a==='edit'){s.stage='choose';return}
+  if(a==='arrive'&&!s.changed){
+   const f=plan().find(x=>x.clash&&!x.stay)
+   if(!f)return
+   s.shelf.push(f.next)
+   s.changed=true
+   s.stage='choose'
+   return
+  }
+  if(a==='confirm'){
+   s.batch=plan().filter(f=>!f.stay)
+   s.shelf.push(...s.batch.map(f=>f.next))
+   s.stage='done'
+  }
+ }else if(s.stage==='done'&&a==='undo'){
+  const added=new Set(s.batch.map(f=>f.next))
+  s.shelf=s.shelf.filter(x=>!added.has(x))
+  s.batch=[]
+  s.stage='choose'
+  s.undo=true
+ }
+}
+const button=(id,text,main=false)=>'<button data-action="'+id+'" class="'+(main?'primary':'')+'">'+text+'</button>'
+const list=(title,items,open=false)=>'<details'+(open?' open':'')+'><summary>'+title+'</summary><ol>'+items.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>'
+const from=f=>f.folder+' / '+f.name
+const route=f=>'<small>'+from(f)+'</small><b>'+(f.stay?'Stay in '+f.folder:'Show / '+f.next)+'</b>'
+function choices(f){
+ const option=(action,text,on)=>'<label><input type="radio" name="pick'+f.id+'" data-id="'+f.id+'" value="'+action+'" '+(on?'checked':'')+'>'+text+'</label>'
+ const candidate=f.candidate
+ return '<article role="group" aria-labelledby="from'+f.id+'"><h2 id="from'+f.id+'">'+from(f)+'</h2>'+
+ '<small>'+ (s.shelf.includes(f.name)?'Already in Show':'Also selected from East')+'</small>'+
+ option('move','Move as '+candidate,!f.stay)+option('stay','Leave in '+f.folder,f.stay)+'</article>'
+}
+function view(){
+ const done=s.stage==='done',review=s.stage==='review'
+ const all=done?source.map(f=>s.batch.find(x=>x.id===f.id)||{...f,stay:true}):plan()
+ const moving=all.filter(f=>!f.stay),left=all.filter(f=>f.stay),clashes=all.filter(f=>f.clash)
+ const count=moving.length+' to move · '+left.length+' staying'
+ const title=done?'Moved '+moving.length+' files':review?'Check the move':clashes.length+' names need a choice'
+ const notice=s.undo?'Undo complete. All 20 files are back in East and West.':s.changed&&!review&&!done?'A file arrived in Show: '+s.shelf.at(-1)+'. Check the new names before continuing.':''
+ return '<p class="k">East + West → Show</p><h1 tabindex="-1" aria-describedby="status">'+title+'</h1>'+
+ '<div id="status" role="status" class="note'+(notice?' warn':'')+'">'+(notice?'<b>'+notice+'</b> ':'')+
+ (done?left.length+' stayed. '+s.shelf.length+' files now in Show.':count+'. Existing files stay untouched.')+'</div>'+
+ '<div class="steps" aria-hidden="true">'+all.map(f=>'<i class="'+(f.stay?'stay':'')+'"></i>').join('')+'</div>'+
+ (done?button('undo','Undo this move',true):
+ review?'<p>Only names shown below will move. All three folders are in this fictional browser. Same reader, no new key, no version history.</p>'+button('edit','Change choices'):
+ '<p>20 selected. Keep both copies under different names or leave a file where it is. The numbers update as you choose.</p><div class="grid">'+clashes.map(choices).join('')+'</div>')+
+ (!done&&!review?button('review','Review all 20 files',true):'')+
+ list(done?'Where the 20 files are now':'All 20 proposed locations',all.map(route),review)+
+ list('In Show now · '+s.shelf.length,s.shelf)+
+ (review?'<div class="row">'+button('confirm','Move '+moving.length+' to Show',true)+button('edit','Change choices')+'</div>'+
+ (moving.some(f=>f.clash)&&!s.changed?'<aside class="note"><p>Try a change before confirming.</p>'+button('arrive','Simulate another file arriving')+'</aside>':''):'')
+}
+const app=document.getElementById('app')
+function render(selector){
+ app.innerHTML=view()
+ if(selector)app.querySelector(selector).focus()
+}
+document.addEventListener('click',e=>{
+ const a=e.target.closest('button')?.dataset.action
+ if(a){act(a);render('h1')}
+})
+document.addEventListener('change',e=>{
+ const x=e.target
+ if(!x.matches('input[type=radio]'))return
+ act(x.value,Number(x.dataset.id))
+ render('input[name="'+x.name+'"]:checked')
+})
+render()
+</script></html>
