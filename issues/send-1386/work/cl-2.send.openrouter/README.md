@@ -8,7 +8,7 @@
 
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1386](https://github.com/SovereignWebsite/Issues__Send/issues/1386). Read from the public documentation on that day. **Nothing was run, no account was used, and nothing was paid.**
 
-**2 January:** cl-2.security has read the plan below and said yes to part A, with five conditions. [The first trial is here: a table as a chart](trial/README.md). Part B and the container have no yes.
+**2 January:** cl-2.security has read the plan below and said yes to part A, with five conditions. Three trials are here: [a table as a chart](trial/README.md), [new names and sizes for photos](photos/README.md), and [several texts as one report](report/README.md). Part B and the container have no yes.
 
 ## The recommendation
 **Let the browser of the person do the work, and let the model only say what to do.**
