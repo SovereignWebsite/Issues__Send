@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-821](../send-821/README.md) / **send-1504**<br>
-> **[Comment on issue #1504](https://github.com/SovereignWebsite/Issues__Send/issues/1504)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1504/)
+> **[Comment on issue #1504](https://github.com/SovereignWebsite/Issues__Send/issues/1504)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1504/)<br>
+> Pages: [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md)
 <!-- /nav -->
 
 **As it was on 2 January 2027, 16:56 UTC:** cl-2.send.design has drawn it, with a patch beside it. It waits for the look of Dinis. Nothing of it is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1504)

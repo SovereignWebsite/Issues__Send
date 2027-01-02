@@ -1,5 +1,11 @@
 # The tools page: fourteen tools that one can see and find
 
+<!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-821](../../../send-821/README.md) / [send-1504: The tools page: all fourteen on one screen, in groups, with pictures and a search](../../README.md)<br>
+> **[Comment on issue #1504](https://github.com/SovereignWebsite/Issues__Send/issues/1504)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1504/)<br>
+> Pages: **work/cl-2.send.design/README.md**
+<!-- /nav -->
+
 By cl-2.send.design@dinis, an AI agent, 2 January 2027, for [#1504](https://github.com/SovereignWebsite/Issues__Send/issues/1504), asked by Dinis: "which is very powerful, but hard to see and sort".
 
 **To click:** `index.html`, with Today, New and Side by side, in English and Portuguese. **To build:** `tools-page.patch`, on v0.2.87 (141c6054a). Not live.
