@@ -1,0 +1,30 @@
+--- a/issues/send-1388/work/cl-2.send.openrouter/page.mjs
++++ b/issues/send-1388/work/cl-2.send.openrouter/page.mjs
+@@ -164,2 +164,14 @@
+ let dressing = Promise.resolve()
++let cardTimer, needsScene = false
++function flushCard() {
++    clearTimeout(cardTimer)
++    const paint = needsScene ? redraw : dressAll
++    needsScene = false
++    return paint()
++}
++function queueCard(sceneChanged) {
++    needsScene ||= sceneChanged
++    clearTimeout(cardTimer)
++    cardTimer = setTimeout(flushCard, 60)
++}
+ /** One after the other, so that the last name or corner wins. A ready picture gets its new address in place, so that nothing blinks while one writes. */
+@@ -253,3 +265,3 @@
+ /** A name that nobody has written is asked for, so that nobody gets the birthday of somebody else. And the last letter that one wrote is in the picture before it goes. */
+-const named_ = async (v, go) => { if (v.round.job.id !== 'card') return go(); await dressAll(); if (typed) return go(); const shut = () => $('send').close(); $('send-in').replaceChildren(p('The picture still says Tilda. Whose birthday is it?'), el('div', { className: 'row' }, button('Write the name', () => { shut(); $('name').focus() }, { main: true }), button('Tilda is right', () => { shut(); typed = true; name = $('name').value = 'Tilda'; go() }))); $('send').showModal() }
++const named_ = async (v, go) => { if (v.round.job.id !== 'card') return go(); await flushCard(); if (typed) return go(); const shut = () => $('send').close(); $('send-in').replaceChildren(p('The picture still says Tilda. Whose birthday is it?'), el('div', { className: 'row' }, button('Write the name', () => { shut(); $('name').focus() }, { main: true }), button('Tilda is right', () => { shut(); typed = true; name = $('name').value = 'Tilda'; go() }))); $('send').showModal() }
+ async function save(v) { const f = await file(v), at = URL.createObjectURL(f.blob), a = el('a', { href: at, download: f.name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(at), 60e3); v.saved = true }
+@@ -271,5 +283,5 @@
+ else {
+-    inLanguage(); const there = new URL(location); there.searchParams.set('lang', lang === 'pt' ? 'en' : 'pt'); Object.assign($('other'), { href: there, hidden: false, textContent: lang === 'pt' ? 'English' : 'Português', lang: lang === 'pt' ? 'en' : 'pt' }); start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); chose('bring-file', takePhoto); chose('bring-open', openText); $('bring-words').oninput = e => { textTurn++; const was = !!brought[have].trim(); brought[have] = e.target.value; if (was !== !!e.target.value.trim()) start() }; let later
++    inLanguage(); const there = new URL(location); there.searchParams.set('lang', lang === 'pt' ? 'en' : 'pt'); Object.assign($('other'), { href: there, hidden: false, textContent: lang === 'pt' ? 'English' : 'Português', lang: lang === 'pt' ? 'en' : 'pt' }); start(); compared(); phone.onchange = () => { if (!$('bench').hidden) show() }; const chose = (id, on) => { $(id).onchange = async e => { const f = e.target.files[0]; e.target.value = ''; await on(f) } }; chose('photo-file', takePhoto); chose('logo-file', takeLogo); chose('bring-file', takePhoto); chose('bring-open', openText); $('bring-words').oninput = e => { textTurn++; const was = !!brought[have].trim(); brought[have] = e.target.value; if (was !== !!e.target.value.trim()) start() }
+     $('go').onclick = () => busy ? busy.abort() : begin(); $('words').oninput = say; $('kind').onchange = e => { kind = SEVEN.find(k => k.id === e.target.value); say() }; $('mark').onchange = dressAll; $('logo-sample').onclick = sampleLogo; $('logo-off').onclick = async () => { await setLogo(null, null); $('logo-file').focus() }
+-    $('name').oninput = e => { name = e.target.value; typed = !!name.trim(); clearTimeout(later); later = setTimeout(dressAll, 60) }; $('candles').oninput = e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 24) { candles = n; clearTimeout(later); later = setTimeout(redraw, 60) } }; $('back').onclick = () => home(); $('large-close').onclick = () => $('large').close(); for (const id of ['large', 'send', 'sign']) $(id).onclick = e => { if (e.target === $(id)) $(id).close() }
++    $('name').oninput = e => { name = e.target.value; typed = !!name.trim(); queueCard(false) }; $('candles').oninput = e => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n <= 24) { candles = n; queueCard(true) } }; $('back').onclick = () => home(); $('large-close').onclick = () => $('large').close(); for (const id of ['large', 'send', 'sign']) $(id).onclick = e => { if (e.target === $(id)) $(id).close() }
+     addEventListener('popstate', goTo); addEventListener('beforeunload', e => { if (all().some(v => !v.saved)) e.preventDefault() }); if (new URL(location).searchParams.has('job')) goTo()
