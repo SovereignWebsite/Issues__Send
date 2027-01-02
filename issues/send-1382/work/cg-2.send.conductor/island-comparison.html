@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>SGit Send · Island workshop</title>
+<style>
+:root{--ink:#122f36;--dim:#48626a;--line:#b9ccc7;--bg:#f5f4ed;--paper:#fff;--sea:#076158;--wash:#def1e8;--hot:#ad3815;color-scheme:light dark;font:100%/1.4 system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--ink:#f0f7f3;--dim:#bed5d1;--line:#547069;--bg:#102326;--paper:#193338;--sea:#8aead5;--wash:#234941;--hot:#ffab7a}}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);margin:0;overflow-wrap:anywhere}
+main{max-width:83rem;margin:auto;padding:0 clamp(.75rem,3vw,2.6rem) 3rem}
+h1,h2,p,figure{margin:0}
+h1,h2{font:normal clamp(1.85rem,4vw,3.4rem)/1.12 Georgia,serif;letter-spacing:-.035em}
+h2{font-size:1.4rem}
+header,.line,.tabs,.turn{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem}
+header,.line{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding:.6rem 0;margin-bottom:1rem;color:var(--sea)}
+header strong{font-size:1.17rem;letter-spacing:-.04em}
+small,.hint{display:block;color:var(--dim);font-size:.9rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem}
+button,a,textarea,input,select{font:inherit;border-radius:.6rem;border:1px solid var(--line);background:var(--paper);color:var(--ink);padding:.55rem .7rem;min-height:44px}
+button,a,summary{cursor:pointer;color:var(--sea);font-weight:650}
+button:hover,a:hover{box-shadow:inset 0 0 0 1px var(--sea)}
+button[aria-pressed=true],a[aria-current]{background:var(--wash);border-color:var(--sea)}
+button:disabled{opacity:.6;cursor:default}
+button small{font-weight:400}
+a{display:flex;align-items:center;text-decoration:none;justify-content:center}
+.primary{color:var(--paper);background:var(--sea);border-color:var(--sea)}
+:focus-visible,[tabindex="-1"]:focus{outline:3px solid var(--hot);outline-offset:3px}
+:focus{scroll-margin:1rem}
+input,textarea,select{display:block;width:100%;margin-top:.25rem}
+textarea{resize:vertical;min-height:6em}
+summary{padding:.65rem 0}
+label{font-weight:600;display:block}
+label input,label select{font-weight:400}
+.intro{margin:.5rem 0 1rem}
+.intro p{margin-top:.35rem}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+.tile,.box{border:1px solid var(--line);border-radius:1rem;background:var(--paper);padding:.85rem;display:flex;gap:.7rem;flex-direction:column}
+.tile a{margin-top:auto}
+.tile b{font-size:1.08rem}
+.tile .art{aspect-ratio:1.58;display:grid;align-items:center;overflow:hidden;border-radius:.65rem;background:#f8e8cc}
+svg{width:100%;height:auto;display:block}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,.93fr);gap:1rem;align-items:start;margin-top:1rem}
+.stack{display:grid;gap:.8rem}
+.box .box{padding:.55rem}
+.stamp{font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700}
+.output{overflow:hidden;border-radius:.65rem;border:1px solid var(--line)}
+.turn>*{flex:1 1 7.5rem}
+.tabs button{font-size:.92rem}
+.options,.proofs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.options svg{margin:.4rem 0;border-radius:.35rem}.proofs button{padding:.35rem}
+.proofs svg{margin-bottom:.3rem}
+.tip{background:var(--wash);border-radius:.6rem;padding:.65rem}
+.alert{font-weight:600;color:var(--hot)}
+#status:empty{display:none}
+#status{padding:.65rem;background:var(--wash);border-radius:.55rem;margin-bottom:.7rem}
+.review{max-width:34rem;margin:1.3rem auto}
+@media(max-width:65rem){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.work{grid-template-columns:2fr 3fr}.next{grid-column:1/-1}}
+@media(max-width:46rem){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.tile{padding:.5rem;gap:.45rem}.tile b{font-size:1rem}.tile a{padding:.45rem}.work{display:flex;flex-direction:column}.work>*{width:100%}.work .middle{order:-1}.work .middle .output{max-width:32rem;margin:auto;width:100%}.intro{margin-bottom:.75rem}header{margin-bottom:.75rem}.tile small{font-size:.82rem}}
+@media(max-width:22rem){.grid{grid-template-columns:1fr}}
+</style>
+<main><header id="bar"></header><p role="status" id="status"></p><div id="app"></div>
+<noscript>Offline drawing. Enable JavaScript to try it. <span lang="pt-PT">Exemplo local. Ativa o JavaScript para experimentar.</span></noscript></main>
+<script>
+const $=id=>document.getElementById(id)
+let last=-1,pt=location.search==='?pt', free=false, left=20, historyList=[], current=-1, review=false, proofs=false
+const t=(a,b)=>pt?b:a
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const jobs={
+ crop:['Crop a photo','Recortar uma foto','Frame the lighthouse and add a title.','Enquadra o farol e junta um título.','jpg'],
+ birthday:['Birthday picture','Imagem de aniversário','A cake under a string of flags. Leave room for the name.','Um bolo com bandeirolas. Deixa espaço para o nome.','png'],
+ pdf:['Markdown to PDF','Markdown para PDF','# Island guide\nOpen at ten.\n- Pier\n- Lighthouse','# Guia da ilha\nAbre às dez.\n- Cais\n- Farol','pdf'],
+ deck:['Six slides','Seis diapositivos','Our first summer. The pier, the light, the tides, the boats, the trail, the museum.','O primeiro verão. O cais, a luz, as marés, os barcos, o trilho, o museu.','pdf'],
+ winter:['Change the season','Mudar a estação','Add snow to the headland. Keep the sea blue.','Põe neve no cabo. Mantém o mar azul.','jpg'],
+ letter:['A letter in two languages','Carta em duas línguas','Dear friends, meet us at the pier at ten.','Caros amigos, esperamos por vocês no cais às dez.','txt'],
+ shop:['Three sizes for the shop','Três tamanhos para a loja','Centre the mug on a clean background.','Centra a caneca num fundo liso.','zip'],
+ poster:['Article to infographic','Artigo para infografia','Island Museum. 3 paths, 8 boats and 12 birds. Include our badge.','Museu da Ilha. 3 trilhos, 8 barcos e 12 aves. Inclui o nosso símbolo.','png'],
+ voice:['Voice note to a letter','Da gravação à carta','05:00 · Island walk. Meet at ten. Bring a coat.','05:00 · Passeio na ilha. Encontro às dez. Traz um casaco.','txt'],
+ chart:['Table to chart','De tabela a gráfico','Mon 12 · Tue 18 · Wed 30 · Thu 24','Seg 12 · Ter 18 · Qua 30 · Qui 24','svg']
+}
+const ready=['birthday','crop','pdf','shop']
+const keys=[...ready,...Object.keys(jobs).filter(j=>!ready.includes(j))]
+const related={
+ birthday:['crop','poster'],crop:['birthday','winter','shop','deck'],
+ pdf:['deck','letter','poster'],shop:['crop','poster'],deck:['pdf','poster'],
+ winter:['crop','birthday'],letter:['pdf'],poster:['deck','pdf'],
+ voice:['letter','pdf'],chart:['deck','poster','pdf']
+}
+const basic=j=>['crop','pdf','shop'].includes(j)
+const local=j=>basic(j)||['letter','voice'].includes(j)
+const image=j=>['birthday','poster','winter'].includes(j)
+const title=j=>jobs[j][+pt]
+const promptFor=j=>jobs[j][2+Number(pt)]
+const island=()=>t('North Island','Ilha do Norte')
+const start=j=>({j,caption:j==='birthday'?'Lia':island(),words:promptFor(j),colour:({birthday:2,winter:1,deck:3,letter:1,voice:2,chart:3})[j]||0,kind:'sample',price:0,from:-1,zoom:1})
+const button=(id,label,style='',extra='')=>'<button id="'+id+'" class="'+style+'" '+extra+'>'+label+'</button>'
+const toggle=(id,label,on)=>button(id,label,'','aria-pressed="'+on+'"')
+const palette=[['#f6dba3','#af3524','#0b5760'],['#bddcd9','#334d91','#15385c'],['#f5c7c8','#962b63','#4a2049'],['#d8e7a7','#467348','#1b4841']]
+function art(v){
+ const {j,colour,caption,zoom}=v
+ const lines=j==='pdf'?v.words.split(/\r\n?|\n/).slice(0,4).map(s=>
+  s.replace(/^# /,'').replace(/^- /,'• ').slice(0,23)):[]
+ const [paper,red,ink]=palette[colour], cream='#fff9e9'
+ const rect=(x,y,w,h,c,r=0)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>'
+ const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ const line=(x,y,x2,y2,c,w)=>'<path d="M'+x+' '+y+'L'+x2+' '+y2+'" stroke="'+c+'" stroke-width="'+w+'"/>'
+ const path=(d,c)=>'<path d="'+d+'" fill="'+c+'"/>'
+ const txt=(x,y,s,size,c=ink,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-family="Georgia,serif" text-anchor="'+anchor+'" font-size="'+Math.min(size,Math.floor(510/Math.max(1,String(s).length)))+'" fill="'+c+'">'+esc(s)+'</text>'
+ const each=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+ const hill=path('M0 125L90 91 175 126 239 111 360 137V220H0Z',j==='winter'?cream:'#79a899')
+ const water=rect(0,137,360,91,ink)+each(7,i=>line(20+i*49,151+i%3*14,47+i*49,151+i%3*14,'#92caca',2))
+ const tower=path('M93 126L105 50H130L142 126Z',cream)+path('M100 82H135L138 100H97Z',red)+rect(101,40,32,17,ink)+dot(117,48,6,paper)+path('M94 40L117 22 140 40Z',red)+rect(111,111,12,15,ink)
+ let a=rect(0,0,360,228,paper)
+ if(j==='crop'||j==='winter'){
+  a+='<g transform="translate('+(1-zoom)*117+' '+(1-zoom)*90+') scale('+zoom+')">'+dot(265,68,38,red)+hill+water+tower+
+    path('M237 148L266 97V148ZM270 148V110L290 148Z',cream)+path('M233 151H297L285 161H244Z',red)+'</g>'
+  if(j==='winter')a+=each(32,i=>dot(13+(i*71)%332,8+(i*43)%116,2,cream))
+  a+=rect(0,180,360,48,ink)+txt(180,212,caption,27,cream)
+ }else if(j==='birthday'){
+  a+=each(10,i=>path('M'+i*36+' 0h36l-18 '+(16+i*(9-i))+'Z',i%2?red:ink))+
+   txt(180,82,t('Happy birthday','Parabéns'),24)+txt(180,123,caption,41,ink)+
+   rect(93,177,174,51,red,8)+rect(93,172,174,19,cream,8)+each(5,i=>rect(115+i*31,151,6,21,ink)+dot(118+i*31,143,5,red))+
+   each(8,i=>dot(105+i*21,189,10,cream))
+ }else if(j==='deck'){
+  const names=t(['Pier','Light','Tides','Boats','Trail','Museum'],['Cais','Luz','Marés','Barcos','Trilho','Museu'])
+  a+=each(6,i=>'<g transform="translate('+(12+i%3*114)+' '+(15+Math.floor(i/3)*87)+')">'+rect(0,0,106,76,i%2?ink:cream,4)+dot(25+i*9,22,13,red)+txt(53,59,(i+1)+' '+names[i],15,i%2?cream:ink)+'</g>')+txt(180,211,caption,23)
+ }else if(j==='poster'){
+  a+=dot(36,39,22,ink)+txt(36,47,'M',23,cream)+txt(200,47,caption,21)+each(3,i=>dot(66+i*114,122,43,i===1?ink:red)+txt(66+i*114,134,[3,8,12][i],37,cream)+txt(66+i*114,194,t(['paths','boats','birds'],['trilhos','barcos','aves'])[i],20))
+ }else if(j==='shop'){
+  a+=each(3,i=>'<g transform="translate('+(13+i*115)+' '+(85-i*15)+') scale('+(0.68+i*.15)+')">'+dot(84,46,31,ink)+dot(84,46,22,paper)+rect(0,0,85,97,cream,10)+dot(42,48,22,red)+txt(42,56,'M',25,cream)+'</g>'+txt(61+i*115,175,[320,640,1280][i]+' px',17))+txt(180,211,caption,21)
+ }else if(j==='chart'){
+  a+=txt(180,37,caption,26)+each(4,i=>rect(43+i*76,176-[48,72,120,96][i],44,[48,72,120,96][i],i===2?red:ink,3)+txt(65+i*76,167,[12,18,30,24][i],18,cream)+txt(65+i*76,201,t(['Mon','Tue','Wed','Thu'],['Seg','Ter','Qua','Qui'])[i],17))
+ }else if(j==='pdf'){
+  a+=rect(39,10,282,209,cream,4)+txt(180,40,caption,21)+line(58,54,302,54,red,2)+lines.map((s,i)=>txt(62,84+i*30,s,i?16:21,ink,'start')).join('')+txt(180,207,'1',14)
+ }else{
+  a+=txt(180,34,caption,23)
+  if(j==='voice')a+=each(36,i=>{let h=6+(i*13)%34;return rect(38+i*8,73-h/2,4,h,ink,2)})+rect(21,110,318,95,cream,6)+txt(180,144,t('Dear friends,','Caros amigos,'),20)+txt(180,177,t('Meet at ten. Bring a coat.','Às dez. Tragam um casaco.'),20)
+  else a+=each(2,i=>rect(13+i*174,51,160,158,cream,6)+txt(93+i*174,80,i?'PT':'EN',15,red)+(i?['Caros amigos,','esperamos por','vocês no cais','às dez.']:['Dear friends,','meet us at','the pier','at ten.']).map((s,k)=>txt(93+i*174,111+k*24,s,17)).join(''))
+ }
+ const alt={
+  crop:t('Lighthouse and sailboat','Farol e veleiro'),winter:t('Snow by the lighthouse','Neve junto ao farol'),
+  birthday:t('Happy birthday','Parabéns'),shop:'320, 640, 1280 px',
+  chart:jobs.chart[2+Number(pt)],poster:jobs.poster[2+Number(pt)].split('.')[1],
+  voice:t('Meet at ten. Bring a coat.','Às dez. Tragam um casaco.'),
+  letter:jobs.letter[2]+' '+jobs.letter[3],deck:jobs.deck[2+Number(pt)],
+  pdf:lines.join(' ')
+ }
+ return '<svg viewBox="0 0 360 228" role="img" aria-label="'+esc(title(j)+' · '+caption+' · '+alt[j])+'">'+a+'</svg>'
+}
+const fee=n=>n?n+'¢':t('Free','Grátis')
+const ref=i=>'V'+(i+1)
+const result=v=>ref(historyList.indexOf(v))+' · '+title(v.j)
+const file=v=>'island-'+v.j+'-'+ref(historyList.indexOf(v))+'.'+jobs[v.j][4]
+const currentV=()=>historyList[current]
+const stub=v=>v.kind==='small'
+function gallery(){
+ return '<div class="intro"><h1 tabindex="-1" id="heading">'+t('What will you make?','O que vais criar?')+'</h1><p>'+
+ t('One island museum. Ten examples to change.','Um museu numa ilha. Dez exemplos para mudar.')+'</p></div>'+
+ '<div class="line intro">'+toggle('free',t('Only free','Só grátis'),free)+'<small>'+t('Sample costs · no payment','Preços fictícios · sem pagamento')+'</small></div>'+
+ '<div class="grid">'+keys.filter(j=>!free||ready.includes(j)).map(j=>'<article class="tile"><div class="art">'+art(start(j))+'</div><b>'+title(j)+'</b><small>'+
+ (ready.includes(j)?t('Free · no account','Grátis · sem conta'):local(j)?t('Concept only','Só demonstração'):t('From 4¢ · model','Desde 4¢ · modelo'))+'</small>'+
+ '<a href="#'+j+'" aria-label="'+t('Make one like this','Fazer um igual')+' · '+title(j)+'">'+t('Make one like this','Fazer um igual')+'</a></article>').join('')+'</div>'
+}
+const option=(id,label,detail,price)=>button(id,label+'<small>'+detail+' · '+fee(price)+'</small>','',price>left?'disabled':'')
+const details=v=>'<div class="hint">'+esc(v.caption)+' · '+(v.kind==='small'&&v.batch?t('4¢ for four','4¢ por quatro'):fee(v.price))+' · '+
+ (v.from<0?t('Example','Exemplo'):t('From ','De ')+ref(v.from))+' · '+esc(file(v))+'</div>'
+function captionInput(v){
+ const j=v.j
+ return '<label for="caption">'+(j==='birthday'?t('Birthday name','Nome na imagem'):t('Title','Título'))+'</label>'+
+ '<input id="caption" maxlength="22" autocomplete="off" value="'+esc(v.caption)+'">'
+}
+function changes(v){
+ const j=v.j
+ const own=(j==='birthday'?'':captionInput(v))+
+ '<label for="colour">'+t('Palette','Paleta')+'</label><select id="colour">'+t(['Sun','Sea','Rose','Meadow'],['Sol','Mar','Rosa','Prado']).map((c,i)=>'<option value="'+i+'" '+(i===v.colour?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
+ (j==='crop'?'<label for="zoom">'+t('Frame','Enquadramento')+'</label><select id="zoom"><option value="1">'+t('Bay','Baía')+'</option><option value="1.45" '+(v.zoom>1?'selected':'')+'>'+t('Close crop','Recorte ampliado')+'</option></select>':'')
+ const prompt='<details '+(j==='pdf'?'open':'')+'><summary>'+t('In your own words','Por palavras tuas')+'</summary><label>'+t('Example text only','Só texto de exemplo')+'<textarea id="words" maxlength="180" autocomplete="off">'+esc(v.words)+'</textarea></label><small>'+
+ (j==='pdf'?t('First four lines, up to 23 characters per line in the sample.','Amostra de quatro linhas, até 23 caracteres por linha.'):t('Saved with the version. Artwork and text responses are preset.','Fica com a versão. Imagens e respostas predefinidas.'))+'</small></details>'
+ const proposal=(label,delta)=>label+art({...v,colour:(v.colour+delta)%4})
+ const controls=stub(v)?'':local(j)?'<p class="hint">'+(basic(j)?t('In this browser · no account.','Neste navegador · sem conta.'):
+  t('Concept only. Browser support unverified.','Só demonstração. Ainda por testar no navegador.'))+'</p>':
+ '<p class="hint">'+t('This mock-up sends nothing. A model would receive the example and your words on your own account at fictional Bay Studio.','A simulação não envia nada. O modelo receberia o exemplo e as palavras na tua conta no estúdio fictício Bay Studio.')+'</p>'+
+ '<b>'+budget()+'</b><div class="options">'+option('quick',proposal(t('Quick','Rápido'),1),'Kite · 6 s',4)+option('careful',proposal(t('Careful','Detalhado'),2),'Heron · 16 s',9)+'</div>'+
+ (image(j)?option('four',t('Four small ones','Quatro pequenas'),t('Kite · 8 s. Large costs 6¢ more','Kite · 8 s. Ampliar custa mais 6¢'),4):'')+
+ (left<4?'<p class="alert">'+t('Limit reached. Local edits still work.','Limite atingido. Ainda podes editar aqui.')+'</p>':'')
+ return '<section class="box"><h2>'+t('Start with this','Começa aqui')+'</h2>'+own+prompt+
+ button('apply',t('Keep a version · Free','Guardar versão · Grátis'))+
+ '<small>'+t('Edits appear immediately. Review keeps the edited version.','As alterações aparecem logo. A revisão guarda a versão editada.')+'</small>'+controls+'</section>'
+}
+function budget(){return t('Budget left · ','Saldo · ')+left+'¢ / 20¢'}
+function middle(v){
+ const more=proofs?'<div class="proofs">'+historyList.map((w,i)=>w.batch===v.batch&&w.batch?toggle('v'+i,art(w)+ref(i),i===current):'').join('')+'</div>':''
+ const change=stub(v)?'<p class="hint">'+t('Small proof. Enlarge before sending.','Prova pequena. Amplia antes de enviar.')+'</p>'+
+ option('large',t('Make it large','Ampliar'),'Heron · 12 s',6)+(left<6?'<p class="alert">'+t('6¢ needed. Choose an earlier full version.','Precisas de 6¢. Escolhe uma versão anterior completa.')+'</p>':''):''
+ return '<section class="box"><div class="line"><h2 id="heading" tabindex="-1">'+result(v)+'</h2><span class="stamp">'+(stub(v)?t('Small','Pequena'):t('Preview','Amostra'))+'</span></div>'+
+ '<div class="output" id="preview">'+art(v)+'</div><div id="summary">'+details(v)+'</div>'+
+  (v.j==='birthday'?captionInput(v):'')+
+ '<div class="turn">'+(v.j==='birthday'?'':button('edit',t('Edit this example','Editar exemplo')))+
+  button('send',t('Send it to somebody','Enviar a alguém'),'primary',stub(v)?'disabled':'')+'</div>'+(stub(v)?'':'<small>'+t('Review first. Nothing sent.','Revê primeiro. Nada enviado.')+'</small>')+more+change+
+ '<div class="line"><b>'+t('Versions','Versões')+'</b><small>'+t('Choose one to restore it','Escolhe uma para a recuperar')+'</small></div>'+
+ '<div class="tabs">'+historyList.map((w,i)=>toggle('pick'+i,ref(i)+' · '+title(w.j)+(stub(w)?' S':''),i===current)).join('')+'</div>'+
+ '<details><summary>'+t('Words in this version','Palavras desta versão')+'</summary><p style="white-space:pre-wrap">'+esc(v.words)+'</p></details>'+
+ '<label for="change">'+t('Change this version','Mudar esta versão')+'</label><input id="change" placeholder="'+t('Try: blue','Experimenta: azul')+'" maxlength="22" autocomplete="off">'+
+ '<small>'+t('Type “blue” for sea colours or a new title.','Escreve “azul” para as cores do mar ou um novo título.')+'</small>'+button('revise',t('Change it · Free','Alterar · Grátis'))+'</section>'
+}
+function next(v){
+ return '<section class="box next"><h2>'+t('Next step','Passo seguinte')+'</h2>'+
+ '<h2>'+t('Turn it into…','Transformar em…')+'</h2><p class="hint">'+t('Carry the title and palette into a free sample. No model runs.','Leva o título e a paleta para uma amostra grátis. Sem usar modelos.')+'</p>'+
+ '<div class="turn">'+related[v.j].map(j=>button('to-'+j,title(j),'',stub(v)?'disabled':'')).join('')+'</div></section>'
+}
+function handoff(v){
+ return '<section class="box review"><h1 id="heading" tabindex="-1">'+t('Just this file?','Só este ficheiro?')+'</h1><b>'+result(v)+'</b><div class="output">'+art(v)+'</div>'+details(v)+
+ '<p>'+t('Only this result would go to Send. Your instructions, source and other versions stay here.','Só este resultado iria para o Send. As instruções, o original e as outras versões ficam aqui.')+'</p>'+
+ '<p class="tip">'+t('Offline example. No file is created or sent.','Exemplo local. Nada é criado ou enviado.')+'</p>'+
+ button('back',t('Back to versions','Voltar às versões'))+button('finish',t('Finish example','Terminar exemplo'),'primary')+'</section>'
+}
+function render(target='heading',msg=''){
+ document.documentElement.lang=pt?'pt-PT':'en-GB'
+ $('bar').innerHTML='<strong>SGit Send · '+t('Workshop','Oficina')+'</strong><nav>'+
+ (current>=0?button('home',t('Examples','Exemplos')):historyList.length?button('resume',t('Resume','Continuar')):'')+button('lang',pt?'English':'Português')+'</nav>'+
+ '<small>'+t('Offline drawing · fictional prices · ','Desenho local · preços fictícios · ')+budget()+'</small>'
+ const v=currentV()
+ if(v){
+  last=current
+  if(location.hash!=='#'+v.j)history.replaceState(null,'','#'+v.j)
+ }
+ $('app').innerHTML=!v?gallery():review?handoff(v):
+ '<div class="work">'+changes(v)+'<div class="middle">'+middle(v)+'</div>'+next(v)+'</div>'
+ $('status').textContent=msg
+ if(target)$(target).focus()
+}
+function add(v){
+ historyList.push(v)
+ current=historyList.length-1
+ proofs=!!v.batch
+}
+function route(){
+ const j=location.hash.slice(1)
+ review=false
+ if(keys.includes(j)){
+  const match=historyList.findLastIndex(v=>v.j===j)
+  if(current<0&&historyList[last]?.j===j)current=last
+  else if(match<0)add(start(j))
+  else current=match
+ }else current=-1
+ proofs=!!currentV()?.batch
+ render()
+}
+function readEdit(v){
+ const caption=$('caption').value.trim()||v.caption
+ const words=$('words').value.trim()||v.words
+ const colour=Number($('colour').value)
+ const zoom=v.j==='crop'?Number($('zoom').value):v.zoom
+ if(caption===v.caption&&words===v.words&&colour===v.colour&&zoom===v.zoom)return v
+ return {...v,caption,words,colour,zoom,from:current,price:0,kind:stub(v)?'small':'edit',batch:undefined}
+}
+function showEdit(){
+ const v=currentV(),draft=readEdit(v)
+ $('preview').innerHTML=art(draft)
+ $('summary').innerHTML=draft===v?details(v):'<div class="hint">'+
+  t('Edited · review as ','Alterado · rever como ')+ref(historyList.length)+'</div>'
+}
+function confirmCost(cost){
+ const message=t('Use the fictional budget? No payment.','Usar o saldo fictício? Sem pagamento.')
+ return window.confirm(message+' '+fee(cost)+' · '+budget()+' → '+(left-cost)+'¢')
+}
+function act(a){
+ const v=currentV()
+ if(a==='lang'){
+  // Translate untouched examples. Hold only the editor's pending changes
+  // across the redraw, without committing a version or spending anything.
+  const pending=[]
+  if(v&&!review){
+   for(const id of ['caption','words','colour','zoom','change']){
+    const field=$(id)
+    if(field&&field.value!==String(v[id]??''))pending.push([id,field.value])
+   }
+  }
+  pt=!pt
+  for(const w of historyList){
+   if(w.words===jobs[w.j][2+Number(!pt)])w.words=promptFor(w.j)
+   if(w.j!=='birthday'&&w.caption===t('Ilha do Norte','North Island'))w.caption=island()
+  }
+  render('lang')
+  for(const [id,value] of pending)$(id).value=value
+  if(pending.length)showEdit()
+  return
+ }
+ if(a==='home'){location.hash='';return}
+ if(a==='free'){free=!free;return render('free')}
+ if(a==='resume'){location.hash='#'+historyList[last].j;return}
+ if(!v)return
+ if(a==='back'||a==='finish'){
+  review=false
+  return render('send',a==='finish'?t('Example complete. Nothing sent.','Exemplo terminado. Nada enviado.'):'')
+ }
+ if(review)return
+ if(/^pick\d+$|^v\d+$/.test(a)){
+  const i=Number(a.replace(/\D/g,''))
+  if(!historyList[i])return
+  current=i;proofs=!!currentV().batch
+  return render()
+ }
+ if(a==='edit')return $('caption').focus()
+ if(a==='send'&&!stub(v)){
+  const draft=readEdit(v)
+  if(draft!==v)add(draft)
+  review=true
+  return render()
+ }
+ if(a.startsWith('to-')&&!stub(v)){
+  const j=a.slice(3)
+  if(!related[v.j].includes(j))return
+  const draft=readEdit(v)
+  if(draft!==v)add(draft)
+  add({...start(j),caption:draft.caption,colour:draft.colour,from:current,kind:'format'})
+  return render('heading',t('Sample made from ','Amostra criada a partir de ')+result(draft))
+ }
+ const fresh={...readEdit(v),from:current,price:0,kind:stub(v)?'small':'edit',batch:undefined}
+ if(a==='revise'){
+  const change=$('change').value.trim()
+  if(!change)return $('change').focus()
+  if(['blue','azul'].includes(change.toLowerCase()))fresh.colour=1
+  else fresh.caption=change
+  add(fresh)
+ }else if(a==='large'&&stub(v)){
+  if(left<6||!confirmCost(6))return
+  left-=6;add({...fresh,kind:'large',price:6})
+ }else if(['apply','quick','careful','four'].includes(a)){
+  if((a!=='apply'&&local(v.j))||(a==='four'&&!image(v.j)))return
+  const cost={apply:0,quick:4,careful:9,four:4}[a]
+  if(cost>left||(cost&&!confirmCost(cost)))return
+  left-=cost
+  if(a==='four'){
+   const batch=historyList.length+1
+   for(let i=0;i<4;i++)add({...fresh,colour:i,batch,kind:'small',price:1})
+   current-=3
+  }else{
+   if(cost){fresh.kind=a;fresh.price=cost;fresh.colour=(v.colour+(a==='quick'?1:2))%4}
+   add(fresh)
+  }
+ }else return
+ render('heading',t('New version · ','Nova versão · ')+budget())
+}
+document.addEventListener('input',e=>{
+ if(['caption','colour','zoom','words'].includes(e.target.id))showEdit()
+})
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)act(b.id)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&review)act('back')})
+window.addEventListener('hashchange',route)
+route()
+</script>
+</html>
