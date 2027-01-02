@@ -139,6 +139,10 @@ qa counted 2, 4, 2, 2, 4, 4 presses, the same as the table above. Nothing left t
 5. **A face cover on by default:** "None" is chosen until the person picks a side.
 6. **English whatever the browser:** with no `?lang`, the page follows the browser's language, so a Portuguese browser opens in Portuguese with no press. File names follow the language too (`aniversario-Joana.png`).
 
+**After synthetic's second walk (Site__Agent__Conductor 6fa345e)**
+- At 200 per cent text on a phone, the send window opened scrolled down, with the focus on "Open SGit Send", and its first line out of sight. Both windows now open at their top with the focus on their heading. One Tab reaches the main button, and scrolling inside the window reaches the rest.
+- Kofi's saved deck was named after the example. A deck and the PDF made from it are now named from the person's own first line (`kofi-sales-review-spring-v1.pdf`). A text's PDF is named from its first heading.
+
 **Not done, and honest about it**
 - On a phone the result comes after "What you give", not on top as cl-2 prefers. I kept one order so that Tab and the eye agree; the two main presses sit in a bar at the foot of the screen.
 - The translation and the voice points are fixed examples; they do not follow your words. The page says so.

@@ -390,7 +390,7 @@ audio{width:100%;margin-top:6px}
   }
   function carry(to) {
     var from = M.j.id, st = M.st, text = null;
-    if (from === 'deck' && to === 'pdf') { J('pdf').md = deckPages(st.cur >= 0 ? st.vers[st.cur].data.notes : st.notes); J('pdf').fromDeck = true; openJob(to); return; }
+    if (from === 'deck' && to === 'pdf') { J('pdf').md = deckPages(st.cur >= 0 ? st.vers[st.cur].data.notes : st.notes); J('pdf').fromDeck = true; J('pdf').deckName = deckName(st); openJob(to); return; }
     if (from === 'deck' || from === 'voice') text = (from === 'deck' ? st.notes : voiceAs(st.cur >= 0 ? st.vers[st.cur].data.as : st.as).join('\n'));
     if (from === 'letter') text = st.letter;
     if (from === 'pdf') text = st.md.replace(/^#+\s*/gm, '').replace(/^- /gm, '');
@@ -537,7 +537,7 @@ audio{width:100%;margin-top:6px}
     if (S.signed && S.asked && c / 100 <= S.left) return make(c);
     var d = document.getElementById('ask'); d.textContent = '';
     var enough = !S.signed || c / 100 <= S.left;
-    d.appendChild(h('h2', { id: 'ask-h', text: enough ? tt('Before you pay', 'Antes de pagares') : tt('Not enough left today', 'Não resta o suficiente hoje') }));
+    d.appendChild(h('h2', { id: 'ask-h', tabindex: '-1', text: enough ? tt('Before you pay', 'Antes de pagares') : tt('Not enough left today', 'Não resta o suficiente hoje') }));
     d.appendChild(h('p', { text: tt('This one: ' + cents(c) + ', the ' + WAYS[st.way].en.toLowerCase() + ' way, from your own OpenRouter account.', 'Este: ' + cents(c) + ', da forma ' + WAYS[st.way].pt.toLowerCase() + ', da tua própria conta OpenRouter.') }));
     if (S.signed) d.appendChild(h('p', { text: tt('Left today: ' + money(S.left) + ' of $2.00. After this one: ' + money(Math.max(0, S.left - c / 100)) + '.', 'Resta hoje: ' + money(S.left) + ' de $2,00. Depois deste: ' + money(Math.max(0, S.left - c / 100)) + '.') }));
     else d.appendChild(h('p', { text: tt('You are not signed in. OpenRouter opens in a window, and you pay there from your own credit, with a key that has a limit of $2 and ends after one day. In this drawing it says yes at once.', 'Não tens sessão. O OpenRouter abre numa janela, e pagas lá do teu próprio crédito, com uma chave com limite de $2 que acaba ao fim de um dia. Neste desenho diz que sim logo.') }));
@@ -546,7 +546,7 @@ audio{width:100%;margin-top:6px}
     if (enough) acts.appendChild(h('button', { type: 'button', cls: 'btn main', id: 'ask-yes', on: { click: function () { d.close(); S.signed = true; S.asked = true; chrome(); make(c); } }, text: (S.signed ? tt('Make it', 'Fazer') : tt('Sign in and make it', 'Iniciar sessão e fazer')) + ' · ' + cents(c) }));
     acts.appendChild(h('button', { type: 'button', cls: 'btn plain', on: { click: function () { d.close(); } }, text: tt('Not now', 'Agora não') }));
     d.appendChild(acts);
-    d.showModal(); var y = document.getElementById('ask-yes'); if (y) y.focus();
+    d.showModal(); top(d, 'ask-h');
   }
   function make(c) {
     var j = M.j, st = M.st; S.busy = true; drawResult(); updBar();
@@ -561,13 +561,18 @@ audio{width:100%;margin-top:6px}
     var j = M.j, st = M.st, n = (st.name || 'friend').replace(/[^\w\u00C0-\u017F-]+/g, '-').slice(0, 20);
     if (j.id === 'birthday') return tt('birthday-', 'aniversario-') + n + '.png';
     if (j.id === 'photo') return (S.own.photo ? S.own.photo.name.replace(/\.[^.]+$/, '').slice(0, 30) : tt('photo', 'foto')) + tt('-ready.jpg', '-pronta.jpg');
-    if (j.id === 'pdf') return (S.own.text ? S.own.text.name.replace(/\.[^.]+$/, '').slice(0, 30) : st.fromDeck ? tt('garden-club-deck', 'clube-jardinagem-apresentacao') : tt('garden-club-rules', 'regras-clube-jardinagem')) + '.pdf';
+    if (j.id === 'pdf') return (st.fromDeck ? st.deckName : S.own.text ? S.own.text.name.replace(/\.[^.]+$/, '').slice(0, 30) : slug(lines(st.md)[0]) || tt('my-text', 'o-meu-texto')) + '.pdf';
+    if (j.id === 'deck') return deckName(st) + '-v' + (st.cur + 1) + '.pdf';
     var base = S.lang === 'pt' ? { deck: 'clube-jardinagem-apresentacao', letter: 'carta', voice: 'nota-de-voz', info: 'infografia', season: 'foto-inverno', chart: 'grafico', shop: 'foto-produto' }[j.id] : { deck: 'garden-club-deck', letter: 'letter', voice: 'voice-note', info: 'infographic', season: 'photo-winter', chart: 'chart', shop: 'product-photo' }[j.id];
     return base + '-v' + (st.cur + 1) + ({ deck: '.pdf', letter: '.pdf', voice: '.pdf' }[j.id] || '.png');
   }
+  /* a window opens at its top, with the focus on its heading; its buttons follow by Tab or by scrolling */
+  function top(d, id) { d.scrollTop = 0; var hd = document.getElementById(id); if (hd) hd.focus({ preventScroll: true }); d.scrollTop = 0; }
+  function slug(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+  function deckName(st) { var first = lines(st.cur >= 0 ? st.vers[st.cur].data.notes : st.notes)[0]; return slug(first) || tt('deck', 'apresentacao'); }
   function openSend() {
     var j = M.j, st = M.st, d = document.getElementById('send'); d.textContent = '';
-    d.appendChild(h('h2', { id: 'send-h', text: tt('Send it to somebody', 'Enviar a alguém') }));
+    d.appendChild(h('h2', { id: 'send-h', tabindex: '-1', text: tt('Send it to somebody', 'Enviar a alguém') }));
     var acts = h('div', { cls: 'acts' });
     if (!j.free && st.cur < 0) {
       d.appendChild(h('p', { text: tt('This is still the example, not yours. Make yours first, and then send it.', 'Isto ainda é o exemplo, não é o teu. Faz o teu primeiro, e depois envia-o.') }));
@@ -580,9 +585,9 @@ audio{width:100%;margin-top:6px}
       var end = h('p', { cls: 'note', role: 'status' });
       acts.appendChild(h('button', { type: 'button', cls: 'btn main', id: 'open-send', on: { click: function () { end.textContent = tt('Here the real page would open SGit Send. The drawing stops: nothing was sent.', 'Aqui a página real abriria o SGit Send. O desenho acaba aqui: nada foi enviado.'); } }, text: tt('Open SGit Send', 'Abrir o SGit Send') }));
       acts.appendChild(h('button', { type: 'button', cls: 'btn plain', on: { click: function () { d.close(); } }, text: tt('Back to the result', 'Voltar ao resultado') }));
-      d.appendChild(acts); d.appendChild(end); d.showModal(); document.getElementById('open-send').focus(); return;
+      d.appendChild(acts); d.appendChild(end); d.showModal(); top(d, 'send-h'); return;
     }
-    d.appendChild(acts); d.showModal(); var f = d.querySelector('.btn'); if (f) f.focus();
+    d.appendChild(acts); d.showModal(); top(d, 'send-h');
   }
 
   function render() {
