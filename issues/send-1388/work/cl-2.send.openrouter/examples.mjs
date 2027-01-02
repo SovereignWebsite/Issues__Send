@@ -26,12 +26,13 @@ export const STYLES = { from: PORTO, model: 'google/gemini-nano-banana-3', by: [
 /** The same request, asked of two models that the page offers. score: of 10, by a judge (an AI agent) that did not know the model. */
 export const SAME = { from: COMPARED, day: OCTOBER, asked: 'A title, five boxes with exact words, and arrows between them.', by: [{ picture: 'same-quick', model: 'google/gemini-nano-banana-2.1', usd: 0.04, seconds: 9, score: 8 }, { picture: 'same-careful', model: 'openai/gpt-5.4-image-2', usd: 0.18, seconds: 83, score: 9 }] }
 export const EDIT = { from: COMPARED, asked: 'Another title, a sixth box, and orange instead of green. Nothing else.', before: 'edit-before', after: 'edit-careful', model: 'openai/gpt-5.4-image-2', say: 'This model did all three and left the rest alone. Each of Google\'s models changed something else as well, for example a box that was gone.' }
-/** What works already on a page of its own, by cl-2.send.tools: in the browser, with no account. */
+/** What has a page of its own, by cl-2.send.tools. Without a price it works in the browser, with no account. */
 export const WORKS = [
     { id: 'crop', title: 'Your photo: crop it, hide a face', need: 'photo', href: '../cl-2.send.tools/photo/', pictures: [], alt: 'A garden, with a frame round a part of it.' },
     { id: 'pdf', title: 'Your text as a PDF', need: 'text', href: '../../../send-1383/work/cl-2.send.tools/trial/', pictures: [], alt: 'A page with a title, lines and a picture, marked PDF.' },
+    { id: 'voice', title: 'A voice note as text, points or a letter', need: 'voice', price: 'Up to 2 cents for five minutes', href: '../../../send-1385/work/cl-2.send.tools/trial/', pictures: [], alt: 'A recording, and beside it three points.' },
 ]
 /** What nobody can use yet. It stands on the first page, so that one sees what comes, and it cannot be pressed. */
 export const COMING = [
-    { title: 'A letter in another language, beside the original', need: 'text' }, { title: 'Five minutes of voice as text, points or a letter', need: 'voice' }, { title: 'A table as a chart', need: 'table' },
+    { title: 'A letter in another language, beside the original', need: 'text' }, { title: 'A table as a chart with exact bars', need: 'table' },
 ]
