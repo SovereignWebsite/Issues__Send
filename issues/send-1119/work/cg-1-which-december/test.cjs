@@ -33,7 +33,7 @@ for(const basis of ['taken','sent']){
     key=key==='taken'?'sent':'taken'
    }
    assert.deepEqual(names(),expected[key])
-   assert.match(ids.explain.textContent,/swap 3 pictures/)
+   assert.match(ids.explain.textContent,/add 3 and remove 3/)
    assert.equal(run("date('2026-12-01')"),'1 Dec 2026')
    assert.equal(run("date('2027-01-01')"),'1 Jan 2027')
    assert.equal(ids.stay.children.length,13)

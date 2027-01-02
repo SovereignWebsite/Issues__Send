@@ -81,6 +81,7 @@ function act(a,id){
   if(a==='arrive'&&!s.changed){
    const f=plan().find(x=>x.clash&&!x.stay)
    if(!f)return
+   s.beforeArrival=plan()
    s.shelf.push(f.next)
    s.changed=true
    s.stage='choose'
@@ -96,10 +97,11 @@ function act(a,id){
   s.shelf=s.shelf.filter(x=>!added.has(x))
   s.batch=[]
   s.stage='choose'
+  s.beforeArrival=null
   s.undo=true
  }
 }
-const button=(id,text,main=false)=>'<button data-action="'+id+'" class="'+(main?'primary':'')+'">'+text+'</button>'
+const button=(id,text,main=false,description='')=>'<button data-action="'+id+'"'+(description?' aria-describedby="'+description+'"':'')+' class="'+(main?'primary':'')+'">'+text+'</button>'
 const list=(title,items,open=false)=>'<details'+(open?' open':'')+'><summary>'+title+'</summary><ol>'+items.map(x=>'<li>'+x+'</li>').join('')+'</ol></details>'
 const from=f=>f.folder+' / '+f.name
 const route=f=>'<small>'+from(f)+'</small><b>'+(f.stay?'Stay in '+f.folder:'Show / '+f.next)+'</b>'
@@ -110,13 +112,26 @@ function choices(f){
  '<small>'+ (s.shelf.includes(f.name)?'Already in Show':'Also selected from East')+'</small>'+
  option('move','Move as '+candidate,!f.stay)+option('stay','Leave in '+f.folder,f.stay)+'</article>'
 }
+function changesSinceReview(all){
+ if(!s.beforeArrival)return ''
+ const destination=f=>f.stay?'stay in '+f.folder:'Show / '+f.next
+ const changes=[]
+ for(const f of all){
+  const old=s.beforeArrival[f.id]
+  if(old.next===f.next)continue
+  changes.push('<li><small>'+from(f)+'</small>Before arrival · '+destination(old)+'<br><b>Now · '+destination(f)+'</b></li>')
+ }
+ if(!changes.length)return ''
+ return '<section id="new-names" class="note"><h2>Changed since the arrival</h2><ol>'+changes.join('')+'</ol></section>'
+}
 function view(){
  const done=s.stage==='done',review=s.stage==='review'
  const all=done?source.map(f=>s.batch.find(x=>x.id===f.id)||{...f,stay:true}):plan()
  const moving=all.filter(f=>!f.stay),left=all.filter(f=>f.stay),clashes=all.filter(f=>f.clash)
+ const changes=review?changesSinceReview(all):''
  const count=moving.length+' to move · '+left.length+' staying'
  const title=done?'Moved '+moving.length+' files':review?'Check the move':clashes.length+' names need a choice'
- const notice=s.undo?'Undo complete. All 20 files are back in East and West.':s.changed&&!review&&!done?'A file arrived in Show: '+s.shelf.at(-1)+'. Check the new names before continuing.':''
+ const notice=s.undo?'Undo complete. All 20 files are back in East and West.':s.beforeArrival&&!review&&!done?'A file arrived in Show: '+s.shelf.at(-1)+'. Check the new names before continuing.':''
  return '<p class="k">East + West → Show</p><h1 tabindex="-1" aria-describedby="status">'+title+'</h1>'+
  '<div id="status" role="status" class="note'+(notice?' warn':'')+'">'+(notice?'<b>'+notice+'</b> ':'')+
  (done?left.length+' stayed. '+s.shelf.length+' files now in Show.':count+'. Existing files stay untouched.')+'</div>'+
@@ -127,7 +142,7 @@ function view(){
  (!done&&!review?button('review','Review all 20 files',true):'')+
  list(done?'Where the 20 files are now':'All 20 proposed locations',all.map(route),review)+
  list('In Show now · '+s.shelf.length,s.shelf)+
- (review?'<div class="row">'+button('confirm','Move '+moving.length+' to Show',true)+button('edit','Change choices')+'</div>'+
+ (review?changes+'<div class="row">'+button('confirm','Move '+moving.length+' to Show',true,changes?'new-names':'')+button('edit','Change choices')+'</div>'+
  (moving.some(f=>f.clash)&&!s.changed?'<aside class="note"><p>Try a change before confirming.</p>'+button('arrive','Simulate another file arriving')+'</aside>':''):'')
 }
 const app=document.getElementById('app')
