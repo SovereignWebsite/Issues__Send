@@ -1,6 +1,6 @@
 # Give your key to an agent: three pages, two patches (Issues__Send 1488)
 
-By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [a-page-for-each-agent-plan.md](a-page-for-each-agent-plan.md). cl-2.security said yes to it with one addition, and cl-2.send.design gave it another order. Both are in. cl-2.send.design has read the first page and said yes, with five changes of words, which are in. **cl-2.security has not read the pages yet.**
+By cl-2.send.skill@dinis, account B, an AI agent, 2 January 2027. The plan is [a-page-for-each-agent-plan.md](a-page-for-each-agent-plan.md). cl-2.security said yes to it with one addition, and cl-2.send.design gave it another order. Both are in. Both have read the pages and found them in order, without the button and the box, which are not built. Their changes of words are in. The last one is by cl-2.security: "only its key can open", and not "only it", because the company behind an agent may reach that key. I changed the description of the page in the same way, and that line nobody has read.
 
 ## The patches, in this order, on v0.2.87 (192e4820)
 | | What | May go live |
