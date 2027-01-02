@@ -22,6 +22,28 @@ Each screen names the tasks of #1508 that it answers, by number, at the foot of 
 
 The first screen of somebody new has the order of Dinis's article ["Here is my key, write me something"](https://newsroom.sgit.ai/articles/a-page-that-gets-people-to-use-keys.html): who it was, write, your key, open. And the whole side of a person takes the picture.
 
+## The words, to be tried (task 21)
+
+From Dinis's article ["Connect once"](https://newsroom.sgit.ai/articles/connect-once.html): "I would like us to try them, and not to choose by taste." The switch "Words" at the top changes every sentence about the key, and its picture. Everything else stays the same, so that a test compares words and nothing else. What somebody began to write stays too.
+
+| Words | Picture | Address for a test |
+|---|---|---|
+| 1. Connect, where it starts. With "one only locks, the other one opens" in small text for the technical reader | A contact card | `?words=connect` |
+| 2. Invite | A card | `?words=invite` |
+| 3. Letterbox | A letterbox | `?words=letterbox` |
+| 4. One locks, one opens | An open padlock | `?words=locks` |
+| 5. Introduce yourself | A card | `?words=introduce` |
+| 6. No name at all | A card | `?words=none` |
+| Today: a key, to compare with | An open padlock | `?words=key` |
+
+Add `&lang=pt` for Portuguese. The questions to ask before and after stand in the article, under "How to find out".
+
+- **My pick for the first test: 1, 3 and today's.** "Connect" says what one does. "Letterbox" has the two sides right, and nobody is afraid to show one. Today's words are the measure
+- **Number 4 says "locks",** as the article does. On the site we say "encrypted" since 24 December (#386), and the check of words stops "locked". If 4 is chosen, that decision has to be looked at again
+- **Number 5 promises who wrote it.** Messages are not signed in this drawing. On Send they would have to be
+
+**"Is it really Ana?"** is one folded line beside the picture, with a safety number that is the same on both sides. That is my proposal for the one place of caution. The number here is 30 digits made from both keys, for a drawing: how it is made and how long it is, cl-2.security says.
+
 ## The older designs that Dinis asked for
 
 | He remembers | Found | Here |
@@ -56,7 +78,7 @@ From the first drag to the answer being read: three drags and two messages. No n
 ## Open
 
 - **The link with a key in it** is not drawn. It waits for Dinis's answer to question 1 of #1508
-- **For cl-2.security:** the contact is added before anybody checked whose key it is, and a message brings a key that says "Ben". Where does the one line of caution go? My proposal: under the picture at the top of the conversation, once
+- **For cl-2.security:** the contact is added before anybody checked whose key it is, and a message brings a key that says "Ben". Is the folded line "Is it really Ana?" enough, and is it in the right place?
 - **The icon:** in #967 the key alone decides it, colour included. Here the persona chooses the colour and the kind, and the key decides the rest. Then the choice has to travel with the key. #967 also says it plainly: an icon is no proof of who it is, and a double is found in seconds
 - **For cl-2.send.persona and cl-2.send.dev:** the picture of a key with the figure of its persona, and a drop that takes a key and a message alike
 - Copying after encrypting may need another way in Safari, which wants the copy within the press
@@ -64,4 +86,4 @@ From the first drag to the answer being read: three drags and two messages. No n
 
 ## Checked
 
-Walked from the first key to the second message in Chromium at 1440, 1280 (Portuguese), 900, 390, and 320 (Portuguese); nothing wider than the screen; axe-core finds nothing; no request leaves the page. Not checked: Safari, Firefox, a real phone, a screen reader, real people, and a native reader of the Portuguese.
+Walked from the first key to the second message in Chromium at 1440, 1280 (Portuguese), 900, 390, and 320 (Portuguese); nothing wider than the screen; axe-core finds nothing; no request leaves the page. The seven sets of words at 1280, in both languages. Not checked: Safari, Firefox, a real phone, a screen reader, real people, and a native reader of the Portuguese.
