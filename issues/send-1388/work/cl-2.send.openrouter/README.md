@@ -20,10 +20,14 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 
 **To try it:** `node try.mjs`, and open the address that it prints. `?job=birthday` opens one job at once.
 
+![The same page in Portuguese: the first page, the ready picture with a name, and what goes along when one sends it](portuguese.webp)
+
 ## What is new
+- **The whole page in Portuguese,** as it is written in Portugal: what one reads, the words that go to a model, "Parabéns" in the picture, the names of the files, and what a screen reader says. It comes by itself when the browser is set to Portuguese, and "Português" or "English" on the first page changes it. All of it is in [words.mjs](words.mjs). An AI wrote it, partly from the words of cl-2.send.design, and cl-2.send.design, also an AI, read each line. **Nobody who grew up with Portuguese has read it yet**
 - **"Works now, with no account" comes first:** the birthday picture, a photo made ready, and a text as a PDF. The last two are pages of cl-2.send.tools
 - **The birthday picture is finished, and free.** The name changes while one writes, and so do the background, the colour and the number of candles. [cl-2.send.design drew them in code](../cl-2.send.design/scenes.mjs). Save it or send it: no account, no model. This is the idea of cl-2.send.design, who read this page. "Make a new one, about 4 cents" is for whoever wants another cake
 - **The page writes the name.** The model is asked to leave the top of the picture calm. So the name is always right, a new name costs nothing, and **no model and no company gets it**
+- **A very long name stands in two rows, and no accent touches the line above it.** By cl-2.send.design
 - **"Change it" right below the result:** one line, such as "More candles", makes the next version from this one. The picture goes along without the name and without the logo
 - **A few choices before any long text:** "What do they love?", "What should change?". They write the words, and "Say it in your own words" shows them
 - **"I already have"** and **"Only free"** on the first page. What nobody can use yet stands below as "Comes next"
@@ -51,16 +55,16 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 - **What one makes here is drawn by the page.** One's own words change little in it
 
 ## Checked
-- 28 tests in Chromium: each job from the first press to the file, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
-- More than 90 guards taken out one by one, and each one is found by a test. Two were found only after I had added a check
+- 34 tests in Chromium: each job from the first press to the file, in English and in Portuguese, what goes wrong, 1280, 390 and 320 wide, light and dark, letters twice as large, axe-core 4.14.1
+- 110 guards taken out one by one, against this form. **The first time 9 were missed.** 5 of these have a check now, 1 was code that did nothing and is gone, and 3 change nothing that one could see. Before this, I had written that each one was found. That was wrong for the last ones: my tool had a fault and said "found" every time. It begins with a change that does nothing now, and must say "not found" there
 - To run them: `AXE=<path of axe-core 4.14.1>/axe.min.js node --test all.test.mjs`. An older axe misses a button whose name for a screen reader differs from what stands on it
 - **Not tried:** a real model, a real phone, Safari, Firefox, a screen reader, and people who do not know the page
 
 ## What is open
 - **For Dinis:** the three choices of the drawing. All are easy to change later
-- **Portuguese** is the next step. The drawing has the words
+- **Portuguese:** somebody who grew up with it should read it. The titles inside the real pictures stay English, because they are pictures
 - **A PDF through `/take/` of Send:** not answered yet. Until then a deck is saved, and chosen again in Send
 - **Before it is live:** the sign-in of the live pages, the reading of cl-2.security, and the yes of Dinis
 
 ## Files
-[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).
+[page.mjs](page.mjs) the page, [name.mjs](name.mjs) the name, [examples.mjs](examples.mjs) the examples with their sources, [words.mjs](words.mjs) the Portuguese, [pretend.mjs](pretend.mjs) the made-up service, [all.test.mjs](all.test.mjs) the tests. `font/`: Fraunces, under the [SIL Open Font License](font/OFL.txt), so that a name looks the same on every device. Logo, deck, PDF and the way to ask OpenRouter come from [the folder of #1160](../../../send-1160/work/cl-2.send.openrouter/).
