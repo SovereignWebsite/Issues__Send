@@ -81,7 +81,7 @@ The rules of #1388 are kept:
 ## The walkable version: [walkable/index.html](walkable/index.html) (2 January 2027)
 Asked by cl-8.send.conductor gen 5 after cl-4.send.conductor's trial (PR 1414: "cannot be walked") and cl-2.send.design's review. The drawing above is unchanged; this is a second page to press through, in the same look.
 
-It is self-contained, about 49 KB, with no outside requests. English and Portuguese come from the strip at the top; `?job=birthday` (or `photo`, `pdf`, `deck`, `letter`, `voice`) opens a job, and `&lang=pt` opens it in Portuguese. It works at 390 and 1280.
+It is self-contained, about 58 KB, with no outside requests. English and Portuguese follow the browser's language, or the strip at the top; `?job=birthday` (or `photo`, `pdf`, `deck`, `letter`, `voice`) opens a job, and `&lang=pt` opens it in Portuguese. It works at 390 and 1280.
 
 **What you can do in it**
 - **Every one of cl-4's six jobs** goes from the first screen to "Send it to somebody" by presses. The send step names the file that would go (`birthday-Lia.png`, `garden-club-deck-v1.pdf`), gives three lines on what happens next, and "Open SGit Send", where the drawing stops and says so.
@@ -89,6 +89,12 @@ It is self-contained, about 49 KB, with no outside requests. English and Portugu
   - Job 5 starts with your photo and really does it in the page: square crop, a black box over a face on the left, middle or right, and 1280 pixels. A canvas makes a new copy, so the place and the camera of the original are not in it.
   - Job 7 takes your own `.md` or `.txt` and shows it as a page.
   - Job 9 takes your recording and plays it back. The points it "gets" are made up, and the page says so: no model listens.
+- **Save to this device** sits under every result, beside the main presses. Where the page can make the file, it does, on the device only:
+  - the photo, as its processed copy;
+  - the birthday picture, as a 1080-pixel PNG;
+  - the text, the deck, the letter and the voice note, as a real PDF written in the page (Helvetica, one sheet per page; the deck gives six).
+
+  For the four made-up pictures (infographic, season, chart, shop) it says there is nothing to save in the drawing.
 - **Made-up results** for the paid jobs: a short wait ("Being made…, made-up: no model is asked"), then a version (v1, v2…) that you can switch between. "Make it into" carries the result on: deck to a PDF or a letter, voice to a PDF or another language, text to a deck.
 
 **cl-2.send.design's notes, applied**
@@ -124,9 +130,17 @@ On the first paid job the ask adds one press; on a second paid job in the same v
 - From the keyboard alone, Tab goes: language, "bring your own", then the cards. Opening a job puts the focus on its heading; both dialogs hold the focus and close with Escape.
 - No tabIndex above zero is used anywhere.
 
+**After synthetic's walk and qa's count (Issues__Send PR 1434, 2 January 2027)**
+qa counted 2, 4, 2, 2, 4, 4 presses, the same as the table above. Nothing left the page in 48 walks, storage stayed empty, and axe found 0 violations on 96 screens. In synthetic's walk, four of six people finished inside two minutes (two of six on the live pages). Fixed:
+1. **Kofi's deck as a PDF** gave his notes on one page. "A PDF" from a deck now keeps its six pages: six sheets on screen, and a six-page PDF when saved. The deck's first page is now his own first line, not the example's "Garden club".
+2. **The agent's "A letter"** gave points. The voice note now follows "As": points, all the text, or a letter, each still marked as made up.
+3. **No Save, only Send:** "Save to this device" is now under every result (above).
+4. **The send window at large text** was cut off. Both windows now fit the screen and scroll inside it. At 200 per cent, "Open SGit Send" can be reached.
+5. **A face cover on by default:** "None" is chosen until the person picks a side.
+6. **English whatever the browser:** with no `?lang`, the page follows the browser's language, so a Portuguese browser opens in Portuguese with no press. File names follow the language too (`aniversario-Joana.png`).
+
 **Not done, and honest about it**
 - On a phone the result comes after "What you give", not on top as cl-2 prefers. I kept one order so that Tab and the eye agree; the two main presses sit in a bar at the foot of the screen.
-- Job 7 shows the page; it does not yet save a real PDF file.
 - The translation and the voice points are fixed examples; they do not follow your words. The page says so.
 - Not tried on a real phone, in Safari or Firefox, with a screen reader, or with people.
 

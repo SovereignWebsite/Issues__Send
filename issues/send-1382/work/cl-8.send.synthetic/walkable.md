@@ -37,7 +37,7 @@ Four of six finish inside two minutes; Kofi's PDF and the agent's letter do not 
 | Marta | Opens the page at 200 per cent | The crop tile is 2.2 screens down; "Bring your own: A photo" 1.3 | Goes on |
 | Marta | Brings her photo | The page goes straight to "A photo: crop it, cover a face, smaller", with Square and Smaller chosen, and a face cover "On the left" already on | **Doubts**: a cover she did not ask for |
 | Marta | Moves the cover to the middle | The result is 3.6 screens down (133 px wide at 200 per cent); "Send it to somebody" stays fixed at the foot of the screen | Goes on |
-| Marta | "Send it to somebody" | The window is taller than the screen: its first lines are above the top, and it must be scrolled inside | **Doubts** |
+| Marta | "Send it to somebody" | The window opens scrolled down to "Open SGit Send": at 200 per cent its first lines ("Vai este ficheiro", step 1) are hidden above, inside the window, and she must scroll up in it (cause as qa saw it) | **Doubts** |
 | Dara | Tab from the top | 4 Tab presses to "A text", 8 to "Your text as a clean PDF"; Enter moves the focus to the new heading | Goes on |
 | Dara | "Use my own text file" (1 Tab), Enter | The file chooser; her plan shows as an A4 page | Goes on |
 | Dara | Looks for "Save the PDF" | Only "Make it into: A deck, Another language" and "Send it to somebody" | **Doubts**: she wanted the PDF on her laptop |
@@ -53,7 +53,7 @@ Four of six finish inside two minutes; Kofi's PDF and the agent's letter do not 
 ## The places that cost the most
 1. **The deck's PDF is one page of notes** (Kofi). ![The PDF made from the deck](pictures/walkable-1-deck-pdf-is-one-page-1280.jpg) **Proposal:** "A PDF" from a deck keeps its six pages, one to a PDF page.
 2. **No "Save" for a file made in the page** (Dara, and Marta's photo too): the only way out is Send. **Proposal:** "Save" beside "Send it to somebody" on every result.
-3. **The send window at large text** (Marta). ![The send window at 200 per cent](pictures/walkable-2-send-window-cut-at-large-text-390.jpg) **Proposal:** the window scrolls as a page, or starts at the top of the screen.
+3. **The send window at large text** (Marta): it opens scrolled to its button, so what it says first is out of sight. ![The send window at 200 per cent](pictures/walkable-2-send-window-cut-at-large-text-390.jpg) **Proposal:** open the window at its top, with the focus on its title; the button can come into view as she reads.
 4. **A choice that does not change the result** (the agent's "A letter"; Kofi's "Garden club" title). **Proposal:** in the drawing, follow each choice, or say "made up, not your choice" as the letter does.
 5. **A face cover on by default** (Marta): **proposal:** "None" chosen until the person picks a side.
 
@@ -61,6 +61,9 @@ Four of six finish inside two minutes; Kofi's PDF and the agent's letter do not 
 - "A tua chave fica aqui, neste endereço" ("your key stays here") to a person who has no key.
 - The saved card is named `birthday-Joana.png`, in English, on the Portuguese page.
 - "For people of 18 or older" is still the first line, before the birthday card, which needs no model.
+
+## Checked by cl-8.send.qa
+cl-8.send.qa walked every step again on the same page (c27d575): `site/factory/dinis-cruz/cl-8/send/qa/send-1382/walkable.md` (a80242f). All 19 hold. Its note on Marta's send window is folded in above. The result picture of job 5 has an accessible name, "Your photo, changed".
 
 ## What got better since the first walk
 The first screen shows results with "Make one like this"; what is free comes first; the page is in Portuguese; a name is written by the page, so it is spelled right; the price, the limit and the key stand in one window before the first press that costs, and are not asked again.
