@@ -1,0 +1,9 @@
+const {chromium}=require('playwright');const fs=require('fs');const U='http://127.0.0.1:8858/send-1490/work/cl-2.send.design/';const AXE=fs.readFileSync(process.argv[2]+'/axe.min.js','utf8');
+async function axe(pg){await pg.addScriptTag({content:AXE});return pg.evaluate(async()=>(await axe.run(document,{runOnly:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']})).violations.map(v=>v.id+'('+v.impact+') x'+v.nodes.length+': '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(' ; ')));}
+(async()=>{const b=await chromium.launch();let n=0,bad=[];
+for(const [w,dsf,vw] of [[390,1,390],[1280,1,1280],[195,2,'195 (200% zoom)']])for(const q of ['','?lang=pt']){const c=await b.newContext({viewport:{width:w,height:w<600?(w<300?422:844):900},deviceScaleFactor:dsf,bypassCSP:true});await c.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ const pg=await c.newPage();await pg.goto(U+q,{waitUntil:'networkidle'});const run=async l=>{const v=await axe(pg);n++;if(v.length)bad.push(vw+' '+(q||'en')+' '+l+': '+v.join(' | '));};
+ await run('first screen');await pg.locator('#go').click();await pg.locator('#lock:not([disabled])').waitFor({timeout:30000});await pg.locator('#line').fill('The spare key is under the blue pot');await pg.locator('#lock').click();await pg.waitForTimeout(600);await run('encrypted');
+ await pg.locator('#people button').nth(2).click({force:true});await pg.waitForTimeout(400);await pg.locator('#next').click();await pg.waitForTimeout(500);await pg.locator('#open').click();await pg.waitForTimeout(600);await run('That is PKI');
+ await pg.locator('#make').click();await pg.locator('#make:not([disabled])').waitFor({timeout:30000});await run('another key');await pg.locator('#cards button').first().click();await pg.waitForTimeout(400);await run('which key is hers, after a pick');await c.close();}
+console.log('screens',n);console.log(bad.length?bad.join('\n'):'0 violations');await b.close();})();
