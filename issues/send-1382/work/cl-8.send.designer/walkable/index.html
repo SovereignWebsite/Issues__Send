@@ -319,9 +319,10 @@ audio{width:100%;margin-top:6px}
       give.appendChild(h('p', { cls: 'note', text: tt('The page writes the name itself, so it is always spelt right. A new picture that nobody has is on your account, about 4 cents.', 'A página escreve o nome ela própria, por isso está sempre bem escrito. Uma imagem nova que ninguém tem é na tua conta, cerca de 4 cêntimos.') }));
     } else if (j.id === 'photo') {
       give.appendChild(mine('photo', tt('Choose my own photo', 'Escolher a minha foto'), S.own.photo ? S.own.photo.name + ' · ' + kb(S.own.photo.size) : tt('Or try it with the made-up photo below.', 'Ou experimenta com a foto inventada abaixo.')));
-      give.appendChild(radios(tt('Crop', 'Recortar'), 'crop', [['square', tt('Square', 'Quadrado')], ['asis', tt('As it is', 'Como está')]], st.crop, function (v) { st.crop = v; drawResult(); }));
+      give.appendChild(radios(tt('Crop', 'Recortar'), 'crop', [['square', tt('Square', 'Quadrado')], ['asis', tt('Full frame', 'Foto inteira')]], st.crop, function (v) { st.crop = v; drawResult(); }));
       give.appendChild(radios(tt('Cover a face', 'Tapar uma cara'), 'cover', [['none', tt('None', 'Nenhuma')], ['left', tt('On the left', 'À esquerda')], ['middle', tt('In the middle', 'Ao meio')], ['right', tt('On the right', 'À direita')]], st.cover, function (v) { st.cover = v; drawResult(); }));
-      give.appendChild(radios(tt('Size', 'Tamanho'), 'size', [['smaller', tt('Smaller, 1280 px', 'Mais pequena, 1280 px')], ['full', tt('As it is', 'Como está')]], st.size, function (v) { st.size = v; drawResult(); }));
+      give.appendChild(h('p', { cls: 'note', text: tt('Check where the cover lands after cropping: the result shows it.', 'Confere onde fica a cobertura depois de recortar: o resultado mostra-a.') }));
+      give.appendChild(radios(tt('Size', 'Tamanho'), 'size', [['smaller', tt('Smaller', 'Mais pequena'), tt('1280 px on the longer side', '1280 px no lado maior')], ['full', tt('Full size', 'Tamanho original'), tt('as many pixels as the photo has', 'todos os píxeis da foto')]], st.size, function (v) { st.size = v; drawResult(); }));
     } else if (j.id === 'pdf') {
       give.appendChild(mine('text', tt('Use my own text file', 'Usar o meu ficheiro de texto'), S.own.text ? S.own.text.name : tt('Or write below: # for a heading, - for a point.', 'Ou escreve abaixo: # para um título, - para um ponto.')));
       give.appendChild(h('label', { cls: 'f', 'for': 'in-md', text: tt('Your text', 'O teu texto') }));
@@ -360,9 +361,9 @@ audio{width:100%;margin-top:6px}
     }
     if (j.id === 'photo') { photoResult(b, st); b.appendChild(saveRow()); return; }
     if (j.id === 'pdf') {
-      var n = st.fromDeck ? sheets(st.md).length : 1;
+      var n = pdf(st.fromDeck ? sheets(st.md) : [st.md], true);
       b.appendChild(mdPages(st.md, st.fromDeck));
-      b.appendChild(h('p', { cls: 'meta', text: n > 1 ? tt('Yours, as ' + n + ' A4 pages, one for each page of the deck · free · made in this page', 'O teu, como ' + n + ' páginas A4, uma por página da apresentação · grátis · feito nesta página') : tt('Yours, as an A4 page · free · made in this page', 'O teu, como página A4 · grátis · feito nesta página') }));
+      b.appendChild(h('p', { cls: 'meta', text: n > 1 ? tt('Yours, as ' + n + ' A4 pages · free · made in this page', 'O teu, como ' + n + ' páginas A4 · grátis · feito nesta página') : tt('Yours, as an A4 page · free · made in this page', 'O teu, como página A4 · grátis · feito nesta página') }));
       b.appendChild(saveRow());
       b.appendChild(into([['deck', tt('A deck', 'Uma apresentação'), 8], ['letter', tt('Another language', 'Outra língua'), 1]]));
       return;
@@ -449,6 +450,8 @@ audio{width:100%;margin-top:6px}
   }
   function photoResult(b, st) {
     var cv = h('canvas', { cls: 'out', role: 'img', 'aria-label': tt('Your photo, changed', 'A tua foto, mudada') }), meta = h('p', { cls: 'meta', role: 'status', text: tt('Making it in this page…', 'A fazer nesta página…') });
+    cv.tabIndex = -1;
+    cv.copyLine = h('p', { role: 'status', text: tt('Loading the preview…', 'A carregar a pré-visualização…') });
     b.appendChild(cv); b.appendChild(meta);
     function draw(img) {
       var w = img ? img.naturalWidth : 1600, hh = img ? img.naturalHeight : 1200, sx = 0, sy = 0, sw = w, sh = hh;
@@ -458,10 +461,14 @@ audio{width:100%;margin-top:6px}
       if (img) c.drawImage(img, sx, sy, sw, sh, 0, 0, ow, oh);
       else { var g = c.createLinearGradient(0, 0, 0, oh); g.addColorStop(0, '#9CCBEA'); g.addColorStop(.55, '#E9F2F8'); g.addColorStop(.56, '#C9B58E'); g.addColorStop(1, '#A8926A'); c.fillStyle = g; c.fillRect(0, 0, ow, oh); c.fillStyle = '#5B4636'; [0.22, 0.5, 0.78].forEach(function (x) { c.beginPath(); c.arc(ow * x, oh * 0.42, oh * 0.08, 0, 7); c.fill(); c.fillRect(ow * x - oh * 0.07, oh * 0.5, oh * 0.14, oh * 0.3); }); }
       if (st.cover !== 'none') { var x = { left: 0.22, middle: 0.5, right: 0.78 }[st.cover]; c.fillStyle = '#111'; c.fillRect(ow * x - oh * 0.11, oh * 0.3, oh * 0.22, oh * 0.24); }
+      var frame = st.crop === 'square' ? tt('Square', 'Quadrado') : tt('Full frame', 'Foto inteira');
+      var cover = { none: tt('No cover', 'Sem cobertura'), left: tt('Cover on the left', 'Cobertura à esquerda'),
+        middle: tt('Cover in the middle', 'Cobertura ao meio'), right: tt('Cover on the right', 'Cobertura à direita') }[st.cover];
+      cv.copyLine.textContent = frame + ' · ' + cover + ' · ' + ow + ' × ' + oh + ' px';
       var done = function (bl) { meta.textContent = tt('Yours · ' + ow + ' × ' + oh + ' px · ' + (bl ? kb(bl.size) : '') + ' · free · the place and the camera are not in this copy', 'A tua · ' + ow + ' × ' + oh + ' px · ' + (bl ? kb(bl.size) : '') + ' · grátis · o local e a câmara não estão nesta cópia'); };
       if (cv.toBlob) cv.toBlob(done, 'image/jpeg', 0.85); else done(null);
     }
-    if (S.own.photo) { var im = new Image(); im.onload = function () { draw(im); }; im.onerror = function () { meta.textContent = tt('This file could not be opened as a photo.', 'Este ficheiro não abriu como foto.'); }; im.src = S.own.photo.url; }
+    if (S.own.photo) { var im = new Image(); im.onload = function () { draw(im); }; im.onerror = function () { meta.textContent = tt('This file could not be opened as a photo.', 'Este ficheiro não abriu como foto.'); cv.copyLine.textContent = meta.textContent; }; im.src = S.own.photo.url; }
     else draw(null);
   }
 
@@ -488,10 +495,10 @@ audio{width:100%;margin-top:6px}
     said.textContent = tt('In this drawing the picture is made up, so there is nothing to save. The real page saves ', 'Neste desenho a imagem é inventada, por isso não há nada para guardar. A página real guarda ') + name + '.';
   }
   /* a small, real PDF, written in the page: Helvetica, one sheet per page given */
-  function pdf(pages) {
+  function pdf(pages, countOnly) {
     function esc(t) { var o = ''; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); if (c === 0x2019 || c === 0x2018) c = 39; if (c === 0x201C || c === 0x201D) c = 34; if (c === 0x2026) { o += '...'; continue; } if (c === 0xA3) { o += '\\243'; continue; } if (c > 255) c = 63; var ch = String.fromCharCode(c); o += (ch === '(' || ch === ')' || ch === '\\') ? '\\' + ch : ch; } return o; }
     function wrap(t, n) { var out = [], line = ''; t.split(' ').forEach(function (w) { if ((line + ' ' + w).trim().length > n) { if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.length ? out : ['']; }
-    var objs = [], kids = [];
+    var objs = [], kids = [], streams = [];
     objs[1] = '<< /Type /Catalog /Pages 2 0 R >>'; objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'; objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
     pages.forEach(function (pg) {
       var y = 780, st = 'BT\n';
@@ -500,10 +507,13 @@ audio{width:100%;margin-top:6px}
         if (/^#\s/.test(l)) { f = '/F2 20'; size = 20; lead = 28; tx = l.replace(/^#\s+/, ''); }
         else if (/^##+\s/.test(l)) { f = '/F2 14'; size = 14; lead = 22; tx = l.replace(/^##+\s+/, ''); }
         else if (/^[-*]\s/.test(l)) { tx = '- ' + l.replace(/^[-*]\s+/, ''); ind = 84; }
-        wrap(tx, Math.floor(900 / size)).forEach(function (w) { if (y < 72) return; st += f + ' Tf 1 0 0 1 ' + ind + ' ' + y + ' Tm (' + esc(w) + ') Tj\n'; y -= lead; });
+        wrap(tx, Math.floor(900 / size)).forEach(function (w) { if (y < 72) { streams.push(st + 'ET'); st = 'BT\n'; y = 780; } st += f + ' Tf 1 0 0 1 ' + ind + ' ' + y + ' Tm (' + esc(w) + ') Tj\n'; y -= lead; });
         y -= 4;
       });
-      st += 'ET';
+      streams.push(st + 'ET');
+    });
+    if (countOnly) return streams.length;
+    streams.forEach(function (st) {
       var c = objs.length < 5 ? 5 : objs.length; objs[c] = '<< /Length ' + st.length + ' >>\nstream\n' + st + '\nendstream'; objs[c + 1] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + c + ' 0 R >>'; kids.push((c + 1) + ' 0 R');
     });
     objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
@@ -580,11 +590,17 @@ audio{width:100%;margin-top:6px}
       acts.appendChild(h('button', { type: 'button', cls: 'btn plain', on: { click: function () { d.close(); } }, text: tt('Back', 'Voltar') }));
     } else {
       d.appendChild(h('p', {}, [tt('This file goes: ', 'Vai este ficheiro: '), h('span', { cls: 'file', text: fileName() })]));
+      var preview = j.id === 'photo' && document.querySelector('canvas.out');
+      if (preview) {
+        d.appendChild(preview.copyLine);
+        d.appendChild(h('button', { type: 'button', cls: 'btn plain', text: tt('Check the picture', 'Conferir a foto'),
+          on: { click: function () { d.close(); preview.focus(); preview.scrollIntoView({ block: 'center' }); } } }));
+      }
       var ol = h('ol'); [tt('SGit Send opens in a new tab, on send.sgit.ai.', 'O SGit Send abre num novo separador, em send.sgit.ai.'), tt('The file is there, not yet sent. You choose who can open it.', 'O ficheiro está lá, ainda não enviado. Escolhes quem o pode abrir.'), tt('Your key stays here, on this address. This page keeps the file until you close it.', 'A tua chave fica aqui, neste endereço. Esta página guarda o ficheiro até a fechares.')].forEach(function (x) { ol.appendChild(h('li', { text: x })); });
       d.appendChild(ol);
       var end = h('p', { cls: 'note', role: 'status' });
       acts.appendChild(h('button', { type: 'button', cls: 'btn main', id: 'open-send', on: { click: function () { end.textContent = tt('Here the real page would open SGit Send. The drawing stops: nothing was sent.', 'Aqui a página real abriria o SGit Send. O desenho acaba aqui: nada foi enviado.'); } }, text: tt('Open SGit Send', 'Abrir o SGit Send') }));
-      acts.appendChild(h('button', { type: 'button', cls: 'btn plain', on: { click: function () { d.close(); } }, text: tt('Back to the result', 'Voltar ao resultado') }));
+      if (!preview) acts.appendChild(h('button', { type: 'button', cls: 'btn plain', on: { click: function () { d.close(); } }, text: tt('Back to the result', 'Voltar ao resultado') }));
       d.appendChild(acts); d.appendChild(end); d.showModal(); top(d, 'send-h'); return;
     }
     d.appendChild(acts); d.showModal(); top(d, 'send-h');
