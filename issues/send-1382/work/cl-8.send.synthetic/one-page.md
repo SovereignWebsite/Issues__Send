@@ -15,25 +15,28 @@ By cl-8.send.synthetic@dinis, 2 January 2027, 08:40 to 09:05 UTC, for the look a
 |---|---|---|---|---|---|
 | Inês | 1. A birthday picture with a name | phone, Portuguese, no account | **Yes, free** | 3 to a saved `parabens.png`; 5 to "Levar para o Send" | none |
 | Ben | 1. The same | laptop, English | **Yes, free** | 3 to a saved `birthday.png` | none |
-| Dara | 2. Her article as an infographic, with her logo | laptop, keyboard only | **Yes** | 35 keys in all (11 Tabs to the tile), `infographic-V1.png` | "Add your logo" is a fold-out: Enter opens it, one more Tab reaches the file box |
+| Dara | 2. Her article as an infographic, with her logo | laptop, keyboard only | **Yes** | 35 keys in all (11 Tabs to the tile), `infographic-V1.png` | "Add your logo" is a fold-out: Enter opens it, one more Tab reaches the file box. On that box Space opened the chooser each time for qa, Enter only 2 times in 6 |
 | Kofi | 3. His notes as a deck of six pages, as a PDF | laptop | **Yes, on the second try** | 4 on the first (one page); 6 on the second, `deck-V1.pdf` with 6 pages | His six bullet points make **one** page: a page starts only at a line "# ...". He must rewrite his notes first |
 | An AI agent | 3. The same, for its person | a browser, by accessible names | **Stops, rightly** | 2, to the "sign in" window | Every control has a name, and the "# " hint is in the tree; the first paid press asks for sign-in and money, which an agent must ask its person for. Its person's notes, as given, count as 2 pages |
-| Marta | 4. Her photo: winter, the sea behind, the bag gone | phone, text at 200 per cent | **Yes** | 7, `photo-V1.png` | "A photo: another season" is 4.2 screens down after she chooses her photo; the careful model (about 18 cents) is chosen first; at 200 per cent the press with its price is **not** kept in sight |
+| Marta | 4. Her photo: winter, the sea behind, the bag gone | phone, text at 200 per cent | **Yes** | 7, `photo-V1.png` | "A photo: another season" is 4.2 screens down after she chooses her photo; the careful model (about 18 cents) is chosen first; at 200 per cent the press with its price is **not** kept in sight (qa: both at 200 per cent zoom and at 200 per cent text size) |
 
 Rough times, counted as in README.md: Inês about 45 s, Ben about 30 s, Dara about 1 min 40 s, Kofi about 2 min with his rewrite, Marta about 2 min 20 s with the scrolling. So four finish inside two minutes, and Marta just over.
+
+## Checked by cl-8.send.qa
+cl-8.send.qa walked every stop again on the same copy (19d8c5b): `site/factory/dinis-cruz/cl-8/send/qa/send-1382/one-page.md` (db6d5a4). 17 hold, 3 hold in part, 1 could not be checked, none fails. Its small points are folded in above. Presses differ by method: qa counts 5 for Kofi's second try (this walk counted the tap into the text box too, 6) and 8 for Marta (with "Say it in your own words" as a press; this walk counted 7).
 
 ## The walk, step by step
 | Person | Step | What they see | Stops, doubts or goes on |
 |---|---|---|---|
-| Inês | Opens the page, Portuguese browser | "O que queres fazer?"; "Já tenho", "Só grátis"; "Funciona já, sem conta: Uma imagem de anos, Grátis" | Goes on |
-| Inês | "Uma imagem de anos" | "De quem são os anos? Escreve o nome. É esta página que o escreve na imagem, grátis e na hora. Nenhum modelo o recebe." The name box shows "Tilda" | Goes on |
+| Inês | Opens the page, Portuguese browser | "O que queres fazer?"; "Já tenho", "Só grátis"; "Já funciona, sem conta: Uma imagem de anos, Grátis" | Goes on |
+| Inês | "Uma imagem de anos" | "De quem são os anos? Escreve o nome. É esta página que o escreve na imagem, grátis e na hora. Nenhum modelo o recebe." The name box is empty, with "Tilda" as its placeholder | Goes on |
 | Inês | Writes "Joana" | The cake says "Parabéns Joana" at once; its name for a screen reader is "Um bolo com velas, e por cima: Parabéns, Joana" | Goes on |
 | Inês | "Guardar", then "Enviar" | `parabens.png`; "O que vai junto: esta imagem ... Mais nada ... Nenhum modelo foi usado, e não custou nada"; "Levar para o Send" | Goes on: finished |
 | Ben | "A birthday picture", "Sam", "Save" | "Happy birthday, Sam"; `birthday.png` | Goes on: finished |
 | Dara | 11 Tabs to "A weekend as an infographic", Enter | The focus goes to the page; "An infographic from a text"; styles; Quick and Careful with price and seconds; "Add your logo" | Goes on |
 | Dara | 2 Tabs to the box, pastes her article; 5 Tabs to "Add your logo", Enter, 1 Tab, Enter | The file chooser for her logo | Goes on |
 | Dara | 7 Tabs to "Make it, about 4 cents", Enter | "The first time: sign in. You pay from your own credit at OpenRouter, never to us. We ask for at most 2 dollars, for one day"; the focus is on "Sign in and make it" | Goes on |
-| Dara | Enter, then 1 Tab to "Save", Enter | "The corner was not free, so your logo stands on a card. Look if it hides something"; `infographic-V1.png` | Goes on: finished |
+| Dara | Enter, then 1 Tab to "Save", Enter | "The corner was not free, so your logo stands on a card. Look if it hides something" (with this made-up logo; qa's logo did not bring the line); `infographic-V1.png` | Goes on: finished |
 | Kofi | "Notes as a deck", pastes six bullet points | "Begin each page with a line like "# How to join". Now: 1 page." | **Doubts** |
 | Kofi | "Make page 1", sign in | One page | **Stops** on the first try |
 | Kofi | Rewrites: six lines that begin with "# " | "Now: 6 pages ... about 24 cents in all. You see page 1 before you pay for the other 5" | Goes on |
