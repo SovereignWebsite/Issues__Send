@@ -31,15 +31,24 @@ function trial(pt,night,panel,tone){
  const resume=get('resume').onclick
  const local=d.getElementById('draft')
  assert.match(local.value,pt?/cais/:/pier/)
+ const original=local.value
+ const caption=()=>get('details').children[0].children[0].textContent
+ const marker=pt?'Editado aqui, por guardar':'Edited here, unsaved'
+ const localLabel=pt?'Este navegador':'This browser'
  local.value='A1'
  local.oninput()
+ const edited=localLabel+' · 09:10 · '+marker
+ assert.equal(caption(),edited)
  timers.shift()()
+ assert.equal(caption(),edited)
  assert.equal(focus,local)
  assert.equal(local,d.getElementById('draft'))
  assert.equal(local.value,'A1')
  assert.equal(resume,get('resume').onclick)
  events.keydown({key:'Escape'})
  assert.equal(get('details').children.length,0)
+ assert(get('localTime').textContent.endsWith(marker))
+ assert(!get('status').textContent.includes(marker))
  click('compare')
  let cards=get('details').children
  assert.equal(cards.length,2)
@@ -49,6 +58,7 @@ function trial(pt,night,panel,tone){
  const remote=d.getElementById('draft')
  remote.value='B2'
  remote.oninput()
+ assert.equal(caption(),'Google Drive · 09:24 · '+marker)
  d.hidden=true
  events.visibilitychange()
  d.hidden=false
@@ -73,6 +83,15 @@ function trial(pt,night,panel,tone){
  click('cover')
  click('other')
  assert.equal(d.getElementById('draft').value,'B2')
+ click('cover')
+ click('resume')
+ const again=d.getElementById('draft')
+ again.value=original
+ again.oninput()
+ assert.equal(caption(),localLabel+' · 09:10')
+ click('cover')
+ assert(!get('localTime').textContent.includes(marker))
+ assert(get('status').textContent.endsWith(marker))
  click('lang')
  assert.equal(get('details').children.length,0)
  click('other')

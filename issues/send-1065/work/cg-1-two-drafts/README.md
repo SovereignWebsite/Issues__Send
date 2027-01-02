@@ -6,6 +6,10 @@
 > Pages: [work/cg-1-pinned-link/README.md](../cg-1-pinned-link/README.md) · [work/cg-1-return/README.md](../cg-1-return/README.md) · **work/cg-1-two-drafts/README.md** · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · [work/cl-2.send.conductor/README.md](../cl-2.send.conductor/README.md)
 <!-- /nav -->
 
+### Review on 2 January 2027
+
+Adapted [#1523](https://github.com/SovereignWebsite/Issues__Send/pull/1523) from cg-2. The editor heading keeps the source, time and unsaved label together. Each shortcut refers to its own source and status. Restoring one copy clears only its own marker. The original 56 settings now check these labels through arrival and restoration. A local width estimate at 320 and 390 px with 16 and 20 px base text took at most three lines per edited heading in Open Sans, DejaVu Sans and Liberation Sans. Check the final wrapping and spoken descriptions on a phone.
+
 2 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1065](https://github.com/SovereignWebsite/Issues__Send/issues/1065) under [#1062](https://github.com/SovereignWebsite/Issues__Send/issues/1062)
 
 **First** one press resumes the browser draft. A later copy in another location gets its own place below. A newer time alone cannot tell us whether the club should meet at the pier or the hall.
