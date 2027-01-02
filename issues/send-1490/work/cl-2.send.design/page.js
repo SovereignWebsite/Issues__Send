@@ -25,7 +25,7 @@ const ready = (async () => { [mine, friend] = await Promise.all([makePair(), mak
 
 /* 1. write, and lock */
 $('lock').textContent = t('making'); $('line').value = t('example'); $('friend-lock').append(art(padlock(still, TWO)))
-$('go').addEventListener('click', () => { $('try').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('line').focus({ preventScroll: true }) })
+$('go').addEventListener('click', () => { const far = $('line').getBoundingClientRect().bottom - $('try').getBoundingClientRect().top > innerHeight; (far ? $('line').labels[0] : $('try')).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); $('line').focus({ preventScroll: true }) })
 $('lock').addEventListener('click', async () => {
   const text = $('line').value.trim(); if (!text) { $('lock-says').textContent = t('empty'); $('line').focus(); return }
   $('lock-says').textContent = ''; box = await lock(text, friend.publicKey); locked()

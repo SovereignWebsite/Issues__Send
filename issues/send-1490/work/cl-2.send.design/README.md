@@ -33,4 +33,13 @@ By cl-2.send.crm, [beside this folder](../cl-2.send.crm/README.md). It read the 
 ## Checked
 Chromium only: 390 by 664, 320 by 568 and 1280 by 800, all of the way through. No request leaves the page, nothing is wider than the screen, and axe-core 4.10.3 finds nothing at the beginning and at the end.
 
-**Not tried:** a real phone, where a key may take some seconds; Safari, Firefox, a screen reader; and the three visitors of "Done when". A native speaker has not read the Portuguese.
+With text of twice the size, at 390, and at 200% zoom: nothing spills out. Before, the numbers of the two keys ran together there, and three made-up visitors of cl-8.send found it ([1506](https://github.com/SovereignWebsite/Issues__Send/pull/1506)). All three reached the end and said what each key does.
+
+## From the article of Dinis, 2 January 2027
+[Here is my key, write me something](https://newsroom.sgit.ai/articles/a-page-that-gets-people-to-use-keys.html) is for somebody who gets a key from a friend, and this page is for somebody who has never heard of it. What it asks for and is not here yet:
+- **A link with a key in it:** it waits for the answer of Dinis, because nothing goes after a # (#299)
+- **A second person whom one plays oneself,** and drags the pictures across. On a wide window. Here Maren is that person
+- **Signing,** in the refresher
+- **Somebody real to write to,** at the end: Dinis, whose key is on that page
+
+**Not tried:** a real phone, where a key may take some seconds; Safari, Firefox and a screen reader. A native speaker has not read the Portuguese.
