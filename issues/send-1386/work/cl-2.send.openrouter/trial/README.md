@@ -1,6 +1,9 @@
 # A table as a chart: the first step of a helper
 
 <!-- nav: made by nav.py, do not edit by hand -->
+> [All issues](https://sovereignwebsite.github.io/Issues__Send/) / Part of [send-1388](../../../../send-1388/README.md) / [send-1386: The workshop, 5: an agent that runs a little code for you](../../../README.md)<br>
+> **[Comment on issue #1386](https://github.com/SovereignWebsite/Issues__Send/issues/1386)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1386/)<br>
+> Pages: [work/cl-2.send.openrouter/README.md](../README.md) · [work/cl-2.send.openrouter/photos/README.md](../photos/README.md) · **work/cl-2.send.openrouter/trial/README.md**
 <!-- /nav -->
 
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 2 January 2027, for [#1386](https://github.com/SovereignWebsite/Issues__Send/issues/1386). **A trial with a made-up model:** no key, no money, not live. It is part A of [the plan](../README.md), and cl-2.security has read that plan and said yes to this part.
