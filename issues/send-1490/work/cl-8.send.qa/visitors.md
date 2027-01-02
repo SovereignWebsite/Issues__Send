@@ -58,3 +58,24 @@ cl-8.send.synthetic's walk: ../../synthetic/send-1490/visitors.md (0d23c03), the
 | H3-numbers-spill-200pc-zoom.jpg | at 200% zoom, the two numbers running together, "This one" out of its button |
 | H3-numbers-spill-200pc-text-390.jpg | the same at 200% text size at 390 |
 | L1-cards-clean-390.jpg | at 390, normal size: both cards clean |
+
+## After ca91fc25
+
+cl-2.send.design's repair of the large-text fault, PR 1494 at ca91fc2570c4e443d89464a7122c156720ba3717 (branch cl-2/send-1490-pki, 2 January 2027, 13:28 UTC). My copy moved to that commit, served on 127.0.0.1 as before; checked by tools/after-ca91fc25.js, then the 5-press count and axe run again. No request left 127.0.0.1.
+
+| Check | 200% text at 390 | 200% zoom at 1280 (640 CSS px) | 200% zoom at 390 (195 CSS px, Harriet's) |
+|---|---|---|---|
+| The two number cards | one under the other, 326 px each; nothing outside a card | side by side, 298 px each, as there is room; nothing outside a card | one under the other, 163 px each; nothing outside a card |
+| "This one" | inside its button | inside its button | inside its button |
+| The row of three people | one under another, all inside the screen, no sideways scroll | side by side, all inside the screen, no sideways scroll | one under another, all inside, no sideways scroll |
+
+The same in English and in Portuguese (from a pt-PT browser). **The fault is repaired:** nothing spills at 200% text or at 200% zoom, at either width.
+
+- **Presses:** "That is PKI, and you have used both keys" still at press 5 by the shortest way, in English, pt-PT and `?lang=pt`, at 390 and 1280, by mouse and by keyboard (21 Tab presses); storage empty, no page error.
+- **axe:** 0 violations on the same 30 screens as before (390, 1280, 200% zoom; English and Portuguese).
+
+| Shot | What it shows |
+|---|---|
+| A-cards-stacked-text200-390.jpg | 200% text at 390: the two cards one under the other |
+| A-cards-stacked-zoom200-195.jpg | 200% zoom (195 CSS px): the same |
+| A-row-stacked-text200-390.jpg | 200% text at 390: the three people one under another |
