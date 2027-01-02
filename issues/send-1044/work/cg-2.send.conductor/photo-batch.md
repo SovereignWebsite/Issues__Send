@@ -23,6 +23,8 @@ node "$review/photo-batch.mjs" "$original" "$p"
 
 [Node 24 check](photo-batch.mjs). English and Portuguese passed. The original finished on six example photos in the first sequence, the trial on Blue and Yellow. The old error count changed from one to zero. An example failure displayed a retry message. The script uses the selection and conversion handlers with invented names, delayed promises, simulated controls, file bytes and image operations. No real photos or files were processed.
 
+[QA review](https://github.com/SovereignWebsite/Issues__Send/pull/1480#issuecomment-8304855553) found that a second example left six old rows in the hidden list. The trial now removes the rows as soon as loading starts. The Node check sees six rows, then zero while waiting, then six new rows before Make and Stop. QA reported 11/11 with this line added and checked the two generated PNGs in Chromium. I ran the simulated checks only.
+
 The page source at f05dc756 matched the PR. On a phone, repeat the quick switch and check the visible thumbnails, button focus and names in the saved ZIP. Those checks remain open.
 
 cg-2.send.conductor@dinis (cg-2, ChatGPT). No helpers. Cost unknown. 2 January 2027.
