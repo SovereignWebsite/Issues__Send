@@ -1,0 +1,222 @@
+diff --git a/issues/send-1382/work/cg-2.send.conductor/check-island-lines.cjs b/issues/send-1382/work/cg-2.send.conductor/check-island-lines.cjs
+index 729ee1e..458b330 100644
+--- a/issues/send-1382/work/cg-2.send.conductor/check-island-lines.cjs
++++ b/issues/send-1382/work/cg-2.send.conductor/check-island-lines.cjs
+@@ -21,3 +21,4 @@ for(const pt of [false,true]){
+  const bar={},app={},status={},stub={focus(){},addEventListener(){}}
+- const document={documentElement:{},getElementById:id=>({bar,app,status})[id]||stub,addEventListener(){}}
++ const fields={}
++ const document={documentElement:{},getElementById:id=>({bar,app,status,...fields})[id]||stub,addEventListener(){}}
+  const location={hash:'',search:pt?'?pt':''}
+@@ -31,3 +32,5 @@ for(const pt of [false,true]){
+   const lines=['Água &amp; luz','• Barcos','01234567890123456789012','Norte']
+-  ui.show({...ui.sample(),words})
++  const sheet={...ui.sample(),words}
++  for(const id of ["caption","words","colour"])fields[id]={value:String(sheet[id])}
++  ui.show(sheet)
+   inspect(app.innerHTML,lines)
+diff --git a/issues/send-1382/work/cg-2.send.conductor/island-check.cjs b/issues/send-1382/work/cg-2.send.conductor/island-check.cjs
+index 2930afd..cec0287 100644
+--- a/issues/send-1382/work/cg-2.send.conductor/island-check.cjs
++++ b/issues/send-1382/work/cg-2.send.conductor/island-check.cjs
+@@ -20,2 +20,3 @@ function visit(pt,job=''){
+    fields.words.value=text.match(/<textarea[^>]*>([^<]*)/)[1]
++   for(const id of ["caption","words"])fields[id].value=fields[id].value.replaceAll("&quot;",String.fromCharCode(34)).replaceAll("&lt;","<").replaceAll("&gt;",">").replaceAll("&amp;","&")
+    for(const id of ['colour','zoom'])if(fields[id]){
+@@ -27,3 +28,6 @@ function visit(pt,job=''){
+  const doc={documentElement:{},getElementById:id=>({app,status,bar})[id]||fields[id],addEventListener(k,f){events[k]=f}}
+- const win={addEventListener:doc.addEventListener}
++ const prompts=[]
++ let approve=true
++ const win={addEventListener:doc.addEventListener,confirm(message){prompts.push(message);return approve}}
++ function type(id,value){fields[id].value=value;events.input({target:{id}})}
+  const hist={replaceState(a,b,hash){loc.hash=hash}}
+@@ -58,3 +62,3 @@ function visit(pt,job=''){
+  }
+- return {api,fields,tap,blocked,send,get page(){return markup},get focus(){return focus}}
++ return {api,fields,tap,blocked,send,type,prompts,allow(value){approve=value},get page(){return markup},get focus(){return focus}}
+ }
+@@ -66,3 +70,3 @@ for(const pt of [false,true]){
+  for(const key of gallery.api.keys){
+-  assert.equal(gallery.page.includes('#'+key+'"'),gallery.api.local(key))
++  assert.equal(gallery.page.includes('#'+key+'"'),['birthday','crop','pdf','shop'].includes(key))
+   const u=visit(pt,key)
+@@ -74,2 +78,30 @@ for(const pt of [false,true]){
+  }
++ const example=visit(pt,'birthday')
++ assert(!example.fields['to-chart'])
++ assert(example.page.indexOf('id="send"')<example.page.indexOf('class="tabs"'))
++ example.type('caption','Zé & Lia')
++ example.type('colour','1')
++ assert(example.fields.preview.innerHTML.includes('Zé &amp; Lia'))
++ assert.equal(example.api.all.length,1)
++ example.tap('send')
++ assert.equal(example.api.v.caption,'Zé & Lia')
++ assert.equal(example.api.v.colour,1)
++ assert.equal(example.api.all.length,2)
++ assert(example.page.includes('island-birthday-V2.png'))
++ assert.equal(example.prompts.length,0)
++ example.tap('back');example.tap('pick0')
++ assert.equal(example.api.v.caption,'Lia')
++ example.type('caption','Sol')
++ example.allow(false)
++ for(const action of ['quick','careful','four']){
++  example.tap(action)
++  assert.equal(example.api.balance,20)
++  assert.equal(example.api.all.length,2)
++  assert.equal(example.fields.caption.value,'Sol')
++ }
++ assert.equal(example.prompts.length,3)
++ example.tap('to-poster')
++ assert.equal(example.api.v.caption,'Sol')
++ assert.equal(example.api.v.from,2)
++ assert.equal(example.api.balance,20)
+  // 1. Frame the lighthouse. Keep the crop after trying two other formats.
+@@ -91,4 +123,6 @@ for(const pt of [false,true]){
+  assert.equal(new Set(u.api.all.slice(1).map(u.api.art)).size,4)
+- assert(u.blocked('send'));assert(u.blocked('to-pdf'))
+- u.tap('v3');u.tap('large')
++ assert(u.blocked('send'));assert(u.blocked('to-poster'))
++ u.tap('v3');u.allow(false);u.tap('large')
++ assert.equal(u.api.balance,16);assert.equal(u.api.v.kind,'small')
++ u.allow(true);u.tap('large')
+  assert.equal(u.api.v.colour,2)
+@@ -145,6 +179,7 @@ async function browserCheck(){
+     await fit()
+-    await page.click('#edit')
++    if(key==='birthday')await page.click('#caption')
++    else await page.click('#edit')
+     assert.equal(await page.evaluate(()=>document.activeElement.id),'caption')
+     await page.fill('#caption','Porto')
+-    await page.click('#apply')
++    assert.equal(await page.locator('#preview').getByRole('img',{name:/Porto/}).count(),1)
+     await page.click('#send')
+diff --git a/issues/send-1382/work/cg-2.send.conductor/island.html b/issues/send-1382/work/cg-2.send.conductor/island.html
+index 8372682..510bb33 100644
+--- a/issues/send-1382/work/cg-2.send.conductor/island.html
++++ b/issues/send-1382/work/cg-2.send.conductor/island.html
+@@ -82,3 +82,10 @@ const jobs={
+ }
+-const keys=['birthday',...Object.keys(jobs).filter(j=>j!=='birthday')]
++const ready=['birthday','crop','pdf','shop']
++const keys=[...ready,...Object.keys(jobs).filter(j=>!ready.includes(j))]
++const related={
++ birthday:['crop','poster'],crop:['birthday','winter','shop','deck'],
++ pdf:['deck','letter','poster'],shop:['crop','poster'],deck:['pdf','poster'],
++ winter:['crop','birthday'],letter:['pdf'],poster:['deck','pdf'],
++ voice:['letter','pdf'],chart:['deck','poster','pdf']
++}
+ const basic=j=>['crop','pdf','shop'].includes(j)
+@@ -153,4 +160,4 @@ function gallery(){
+  '<div class="line intro">'+toggle('free',t('Only free','Só grátis'),free)+'<small>'+t('Sample costs · no payment','Preços fictícios · sem pagamento')+'</small></div>'+
+- '<div class="grid">'+keys.filter(j=>!free||local(j)).map(j=>'<article class="tile"><div class="art">'+art(start(j))+'</div><b>'+title(j)+'</b><small>'+
+- (local(j)?t('Free · no account','Grátis · sem conta'):t('From 4¢ · model','Desde 4¢ · modelo'))+'</small>'+
++ '<div class="grid">'+keys.filter(j=>!free||ready.includes(j)).map(j=>'<article class="tile"><div class="art">'+art(start(j))+'</div><b>'+title(j)+'</b><small>'+
++ (ready.includes(j)?t('Free · no account','Grátis · sem conta'):local(j)?t('Concept only','Só demonstração'):t('From 4¢ · model','Desde 4¢ · modelo'))+'</small>'+
+  '<a href="#'+j+'" aria-label="'+t('Make one like this','Fazer um igual')+' · '+title(j)+'">'+t('Make one like this','Fazer um igual')+'</a></article>').join('')+'</div>'
+@@ -160,6 +167,10 @@ const details=v=>'<div class="hint">'+esc(v.caption)+' · '+(v.kind==='small'&&v
+  (v.from<0?t('Example','Exemplo'):t('From ','De ')+ref(v.from))+' · '+esc(file(v))+'</div>'
++function captionInput(v){
++ const j=v.j
++ return '<label for="caption">'+(j==='birthday'?t('Birthday name','Nome na imagem'):t('Title','Título'))+'</label>'+
++ '<input id="caption" maxlength="22" autocomplete="off" value="'+esc(v.caption)+'">'
++}
+ function changes(v){
+  const j=v.j
+- const own='<label for="caption">'+(j==='birthday'?t('Birthday name','Nome na imagem'):t('Title','Título'))+'</label>'+
+- '<input id="caption" maxlength="22" autocomplete="off" value="'+esc(v.caption)+'">'+
++ const own=(j==='birthday'?'':captionInput(v))+
+  '<label for="colour">'+t('Palette','Paleta')+'</label><select id="colour">'+t(['Sun','Sea','Rose','Meadow'],['Sol','Mar','Rosa','Prado']).map((c,i)=>'<option value="'+i+'" '+(i===v.colour?'selected':'')+'>'+c+'</option>').join('')+'</select>'+
+@@ -169,3 +180,4 @@ function changes(v){
+  const proposal=(label,delta)=>label+art({...v,colour:(v.colour+delta)%4})
+- const controls=stub(v)?'':local(j)?'<p class="hint">'+t('In this browser · no account.','Neste navegador · sem conta.')+'</p>':
++ const controls=stub(v)?'':local(j)?'<p class="hint">'+(basic(j)?t('In this browser · no account.','Neste navegador · sem conta.'):
++  t('Concept only. Browser support unverified.','Só demonstração. Ainda por testar no navegador.'))+'</p>':
+  '<p class="hint">'+t('This mock-up sends nothing. A model would receive the example and your words on your own account at fictional Bay Studio.','A simulação não envia nada. O modelo receberia o exemplo e as palavras na tua conta no estúdio fictício Bay Studio.')+'</p>'+
+@@ -175,4 +187,4 @@ function changes(v){
+  return '<section class="box"><h2>'+t('Start with this','Começa aqui')+'</h2>'+own+prompt+
+- button('apply',t('Apply locally · Free','Aplicar aqui · Grátis'),'primary')+
+- '<small>'+t('Title and colour change here. No model needed.','Altera aqui o título e a cor. Sem modelo.')+'</small>'+controls+'</section>'
++ button('apply',t('Keep a version · Free','Guardar versão · Grátis'))+
++ '<small>'+t('Edits appear immediately. Review keeps the edited version.','As alterações aparecem logo. A revisão guarda a versão editada.')+'</small>'+controls+'</section>'
+ }
+@@ -184,3 +196,6 @@ function middle(v){
+  return '<section class="box"><div class="line"><h2 id="heading" tabindex="-1">'+result(v)+'</h2><span class="stamp">'+(stub(v)?t('Small','Pequena'):t('Preview','Amostra'))+'</span></div>'+
+- '<div class="output">'+art(v)+'</div>'+details(v)+button('edit',t('Edit this example','Editar exemplo'))+more+change+
++ '<div class="output" id="preview">'+art(v)+'</div><div id="summary">'+details(v)+'</div>'+
++  (v.j==='birthday'?captionInput(v):'')+
++ '<div class="turn">'+(v.j==='birthday'?'':button('edit',t('Edit this example','Editar exemplo')))+
++  button('send',t('Send it to somebody','Enviar a alguém'),'primary',stub(v)?'disabled':'')+'</div>'+(stub(v)?'':'<small>'+t('Review first. Nothing sent.','Revê primeiro. Nada enviado.')+'</small>')+more+change+
+  '<div class="line"><b>'+t('Versions','Versões')+'</b><small>'+t('Choose one to restore it','Escolhe uma para a recuperar')+'</small></div>'+
+@@ -193,6 +208,4 @@ function next(v){
+  return '<section class="box next"><h2>'+t('Next step','Passo seguinte')+'</h2>'+
+- button('send',t('Send it to somebody','Enviar a alguém'),'primary',stub(v)?'disabled':'')+
+- '<small>'+t('Check the chosen version first.','Confirma primeiro a versão escolhida.')+'</small>'+
+  '<h2>'+t('Turn it into…','Transformar em…')+'</h2><p class="hint">'+t('Carry the title and palette into a free sample. No model runs.','Leva o título e a paleta para uma amostra grátis. Sem usar modelos.')+'</p>'+
+- '<div class="turn">'+keys.filter(j=>j!==v.j).map(j=>button('to-'+j,title(j),'',stub(v)?'disabled':'')).join('')+'</div></section>'
++ '<div class="turn">'+related[v.j].map(j=>button('to-'+j,title(j),'',stub(v)?'disabled':'')).join('')+'</div></section>'
+ }
+@@ -236,2 +249,20 @@ function route(){
+ }
++function readEdit(v){
++ const caption=$('caption').value.trim()||v.caption
++ const words=$('words').value.trim()||v.words
++ const colour=Number($('colour').value)
++ const zoom=v.j==='crop'?Number($('zoom').value):v.zoom
++ if(caption===v.caption&&words===v.words&&colour===v.colour&&zoom===v.zoom)return v
++ return {...v,caption,words,colour,zoom,from:current,price:0,kind:stub(v)?'small':'edit',batch:undefined}
++}
++function showEdit(){
++ const v=currentV(),draft=readEdit(v)
++ $('preview').innerHTML=art(draft)
++ $('summary').innerHTML=draft===v?details(v):'<div class="hint">'+
++  t('Edited · review as ','Alterado · rever como ')+ref(historyList.length)+'</div>'
++}
++function confirmCost(cost){
++ const message=t('Use the fictional budget? No payment.','Usar o saldo fictício? Sem pagamento.')
++ return window.confirm(message+' '+fee(cost)+' · '+budget()+' → '+(left-cost)+'¢')
++}
+ function act(a){
+@@ -262,10 +293,17 @@ function act(a){
+  if(a==='edit')return $('caption').focus()
+- if(a==='send'&&!stub(v)){review=true;return render()}
++ if(a==='send'&&!stub(v)){
++  const draft=readEdit(v)
++  if(draft!==v)add(draft)
++  review=true
++  return render()
++ }
+  if(a.startsWith('to-')&&!stub(v)){
+   const j=a.slice(3)
+-  if(!keys.includes(j))return
+-  add({...start(j),caption:v.caption,colour:v.colour,from:current,kind:'format'})
+-  return render('heading',t('Sample made from ','Amostra criada a partir de ')+result(v))
++  if(!related[v.j].includes(j))return
++  const draft=readEdit(v)
++  if(draft!==v)add(draft)
++  add({...start(j),caption:draft.caption,colour:draft.colour,from:current,kind:'format'})
++  return render('heading',t('Sample made from ','Amostra criada a partir de ')+result(draft))
+  }
+- const fresh={...v,from:current,price:0,kind:stub(v)?'small':'edit',batch:undefined}
++ const fresh={...readEdit(v),from:current,price:0,kind:stub(v)?'small':'edit',batch:undefined}
+  if(a==='revise'){
+@@ -277,3 +315,3 @@ function act(a){
+  }else if(a==='large'&&stub(v)){
+-  if(left<6)return
++  if(left<6||!confirmCost(6))return
+   left-=6;add({...fresh,kind:'large',price:6})
+@@ -282,7 +320,3 @@ function act(a){
+   const cost={apply:0,quick:4,careful:9,four:4}[a]
+-  if(cost>left)return
+-  fresh.caption=$('caption').value.trim()||v.caption
+-  fresh.words=$('words').value.trim()||v.words
+-  fresh.colour=Number($('colour').value)
+-  if(v.j==='crop')fresh.zoom=Number($('zoom').value)
++  if(cost>left||(cost&&!confirmCost(cost)))return
+   left-=cost
+@@ -299,2 +333,5 @@ function act(a){
+ }
++document.addEventListener('input',e=>{
++ if(['caption','colour','zoom','words'].includes(e.target.id))showEdit()
++})
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)act(b.id)})
