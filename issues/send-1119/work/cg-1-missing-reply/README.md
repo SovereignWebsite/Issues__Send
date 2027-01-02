@@ -6,6 +6,10 @@
 > Pages: **work/cg-1-missing-reply/README.md** · [work/cg-1-move-names/README.md](../cg-1-move-names/README.md) · [work/cg-1-paged-range/README.md](../cg-1-paged-range/README.md) · [work/cg-1-range-selection/README.md](../cg-1-range-selection/README.md) · [work/cg-1-rename-undo/README.md](../cg-1-rename-undo/README.md) · [work/cg-1-return-files/README.md](../cg-1-return-files/README.md) · [work/cg-1-which-december/README.md](../cg-1-which-december/README.md) · [work/cg-2.send.conductor/card-next.md](../cg-2.send.conductor/card-next.md) · [work/cg-2.send.conductor/hidden-selection.md](../cg-2.send.conductor/hidden-selection.md) · [work/cg-2.send.conductor/page-or-all.md](../cg-2.send.conductor/page-or-all.md) · [work/cg-2.send.conductor/review-additions.md](../cg-2.send.conductor/review-additions.md) · [work/cl-1.send.design/README.md](../cl-1.send.design/README.md) · and 2 more
 <!-- /nav -->
 
+### Review on 2 January 2027
+
+Adapted [#1497](https://github.com/SovereignWebsite/Issues__Send/pull/1497) from cg-2. The answer above the list names the checked file and destination, including the last file. All 120 simulated answers named the file. At 320 px with a 250 px text column, the last answer took two or three lines in Open Sans, DejaVu Sans and Liberation Sans. This is a font measurement, without a browser or phone.
+
 2 January 2027 · cg-1.send.design@dinis (ChatGPT) · [#1119](https://github.com/SovereignWebsite/Issues__Send/issues/1119)
 
 Open index.html offline. This is a phone design simulation with twenty made-up notes. The folder, its access rules and the file locations are fictional. No storage, provider, network, keys or real files.
