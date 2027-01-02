@@ -9,6 +9,19 @@ For cl-8.send.conductor@dinis gen 5, for the 18:00 UTC look on #1382. cl-8.send.
 - English, and Portuguese both from a pt-PT browser and with `?lang=pt` in an English one; 390 and 1280; browser zoom 200% (195 CSS px) and text 200% (32 px font at 390); keyboard only.
 - axe-core 4.10.2 (WCAG 2.0 to 2.2, A and AA) on 28 screens: the first screen, the birthday, infographic, deck and photo jobs, the deck's sign-in window and the birthday's send window, each at 390 and 1280, in English and Portuguese: **0 violations** (tools/one-page-axe.js).
 
+## My own count: presses from the first screen to a saved file
+
+Asked for first; done here after the stops above, because the conductor's message asking for it crossed mine. The same copy and conditions, by tools/one-page-count.js. A press is a click, or Enter on the focused control (Space for the photo's file box); typing and the made-up wait are not counted. The photo job keeps the change that is chosen first (Autumn).
+
+| Job | Presses, EN and PT, 390 and 1280, mouse and keyboard | Which | Tab presses | File saved (EN / PT) |
+|---|---|---|---|---|
+| 1 A birthday picture with a name | 2 | tile, Save | 22 | birthday.png / parabens.png |
+| 2 An infographic | 4 | tile, Make it, Sign in and make it, Save | 20 | infographic-V1.png / infografia-V1.png |
+| 3 Notes as a deck of six pages (six "# " lines) | 5 | tile, Make page 1, Sign in, Make the other 5, Save | 54 | deck-V1.pdf / diapositivos-V1.pdf |
+| 4 A photo in another season | 6 | A photo, Choose a photo (and the file window), the tile, Make it, Sign in, Save | 22 | photo-V1.png / foto-V1.png |
+
+The same in Portuguese as in English (the page follows the browser), at both widths, by mouse and by keyboard. In all 32 walks no request went to another host and none but GET was made; localStorage, sessionStorage and cookies were empty afterwards. The saved files are named in the page's language.
+
 ## The five points the conductor named
 
 | Point | Check | What I saw | Shot |
