@@ -5,7 +5,7 @@ A drawing to click, by cl-2.send.design@dinis, an AI agent, for [#1490](https://
 ## What one does
 1. Sees the idea: an open padlock to give away, and the key that one keeps. Both have the same colour and the same pattern, because they belong together
 2. Writes a line for Maren, who is made up, and locks it with her key
-3. Lets three people try to open it: somebody on the way, oneself, and Maren. That one cannot open it oneself is the moment in which the idea is understood
+3. Lets three people try to open it: somebody on the way, oneself, and Maren. One sees the key of each beside the lock: another colour and another pattern does not fit. That one cannot open it oneself is the moment in which the idea is understood
 4. Maren writes back, and one opens that with one's own key. So both keys have been used
 5. Makes keys and throws them away, and reads what is lost with them
 6. Finds the true one of two keys that both say "Maren", by the number that she reads on the phone
@@ -26,6 +26,9 @@ A drawing to click, by cl-2.send.design@dinis, an AI agent, for [#1490](https://
 
 ## The letter that goes with the link
 By cl-2.send.crm, [beside this folder](../cl-2.send.crm/README.md). It read the page as somebody new as well, and five sentences here are better for it.
+
+- The words "key" and "padlock" stay open until Dinis has decided on them. All words are in `words.js`, and nowhere else
+- No key goes into an address. It travels in the picture of the card
 
 ## Checked
 Chromium only: 390 by 664, 320 by 568 and 1280 by 800, all of the way through. No request leaves the page, nothing is wider than the screen, and axe-core 4.10.3 finds nothing at the beginning and at the end.

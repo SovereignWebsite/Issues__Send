@@ -34,11 +34,12 @@ $('line').addEventListener('input', () => { if (!box) return; box = null; for (c
 
 /* 2. who can open it: each of them really tries */
 function locked() {
-  const says = $('says'), people = [['stranger', hidden, async () => open(box, (other ??= await makePair()).privateKey), 'strangerNo'], ['you', FACE.you, () => open(box, mine.privateKey), 'youNo'], [null, FACE.friend, () => open(box, friend.privateKey), null]]
+  const says = $('says'), people = [['stranger', hidden, async () => open(box, (other ??= await makePair()).privateKey), 'strangerNo', () => keyOf(other.hash, { fixed: 3 })], ['you', FACE.you, () => open(box, mine.privateKey), 'youNo', () => keyOf(mine.hash, ONE)], [null, FACE.friend, () => open(box, friend.privateKey), null, () => keyOf(friend.hash, TWO)]]
   put('locked-box', art(padlock(friend.hash, { ...TWO, open: false })), el('p', { class: 'code', 'aria-hidden': 'true' }, looks(box))); says.replaceChildren(); $('answer').hidden = $('done').hidden = true; $('next').hidden = true
-  put('people', people.map(([word, face, tries, no]) => { const b = el('button', { type: 'button', 'aria-pressed': 'false', on: async () => {
+  put('people', people.map(([word, face, tries, no, theirs]) => { const b = el('button', { type: 'button', 'aria-pressed': 'false', on: async () => {
     for (const x of $('people').children) x.setAttribute('aria-pressed', x === b); const now = box, got = await tries(); if (now !== box) return
-    says.replaceChildren(got === null ? el('div', { class: 'pop' }, el('p', {}, t(no))) : el('div', { class: 'yes pop' }, el('p', {}, t('friendYes')), el('div', { class: 'read' }, got))); if (got !== null) $('next').hidden = false
+    const fit = el('div', { class: 'fit' }, art(theirs()), art(padlock(friend.hash, { ...TWO, open: got !== null })))          // their own key beside the lock: another colour and another pattern does not fit
+    says.replaceChildren(got === null ? el('div', { class: 'pop' }, fit, el('p', {}, t(no))) : el('div', { class: 'yes pop' }, fit, el('p', {}, t('friendYes')), el('div', { class: 'read' }, got))); if (got !== null) $('next').hidden = false
     near(got === null ? 'says' : 'next')
   } }, art(face), word ? t(word) : NAME); return b }))
   $('locked').hidden = false; $('locked-t').focus({ preventScroll: true }); near('locked')
