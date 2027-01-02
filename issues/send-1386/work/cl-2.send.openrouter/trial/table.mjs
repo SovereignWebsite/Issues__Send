@@ -26,17 +26,27 @@ function between(text) {
     return best?.by ?? null
 }
 
+/** A comma can stand between two cells, or before the cents: 12,50. When the rows do not show which, these are the ways to read them: [{ at, row }]. at: after which cells the comma belongs to the number. row: the first row that has one, read in this way. */
+function ways(all) {
+    const most = Math.max(...all.map(r => r.length)), long = all.filter(r => r.length === most); if (all.some(r => r.length < most - 1)) return []; if (all.every(r => r.length === most) && !all[0].some(c => /\d/.test(c))) return []
+    const pair = (r, i) => /(^|[\s$€£])[-+−]?\d+$/.test(r[i]) && /^\d{1,3}\s*(?:[€%]|EUR)?$/.test(r[i + 1]), one = Array.from({ length: most - 1 }, (_, i) => i).filter(i => long.every(r => pair(r, i))); if (!one.length) return []
+    const far = one.reduce((a, i) => a.length && i === a.at(-1) + 1 ? a : [...a, i], []), even = long.length === all.length, list = [...even && far.length > 1 ? [far] : [], ...one.map(i => [i]), []]; return list.slice(0, 5).map(at => ({ at, row: glue([long[0]], at, most)[0].join('  |  ') }))
+}
+const glue = (all, at, most) => all.map(r => r.length < most ? r : r.reduce((out, c, i) => { if (at.includes(i - 1)) out[out.length - 1] += `,${c}`; else out.push(c); return out }, []))
+
 /** { columns: [{ name, kind, … }], rows, odd, bare }. odd: rows with more or fewer cells than the first. bare: the first row was no row of names. lang: decides what 1,200 means when the column itself does not say it. */
-export function table(text, lang = 'en', readings = {}) {
+export function table(text, lang = 'en', readings = {}, at = null) {
     if (text.length > MOST.bytes || new Blob([text]).size > MOST.bytes) throw new Fault('bytes')
     let t = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); if (!t.trim()) throw new Fault('empty')
     let lines = 1; for (let i = 0; i < t.length; i++) if (t[i] === '\n' && ++lines > MOST.rows * 2) throw new Fault('rows')
-    const by = between(t); if (!by) throw new Fault('one'); const all = cells(t, by).filter(full)
-    if (all.length < 2) throw new Fault('short'); if (all.length > MOST.rows + 1) throw new Fault('rows'); const wide = all[0].length; if (wide > MOST.columns) throw new Fault('columns')
+    const by = between(t); if (!by) throw new Fault('one'); let all = cells(t, by).filter(full)
+    if (all.length < 2) throw new Fault('short'); if (all.length > MOST.rows + 1) throw new Fault('rows'); let counted = false
+    if (by === ',') { const list = ways(all); if (list.length && !list.some(w => String(w.at) === String(at))) throw new Fault('ask', { ways: list }); if (at?.length) { all = glue(all, at, Math.max(...all.map(r => r.length))); if (all.every(r => r.length === 1)) { const two = all.map(r => r[0].match(/^(.*\S)\s+(\S+)$/)?.slice(1)); counted = !two.every(Boolean); all = counted ? all.map((r, i) => [String(i + 1), r[0]]) : two } } }
+    const wide = all[0].length; if (wide > MOST.columns) throw new Fault('columns')
     const number = c => /\d/.test(c) && /^[^\p{L}]*$/u.test(c), bare = all[0].some((c, i) => number(c) && !/^(19|20)\d\d$/.test(c.trim()) && all.slice(1, 6).every(r => number(r[i] ?? ''))), odd = all.filter(r => r.length !== wide).length
     const rows = (bare ? all : all.slice(1)).map(r => Array.from({ length: wide }, (_, i) => r[i] ?? '')), seen = new Map()
-    const names = Array.from({ length: wide }, (_, i) => { let n = bare ? '' : all[0][i].replace(/\s+/g, ' ').trim().slice(0, MOST.name); n ||= `${lang === 'pt' ? 'Coluna' : 'Column'} ${i + 1}`; const k = seen.get(n) ?? 0; seen.set(n, k + 1); return k ? `${n} (${k + 1})` : n })
-    return { rows, odd, bare, columns: names.map((name, i) => ({ name, ...kind(rows.map(r => r[i]), lang, readings[i]) })) }
+    const names = Array.from({ length: wide }, (_, i) => { let n = bare ? '' : all[0][i].replace(/\s+/g, ' ').trim().slice(0, MOST.name); n ||= `${lang === 'pt' ? 'Coluna' : 'Column'} ${i + 1}`; if (counted && !i) n = lang === 'pt' ? 'Linha' : 'Row'; const k = seen.get(n) ?? 0; seen.set(n, k + 1); return k ? `${n} (${k + 1})` : n })
+    return { rows, odd, bare, columns: names.map((name, i) => ({ name, ...counted && !i ? { kind: 'text' } : kind(rows.map(r => r[i]), lang, readings[i]) })) }
 }
 
 const bared = c => c.replace(/[\s\u00a0\u202f']/g, '').replace(/^\((.+)\)$/, '-$1').replace(/^([-+−]?)(?:R\$|[$€£])|(?:[$€£%]|EUR|USD|GBP)$/g, '$1').replace(/^(?:R\$|[$€£])/, '').replace('−', '-')

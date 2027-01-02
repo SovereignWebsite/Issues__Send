@@ -65,6 +65,7 @@ Paste it here|Cola aqui
 Or open a file|Ou abrir um ficheiro
 It stays in this page for now.|Por agora fica nesta página.
 Press below what you want to make of it.|Carrega em baixo no que queres fazer.
+Could not open this file. Try again or paste the text.|Não foi possível abrir este ficheiro. Tenta de novo ou cola o texto.
 This is no plain text.|Isto não é texto simples.
 Copy the words out of it, and paste them here.|Copia as palavras, e cola-as aqui.
 A page of its own.|Uma página própria.
@@ -134,6 +135,8 @@ Big and bold|Grande e forte
 How well? Take both to compare.|Com que qualidade? Escolhe os dois para comparar.
 Quick|Rápido
 Careful|Cuidadoso
+Quick can change more of your photo than you asked for.|O Rápido pode mudar mais na tua foto do que pediste.
+Careful leaves the rest alone.|O Cuidadoso deixa o resto em paz.
 Newest|O mais novo
 good for ideas, charts and slides|bom para ideias, gráficos e diapositivos
 from December 2026. Nobody has compared it yet|de dezembro de 2026. Ainda ninguém o comparou
@@ -328,6 +331,7 @@ const M = '((?:Nano Banana|GPT)[- ][\\d.]+(?: Image 2)?)', W = '([A-Z][A-Za-z]+(
     [`^(.+) · about ${P}( a page)?(?:, (\\d+) seconds)?$`, (a, b, c, d) => `${a} · cerca de ${T(b)}${c ? ' por página' : ''}${d ? `, ${d} segundos` : ''}`],
     [`^Four different ones, about ${P}$`, a => `Quatro diferentes, cerca de ${T(a)}`], [`^Make (it|both|all three|all four|page 1|page 1 by both|page 1 by all three), about ${P}$`, (a, b) => `Fazer ${T(a)}, cerca de ${T(b)}`],
     [`^Make (a new one|another), about ${P}$`, (a, b) => `${a === 'another' ? 'Mais uma' : 'Uma nova'}, cerca de ${T(b)}`], [`^Make (the last one|the (?:missing|other) (\\d+)), about ${P}$`, (a, n, b) => `Fazer ${n ? a.startsWith('the missing') ? `as ${n} páginas em falta` : `as outras ${n}` : T(a)}, cerca de ${T(b)}`], [`^Make page (\\d+), about ${P}$`, (a, b) => `Fazer a página ${a}, cerca de ${T(b)}`], [`^Make page (\\d+) again, about ${P}$`, (a, b) => `Fazer a página ${a} outra vez, cerca de ${T(b)}`], [`^Sign in and make it, about ${P}$`, a => `Entrar e fazer, cerca de ${T(a)}`], [`^Change it, about ${P}$`, a => `Mudar, cerca de ${T(a)}`], [`^Try again, about ${P}$`, a => `Tentar outra vez, cerca de ${T(a)}`], [`^Again, about ${P}$`, a => `Outra vez, cerca de ${T(a)}`],
+    ['^Make each point a page: (\\d+) pages$', n => `Fazer de cada ponto uma página: ${n} páginas`],
     ['^Shape: (.+)$', a => `Forma: ${T(a)}`], ['^(Quick|Careful|Newest): (.+)\\.$', (a, b) => `${T(a)}: ${T(b)}.`], ['^(Quick|Careful|Newest) · (.+)$', (a, b) => `${T(a)} · ${b}`], ['^(Quick|Careful|Newest) (\\d) of (\\d)$', (a, b, c) => `${T(a)} ${b} de ${c}`], [`^(Quick|Careful|Newest), about ${P}$`, (a, b) => `${T(a)}, cerca de ${T(b)}`],
     ['^(.+) (is|are) at work\\.$', (a, b) => `${names(a)} ${b === 'is' ? 'está' : 'estão'} a trabalhar.`], ['^(Quick|Careful|Newest) gets this picture(, without the name,|, without your logo,)? and your one line\\.$', (a, b) => `${T(a)} recebe esta imagem${b ? b.includes('name') ? ', sem o nome,' : ', sem o teu logótipo,' : ''} e a tua linha.`],
     [`^Your notes make (\\d+) pages?(?:: about ${P} in all)?\\.$`, (a, b) => `As tuas notas dão ${T(`${a} pages`)}${b ? `: cerca de ${T(b)} ao todo` : ''}.`], ['^You see page 1 before you pay for the other (\\d+)\\.$', a => `Vês a página 1 antes de pagares as outras ${a}.`], [`^So far (at least )?${P}, made up\\.$`, (a, b) => `Até agora ${a ? 'pelo menos ' : ''}${T(b)}, inventado.`], ['^So far (at least )?0 cents?, made up\\.$', () => 'Até agora nada.'], ['^You may still spend about (\\$[\\d.]+) of (\\$[\\d.]+)\\.$', (a, b) => `Ainda podes gastar cerca de ${dollars(a)} de ${dollars(b)}.`],
