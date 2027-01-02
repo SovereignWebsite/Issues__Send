@@ -33,6 +33,8 @@ The models are named as the sources name them: for the bake-off, in its `analysi
 
 [v]: https://sgit.ai/demos/vaults/infographic-bakeoff/index.html
 
+**Licence:** the pictures of the bake-off (2, 3, 4, 10), the weekend in Porto and the two photos are CC BY 4.0. Who said so, and when, is [below](#may-we-use-them).
+
 **Where the words and the numbers are:** [the vault of the bake-off][v] is public, with its reading key on that page. `scenarios.json` has the words of each job. `analysis/ledger.csv` has the model, price, seconds and marks of each picture. [The article](https://newsroom.sgit.ai/articles/the-infographic-bake-off.html) tells the story.
 
 ## A weekend in Porto: the words
@@ -78,7 +80,7 @@ It shows what a person has to know: after an edit, look at what you did not ask 
 
 ## May we use them?
 - **The articles of the newsroom are CC BY 4.0,** and two pictures of the bake-off stand on [the page for pictures](https://openrouter.platform.sovereignweb.site/pictures/) already
-- **The bake-off is CC BY 4.0, its vault included,** so its pictures can be used as examples. Dinis said so to the newsroom's journalist on 2 January 2027, about 10:50 UTC, [as cl-1.maestro passed it on](https://github.com/SovereignWebsite/Site__Agent__Maestro/blob/50c874b/site/factory/dinis-cruz/cl-1/outbox/2026-12-31__to-b-maestro__answers-on-the-take-over.md) (point 176)
+- **The pictures of the bake-off are CC BY 4.0,** and can be used as examples with their source named. Dinis, 2 January 2027, 11:50:03 UTC, in the session of cl-2.send.conductor, event 4940eea4-8a62-8af0-96b4-b18450e97957: "Yes, the pictures of the infographic comparison are CC BY 4.0, like the article about them"
 - **The two photos and the three pictures of Porto are CC BY 4.0,** says the journalist, 1 January 2027. The page with the photos will say it more clearly
 - **I left out the cards of the wires** (71 pictures, each with words and price). They carry headlines of other publishers
 - **The bake-off speaks of rules for agents.** It is honest and paid for, but not what a person with a birthday looks for. For job 2 I would show the weekend in Porto first. Job 3 would be better with a text from ordinary life too, and that could be done inside the 3 dollars if the first tries are good
