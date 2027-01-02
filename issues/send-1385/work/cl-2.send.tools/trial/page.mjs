@@ -93,12 +93,14 @@ async function have(file, is) {
     if (is !== 'example') { kind = 'words'; draw(); $('see-h').focus({ preventScroll: true }); $('see').scrollIntoView() }
 }
 /** The example stands there finished, so that one sees at once what comes out. */
-async function example() { const r = await fetch(new URL('voice.mp3', import.meta.url)).catch(() => null); if (!r?.ok) { $('told').textContent = say('noexample'); return } await have(new File([await r.blob()], 'voice.mp3', { type: 'audio/mpeg' }), 'example'); if (sound?.is !== 'example') return; const got = []; await write({ example: true, long: sound.long, way: 'here', face: 'works' }, p => got.push(...p)); for (const what of KINDS) if (what !== 'words') { const r = await make({ what, parts: got, example: true, pt: isPt, face: 'works' }); made[what] = { lines: r.lines, old: false } } if (sound?.is !== 'example' || parts.length) return; parts = tidy(got, sound.long); kind = 'todo'; draw() }
+async function example() {
+    const mine = ++turn, blob = await fetch(new URL('voice.mp3', import.meta.url)).then(r => r.ok ? r.blob() : null).catch(() => null); if (mine !== turn) return          // it arrived late, and somebody has a sound of their own meanwhile
+    if (!blob) { $('told').textContent = say('noexample'); return } await have(new File([blob], 'voice.mp3', { type: 'audio/mpeg' }), 'example'); if (sound?.is !== 'example') return; const got = []; await write({ example: true, long: sound.long, way: 'here', face: 'works' }, p => got.push(...p)); for (const what of KINDS) if (what !== 'words') { const r = await make({ what, parts: got, example: true, pt: isPt, face: 'works' }); made[what] = { lines: r.lines, old: false } } if (sound?.is !== 'example' || parts.length) return; parts = tidy(got, sound.long); kind = 'todo'; draw() }
 async function record() {
     const tell = t => { $('rec').textContent = t }; if (recorder) return recorder.stop(); let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch { return tell(say('nomic')) }
     const got = [], began = Date.now(), r = recorder = new MediaRecorder(stream), tick = setInterval(() => { const s = (Date.now() - began) / 1000; tell(say('recording', clock(s))); if (s >= LONGEST - 1) r.stop() }, 250); $('play').pause()
     r.ondataavailable = e => got.push(e.data); r.onstop = () => { clearInterval(tick); stream.getTracks().forEach(t => t.stop()); recorder = null; $('record').textContent = say('recagain'); $('record').classList.remove('main'); have(new Blob(got, { type: r.mimeType.split(';')[0] }), 'own').then(draw) }
-    r.start(1000); $('record').textContent = say('stoprec'); $('record').classList.add('main'); tell(say('recording', '0:00')); draw()
+    turn++; r.start(1000); $('record').textContent = say('stoprec'); $('record').classList.add('main'); tell(say('recording', '0:00')); draw()
 }
 /** What exists only here is not lost without a question. */
 const may = () => sound && !sound.safe ? confirm(say('leave')) : !unsaved || confirm(say('lose'))

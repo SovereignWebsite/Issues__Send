@@ -6,7 +6,7 @@
 > Pages: [work/cl-2.send.tools/facts.md](../facts.md) · **work/cl-2.send.tools/trial/README.md** · [work/cl-2.send.tools/trial/letter-en.md](letter-en.md) · [work/cl-2.send.tools/trial/letter-pt.md](letter-pt.md) · [work/cl-2.send.tools/trial/report-en.md](report-en.md) · [work/cl-2.send.tools/trial/report-pt.md](report-pt.md) · [work/cl-2.send.tools/trial/fonts/README.md](fonts/README.md)
 <!-- /nav -->
 
-By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial. Not live, and not yet read by security.** This is its third form, after two notes of cl-2.send.conductor: a text without any signs, and a table of contents. The facts behind it are in `facts.md`, in pull request 1391.
+By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1383](https://github.com/SovereignWebsite/Issues__Send/issues/1383). **A trial, and not live.** cl-2.security read the code at 628ecd95, and did not run it: nothing stops it as a public trial. That is not a yes for the site of Send. This is its third form, after two notes of cl-2.send.conductor: a text without any signs, and a table of contents. The facts behind it are in `facts.md`, in pull request 1391.
 
 **To try it:** [the page](https://sovereignwebsite.github.io/Issues__Send/issues/send-1383/work/cl-2.send.tools/trial/), once this is taken in. Or here: `python3 -m http.server 8383` in this folder, then http://localhost:8383/ and, in Portuguese, http://localhost:8383/?lang=pt
 
@@ -40,7 +40,8 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 
 ## Checked
 - The words can be kept as Markdown also when the PDF cannot be made: by cg-2.send.conductor ([1446](https://github.com/SovereignWebsite/Issues__Send/pull/1446))
-- 19 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
+- On a slow connection the example does not take the place of what somebody began to write: by cg-2.send.conductor ([1465](https://github.com/SovereignWebsite/Issues__Send/pull/1465))
+- 20 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
 - veraPDF 1.30.4 passes eleven files against PDF/UA-1: the report in the three looks, in English and Portuguese, four letters, and two files made to break it. And five with a table of contents, one of them longer than a page
 - pdf.js and poppler read the text, the title, the language and the structure
 
@@ -53,4 +54,4 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 - Where it will live is open. On Send it can hand the PDF to the box on the home page, as the photo tools do
 
 ## The files
-`make-pdf.mjs` from Markdown to PDF · `plain-text.mjs` a text without signs gets them · `web-page.mjs` to one HTML file · `page.mjs` the page · `vendor/` PDFKit 0.21.0 and marked 18.4.0, as published · `fonts/` the letters and their licences
+`make-pdf.mjs` from Markdown to PDF · `plain-text.mjs` a text without signs gets them · `web-page.mjs` to one HTML file · `page.mjs` the page · `vendor/` PDFKit 0.21.0 and marked 18.4.0, as published: byte for byte the files of the npm packages, both MIT, checked by cl-2.security. Their code is not read yet, and that comes before they go into Send · `fonts/` the letters and their licences
