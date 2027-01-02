@@ -8,25 +8,29 @@ No account, no money, and nothing leaves this browser.|Sem conta, sem dinheiro, 
 What you make here is drawn by this page and by no model.|O que fazes aqui é desenhado por esta página, e por nenhum modelo.
 Make something, and send it: a trial|Faz uma coisa, e envia-a: uma experiência
 What do you want to make?|O que queres fazer?
-Press one that you like, and make one like it.|Carrega num de que gostes, e faz um parecido.
-I already have|Já tenho
+Start without an account.|Começa sem conta.
+You see each price before you press.|Vês cada preço antes de carregar.
+Bring your own:|Traz o que é teu:
 A photo|Uma foto
 A text|Um texto
 A voice note|Uma mensagem de voz
 A table|Uma tabela
-Only free|Só grátis
 With this photo|Com esta foto
-Works now, with no account|Já funciona, sem conta
+With no account, free|Sem conta, grátis
 With your own account at OpenRouter|Com a tua conta na OpenRouter
 Free|Grátis
 Drawn by this page|Desenhado por esta página
 CC BY 4.0|CC BY 4.0
 Where it is from|De onde vem
 A page of its own|Uma página própria
+your words, which model it was, and what it cost.|as tuas palavras, que modelo foi, e quanto custou.
+The other version goes too|A outra versão também vai
 Comes next|O que vem a seguir
 Nothing for that yet.|Ainda não há nada para isso.
 This comes next:|Isto vem a seguir:
-You see the price before you press.|Vês o preço antes de carregar.
+Compare styles and models|Comparar estilos e modelos
+Where the pictures are from|De onde vêm as imagens
+The pictures that a model made are from the SGit newsroom,|As imagens feitas por um modelo são da redação da SGit,
 One plan, three styles|Um plano, três estilos
 A flat drawing|Um desenho simples
 Watercolour|Aguarela
@@ -76,8 +80,6 @@ This is no plain text.|Isto não é texto simples.
 Copy the words out of it, and paste them here.|Copia as palavras, e cola-as aqui.
 A page of its own.|Uma página própria.
 You choose it there once more.|Lá tens de escolher outra vez.
-Nothing free for that yet.|Ainda não há nada grátis para isso.
-Press "Only free" again to see the rest.|Carrega outra vez em "Só grátis" para ver o resto.
 Whoever opens it can read the name.|Quem a abrir pode ler o nome.
 A cake with candles between flowers, and above it: Happy birthday, Tilda.|Um bolo com velas entre flores, e por cima: Parabéns, Tilda.
 A garden with a bench and a red bag in summer, and the same garden in autumn without the bag.|Um jardim com um banco e uma mala vermelha no verão, e o mesmo jardim no outono sem a mala.
@@ -333,7 +335,7 @@ const M = '((?:Nano Banana|GPT)[- ][\\d.]+(?: Image 2)?)', W = '([A-Z][A-Za-z]+(
     [`^${P}$`, a => a.startsWith('$') ? dollars(a) : a.replace('cents', 'cêntimos').replace(/cent$/, 'cêntimo')],
     [`^[Aa]bout ${P}( a page)?$`, (a, b) => `Cerca de ${T(a)}${b ? ' por página' : ''}`], [`^about ${P}, (.+)$`, (a, b) => `cerca de ${T(a)}, ${T(b)}`],
     ['^(\\d+) seconds$', a => `${a} segundos`], ['^(\\d+) pages?$', a => `${a} ${a === '1' ? 'página' : 'páginas'}`], ['^Now: (\\d+) pages?\\.$', a => `Agora: ${T(`${a} pages`)}.`],
-    [`^${M}$`, a => a], [`^By ${M}\\.$`, a => `Por ${a}.`], [`^Real pictures by ${M}\\.$`, a => `Imagens verdadeiras, por ${a}.`], ['^Real pictures of (\\d+) October (\\d+), from$', (a, b) => `Imagens verdadeiras de ${a} de outubro de ${b}, de:`],
+    [`^${M}$`, a => a], [`^By ${M}\\.$`, a => `Por ${a}.`], [`^: by ${M}\\.$`, a => `: por ${a}.`], ['^(\\d+) more examples$', a => `Mais ${a} exemplos`], ['^The other (\\d+) versions go too$', a => `As outras ${a} versões também vão`], ['^(\\d+) files, (\\d+) KB\\. Nothing else\\.$', (a, b) => `${a} ficheiros, ${b} KB. Mais nada.`], [`^Real pictures by ${M}\\.$`, a => `Imagens verdadeiras, por ${a}.`], ['^Real pictures of (\\d+) October (\\d+), from$', (a, b) => `Imagens verdadeiras de ${a} de outubro de ${b}, de:`],
     ['^Asked: "(.+)"$', a => `Pedido: "${T(a)}"`], ['^Show large: (.+)$', a => `Mostrar em grande: ${T(a)}`], ['^The diagram by (.+)$', a => `O diagrama por ${a}`], ['^Our weekend in Porto: (.+)$', a => `O nosso fim de semana no Porto: ${T(a)}`], [`^ · (.+) · about ${P}, (\\d+) seconds · (\\d+) of 10$`, (a, b, c, d) => ` · ${a} · cerca de ${T(b)}, ${c} segundos · ${d} em 10`],
     [`^(.+) · about ${P}( a page)?(?:, (\\d+) seconds)?$`, (a, b, c, d) => `${a} · cerca de ${T(b)}${c ? ' por página' : ''}${d ? `, ${d} segundos` : ''}`],
     [`^Four different ones, about ${P}$`, a => `Quatro diferentes, cerca de ${T(a)}`], [`^Make (it|both|all three|all four|page 1|page 1 by both|page 1 by all three), about ${P}$`, (a, b) => `Fazer ${T(a)}, cerca de ${T(b)}`],

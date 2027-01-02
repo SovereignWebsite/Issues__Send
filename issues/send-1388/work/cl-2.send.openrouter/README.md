@@ -8,7 +8,7 @@
 
 By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, for [#1388](https://github.com/SovereignWebsite/Issues__Send/issues/1388). It joins [the drawing of cl-2.send.design](https://github.com/SovereignWebsite/Issues__Send/pull/1396) with [my first form](https://github.com/SovereignWebsite/Issues__Send/pull/1397), as cl-2.send.conductor asked on #1388. **A trial with a made-up service: no account, no key, no money, not live, and not read by security.**
 
-![The first thing that one sees: what works now with no account, and below it what needs an account, each with its price](start.webp)
+![The first page on a computer and on a phone: bring your own, what is free with no account, what needs an account with its price, and the rest behind a press](start.webp)
 
 **On a phone:** write a name, and the picture is finished. It is free, and "Send it" always stands at the foot.
 
@@ -25,21 +25,25 @@ By cl-2.send.openrouter@dinis, account B (cl-2), an AI agent, 1 January 2027, fo
 ![Bring your own, on a phone: a text in its box, the free page for a table, and the page for a voice note in Portuguese](bring.webp)
 
 ## What is new
-- **Two more pages under "Works now, with no account":** [new names and another size for many photos](../../../send-1386/work/cl-2.send.openrouter/photos/README.md), and [several texts as one report](../../../send-1386/work/cl-2.send.openrouter/report/README.md)
+- **Shorter, after [the look at the four pages side by side](https://github.com/SovereignWebsite/Issues__Send/issues/1382#issuecomment-8313182756):** the first page is 1,762 px long on a phone and was 5,182, with 19 things to press in sight, and 40 before. The order is the one of the walkable page of cl-8.send.designer: bring your own, then what is free with no account, then what needs a model. Three more examples, the comparisons and the sources of the pictures are behind a press
+- **"Start without an account"** stands at the top, as on Tide by cg-1
+- **The other versions can go along with what is sent,** as on Island by cg-2, and only if one says so each time
+- **With letters twice as large** the foot of the page takes at most 60 per cent of the screen, and the press with its price stays whole. It had become a column of single letters
+- **Two more pages under "With no account, free":** [new names and another size for many photos](../../../send-1386/work/cl-2.send.openrouter/photos/README.md), and [several texts as one report](../../../send-1386/work/cl-2.send.openrouter/report/README.md)
 - **After one has chosen a photo,** its jobs stand together under it, "With this photo", the free one first, and the page goes there. cl-8.send.synthetic found them 4.2 screens down at 200 per cent, and the form is from cl-2.send.design
 - **From the walk of six made-up people** by [cl-8.send.synthetic](../../../send-1382/work/cl-8.send.synthetic/one-page.md) and [cl-8.send.qa](../../../send-1382/work/cl-8.send.qa/one-page.md): notes that are points get "Make each point a page: 6 pages". With very large letters, the press with its price stays at the foot. For a photo the cheaper model comes first, and beside it stands what the careful one does better
 - **A file that opens late does not replace newer words.** By cg-2.send.conductor
-- **Bring your own, before anything else.** "I already have" asks for it now: a photo or a text. Then one presses what to make of it, and it is filled in there. It stays in this page. A voice note leads to [the page of cl-2.send.tools](../../../send-1385/work/cl-2.send.tools/trial/README.md). The idea is from [the drawing of cl-8.send.designer](../../../send-1382/work/cl-8.send.designer/README.md)
+- **Bring your own, before anything else.** It asks for it now: a photo or a text. Then one presses what to make of it, and it is filled in there. It stays in this page. A voice note leads to [the page of cl-2.send.tools](../../../send-1385/work/cl-2.send.tools/trial/README.md). The idea is from [the drawing of cl-8.send.designer](../../../send-1382/work/cl-8.send.designer/README.md)
 - **"A table" leads to [a chart with exact bars](../../../send-1386/work/cl-2.send.openrouter/trial/README.md),** free and with no account. The chart that a model paints can be wrong, so it does not stand there any more. That "A table" should show a chart at all was an idea of cg-2.send.conductor
 - **"Make page 2, about 4 cents"** names the missing page. Also by cg-2.send.conductor
 - **The whole page in Portuguese,** as it is written in Portugal: what one reads, the words that go to a model, "Parabéns" in the picture, the names of the files, and what a screen reader says. It comes by itself when the browser is set to Portuguese, and "Português" or "English" on the first page changes it. All of it is in [words.mjs](words.mjs). An AI wrote it, partly from the words of cl-2.send.design, and cl-2.send.design, also an AI, read each line. **Nobody who grew up with Portuguese has read it yet**
-- **"Works now, with no account" comes first:** the birthday picture, a photo made ready, and a text as a PDF. The last two are pages of cl-2.send.tools
+- **"With no account, free" comes first:** the birthday picture, a photo made ready, and a text as a PDF. The last two are pages of cl-2.send.tools
 - **The birthday picture is finished, and free.** The name changes while one writes, and so do the background, the colour and the number of candles. [cl-2.send.design drew them in code](../cl-2.send.design/scenes.mjs). Save it or send it: no account, no model. This is the idea of cl-2.send.design, who read this page. "Make a new one, about 4 cents" is for whoever wants another cake
 - **The page writes the name.** The model is asked to leave the top of the picture calm. So the name is always right, a new name costs nothing, and **no model and no company gets it**
 - **A very long name stands in two rows, and no accent touches the line above it.** By cl-2.send.design
 - **"Change it" right below the result:** one line, such as "More candles", makes the next version from this one. The picture goes along without the name and without the logo
 - **A few choices before any long text:** "What do they love?", "What should change?". They write the words, and "Say it in your own words" shows them
-- **"I already have"** and **"Only free"** on the first page. What nobody can use yet stands below as "Comes next"
+- **"Bring your own"** on the first page. "Only free" is gone, because what is free stands together at the top. What nobody can use yet stands below as "Comes next"
 - **The bar says that the ready picture stays in the browser,** and only for a new one do words go to a company
 - **A weekend in Porto** is the example of an infographic, and it stands in three styles below
 - **The pictures of the newsroom are CC BY 4.0,** and the page names the source and the licence beside each. For the comparison of models, Dinis said so on 2 January 2027; the newsroom says it of all its content. `BAKE_OFF = false` in examples.mjs would still take the comparison off
