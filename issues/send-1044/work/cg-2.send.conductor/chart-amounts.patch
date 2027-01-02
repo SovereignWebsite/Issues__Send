@@ -1,0 +1,53 @@
+--- a/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/trial/page.mjs
+@@ -1,3 +1,3 @@
+ // page.mjs: a table, and a chart of it. The chart comes without any model. A model may choose the steps when one says it in words; it gets the question and the names of the columns, and never a row.
+-import { table, csv, read, MOST as BIG, Fault } from './table.mjs'
++import { table, number, csv, read, MOST as BIG, Fault } from './table.mjs'
+ import { read as steps, fits, guess, run, asking, MOST } from './steps.mjs'
+@@ -21,6 +21,32 @@
+ /** The table is read again, and the first chart is made without any model. keep: the same table, read in another way. */
+-function take(keep = false) {
++function take(keep = false, choice = null) {
+     waiting?.abort(); closeOffer(); $('says').textContent = ''; $('saved').textContent = ''; const had = now; t = now = null; if (!keep) { readings = {}; titled = false }
+     try { t = table($('text').value, lang, readings) } catch (e) { if (!(e instanceof Fault)) throw e; $('read').replaceChildren(...W.faults[e.code] ? [note(W.faults[e.code])] : []); $('right').hidden = $('talk').hidden = true; return }
++    const raw = $('text').value
++    const pairs = raw.split(/\r\n?|\n/).filter(row => row.trim())
++    if (pairs.length === t.rows.length && pairs.every(row => /^ *[+-]?\d+,\d{1,2} *$/.test(row) && number(row, ',') !== null)) {
++        if (!choice) {
++            const pick = mode => () => {
++                if ($('text').value !== raw) return
++                take(false, mode)
++                $('chart').focus()
++            }
++            t = data = null
++            $('right').hidden = $('talk').hidden = true
++            $('read').replaceChildren(note(W.comma, [W.amounts, W.pairs], [pick('one'), pick('two')]))
++            return
++        }
++        if (choice === 'one') {
++            const rows = pairs.map((row, i) => [String(i + 1), row.trim()])
++            t = { rows, odd: 0, bare: false, columns: [
++                { name: W.rowLabel, kind: 'text' },
++                { name: W.amount, kind: 'number', point: ',', values: rows.map(r => number(r[1], ',')) }
++            ] }
++        }
++    }
+     now = keep && had && fits(had, t.columns) ? had : guess(t.columns); report(); $('right').hidden = $('talk').hidden = false; gets(); show()
++    if (choice) $('read').append(note(choice === 'one' ? W.numbered : W.pairs, W.revisit, () => {
++        take()
++        $('read').querySelector('button')?.focus()
++    }))
+ }
+--- a/issues/send-1386/work/cl-2.send.openrouter/trial/words.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/trial/words.mjs
+@@ -3,2 +3,4 @@
+ const EN = {
++    comma: 'Does each comma mark a decimal or separate two columns?', amounts: 'One amount per row', pairs: 'Two columns',
++    rowLabel: 'Row', amount: 'Amount', numbered: 'Row numbers were added as labels.', revisit: 'Choose again',
+     title: 'A table as a chart', trial: 'A trial with a made-up model.', trial2: 'No account, no money, and nothing leaves this browser.', other: 'Português', lead: 'Paste your table. The chart is there at once, and each bar is exact.',
+@@ -20,2 +22,4 @@
+ const PT = {
++    comma: 'Cada vírgula é decimal ou separa duas colunas?', amounts: 'Um valor por linha', pairs: 'Duas colunas',
++    rowLabel: 'Linha', amount: 'Valor', numbered: 'Os números das linhas servem de etiquetas.', revisit: 'Escolher de novo',
+     title: 'Uma tabela em gráfico', trial: 'Experiência com um modelo inventado.', trial2: 'Sem conta, sem dinheiro, e nada sai deste navegador.', other: 'English', lead: 'Cola a tua tabela. O gráfico aparece logo, e cada barra é exata.',
