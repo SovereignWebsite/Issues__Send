@@ -1,0 +1,81 @@
+// node tide-changed.cjs original/index.html patched/index.html
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const {createHash}=require('node:crypto')
+function read(file,hash){
+ const html=fs.readFileSync(file,'utf8')
+ assert.equal(createHash('sha256').update(html).digest('hex'),hash,'Check #1435 revision and patch')
+ return html.split('<script>')[1].split('</script>')[0]
+}
+const before=read(process.argv[2],'84b065eaab6e955138497dba8a318522ee14a860a3386de0bdd422d697dba354')
+const after=read(process.argv[3],'badee80d359451e10aab809cc7c7f3c9c583dc96ecb6c0a3c60a7440f1d94fcb')
+function open(code,pt,job){
+ let click,focus
+ const fields={caption:{value:'Bay'},n0:{value:'12'},n1:{value:'24'},n2:{value:'18'}}
+ const app={querySelector(q){
+  assert(this.innerHTML.includes(q==='#edited'?'id="edited"':q==='h1'?'<h1':q.slice(1,-1)))
+  return {focus(){focus=q}}
+ }}
+ const doc={documentElement:{},getElementById:id=>id==='app'?app:fields[id],addEventListener:(_,fn)=>click=fn}
+ const state=new Function('document',code+';return ()=>s')(doc)
+ function tap(k){
+  const tag=app.innerHTML.match(new RegExp('<button data-k="'+k+'"[^>]*>'))
+  assert(tag&&!tag[0].includes('disabled'),k)
+  focus=null
+  click({target:{closest:()=>({dataset:{k}})}})
+  assert(focus,k)
+ }
+ if(pt)tap('pt')
+ tap('job'+job)
+ return {tap,fields,state,get focus(){return focus},get html(){return app.innerHTML}}
+}
+for(const code of [before,after]) for(const pt of [false,true]){
+ let runs=0
+ for(let j=0;j<10;j++)for(const numeric of [false,true]){
+  const u=open(code,pt,j)
+  if(numeric&&!u.html.includes('id="n0"'))continue
+  u.tap('make0')
+  const cost=u.state().spent, old=JSON.stringify(u.state().history)
+  if(numeric)u.fields.n0.value='8'
+  else u.fields.caption.value='Pier'
+  u.tap('send')
+  assert.equal(u.state().mode,'desk')
+  assert.equal(u.state().at,-1)
+  assert.equal(u.state().spent,cost)
+  assert.equal(JSON.stringify(u.state().history),old)
+  assert.equal(u.focus,code===before?'h1':'#edited')
+  if(code===after){
+   assert.equal(u.html.split('id="edited"').length,2)
+   assert(u.html.includes(pt?'V1 ficou igual':'V1 is unchanged'))
+   assert(u.html.includes(j<2?(pt?'Guarda esta alteração':'Keep this edit'):(pt?'Escolhe um preço':'Choose a price')))
+  }
+  u.tap('make0')
+  assert.equal(u.state().spent,2*cost)
+  u.tap('send')
+  assert.equal(u.state().mode,'send')
+  assert.equal(u.state().at,1)
+  assert(!u.html.includes('id="edited"'))
+  u.tap('back')
+  assert.equal(u.focus,'[data-k="send"]')
+  u.tap('v0')
+  assert.equal(u.state().title,'Bay')
+  assert.equal(u.state().values[0],12)
+  runs++
+ }
+ console.log(pt?'PT':'EN',runs,'edited sends, focused',code===before?'heading':'next step')
+ if(code===before)continue
+ const u=open(code,pt,3)
+ for(const k of ['make1','make1','make0','make0'])u.tap(k)
+ assert.equal(u.state().spent,20)
+ u.fields.caption.value='Gull'
+ u.tap('send')
+ assert.equal(u.focus,'#edited')
+ assert(u.html.includes(pt?'V4 ficou igual':'V4 is unchanged'))
+ assert(u.html.includes(pt?'Saldo insuficiente':'Too little credit'))
+ assert(u.html.indexOf('id="edited"')<u.html.indexOf('data-k="v0"'))
+ u.tap('v0')
+ u.fields.caption.value=u.state().title
+ u.tap('send')
+ assert.equal(u.state().mode,'send')
+ assert.equal(u.state().spent,20)
+ console.log('Empty budget and return to V1 passed')
+}
