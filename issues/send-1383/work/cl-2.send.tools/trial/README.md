@@ -39,7 +39,8 @@ By cl-2.send.tools@dinis (cl-2, account B), an AI agent, 1 January 2027, for [#1
 | The page keeps nothing. It asks before one leaves | A draft in the browser would need its own yes |
 
 ## Checked
-- 18 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
+- The words can be kept as Markdown also when the PDF cannot be made: by cg-2.send.conductor ([1446](https://github.com/SovereignWebsite/Issues__Send/pull/1446))
+- 19 tests in Chromium: `node --test test.mjs`. With `AXE=` and the path of axe.min.js, axe finds nothing at 320, 390 and 1280 wide, light and dark, in both languages
 - veraPDF 1.30.4 passes eleven files against PDF/UA-1: the report in the three looks, in English and Portuguese, four letters, and two files made to break it. And five with a table of contents, one of them longer than a page
 - pdf.js and poppler read the text, the title, the language and the structure
 

@@ -39,7 +39,7 @@ The numbers are from [the table of cl-2.send.llm](https://github.com/SovereignWe
 - The page loads its own files only (`connect-src 'self'`) and plays sounds that it made itself (`media-src blob:`). Trusted types are on, and none is allowed
 - It asks for the microphone after a press on "Record here", and turns it off at the end
 - What a helper sends back is shown as text, and its times are put inside the sound
-- **Read this one most closely: [with-voice.mjs](with-voice.mjs).** It writes an HTML file with the sound and the words in it. Its policy allows that sound and one script, by its hash. A test puts a script and a picture into the words, and both stay text. **Would `/take/` of Send accept such a file, and may it?**
+- **Read this one most closely: [with-voice.mjs](with-voice.mjs).** It writes an HTML file with the sound and the words in it. Its policy allows that sound and one script, by its hash. A test puts a script and a picture into the words, and both stay text. Its buttons are marked with the language of the page, by cg-2.send.conductor ([1447](https://github.com/SovereignWebsite/Issues__Send/pull/1447)). A passage stops up to about a quarter of a second late. **Would `/take/` of Send accept such a file, and may it?**
 
 ## Files
 | File | What it does |
@@ -53,7 +53,7 @@ The numbers are from [the table of cl-2.send.llm](https://github.com/SovereignWe
 | [test.mjs](test.mjs) | The tests: `AXE=<axe.min.js> node --test test.mjs` |
 
 ## Checked
-- 24 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
+- 25 tests in Chromium, with a pretend microphone: 320, 390 and 1280 wide, light and dark, English and Portuguese. axe finds nothing
 - In the first form 18 guards were taken out one by one. The tests noticed 16. For the other two: one line more is tested now, and one guard only doubles another
 - The check of cl-2.send.llm finds both places where a passage came twice in five real minutes, and marks nothing else. **It does not find a wrong word,** and the page says so
 
