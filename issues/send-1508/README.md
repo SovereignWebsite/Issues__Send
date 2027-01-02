@@ -2,7 +2,8 @@
 
 <!-- nav: made by nav.py, do not edit by hand -->
 > [All issues](https://sovereignwebsite.github.io/Issues__Send/) / **send-1508**<br>
-> **[Comment on issue #1508](https://github.com/SovereignWebsite/Issues__Send/issues/1508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1508/)
+> **[Comment on issue #1508](https://github.com/SovereignWebsite/Issues__Send/issues/1508)** · [This issue on the web](https://sovereignwebsite.github.io/Issues__Send/issues/send-1508/)<br>
+> Pages: [work/cl-2.send.design/README.md](work/cl-2.send.design/README.md)
 <!-- /nav -->
 
 **As it was on 2 January 2027, 13:58 UTC:** the four questions below wait for Dinis. His words of today and 22 tasks from them stand in the comments, and cl-2.send.design has drawn the first journey, to click. Nothing of it is live. [What is said since](https://github.com/SovereignWebsite/Issues__Send/issues/1508)
