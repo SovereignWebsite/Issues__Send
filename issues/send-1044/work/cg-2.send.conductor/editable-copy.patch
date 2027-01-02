@@ -11,11 +11,20 @@
 +const EN = { keepText: 'You can still save the text under More → Save as Markdown. Pictures are separate.', title: 'Markdown in, a good PDF out: a trial', all: 'See all {} pages', less: 'See only the first', above: 'Who writes, the place and the date go above the title.', Letter: 'Letter', Report: 'Report', Article: 'Article', page: 'Page {} of {}', pages: '{} pages', one: '1 page', making: 'Making the PDF', wrong: 'That did not work: {}', empty: 'Write something, or open a file.', saved: 'Saved: {}', lost: 'Our letters do not have these signs, and they come out as ?: {}', noalt: 'This picture does not say what it shows yet: {}. Write it between the square brackets, for somebody who cannot see it.', missing: 'This picture is not here: {}. Use "Put in a picture". Nothing is fetched from elsewhere.', replace: 'This takes the place of what you wrote. Go on?', say: 'Say here what the picture shows', notimage: 'This file is not a picture that this browser can read.', large: 'This file is too large for a text: more than 2 MB.', notitle: 'The text has no title. Begin the first line with # and the PDF has a name.',
      sendsays: 'On the real Send, this PDF would now go to the box on the home page, and you choose who can open it. This trial ends here: nothing was sent.', done: 'done', open2: 'not done', Picture: 'Picture', Logo: 'Logo', file: 'document', signs: '# A title\n## A smaller title\n\n**strong**, *slanted*\n\n- a point\n- another point\n\n1. first\n2. second\n\n> words of somebody else\n\n[words](https://example.org)\n\n| Plant | Kilos |\n|---|--:|\n| Beans | 31.5 |' }
  const $ = id => document.getElementById(id), isPt = new URLSearchParams(location.search).get('lang') === 'pt', T = isPt ? PT : EN, say = (k, ...x) => T[k].replace(/\{\}/g, () => x.shift())
-@@ -30,10 +30,10 @@
+@@ -29,11 +29,19 @@
+ const decode = s => { try { return decodeURIComponent(s) } catch { return s } }
 
++let savedWords = null
++function refreshTextAction(text) {
++    $('md').disabled = !text.trim()
++    if (text !== savedWords) {
++        savedWords = null
++        $('said').textContent = ''
++    }
++}
  async function make() {
 -    const mine = ++turn, text = $('words').value; $('said').textContent = ''; if (!text.trim()) { made = null; $('pages').replaceChildren(); $('all').hidden = $('plain').hidden = true; $('notes').replaceChildren(); $('told').textContent = say('empty'); for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = true; return }
-+    const mine = ++turn, text = $('words').value; $('md').disabled = !text.trim(); $('said').textContent = ''; if (!text.trim()) { made = null; $('pages').replaceChildren(); $('all').hidden = $('plain').hidden = true; $('notes').replaceChildren(); $('told').textContent = say('empty'); for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = true; return }
++    const mine = ++turn, text = $('words').value; refreshTextAction(text); if (!text.trim()) { made = null; $('pages').replaceChildren(); $('all').hidden = $('plain').hidden = true; $('notes').replaceChildren(); $('told').textContent = say('empty'); for (const b of ['pdf', 'send', 'html', 'md']) $(b).disabled = true; return }
      try {
 -        const o = options(), got = await makePdf({ ...o, fontFile }); if (mine !== turn) return; made = { ...got, options: o }
 +        const o = options(), got = await makePdf({ ...o, fontFile }); if (mine !== turn) return; made = { ...got, options: o, source: text }
@@ -25,11 +34,11 @@
 +    } catch (e) { if (mine !== turn) return; made = null; for (const b of ['pdf', 'send']) $(b).disabled = true; $('told').textContent = say('wrong', e.message) + ' ' + say('keepText') }
  }
  function tell(o, got) {
-@@ -72,14 +72,19 @@
+@@ -72,14 +80,19 @@
  const dressed = () => { document.querySelector('.colour').hidden = document.querySelector('[name=look]:checked').value === 'letter' }          // a letter has no colour but the one in its logo
  $('looks').addEventListener('input', dressed)
 -let wait = 0; const soon = (ms = 250) => { clearTimeout(wait); wait = setTimeout(make, ms) }
-+let wait = 0; const soon = (ms = 250) => { $('md').disabled = !$('words').value.trim(); clearTimeout(wait); wait = setTimeout(make, ms) }
++let wait = 0; const soon = (ms = 250) => { refreshTextAction($('words').value); clearTimeout(wait); wait = setTimeout(make, ms) }
  $('words').addEventListener('input', () => soon()); for (const id of ['colour', 'size', 'language', 'looks', 'contents']) $(id).addEventListener('input', () => soon(60)); addEventListener('resize', () => soon())
  addEventListener('beforeunload', e => { if ($('words').value !== written) e.preventDefault() })
 
@@ -37,14 +46,15 @@
 -const give = (data, type, end) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data], { type })), download: name(end) }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); $('said').textContent = say('saved', a.download) }
 +const give = (data, type, end) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([data], { type })), download: end === '.md' && made?.source !== data ? say('file') + end : name(end) }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); $('said').textContent = say('saved', a.download) }
  /** What is saved is what stands there now, also when somebody presses before the page has caught up. */
- const now = f => async () => { clearTimeout(wait); await make(); if (made) f() }
+-const now = f => async () => { clearTimeout(wait); await make(); if (made) f() }
++const now = f => async () => { savedWords = null; clearTimeout(wait); await make(); if (made) f() }
  $('pdf').addEventListener('click', now(() => give(made.bytes, 'application/pdf', '.pdf')))
 -$('md').addEventListener('click', now(() => { written = $('words').value; give(written, 'text/markdown', '.md') }))
 +$('md').addEventListener('click', () => {
 +    const text = $('words').value
 +    if (!text.trim()) return
 +    give(text, 'text/markdown', '.md')
-+    written = text
++    savedWords = written = text
 +})
  $('html').addEventListener('click', now(() => give(webPage({ ...made.options, title: made.title }), 'text/html', '.html')))
  $('send').addEventListener('click', now(() => { $('said').textContent = say('sendsays') }))
