@@ -12,8 +12,44 @@
      why: { file: 'não é texto simples. Guarda-o primeiro como texto', large: 'mais de 1 MB', letters: 'juntos têm mais de 300 000 letras, cerca de 200 páginas', many: 'mais de 20 textos', empty: 'não há nada lá dentro', damaged: 'não foi possível abri-lo' },
 --- a/issues/send-1386/work/cl-2.send.openrouter/report/all.test.mjs
 +++ b/issues/send-1386/work/cl-2.send.openrouter/report/all.test.mjs
-@@ -57,3 +57,3 @@
+@@ -56,4 +56,28 @@
+ })
++test('switching off detection keeps just the edited section title in PDF and HTML', async () => {
++    for (const lang of ['en', 'pt']) {
++        const v = await open({ q: lang === 'pt' ? '?lang=pt' : '' }), { page } = v
++        try {
++            await v.example()
++            await page.uncheck('#contents')
++            await page.fill('#t0', 'Garden 7')
++            await page.click('#read button')
++            await v.made()
++            const pdf = (await v.pdf()).text
++            const html = await readFile((await v.get('#web')).at, 'utf8')
++            for (const output of [pdf, html.replace(/<[^>]*>/g, ' ')]) {
++                assert.equal(output.split('Garden 7').length, 2)
++                assert.equal(output.split(lang === 'pt' ? 'Resumo' : 'Summary').length, 2)
++                assert.ok(!output.includes(THREE[lang][0][1].split('\\n')[0]))
++                for (const n of [240, 310, 120, 95, 200, 118, 560, 523]) assert.ok(output.includes(String(n)))
++            }
++            assert.doesNotMatch(html, /<table>/)
++            await page.click('#read button')
++            await v.made()
++            assert.match(await readFile((await v.get('#web')).at, 'utf8'), /<table>/)
++        } finally { await v.end() }
++    }
++})
  test('a pasted text, and only paragraphs', async () => {
 -    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Find the headings again'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /What the garden cost/, 'nothing is lost'); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
-+    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Restore automatic formatting for the whole report'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /What the garden cost/, 'nothing is lost'); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
++    const v = await open(), { page } = v; await page.click('#by-hand summary'); await page.click('#add'); assert.match(await page.innerText('#read'), /Paste a text first/); await page.fill('#paste', THREE.en[0][1]); await page.click('#add'); assert.equal(await page.inputValue('#paste'), ''); assert.deepEqual(await v.titles(), ['What the garden cost']); await page.fill('#t0', 'Mine'); await page.click('#read button'); assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Restore automatic formatting for the whole report'); assert.deepEqual(await v.titles(), ['Mine'], 'a title that one wrote stays'); await v.made(); const { text } = await v.pdf(); assert.ok(!/Contents/.test(text)); assert.match(text, /Mine/); assert.doesNotMatch(text, /What the garden cost/); assert.match(text, /We spent less/); await page.click('#read button >> nth=-1'); assert.match(await page.innerText('#read'), /no signs/); await v.end()
  })
+--- a/issues/send-1386/work/cl-2.send.openrouter/report/join.mjs
++++ b/issues/send-1386/work/cl-2.send.openrouter/report/join.mjs
+@@ -10,3 +10,7 @@
+ export function part(name, text, plainly = false) {
+-    const t = String(text).replace(/\r\n?/g, '\n'), signs = plainly ? null : withSigns(t); let tokens = marked.lexer(signs ?? t), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
++    const t = String(text).replace(/\r\n?/g, '\n'), detected = withSigns(t), signs = plainly ? null : detected
++    // The first detected heading is the section title in both modes. Leave every later line untouched in plain mode.
++    const firstLine = plainly && detected?.startsWith('# ') ? detected.split('\n', 1)[0] : null
++    const source = firstLine ? t.replace(/^\s*[^\n]+/, () => firstLine) : signs ?? t
++    let tokens = marked.lexer(source), title = ''; const first = tokens.findIndex(x => x.type !== 'space')
+     if (tokens[first]?.type === 'heading') { title = short(textOf(tokens[first].tokens)); if (title) tokens = tokens.slice(first + 1) }
