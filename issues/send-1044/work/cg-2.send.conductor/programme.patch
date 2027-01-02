@@ -1,0 +1,43 @@
+--- a/issues/send-1382/work/cl-8.send.designer/walkable/index.html
++++ b/issues/send-1382/work/cl-8.send.designer/walkable/index.html
+@@ -360,9 +360,9 @@
+     }
+     if (j.id === 'photo') { photoResult(b, st); b.appendChild(saveRow()); return; }
+     if (j.id === 'pdf') {
+-      var n = st.fromDeck ? sheets(st.md).length : 1;
++      var n = pdf(st.fromDeck ? sheets(st.md) : [st.md], true);
+       b.appendChild(mdPages(st.md, st.fromDeck));
+-      b.appendChild(h('p', { cls: 'meta', text: n > 1 ? tt('Yours, as ' + n + ' A4 pages, one for each page of the deck · free · made in this page', 'O teu, como ' + n + ' páginas A4, uma por página da apresentação · grátis · feito nesta página') : tt('Yours, as an A4 page · free · made in this page', 'O teu, como página A4 · grátis · feito nesta página') }));
++      b.appendChild(h('p', { cls: 'meta', text: n > 1 ? tt('Yours, as ' + n + ' A4 pages · free · made in this page', 'O teu, como ' + n + ' páginas A4 · grátis · feito nesta página') : tt('Yours, as an A4 page · free · made in this page', 'O teu, como página A4 · grátis · feito nesta página') }));
+       b.appendChild(saveRow());
+       b.appendChild(into([['deck', tt('A deck', 'Uma apresentação'), 8], ['letter', tt('Another language', 'Outra língua'), 1]]));
+       return;
+@@ -488,10 +488,10 @@
+     said.textContent = tt('In this drawing the picture is made up, so there is nothing to save. The real page saves ', 'Neste desenho a imagem é inventada, por isso não há nada para guardar. A página real guarda ') + name + '.';
+   }
+   /* a small, real PDF, written in the page: Helvetica, one sheet per page given */
+-  function pdf(pages) {
++  function pdf(pages, countOnly) {
+     function esc(t) { var o = ''; for (var i = 0; i < t.length; i++) { var c = t.charCodeAt(i); if (c === 0x2019 || c === 0x2018) c = 39; if (c === 0x201C || c === 0x201D) c = 34; if (c === 0x2026) { o += '...'; continue; } if (c === 0xA3) { o += '\\243'; continue; } if (c > 255) c = 63; var ch = String.fromCharCode(c); o += (ch === '(' || ch === ')' || ch === '\\') ? '\\' + ch : ch; } return o; }
+     function wrap(t, n) { var out = [], line = ''; t.split(' ').forEach(function (w) { if ((line + ' ' + w).trim().length > n) { if (line) out.push(line); line = w; } else line = (line + ' ' + w).trim(); }); if (line) out.push(line); return out.length ? out : ['']; }
+-    var objs = [], kids = [];
++    var objs = [], kids = [], streams = [];
+     objs[1] = '<< /Type /Catalog /Pages 2 0 R >>'; objs[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'; objs[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+     pages.forEach(function (pg) {
+       var y = 780, st = 'BT\n';
+@@ -500,10 +500,13 @@
+         if (/^#\s/.test(l)) { f = '/F2 20'; size = 20; lead = 28; tx = l.replace(/^#\s+/, ''); }
+         else if (/^##+\s/.test(l)) { f = '/F2 14'; size = 14; lead = 22; tx = l.replace(/^##+\s+/, ''); }
+         else if (/^[-*]\s/.test(l)) { tx = '- ' + l.replace(/^[-*]\s+/, ''); ind = 84; }
+-        wrap(tx, Math.floor(900 / size)).forEach(function (w) { if (y < 72) return; st += f + ' Tf 1 0 0 1 ' + ind + ' ' + y + ' Tm (' + esc(w) + ') Tj\n'; y -= lead; });
++        wrap(tx, Math.floor(900 / size)).forEach(function (w) { if (y < 72) { streams.push(st + 'ET'); st = 'BT\n'; y = 780; } st += f + ' Tf 1 0 0 1 ' + ind + ' ' + y + ' Tm (' + esc(w) + ') Tj\n'; y -= lead; });
+         y -= 4;
+       });
+-      st += 'ET';
++      streams.push(st + 'ET');
++    });
++    if (countOnly) return streams.length;
++    streams.forEach(function (st) {
+       var c = objs.length < 5 ? 5 : objs.length; objs[c] = '<< /Length ' + st.length + ' >>\nstream\n' + st + '\nendstream'; objs[c + 1] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + c + ' 0 R >>'; kids.push((c + 1) + ' 0 R');
+     });
+     objs[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
