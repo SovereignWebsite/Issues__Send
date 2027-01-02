@@ -8,7 +8,7 @@ import { SEVEN, LOOKS, CORNERS, MOST, split, page as onePage, telling } from '..
 import { colours, finish } from '../../../send-1160/work/cl-2.send.openrouter/logo.mjs'
 import { pdf } from '../../../send-1160/work/cl-2.send.openrouter/pdf.mjs'
 import { EXAMPLES, WORKS, COMING, STYLES, BAKE_OFF, SAME, EDIT } from './examples.mjs'
-import { lines, read } from './table.mjs'
+import { read } from './file.mjs'
 import { T, page as inLanguage, filling, lang } from './words.mjs'
 import { write, letters, ROOM } from './name.mjs'
 import { scene, TINTS } from '../cl-2.send.design/scenes.mjs'
@@ -38,7 +38,7 @@ const HIDES = { key: 'a key', link: 'a link with a secret in it', words: 'the wo
 
 let have = null, free = false, like_ = EXAMPLES[0], picked = new Set(), name = '', typed = false, many = 1, signed = false          // have, free: what the first page shows. like_: the example that one began with. picked: the choices. typed: has the person written a name, or said that the one of the example is right? many: how many by one model. signed: has the person said yes to the account?
 let job = JOBS[0], kind = SEVEN[0], look = LOOKS[0], shape = SHAPES[0], corner = CORNERS[0], chosen = usual(job), photo = null, logo = null, logoAt = null, named = []          // photo: { blob, at, name, ours }. logo: a bitmap. named: its colours in words
-const brought = { text: '', table: '' }          // what the person brings on the first page: as it was written. The photo is the one of the form
+const brought = { text: '' }          // the text that the person brings on the first page, as it was written. The photo is the one of the form
 let ready = null, tint = 0, candles = 5; const who_ = () => typed ? name : 'Tilda', png = c => new Promise(ok => c.toBlob(ok, 'image/png'))          // ready: the version that is finished already. This page draws it, so the name, the background, the colour (tint) and the candles are free
 let filled = '', rounds = [], now = null, pick = null, busy = null, total = 0, unsure = false, number = 0, clock; const tally = {}          // filled: words that the page wrote itself. now: the round that is shown. pick: the chosen version, which the bar sends
 /* A round is one press: { job, words, plan, photo, from, said, tries }. from: the version that it changes, and said: the one line that says how. A try is one model: { model, began, v, fault }. A version, v, is what one sees and sends: { n, title, model, round, usd, pages }, and its first page has { text, raw, canvas, at, card, usd }. Only a deck has more than one page. */
@@ -61,7 +61,7 @@ const seenAs = e => shots[e.id] ?? e.pictures.map(name => `examples/${name}.webp
 const price = e => e.job === 'card' ? 'Free' : `About ${cents(e.usd ?? usual(JOBS.find(j => j.id === e.job))[0].usd)}${e.each ? ' a page' : ''}`
 const showing = (e, lazy) => { const list = seenAs(e); return el('div', { className: `show n${list.length}${e.kind === 'numbers' || e.id === 'birthday' ? ' whole' : ''}` }, ...list.map((src, i) => el('img', { src, alt: i ? '' : e.alt, ...lazy && { loading: 'lazy' } }))) }
 function start() {
-    const fits = x => (!have || x.need === have || have === 'table' && x.id === 'chart'), mine = { photo: photo && !photo.ours, text: brought.text.trim(), table: brought.table.trim() }[have], none = EXAMPLES.filter(e => e.job === 'card' && fits(e)), works = WORKS.filter(w => fits(w) && !w.price), paid = WORKS.filter(w => fits(w) && w.price && !free), here = EXAMPLES.filter(e => e.job !== 'card' && fits(e) && !free), next = COMING.filter(c => fits(c) && !free)
+    const fits = x => (!have || x.need === have), mine = { photo: photo && !photo.ours, text: brought.text.trim() }[have], none = EXAMPLES.filter(e => e.job === 'card' && fits(e)), works = WORKS.filter(w => fits(w) && !w.price), paid = WORKS.filter(w => fits(w) && w.price && !free), here = EXAMPLES.filter(e => e.job !== 'card' && fits(e) && !free), next = COMING.filter(c => fits(c) && !free)
     put('have', el('span', { textContent: 'I already have' }), ...Object.entries(HAVE).map(([id, text]) => toggle(text, have === id, () => { have = have === id ? null : id; tell(''); bring(); start() })), toggle('Only free', free, () => { free = !free; start() }))
     const card = e => el('article', { id: `like-${e.id}` }, showing(e, true), el('h3', {}, button(e.title, () => like(e))), el('p', {}, b(price(e))), el('p', { className: 'small' }, ...e.from ? [`By ${model(e.model).name}. `, away('Where it is from', e.from)] : ['Drawn by this page']))
     const tool = w => el('article', { id: `tool-${w.id}` }, showing(w, true), el('h3', {}, away(w.title, lang === 'pt' ? `${w.href}?lang=pt` : w.href)), el('p', {}, b(w.price ?? 'Free')), p(mine ? 'A page of its own. You choose it there once more.' : 'A page of its own', 'small')), group = (id, title, list) => list.length > 0 && el('section', { ariaLabel: title }, el('h2', { textContent: title }), el('div', { className: 'cards', id }, ...list))
@@ -70,15 +70,15 @@ function start() {
 }
 /** What one has already comes first: then one chooses what to make of it. */
 function bring() {
-    $('bring').hidden = !['photo', 'text', 'table'].includes(have); if ($('bring').hidden) return; const isPhoto = have === 'photo', own = photo && !photo.ours
-    $('bring-title').textContent = T({ photo: 'Your photo', text: 'Your text', table: 'Your table' }[have]); $('bring-photo').hidden = !isPhoto; $('bring-text').hidden = isPhoto; $('bring-seen').replaceChildren(...own ? [el('img', { src: photo.at, alt: 'Your photo' })] : []); $('bring-choose').textContent = T(own ? 'Choose another photo' : 'Choose a photo')
-    if (!isPhoto) $('bring-words').value = brought[have]; $('bring-hint').textContent = T(`${have === 'table' ? 'Copy it in your spreadsheet and paste it here, or open a CSV file. A model paints the bars, and can get one wrong. ' : ''}It stays in this page for now. Press below what you want to make of it.`)
+    $('bring').hidden = !['photo', 'text'].includes(have); if ($('bring').hidden) return; const isPhoto = have === 'photo', own = photo && !photo.ours
+    $('bring-title').textContent = T(isPhoto ? 'Your photo' : 'Your text'); $('bring-photo').hidden = !isPhoto; $('bring-text').hidden = isPhoto; $('bring-seen').replaceChildren(...own ? [el('img', { src: photo.at, alt: 'Your photo' })] : []); $('bring-choose').textContent = T(own ? 'Choose another photo' : 'Choose a photo')
+    if (!isPhoto) $('bring-words').value = brought[have]; $('bring-hint').textContent = T('It stays in this page for now. Press below what you want to make of it.')
 }
 async function openText(file) {
     if (!file) return; if (file.size > MOST_TEXT) return tell('This text is too long: at most 20,000 letters.'); const text = read(new Uint8Array(await file.arrayBuffer())); if (text === null) return tell('This is no plain text. Copy the words out of it, and paste them here.')
     tell(''); brought[have] = $('bring-words').value = text; start()
 }
-const MOST_TEXT = 200000, bringing = e => e.id === 'chart' ? have === 'text' ? brought.text.trim() : lines(brought.table) || brought.text.trim() : e.need === 'text' ? brought.text.trim() : ''          // MOST_TEXT: bytes of a file
+const MOST_TEXT = 200000, bringing = e => e.need === 'text' ? brought.text.trim() : ''          // MOST_TEXT: bytes of a file
 function compared() {
     const seen = (name, alt, text) => el('figure', {}, el('button', { type: 'button', className: 'large', ariaLabel: `Show large: ${alt}`, onclick: () => large(`examples/${name}.webp`, alt) }, el('img', { src: `examples/${name}.webp`, alt, loading: 'lazy' })), el('figcaption', {}, ...text))
     $('styles-in').append(el('div', { className: 'two' }, ...STYLES.by.map(x => seen(x.picture, `Our weekend in Porto: ${x.name.toLowerCase()}`, [b(x.name)]))), el('p', { className: 'small' }, `Real pictures by ${model(STYLES.model).name}. The people are made up. `, away('From the SGit newsroom', STYLES.from), ', CC BY 4.0.'))

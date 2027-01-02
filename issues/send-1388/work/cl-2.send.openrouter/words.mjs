@@ -59,12 +59,10 @@ A letter in another language, beside the original|Uma carta noutra língua, ao l
 A voice note as text, points or a letter|Uma mensagem de voz em texto, pontos ou carta
 A recording, and beside it three points.|Uma gravação, e ao lado três pontos.
 Up to 2 cents for five minutes|Até 2 cêntimos por cinco minutos
-A table as a chart with exact bars|Uma tabela num gráfico com barras exatas
-Your table|A tua tabela
+Your table as a chart, each bar exact|A tua tabela num gráfico, com cada barra exata
+A table, and beside it a chart with four bars.|Uma tabela, e ao lado um gráfico com quatro barras.
 Paste it here|Cola aqui
 Or open a file|Ou abrir um ficheiro
-Copy it in your spreadsheet and paste it here, or open a CSV file.|Copia-a na tua folha de cálculo e cola-a aqui, ou abre um ficheiro CSV.
-A model paints the bars, and can get one wrong.|É um modelo que pinta as barras, e pode enganar-se numa.
 It stays in this page for now.|Por agora fica nesta página.
 Press below what you want to make of it.|Carrega em baixo no que queres fazer.
 This is no plain text.|Isto não é texto simples.
